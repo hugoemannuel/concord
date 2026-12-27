@@ -1,18 +1,20 @@
 import { listeningLabel, type ListeningActivity } from './listeningActivity'
 
-// "Em atividade" (rich presence): o jogo que a pessoa está jogando agora (a
-// música fica em listeningActivity.ts). Não confundir com lib/activityState.ts
-// (jogos web abertos numa chamada). Puro.
+// "Em atividade" (rich presence): o jogo ou app desktop que a pessoa está
+// usando agora (a música fica em listeningActivity.ts). Não confundir com
+// lib/activityState.ts (jogos web abertos numa chamada). Puro.
+
+export type PrimaryActivityKind = 'game' | 'app'
 
 export interface PresenceActivity {
   name: string
-  kind: 'game'
+  kind: PrimaryActivityKind
   /** Unix em ms de quando começou. */
   started_at: number
-  /** appid e ícone (sha1) na Steam; ausentes em jogos fora da Steam. */
+  /** appid e ícone (sha1) na Steam; ausentes em jogos fora da Steam e em apps. */
   app_id?: number
   icon_hash?: string
-  /** A pessoa escolheu não mostrar há quanto tempo joga. */
+  /** A pessoa escolheu não mostrar há quanto tempo joga ou usa. */
   hide_time?: true
 }
 
@@ -35,18 +37,18 @@ function steamFields(
 export function sanitizeActivity(raw: unknown): PresenceActivity | null {
   if (typeof raw !== 'object' || raw === null) return null
   const { name, kind, started_at, app_id, icon_hash, hide_time } = raw as Record<string, unknown>
-  if (typeof name !== 'string' || !name.trim() || kind !== 'game') return null
+  if (typeof name !== 'string' || !name.trim() || (kind !== 'game' && kind !== 'app')) return null
   if (typeof started_at !== 'number' || !Number.isFinite(started_at)) return null
   return {
     name: name.trim(),
-    kind: 'game',
+    kind,
     started_at,
-    ...steamFields(app_id, icon_hash),
+    ...(kind === 'game' ? steamFields(app_id, icon_hash) : {}),
     ...(hide_time === true ? { hide_time: true } : {})
   }
 }
 
-/** "há 5 min", "há 2 h", "há 1 d": desde quando a pessoa joga. */
+/** "há 5 min", "há 2 h", "há 1 d": desde quando a pessoa joga ou usa. */
 export function activityElapsed(startedAt: number, now: number): string {
   const minutes = Math.max(0, Math.floor((now - startedAt) / 60_000))
   if (minutes < 1) return 'agora'
@@ -56,7 +58,7 @@ export function activityElapsed(startedAt: number, now: number): string {
   return `há ${Math.floor(hours / 24)} d`
 }
 
-export type ActivityLineKind = 'game' | 'listening' | 'voice' | 'note' | 'status'
+export type ActivityLineKind = 'game' | 'app' | 'listening' | 'voice' | 'note' | 'status'
 
 export interface ActivityLine {
   kind: ActivityLineKind
@@ -64,7 +66,7 @@ export interface ActivityLine {
 }
 
 /**
- * Linha embaixo do nome, na ordem do Discord: jogo, música, "Em voz", nota
+ * Linha embaixo do nome, na ordem do Discord: jogo/app, música, "Em voz", nota
  * personalizada e, por fim, o status.
  */
 export function activityLine(user: {
@@ -74,7 +76,7 @@ export function activityLine(user: {
   note: string | null | undefined
   statusLabel: string
 }): ActivityLine {
-  if (user.activity) return { kind: 'game', text: user.activity.name }
+  if (user.activity) return { kind: user.activity.kind, text: user.activity.name }
   if (user.listening) return { kind: 'listening', text: listeningLabel(user.listening) }
   if (user.inVoice) return { kind: 'voice', text: 'Em voz' }
   const note = user.note?.trim()

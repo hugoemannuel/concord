@@ -1,8 +1,9 @@
 import { activityCardText, activityElapsed, activeFriends, sanitizeGame, sanitizeListening } from './friendActivity'
 
 describe('friendActivity', () => {
-  it('jogo: só aceita o formato do servidor', () => {
+  it('jogo e app desktop: só aceita o formato do servidor', () => {
     expect(sanitizeGame({ name: ' Valorant ', kind: 'game', started_at: 10 })).toEqual({ name: 'Valorant', started_at: 10 })
+    expect(sanitizeGame({ name: ' Visual Studio Code ', kind: 'app', started_at: 10 })).toEqual({ name: 'Visual Studio Code', kind: 'app', started_at: 10 })
     expect(sanitizeGame({ name: '', kind: 'game', started_at: 10 })).toBeNull()
     expect(sanitizeGame({ name: 'X', kind: 'music', started_at: 10 })).toBeNull()
     expect(sanitizeGame(null)).toBeNull()
@@ -51,6 +52,16 @@ describe('o que a pessoa escolheu esconder', () => {
       spoken: 'ouvindo Spotify'
     })
     expect(activityCardText({ friend, kind: 'game', game: { name: 'VALORANT', started_at: 0 } }, 5 * 60_000).detail).toBe('há 5 min')
+    expect(activityCardText({ friend, kind: 'game', game: { name: 'Visual Studio Code', kind: 'app', started_at: 0, hide_time: true } }, 60_000)).toEqual({
+      title: 'Visual Studio Code',
+      detail: 'Usando',
+      spoken: 'usando Visual Studio Code'
+    })
+    expect(activityCardText({ friend, kind: 'game', game: { name: 'Claude', kind: 'app', started_at: 0 } }, 5 * 60_000)).toEqual({
+      title: 'Claude',
+      detail: 'há 5 min',
+      spoken: 'usando Claude, há 5 min'
+    })
   })
 })
 

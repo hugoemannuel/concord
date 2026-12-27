@@ -28,4 +28,12 @@ describe('activityLine', () => {
     expect(activityLine({ listening })).toEqual({ kind: 'listening', text: 'Ouvindo Spotify', spoken: 'Ouvindo Spotify' })
     expect(listeningSummary(listening)).toBe('Ouvindo Spotify')
   })
+
+  it('app desktop usa kind app e leitura "Usando <app>"', () => {
+    expect(activityLine({ game: { name: 'Antigravity', kind: 'app', started_at: 1 } })).toEqual({
+      kind: 'app',
+      text: 'Antigravity',
+      spoken: 'Usando Antigravity'
+    })
+  })
 })

@@ -1,3 +1,4 @@
+import { appAccent } from '../../../../../../shared/desktopApps'
 import { gameAccent } from '../../../../../../shared/gameCatalog'
 import { musicAccent } from '../../../../../../shared/musicApps'
 import type { ActivityRow } from '../../../activity/lib/activitySettingsView'
@@ -8,24 +9,35 @@ import IconButton from '../../../../shared/ui/IconButton'
 import Switch from '../../../../shared/ui/Switch'
 import { ChevronDownIcon } from '../../../../shared/ui/icons'
 
-const KIND_LABEL = { jogo: 'Jogo', musica: 'Música' } as const
+const KIND_LABEL = { jogo: 'Jogo', app: 'App', musica: 'Música' } as const
 const TIME_LABEL = {
   jogo: 'Mostrar há quanto tempo estou jogando',
+  app: 'Mostrar há quanto tempo estou usando',
   musica: 'Mostrar a barra de tempo da música'
 } as const
 
+function tileAccent(row: ActivityRow): string {
+  if (row.kind === 'jogo') return gameAccent(row.name) ?? '#5865f2'
+  if (row.kind === 'app') return appAccent(row.name) ?? '#5865f2'
+  return musicAccent(row.name) ?? '#5865f2'
+}
+
 function ItemTile({ row }: { row: ActivityRow }): React.JSX.Element {
-  const accent = (row.kind === 'jogo' ? gameAccent(row.name) : musicAccent(row.name)) ?? '#5865f2'
+  const accent = tileAccent(row)
   return (
     <span
       aria-hidden="true"
       className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg"
       style={{ background: `${accent}2e`, color: accent }}
     >
-      {row.kind === 'jogo' ? (
-        <GameIcon name={row.name} className="h-5 w-5" />
-      ) : (
+      {row.kind === 'musica' ? (
         <MusicIcon app={row.name} className="h-5 w-5" />
+      ) : (
+        <GameIcon
+          name={row.name}
+          kind={row.kind === 'app' ? 'app' : 'game'}
+          className="h-5 w-5"
+        />
       )}
     </span>
   )

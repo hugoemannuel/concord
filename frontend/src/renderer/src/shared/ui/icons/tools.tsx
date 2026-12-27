@@ -112,3 +112,12 @@ export function ChartIcon(props: IconProps): React.JSX.Element {
     </Icon>
   )
 }
+
+/** Sinais de código (< />): aplicativos desktop de desenvolvimento em atividade. */
+export function CodeIcon(props: IconProps): React.JSX.Element {
+  return (
+    <Icon {...props}>
+      <path d="M8.7 6.3a1 1 0 0 1 0 1.4L4.4 12l4.3 4.3a1 1 0 1 1-1.4 1.4l-5-5a1 1 0 0 1 0-1.4l5-5a1 1 0 0 1 1.4 0zm6.6 0a1 1 0 0 1 1.4 0l5 5a1 1 0 0 1 0 1.4l-5 5a1 1 0 1 1-1.4-1.4l4.3-4.3-4.3-4.3a1 1 0 0 1 0-1.4zm-1.6-1.2a1 1 0 0 1 .7 1.2l-3.2 12a1 1 0 1 1-1.9-.5l3.2-12a1 1 0 0 1 1.2-.7z" />
+    </Icon>
+  )
+}

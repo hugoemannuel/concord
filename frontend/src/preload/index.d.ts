@@ -106,6 +106,8 @@ export interface KeybindsApi {
 
 export interface DetectedGameInfo {
   name: string
+  /** Ausente = 'game' (compatível com versões anteriores). */
+  kind?: 'game' | 'app'
   /** Unix em ms de quando a Salinha o viu abrir. */
   startedAt: number
   /** appid e ícone (sha1) na Steam, quando o jogo é da Steam. */
@@ -114,10 +116,10 @@ export interface DetectedGameInfo {
 }
 
 export interface GamesApi {
-  /** Liga/desliga a detecção de jogos (Em atividade). Só Windows. */
+  /** Liga/desliga a detecção de jogos e apps desktop (Em atividade). Windows e Linux. */
   watch(enabled: boolean): void
   current(): Promise<DetectedGameInfo | null>
-  /** O jogo em andamento mudou (null = parou). Retorna unsubscribe. */
+  /** O jogo ou app em andamento mudou (null = parou). Retorna unsubscribe. */
   onChange(cb: (game: DetectedGameInfo | null) => void): () => void
 }
 

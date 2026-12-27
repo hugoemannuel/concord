@@ -1,18 +1,23 @@
-# Em atividade (jogo em andamento e música)
+# Em atividade (jogo, aplicativo desktop e música)
 
-Como no Discord: o jogo que a pessoa está jogando aparece embaixo do nome (lista
-de membros, amigos, DMs, barra do usuário, painel de voz e perfil) e na coluna
-**Atividade — N** da tela de Amigos.
+Como no Discord: o jogo ou aplicativo desktop que a pessoa está usando aparece
+embaixo do nome (lista de membros, amigos, DMs, barra do usuário, painel de voz
+e perfil) e na coluna **Atividade — N** da tela de Amigos (desktop, web e mobile).
 
 > Não confundir com as **atividades de call** (jogos web como o Krunker, em
 > `internal/call/activity.go`): aquilo é outra coisa.
 
 ## Fluxo
 
-1. **Detecção (só Electron no Windows).** `frontend/src/main/activity/gameDetector.ts`
-   lista os processos (`tasklist`) a cada 15 s e procura executáveis do
-   catálogo `frontend/src/shared/gameCatalog.ts`. Processo fora do catálogo
-   nunca sai do PC. Para incluir um jogo, adicione uma entrada em `GAMES`.
+1. **Detecção (Electron no Windows e no Linux).** `frontend/src/main/activity/gameDetector.ts`
+   lista os processos (`tasklist` no Windows, `ps -e -o comm=` no Linux) a cada
+   15 s e procura executáveis nos catálogos `frontend/src/shared/gameCatalog.ts`
+   (jogos, `kind: "game"`) e `frontend/src/shared/desktopApps.ts` (aplicativos
+   desktop: Visual Studio Code, Visual Studio, Antigravity, OpenCode, Codex,
+   Claude e Orca, `kind: "app"`). Processo fora dos catálogos nunca sai do PC.
+   Jogos têm prioridade sobre aplicativos desktop quando ambos estão abertos.
+   Para incluir um jogo, adicione uma entrada em `GAMES`; para um app desktop,
+   em `DESKTOP_APPS`.
    Jogo com `needsWindow` (o Roblox, que deixa o processo vivo em segundo plano
    depois de fechado) só conta com janela visível: `main/activity/visibleWindows.ts`
    pergunta ao PowerShell (`MainWindowHandle`), e só quando um desses está rodando.
@@ -107,10 +112,11 @@ Decisão e alternativas: [ADR 0006](adr/0006-musica-em-atividade.md).
 - Protocolo: `hide_time: true` (jogo e música) esconde o tempo nos apps novos;
   música com `details_hidden: true` vai sem título/artista/álbum (o servidor
   apaga) e apps antigos, que exigem título, não mostram nada.
-- Limite no servidor: nome até 64 caracteres, tipos `game` e `listening`, no máximo 1 troca por
+- Limite no servidor: nome até 64 caracteres, tipos `game`, `app` e `listening`, no máximo 1 troca por
   segundo por tipo.
 
 ## Fora do escopo (por enquanto)
 
-Streaks/"faixas", detecção no Linux/web e jogos fora do catálogo
-que não sejam da Steam (Epic, GOG, etc.).
+Streaks/"faixas", detecção no navegador/celular (web e mobile só exibem a
+atividade recebida do servidor) e jogos fora do catálogo que não sejam da Steam
+(Epic, GOG, etc.).

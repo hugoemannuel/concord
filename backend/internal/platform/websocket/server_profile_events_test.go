@@ -53,13 +53,15 @@ func TestServerProfileEvents(t *testing.T) {
 	}
 }
 
-// Invisível e offline não entram na amostra de "Seus membros jogam".
+// Invisível, offline e apps desktop não entram na amostra de "Seus membros jogam".
 func TestPlayingGamesSemInvisivel(t *testing.T) {
 	h := NewHub()
 	h.Register(newTestClient(h, "ana"))
 	h.Register(newTestClient(h, "bia"))
+	h.Register(newTestClient(h, "cris"))
 	setGame(h, "ana", "Dota 2")
 	setGame(h, "bia", "VALORANT")
+	setApp(h, "cris", "Visual Studio Code")
 	h.SetUserStatus("bia", user.StatusInvisible)
 
 	plays := h.PlayingGames()

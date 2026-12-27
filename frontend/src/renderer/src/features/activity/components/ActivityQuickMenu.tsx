@@ -10,7 +10,13 @@ import { useDismiss } from '../../../shared/hooks/useDismiss'
 import { insideAny } from '../../../shared/lib/dismiss'
 import Button from '../../../shared/ui/Button'
 import IconButton from '../../../shared/ui/IconButton'
-import { GamepadIcon, MusicNoteIcon, PauseIcon, SlidersIcon } from '../../../shared/ui/icons'
+import {
+  CodeIcon,
+  GamepadIcon,
+  MusicNoteIcon,
+  PauseIcon,
+  SlidersIcon
+} from '../../../shared/ui/icons'
 import GameIcon from './GameIcon'
 import MusicIcon from './MusicIcon'
 
@@ -26,10 +32,14 @@ export function QuickRow({ item }: { item: QuickItem }): React.JSX.Element {
         aria-hidden="true"
         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-fg/5"
       >
-        {item.kind === 'jogo' ? (
-          <GameIcon name={item.name} className="h-5 w-5" />
-        ) : (
+        {item.kind === 'musica' ? (
           <MusicIcon app={item.name} className="h-5 w-5" />
+        ) : (
+          <GameIcon
+            name={item.name}
+            kind={item.kind === 'app' ? 'app' : 'game'}
+            className="h-5 w-5"
+          />
         )}
       </span>
       <span className={`min-w-0 flex-1 ${item.hidden ? 'opacity-60' : ''}`}>
@@ -115,10 +125,11 @@ export function ActivityQuickButton(): React.JSX.Element | null {
   const items = quickItems(prefs, { game, track }, Date.now())
   if (items.length === 0) return null
   const sharing = isSharing(prefs, Date.now())
+  const icon = game ? (game.kind === 'app' ? CodeIcon : GamepadIcon) : MusicNoteIcon
   return (
     <>
       <IconButton
-        icon={game ? GamepadIcon : MusicNoteIcon}
+        icon={icon}
         label="Sua atividade"
         aria-haspopup="dialog"
         aria-expanded={anchor !== null}

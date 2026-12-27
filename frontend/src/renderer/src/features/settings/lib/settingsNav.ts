@@ -111,6 +111,8 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
       'atividade',
       'jogo',
       'jogando',
+      'app',
+      'usando',
       'música',
       'ouvindo',
       'spotify',

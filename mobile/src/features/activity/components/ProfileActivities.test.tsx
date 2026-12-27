@@ -55,6 +55,14 @@ describe('ProfileActivities', () => {
     expect(screen.getByText('Minecraft')).toBeOnTheScreen()
   })
 
+  it('app desktop mostra "Usando agora" com o tempo', async () => {
+    jest.mocked(fetchActivities).mockResolvedValue({ u1: { name: 'Visual Studio Code', kind: 'app', started_at: Date.now() - 5 * 60_000 } })
+    await render(<ProfileActivities userId="u1" />)
+    expect(await screen.findByText('Usando agora')).toBeOnTheScreen()
+    expect(screen.getByText('Visual Studio Code')).toBeOnTheScreen()
+    expect(screen.getByText('há 5 min')).toBeOnTheScreen()
+  })
+
   it('sem id (prévia do perfil): não busca nada', async () => {
     await render(<ProfileActivities userId={undefined} />)
     expect(fetchActivities).not.toHaveBeenCalled()

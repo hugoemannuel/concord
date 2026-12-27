@@ -112,6 +112,17 @@ describe('gamePayloadFor', () => {
     }
     expect(gamePayloadFor(game, prefs, 5000)).toMatchObject({ hide_time: true })
   })
+
+  it('manda aplicativo desktop com kind app e respeita a preferência por app', () => {
+    const app = { name: 'Visual Studio Code', kind: 'app' as const, startedAt: 1000 }
+    expect(gamePayloadFor(app, DEFAULT_PREFS, 5000)).toEqual({
+      name: 'Visual Studio Code',
+      kind: 'app',
+      started_at: 1000
+    })
+    const hidden = noteSeen(prefsWith({ newItemsShown: false }), 'app', 'Visual Studio Code', 1)
+    expect(gamePayloadFor(app, hidden, 5000)).toBeNull()
+  })
 })
 
 describe('listeningPayloadFor', () => {

@@ -50,7 +50,18 @@ describe('activityRows', () => {
   })
 
   it('conta por tipo', () => {
-    expect(filterCounts(seen())).toEqual({ todos: 3, jogo: 2, musica: 1 })
+    const withApp = noteSeen(seen(), 'app', 'Visual Studio Code', now)
+    expect(filterCounts(seen())).toEqual({ todos: 3, jogo: 2, app: 0, musica: 1 })
+    expect(filterCounts(withApp)).toEqual({ todos: 4, jogo: 2, app: 1, musica: 1 })
+  })
+
+  it('mostra "Usando agora" para app desktop em execução', () => {
+    const p = noteSeen(seen(), 'app', 'Antigravity', now)
+    const app = { name: 'Antigravity', kind: 'app' as const, startedAt: now - 60_000 }
+    const rows = activityRows(p, { game: app, track: null }, 'app', '', now)
+    expect(rows.map((r) => [r.name, r.status, r.live])).toEqual([
+      ['Antigravity', 'Usando agora', true]
+    ])
   })
 })
 
@@ -97,5 +108,15 @@ describe('quickItems', () => {
       { key, kind: 'musica', name: 'Spotify', detail: 'Escondido', hidden: true }
     ])
     expect(quickItems(p, { game: null, track: null }, now)).toEqual([])
+    const app = { name: 'Claude', kind: 'app' as const, startedAt: now - 120_000 }
+    expect(quickItems(p, { game: app, track: null }, now)).toEqual([
+      {
+        key: itemKey('app', 'Claude'),
+        kind: 'app',
+        name: 'Claude',
+        detail: 'há 2 min',
+        hidden: false
+      }
+    ])
   })
 })
