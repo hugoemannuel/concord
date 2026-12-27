@@ -1,11 +1,11 @@
-import { UserPlusIcon, VolumeIcon } from '../../../shared/ui/icons'
+import { UserPlusIcon } from '../../../shared/ui/icons'
 import { pendingLabel } from '../../joinrequests/lib/pendingLabel'
 import { badgeText, voiceBadgeLabel } from '../lib/serverRailBadge'
 import type { ServerRailView } from '../lib/serverRailView'
+import RailVoiceBadge from './RailVoiceBadge'
 
 /** Selos de um servidor (ou pasta fechada) na barra: não lidas, voz e pedidos de entrada. */
 function ServerRailBadges({ view }: { view: ServerRailView }): React.JSX.Element {
-  const voiceLabel = voiceBadgeLabel(view.voice === 'mine')
   return (
     <>
       {view.badge > 0 && (
@@ -13,16 +13,7 @@ function ServerRailBadges({ view }: { view: ServerRailView }): React.JSX.Element
           {badgeText(view.badge)}
         </span>
       )}
-      {view.voice && (
-        <span
-          aria-label={voiceLabel}
-          className={`absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border-[3px] border-[var(--bg-app)] shadow-md ${
-            view.voice === 'mine' ? 'bg-success text-white' : 'bg-accent text-success'
-          }`}
-        >
-          <VolumeIcon className="h-3 w-3" />
-        </span>
-      )}
+      {view.voice && <RailVoiceBadge mine={view.voice === 'mine'} label={voiceBadgeLabel(view.voice === 'mine')} />}
       {view.requests > 0 && (
         <span
           role="img"

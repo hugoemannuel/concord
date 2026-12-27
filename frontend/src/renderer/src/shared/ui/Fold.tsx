@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ChevronRightIcon } from '../../../shared/ui/icons'
+import { ChevronRightIcon } from './icons'
 
 /** Uma dobra: o título com a setinha e, aberta, o conteúdo. */
 export default function Fold({ title, children }: { title: string; children: ReactNode }): React.JSX.Element {

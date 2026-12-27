@@ -103,6 +103,7 @@ var catalog = []Feature{
 	{Key: "enfeite_de_avatar", Source: FromServer},
 	{Key: "plaquinha", Source: FromServer},
 	{Key: "perfis_salvos", Source: FromServer},
+	{Key: "copiar_perfil", Source: FromServer, Since: "2026-12-27"},
 	{Key: "etiqueta_do_servidor", Source: FromServer},
 	{Key: "sons_do_app", Source: FromServer},
 	{Key: "som_de_entrada", Source: FromServer},

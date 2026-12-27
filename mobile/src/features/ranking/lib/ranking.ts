@@ -23,6 +23,9 @@ export function podiumSlots(podium: RankingEntry[]): PodiumSlot[] {
   return [...slot(1), ...slot(0), ...slot(2)]
 }
 
+/** A faixa da pessoa; Pessoa oculta e quem não tem: null. */
+export const plateOf = (e: RankingEntry): string | null => (e.hidden ? null : e.nameplate_url || null)
+
 export const positionLabel = (position: number): string => `#${position}`
 
 export const formatXp = (xp: number): string => `${xp.toLocaleString('pt-BR')} XP`

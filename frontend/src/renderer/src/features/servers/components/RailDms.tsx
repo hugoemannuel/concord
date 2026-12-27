@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../auth/store/authStore'
 import type { ConversationSummary } from '../../chat/api/conversations'
+import { useCallStore } from '../../call/store/callStore'
 import { conversationRoute, conversationTitle } from '../../chat/lib/conversations'
 import { useChatStore } from '../../chat/store/chatStore'
 import GroupIcon from '../../friends/components/GroupIcon'
@@ -52,7 +53,8 @@ function RailDms({ onOpen }: { onOpen: () => void }): React.JSX.Element | null {
   const meId = useAuthStore((s) => s.user?.id)
   const conversations = useChatStore((s) => s.conversations)
   const unreadByRoom = useChatStore((s) => s.unreadByRoom)
-  const entries = unreadRailDms(conversations, unreadByRoom)
+  const callConversationId = useCallStore((s) => s.conversationId)
+  const entries = unreadRailDms(conversations, unreadByRoom, callConversationId)
   if (entries.length === 0) return null
 
   const open = (conv: ConversationSummary): void => {

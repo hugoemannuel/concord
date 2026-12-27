@@ -20,6 +20,7 @@ import { changeMyStatus } from '../lib/myStatus'
 import type { ProfileData } from '../lib/profileTypes'
 import { friendButtonOf, isStranger, relationOf } from '../lib/relationship'
 import { RetrospectivaRow } from '../../retrospectiva/components/RetrospectivaRow'
+import { CopyProfileButton } from './CopyProfileButton'
 import { PersonSheet } from './PersonSheet'
 import { StatusSheet } from './StatusSheet'
 
@@ -34,10 +35,13 @@ interface ProfileActionsProps extends ProfileNavigation {
   profile: ProfileData
   /** Aberto de um servidor: o "Mais" traz apelido, moderação e voz de lá. */
   serverId?: string
+  /** O cartão mostra o perfil da pessoa neste servidor (sem ele, o global): é o que "Copiar perfil" leva. */
+  shownServerId?: string
 }
 
-/** Embaixo do cartão: o meu status no meu perfil; mensagem, amizade e "Mais" no dos outros (CardActions do desktop). */
-export function ProfileActions({ profile, serverId, onOpenConversation, onCalling }: ProfileActionsProps) {
+/** Embaixo do cartão: o meu status no meu perfil; mensagem, amizade, "Mais" e copiar no dos outros (CardFooter do desktop). */
+export function ProfileActions({ shownServerId, ...props }: ProfileActionsProps) {
+  const { profile } = props
   const isMe = useAuthStore((s) => s.user?.id === profile.id)
   if (isMe)
     return (
@@ -48,8 +52,12 @@ export function ProfileActions({ profile, serverId, onOpenConversation, onCallin
     )
   // Maestro e Salinha Bot: ninguém fala com eles nem os denuncia.
   if (isSystemBot(profile.id)) return null
-  if (isStranger(profile.relationship)) return <StrangerActions profile={profile} serverId={serverId} />
-  return <OtherActions profile={profile} serverId={serverId} onOpenConversation={onOpenConversation} onCalling={onCalling} />
+  return (
+    <>
+      {isStranger(profile.relationship) ? <StrangerActions profile={profile} serverId={props.serverId} /> : <OtherActions {...props} />}
+      {profile.is_bot ? null : <CopyProfileButton profile={profile} serverId={shownServerId} />}
+    </>
+  )
 }
 
 /** Pessoa ou bot sem vínculo (ex.: rank global): apenas denunciar perfil. */

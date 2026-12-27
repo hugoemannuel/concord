@@ -132,14 +132,14 @@ func (r *Repository) Delete(ctx context.Context, userID, id string) (*SavedProfi
 	return scan(r.db.QueryRow(ctx, `DELETE FROM saved_profiles WHERE id = $1 AND user_id = $2 RETURNING `+columns, id, userID))
 }
 
-// MediaInUse diz se a URL de avatar/banner ainda é usada por algum perfil ou
+// MediaInUse diz se a URL de avatar/banner/faixa ainda é usada por algum perfil ou
 // perfil salvo (user.MediaKeeper).
 func (r *Repository) MediaInUse(ctx context.Context, url string) (bool, error) {
 	var used bool
 	err := r.db.QueryRow(ctx, `
 		SELECT EXISTS (SELECT 1 FROM saved_profiles WHERE avatar_url = $1)
 			OR EXISTS (SELECT 1 FROM saved_profiles WHERE banner_url = $1)
-			OR EXISTS (SELECT 1 FROM users WHERE avatar_url = $1 OR banner_url = $1)`, url).Scan(&used)
+			OR EXISTS (SELECT 1 FROM users WHERE avatar_url = $1 OR banner_url = $1 OR nameplate_url = $1)`, url).Scan(&used)
 	return used, err
 }
 

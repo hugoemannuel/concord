@@ -10,6 +10,7 @@ import TeamRailButton from '../../team/components/TeamRailButton'
 import { TEAM_PATH, isTeamPath } from '../../team/lib/teamArea'
 import { RailHomeButton, RailNavButton } from './ServerRailButtons'
 import ServerRailList from './ServerRailList'
+import RailCall from './RailCall'
 import RailDms from './RailDms'
 import GuestVisitsRail from '../../guests/components/GuestVisitsRail'
 import ApoioRailButton from '../../apoio/components/ApoioRailButton'
@@ -40,6 +41,9 @@ function ServerRail(): React.JSX.Element {
           unread={dmUnread}
           onClick={clearCurrentServer}
         />
+
+        {/* A chamada privada em que estou */}
+        <RailCall onOpen={clearCurrentServer} />
 
         {/* Quem te mandou mensagem no privado e ainda não foi lida */}
         <RailDms onOpen={clearCurrentServer} />

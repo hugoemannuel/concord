@@ -254,6 +254,34 @@ func TestDBJogos(t *testing.T) {
 	}
 }
 
+// O rank global mostra o banner: só de quem tem, com o aviso de perfil privado.
+func TestDBBanners(t *testing.T) {
+	f := newDBFixture(t)
+	ctx := context.Background()
+	banners := func() map[string]ServerBanner {
+		t.Helper()
+		got, err := f.repo.Banners(ctx, []string{f.server, uuid.NewString()})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	if got := banners(); len(got) != 0 {
+		t.Fatalf("sem perfil: %+v", got)
+	}
+	private := true
+	art := Art{Preset: "rosa", Colors: []string{"#112233", "#445566"}, Angle: 90}
+	if _, _, err := f.repo.Edit(ctx, f.server, func(p Profile) (Profile, bool, error) {
+		p.Banner, p.Private = art, private
+		return p, false, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if got := banners(); len(got) != 1 || !reflect.DeepEqual(got[f.server], ServerBanner{Art: art, Private: true}) {
+		t.Errorf("banner = %+v", got)
+	}
+}
+
 func TestDBBannerComCores(t *testing.T) {
 	f := newDBFixture(t)
 	ctx := context.Background()

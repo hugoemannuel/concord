@@ -88,8 +88,16 @@ describe('filterSections', () => {
     }
   })
 
-  it('"Plugins" acha a vitrine e a IA', () => {
-    for (const q of ['plugin', 'chatgpt', 'cronometro']) expect(ids(q)).toEqual(['plugins'])
+  it('"IA (MCP)" tem aba própria, logo antes de Plugins', () => {
+    const order = SETTINGS_SECTIONS.map((s) => s.id)
+    expect(order.indexOf('ia')).toBe(order.indexOf('plugins') - 1)
+    expect(SETTINGS_SECTIONS.find((s) => s.id === 'ia')?.label).toBe('IA (MCP)')
+    for (const q of ['mcp', 'conectar ia']) expect(ids(q)).toEqual(['ia'])
+  })
+
+  it('"Plugins" acha a vitrine; "chatgpt" acha as duas que usam IA', () => {
+    for (const q of ['plugin', 'cronometro']) expect(ids(q)).toEqual(['plugins'])
+    expect(ids('chatgpt')).toEqual(['ia', 'plugins'])
     // Bots também têm vitrine.
     expect(ids('vitrine').sort()).toEqual(['bots', 'plugins'])
   })

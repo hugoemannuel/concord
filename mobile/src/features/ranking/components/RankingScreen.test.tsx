@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
+import { colors } from '../../../shared/theme/tokens'
 import type { Ranking, RankingEntry } from '../api/ranking'
 import { useRankingStore } from '../store/rankingStore'
 import { ImprovementsHub } from './ImprovementsHub'
@@ -127,6 +128,45 @@ describe('ImprovementsHub', () => {
     expect(screen.getByText('3 servidores')).toBeOnTheScreen()
     await fireEvent.press(screen.getByRole('button', { name: 'Servidores de Jogos' }))
     expect(onOpenGameServers).toHaveBeenCalled()
+  })
+})
+
+describe('RankingScreen: faixa (#907)', () => {
+  const hiddenToo = { includeHiddenElements: true }
+  const plates = () => screen.queryAllByTestId('nameplate-image', hiddenToo)
+  const open = async (entries: RankingEntry[]) => {
+    seed({ ranking: { entries, me: null } })
+    await render(<RankingScreen onBack={jest.fn()} onOpenProfile={jest.fn()} />)
+  }
+
+  it('linha: a faixa da pessoa vai atrás do conteúdo, com o degradê, e o XP ganha fundo', async () => {
+    await open([entry(1), entry(2), entry(3), entry(4, { nameplate_url: '/api/profile-media/f4' }), entry(5)])
+    expect(plates()).toHaveLength(1)
+    expect(plates()[0].props.source.uri).toMatch(/\/api\/profile-media\/f4$/)
+    expect(screen.getByTestId('nameplate-fade', hiddenToo)).toBeTruthy()
+    expect(screen.getByRole('button', { name: '#4 Pessoa 4' })).toHaveStyle({ overflow: 'hidden' })
+    expect(screen.getByText('6.000 XP')).toHaveStyle({ backgroundColor: colors.bgPrimary })
+    expect(screen.getByText('5.000 XP')).not.toHaveStyle({ backgroundColor: colors.bgPrimary })
+  })
+
+  it('pódio: a faixa preenche o degrau, com o número por cima de um véu escuro', async () => {
+    await open([entry(1, { nameplate_url: '/api/profile-media/f1' }), entry(2), entry(3)])
+    expect(plates()).toHaveLength(1)
+    expect(screen.getAllByTestId('podium-scrim', hiddenToo)).toHaveLength(1)
+    expect(screen.queryByTestId('nameplate-fade', hiddenToo)).toBeNull()
+    expect(screen.getByText('#1')).toBeOnTheScreen()
+  })
+
+  it('faixa em GIF fica parada', async () => {
+    await open([entry(1), entry(2), entry(3), entry(4, { nameplate_url: '/api/profile-media/a_f4' })])
+    expect(plates()[0].props.source.uri).toMatch(/a_f4\/static$/)
+  })
+
+  it('Pessoa oculta e quem não tem faixa: nada', async () => {
+    const hidden = { user_id: '', username: '', display_name: '', hidden: true, nameplate_url: '/api/profile-media/f' }
+    await open([entry(1, hidden), entry(2), entry(3), entry(4, hidden)])
+    expect(plates()).toHaveLength(0)
+    expect(screen.queryByTestId('podium-scrim', hiddenToo)).toBeNull()
   })
 })
 

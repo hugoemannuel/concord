@@ -12,6 +12,7 @@ import CardScroll from './card/CardScroll'
 import LiveExtras from './card/LiveExtras'
 import { useProfileCardPlacement } from '../hooks/useProfileCardPlacement'
 import { useProfileViewModel } from '../hooks/useProfileViewModel'
+import { shownServerId } from '../../memberProfiles/hooks/useCardMemberProfile'
 import CardMemberProfileNotice from '../../memberProfiles/components/CardMemberProfileNotice'
 import ProfileScope from '../../memberProfiles/components/ProfileScope'
 import PersonalNotes from '../../personalNotes/components/PersonalNotes'
@@ -135,6 +136,7 @@ function ProfileCardContent({ target }: { target: ProfileCardTarget }): React.JS
             <CardFooter
               view={view}
               userId={target.userId}
+              serverId={shownServerId(memberProfile)}
               close={close}
               onEditProfile={editProfile}
               onEditNickname={editNickname}

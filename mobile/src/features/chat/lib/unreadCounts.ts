@@ -23,7 +23,7 @@ export const totalUnread = (conversations: ConversationSummary[]): number =>
 /** Quantas DMs não lidas aparecem no trilho (como no Discord); as outras ficam no selo das DMs. */
 export const MAX_RAIL_DMS = 5
 
-/** Uma DM não lida no trilho (o que basta para mostrar e abrir a conversa). */
+/** Uma conversa no trilho (o que basta para mostrar e abrir). */
 export interface RailDm {
   id: string
   title: string
@@ -36,15 +36,18 @@ export interface RailDm {
 export const unreadRailDms = (conversations: ConversationSummary[]): ConversationSummary[] =>
   sortConversations(conversations.filter((c) => c.unread_count > 0)).slice(0, MAX_RAIL_DMS)
 
-/** O que o trilho mostra de cada DM não lida: a foto de quem mandou (no grupo, o ícone dele). */
+/** O que o trilho mostra de uma conversa: a foto da outra pessoa (no grupo, o ícone dele). */
+export const railDmOf = (c: ConversationSummary, myId: string | undefined, nicknames?: Nicknames): RailDm => ({
+  id: c.id,
+  title: conversationTitle(c, myId, nicknames),
+  type: c.type,
+  avatarUrl: c.type === 'dm' ? c.other_user?.avatar_url : c.icon_url,
+  unread: c.unread_count
+})
+
+/** As DMs não lidas do trilho. */
 export const railDmsOf = (conversations: ConversationSummary[], myId: string | undefined, nicknames?: Nicknames): RailDm[] =>
-  unreadRailDms(conversations).map((c) => ({
-    id: c.id,
-    title: conversationTitle(c, myId, nicknames),
-    type: c.type,
-    avatarUrl: c.type === 'dm' ? c.other_user?.avatar_url : c.icon_url,
-    unread: c.unread_count
-  }))
+  unreadRailDms(conversations).map((c) => railDmOf(c, myId, nicknames))
 
 /** Texto do selo: 99+ para não estourar o círculo. */
 export const badgeText = (count: number): string => (count > 99 ? '99+' : String(count))

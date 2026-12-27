@@ -22,6 +22,18 @@ describe('DM não lida no trilho', () => {
     expect(html).toContain('title="Ana, 1 mensagem não lida"')
   })
 
+  it('em chamada: selo de voz verde, sem o selo de mensagens quando não há nenhuma', () => {
+    const html = renderToStaticMarkup(
+      <RailDmItem name="Ana" unread={0} inCall onOpen={vi.fn()}>
+        <span />
+      </RailDmItem>
+    )
+    expect(html).toContain('aria-label="Ana, em chamada"')
+    expect(html).toContain('data-voice="mine"')
+    expect(html).not.toContain('bg-danger')
+    expect(item(2)).not.toContain('data-voice')
+  })
+
   it('muitas mensagens viram 99+', () => {
     expect(item(150)).toContain('>99+</span>')
   })

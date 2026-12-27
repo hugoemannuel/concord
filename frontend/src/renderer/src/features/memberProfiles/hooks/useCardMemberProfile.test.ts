@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cardMemberProfile, openServerOf } from './useCardMemberProfile'
+import { cardMemberProfile, openServerOf, shownServerId } from './useCardMemberProfile'
 
 const input = {
   userId: 'u1',
@@ -14,6 +14,14 @@ describe('openServerOf', () => {
     expect(openServerOf('s1', '/dms/1')).toBeNull()
     expect(openServerOf('s1', '/servers/s2')).toBeNull()
     expect(openServerOf(undefined, '/servers/s1')).toBeNull()
+  })
+})
+
+describe('shownServerId', () => {
+  it('só quando o cartão mostra o perfil do servidor', () => {
+    expect(shownServerId(cardMemberProfile(input))).toBe('s1')
+    expect(shownServerId(cardMemberProfile({ ...input, globalFor: 'u1' }))).toBeUndefined()
+    expect(shownServerId(cardMemberProfile({ ...input, profile: undefined }))).toBeUndefined()
   })
 })
 

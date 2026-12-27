@@ -8,6 +8,7 @@ export type SettingsSectionId =
   | 'profiles'
   | 'activity'
   | 'privacy'
+  | 'ia'
   | 'plugins'
   | 'bots'
   | 'appearance'
@@ -139,6 +140,12 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
       'idade',
       'maiores de 18'
     ]
+  },
+  {
+    id: 'ia',
+    label: 'IA (MCP)',
+    group: 'user',
+    keywords: ['conectar ia', 'inteligência artificial', 'claude', 'chatgpt', 'cursor']
   },
   {
     id: 'plugins',
