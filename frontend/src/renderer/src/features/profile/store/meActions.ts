@@ -1,10 +1,13 @@
 import { logout, logoutAll } from '../../auth/api/auth'
 import { changePassword } from '../../auth/api/account'
 import { clearSession } from '../../../shared/api/client'
-import { setStatus } from '../api/users'
+import { setStatus, setStatusText } from '../api/users'
 import type { ChosenStatus } from '../../friends/lib/presenceStatus'
 import router from '../../../app/router'
 import { useAuthStore } from '../../auth/store/authStore'
+import { commitMe } from '../../auth/store/accountActions'
+import { patchMemberProfile } from '../../memberProfiles/api/memberProfiles'
+import type { NoteScope } from '../lib/noteEditor'
 import { useBoasVindasStore } from '../../boasvindas/store/boasVindasStore'
 import { useChannelNameStore } from '../../servers/store/channelNameStore'
 import { useChatStore } from '../../chat/store/chatStore'
@@ -96,5 +99,41 @@ export async function changeMyStatus(status: ChosenStatus): Promise<void> {
   } catch (err) {
     patchMyStatus(previous)
     showToast.error(errorMessage(err, 'Não foi possível mudar o status.'))
+  }
+}
+
+/** Salva a nota no escopo atual (global ou servidor). Devolve false se falhar. */
+export async function saveMyNote(
+  text: string,
+  scope: NoteScope = { kind: 'global' }
+): Promise<boolean> {
+  const clean = text.trim()
+  try {
+    if (scope.kind === 'server') {
+      const view = await patchMemberProfile(scope.serverId, { status_text: clean })
+      useMemberProfileStore
+        .getState()
+        .apply(scope.serverId, view.user_id, view.has_profile ? view.profile : null)
+      return true
+    }
+    commitMe(await setStatusText(clean))
+    return true
+  } catch (err) {
+    showToast.error(errorMessage(err, 'Não foi possível salvar a nota.'))
+    return false
+  }
+}
+
+/** Remove a sobrescrita da nota no servidor e volta a herdar a nota global. */
+export async function resetMyServerNote(serverId: string): Promise<boolean> {
+  try {
+    const view = await patchMemberProfile(serverId, { status_text: null })
+    useMemberProfileStore
+      .getState()
+      .apply(serverId, view.user_id, view.has_profile ? view.profile : null)
+    return true
+  } catch (err) {
+    showToast.error(errorMessage(err, 'Não foi possível salvar a nota.'))
+    return false
   }
 }

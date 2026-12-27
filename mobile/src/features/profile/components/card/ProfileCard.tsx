@@ -13,6 +13,9 @@ import { CardLinks, openExternal } from './CardLinks'
 import { CardInfoBox } from './CardInfoBox'
 import { CardNames } from './CardNames'
 import { CardNote } from './CardNote'
+import { CardNoteEditor } from './CardNoteEditor'
+import { noteScopeKey, type NoteScope } from '../../lib/noteEditor'
+import { resetMyServerNote, saveMyNote } from '../../lib/myNote'
 import { useAuthStore } from '../../../auth/store/authStore'
 import { useFriendNickname } from '../../../personalNotes/store/friendNicknameStore'
 import { hasCardInfo } from '../../lib/cardInfo'
@@ -36,6 +39,8 @@ interface ProfileCardProps {
   serverId?: string
   /** Prévia da edição do perfil: sem a atividade de agora. */
   preview?: boolean
+  /** Escopo da edição rápida da nota (só no próprio cartão fora da prévia). */
+  noteScope?: NoteScope
 }
 
 const NO_SIZE = { width: 0, height: 0 }
@@ -80,12 +85,17 @@ function CardDetails({ profile, look, serverId, preview, onOpenLink }: CardDetai
 }
 
 /** O cartão do perfil como os outros o veem, com o fundo, a borda e o efeito animado do tema. */
-export function ProfileCard({ profile, status, onOpenLink = openExternal, serverId, preview = false }: ProfileCardProps) {
+export function ProfileCard({ profile, status, onOpenLink = openExternal, serverId, preview = false, noteScope }: ProfileCardProps) {
   const isMe = useAuthStore((s) => s.user?.id === profile.id)
   const nickname = useServerMembersStore((s) => (serverId ? s.byServer[serverId]?.find((m) => m.user_id === profile.id)?.nickname : undefined))
   const friendNickname = useFriendNickname(preview ? undefined : profile.id)
   const shownName = friendNickname || nickname || profile.display_name
   const [size, setSize] = useState(NO_SIZE)
+  const [editingScope, setEditingScope] = useState<string | null>(null)
+  const canEditNote = isMe && !preview && Boolean(noteScope)
+  const activeScope: NoteScope = noteScope ?? { kind: 'global' }
+  const scopeKey = noteScopeKey(activeScope)
+  const editingNote = canEditNote && editingScope === scopeKey
   const look = cardLook(profile.profile_theme)
   // O desenho do Skia precisa do tamanho real do cartão: antes de medir, valem os estilos do React Native.
   const measured = size.width > 0 && size.height > 0
@@ -99,13 +109,27 @@ export function ProfileCard({ profile, status, onOpenLink = openExternal, server
       <View style={styles.avatar}>
         <View style={styles.avatarLeft}>
           <CardAvatar name={shownName} uri={profile.avatar_url} status={status} cutout={look.backgroundColor} decorationUrl={profile.avatar_decoration_url} />
-          <CardNote note={profile.status_text} ink={look.ink} />
+          <CardNote
+            note={profile.status_text}
+            ink={look.ink}
+            onPress={canEditNote ? () => setEditingScope((current) => (current === scopeKey ? null : scopeKey)) : undefined}
+          />
         </View>
         <View style={styles.level}>
           {profile.is_bot ? null : <LevelBadge userId={profile.id} size="md" onPress={() => replayLevelUp(profile.id, shownName)} />}
         </View>
       </View>
       <View style={styles.body}>
+        {editingNote ? (
+          <CardNoteEditor
+            key={scopeKey}
+            initialNote={profile.status_text?.trim() ?? ''}
+            scope={activeScope}
+            onSave={(text) => saveMyNote(text, activeScope)}
+            onResetToGlobal={activeScope.kind === 'server' ? () => resetMyServerNote(activeScope.serverId) : undefined}
+            onClose={() => setEditingScope(null)}
+          />
+        ) : null}
         <CardNames
           displayName={profile.display_name}
           username={profile.username}

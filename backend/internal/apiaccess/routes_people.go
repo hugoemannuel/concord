@@ -10,6 +10,7 @@ var profileRoutes = []Route{
 	both("GET", "/api/users/:id/badges", cred.ScopeProfileRead, "Lista as insígnias de alguém"),
 	person("PUT", "/api/users/me/profile", cred.ScopeProfileEdit, "Muda nome, bio, pronomes, cores, links e estilo do nome"),
 	both("PUT", "/api/users/me/status", cred.ScopeProfileEdit, "Muda o seu status"),
+	person("PUT", "/api/users/me/status-text", cred.ScopeProfileEdit, "Muda a nota do seu perfil"),
 	person("POST", "/api/users/me/avatar", cred.ScopeProfileEdit, "Troca a sua foto"),
 	person("DELETE", "/api/users/me/avatar", cred.ScopeProfileEdit, "Tira a sua foto"),
 	person("POST", "/api/users/me/banner", cred.ScopeProfileEdit, "Troca o seu banner"),

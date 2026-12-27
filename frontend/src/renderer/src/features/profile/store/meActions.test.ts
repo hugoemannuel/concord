@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const calls = vi.hoisted(() => [] as string[])
+const noteMocks = vi.hoisted(() => ({
+  setStatusText: vi.fn(),
+  patchMemberProfile: vi.fn(),
+  commitMe: vi.fn(),
+  applyMember: vi.fn()
+}))
 const track = (name: string) => (): void => {
   calls.push(name)
 }
@@ -15,7 +21,21 @@ vi.mock('../../../shared/api/client', () => ({
     calls.push('clearSession')
   })
 }))
-vi.mock('../api/users', () => ({ setStatus: vi.fn() }))
+vi.mock('../api/users', () => ({
+  setStatus: vi.fn(),
+  setStatusText: noteMocks.setStatusText
+}))
+vi.mock('../../memberProfiles/api/memberProfiles', () => ({
+  patchMemberProfile: noteMocks.patchMemberProfile
+}))
+vi.mock('../../auth/store/accountActions', () => ({
+  commitMe: noteMocks.commitMe
+}))
+vi.mock('../../memberProfiles/store/memberProfileStore', () => ({
+  useMemberProfileStore: {
+    getState: () => ({ apply: noteMocks.applyMember, reset: track('memberProfiles') })
+  }
+}))
 vi.mock('../../../app/router', () => ({ default: { navigate: vi.fn() } }))
 vi.mock('../../../shared/store/toastStore', () => ({ showToast: { error: vi.fn() } }))
 const auth = vi.hoisted(() => {
@@ -59,7 +79,7 @@ vi.mock('../../settings/store/settingsStore', () => ({
   useSettingsStore: { getState: () => ({ forceClose: track('settings') }) }
 }))
 
-import { changeMyStatus, logoutAndReset } from './meActions'
+import { changeMyStatus, logoutAndReset, resetMyServerNote, saveMyNote } from './meActions'
 import { setStatus } from '../api/users'
 import { showToast } from '../../../shared/store/toastStore'
 
@@ -162,5 +182,66 @@ describe('changeMyStatus', () => {
     auth.user = { id: 'u1', status: 'online' }
     await changeMyStatus('idle')
     expect(auth.user).toBeNull()
+  })
+})
+
+describe('saveMyNote e resetMyServerNote', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('salva nota global usando PUT /users/me/status-text e commitMe', async () => {
+    const saved = { id: 'u1', status_text: 'oi' }
+    noteMocks.setStatusText.mockResolvedValue(saved)
+
+    const ok = await saveMyNote('  oi  ', { kind: 'global' })
+
+    expect(ok).toBe(true)
+    expect(noteMocks.setStatusText).toHaveBeenCalledWith('oi')
+    expect(noteMocks.commitMe).toHaveBeenCalledWith(saved)
+    expect(noteMocks.patchMemberProfile).not.toHaveBeenCalled()
+  })
+
+  it('salva nota no servidor usando PATCH my-profile e memberProfileStore', async () => {
+    noteMocks.patchMemberProfile.mockResolvedValue({
+      server_id: 's1',
+      user_id: 'u1',
+      has_profile: true,
+      profile: { status_text: 'daqui' }
+    })
+
+    const ok = await saveMyNote('  daqui  ', { kind: 'server', serverId: 's1', hasOverride: false })
+
+    expect(ok).toBe(true)
+    expect(noteMocks.patchMemberProfile).toHaveBeenCalledWith('s1', { status_text: 'daqui' })
+    expect(noteMocks.applyMember).toHaveBeenCalledWith('s1', 'u1', { status_text: 'daqui' })
+    expect(noteMocks.setStatusText).not.toHaveBeenCalled()
+  })
+
+  it('volta à nota global no servidor enviando status_text: null', async () => {
+    noteMocks.patchMemberProfile.mockResolvedValue({
+      server_id: 's1',
+      user_id: 'u1',
+      has_profile: false,
+      profile: {}
+    })
+
+    const ok = await resetMyServerNote('s1')
+
+    expect(ok).toBe(true)
+    expect(noteMocks.patchMemberProfile).toHaveBeenCalledWith('s1', { status_text: null })
+    expect(noteMocks.applyMember).toHaveBeenCalledWith('s1', 'u1', null)
+  })
+
+  it('em erro mostra toast e devolve false sem alterar o store', async () => {
+    noteMocks.setStatusText.mockRejectedValue('offline')
+    expect(await saveMyNote('oi', { kind: 'global' })).toBe(false)
+    expect(showToast.error).toHaveBeenCalledWith('Não foi possível salvar a nota.')
+    expect(noteMocks.commitMe).not.toHaveBeenCalled()
+
+    noteMocks.patchMemberProfile.mockRejectedValue('offline')
+    expect(await resetMyServerNote('s1')).toBe(false)
+    expect(showToast.error).toHaveBeenCalledTimes(2)
+    expect(noteMocks.applyMember).not.toHaveBeenCalled()
   })
 })

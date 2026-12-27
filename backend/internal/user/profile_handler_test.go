@@ -275,10 +275,11 @@ func mustJSON(t *testing.T, v any) string {
 func TestOwnProfileResponsesKeepOwnEmail(t *testing.T) {
 	e := newProfileEnv(t)
 	responses := map[string]*httptest.ResponseRecorder{
-		"PUT /me/profile":   e.do(t, http.MethodPut, "/api/users/me/profile", []byte(`{"display_name":"Mugis","links":[]}`), "application/json"),
-		"PUT /me/status":    e.do(t, http.MethodPut, "/api/users/me/status", []byte(`{"status":"idle"}`), "application/json"),
-		"POST /me/avatar":   e.upload(t, "/api/users/me/avatar", map[string][]byte{"file": pngData()}),
-		"DELETE /me/avatar": e.do(t, http.MethodDelete, "/api/users/me/avatar", nil, ""),
+		"PUT /me/profile":     e.do(t, http.MethodPut, "/api/users/me/profile", []byte(`{"display_name":"Mugis","links":[]}`), "application/json"),
+		"PUT /me/status":      e.do(t, http.MethodPut, "/api/users/me/status", []byte(`{"status":"idle"}`), "application/json"),
+		"PUT /me/status-text": e.do(t, http.MethodPut, "/api/users/me/status-text", []byte(`{"status_text":"oi"}`), "application/json"),
+		"POST /me/avatar":     e.upload(t, "/api/users/me/avatar", map[string][]byte{"file": pngData()}),
+		"DELETE /me/avatar":   e.do(t, http.MethodDelete, "/api/users/me/avatar", nil, ""),
 	}
 	for what, rec := range responses {
 		if rec.Code != http.StatusOK {

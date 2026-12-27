@@ -163,6 +163,16 @@ func (r *fakeProfileRepo) SetStatus(_ context.Context, id string, status string)
 	return &copied, nil
 }
 
+func (r *fakeProfileRepo) SetStatusText(_ context.Context, id string, statusText string) (*User, error) {
+	u, err := r.find(id)
+	if err != nil {
+		return nil, err
+	}
+	u.StatusText = statusText
+	copied := *u
+	return &copied, nil
+}
+
 type fakeEvents struct {
 	published []PublicProfile
 	statuses  map[string]string

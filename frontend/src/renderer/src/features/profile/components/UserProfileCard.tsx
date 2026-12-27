@@ -35,6 +35,7 @@ function ProfileCardContent({ target }: { target: ProfileCardTarget }): React.JS
     view,
     theme,
     look,
+    quickNote,
     replayLevelUp,
     editProfile,
     editNickname
@@ -103,6 +104,7 @@ function ProfileCardContent({ target }: { target: ProfileCardTarget }): React.JS
               />
             }
             onEditProfile={view.isMe ? editProfile : undefined}
+            quickNote={quickNote}
             onOpenProfile={() => openFullProfile('about')}
             loading={view.profileLoading}
           >

@@ -19,6 +19,16 @@ func (r *Repository) UpdateProfile(ctx context.Context, id string, in ProfileInp
 	return updateProfile(ctx, r.db, id, in)
 }
 
+// SetStatusText atualiza apenas a nota do perfil (texto vazio limpa a nota).
+func (r *Repository) SetStatusText(ctx context.Context, id, statusText string) (*User, error) {
+	return scanUser(r.db.QueryRow(
+		ctx,
+		`UPDATE users SET status_text = $2, updated_at = NOW() WHERE id = $1 RETURNING `+userColumns,
+		id,
+		statusText,
+	))
+}
+
 func updateProfile(ctx context.Context, q rowQuerier, id string, in ProfileInput) (*User, error) {
 	return scanUser(q.QueryRow(
 		ctx,

@@ -10,7 +10,7 @@ import { ProfileBioSkeleton } from '../../../shared/ui/skeleton/layouts'
 import CardAvatar from './card/CardAvatar'
 import CardBanner from './card/CardBanner'
 import CardNames from './card/CardNames'
-import CardNote from './card/CardNote'
+import CardNote, { type CardNoteQuickProps } from './card/CardNote'
 import { CardBio, CardLinks, MaestroHowto } from './card/CardSections'
 import type { NameStyle } from '../lib/nameStyle'
 import { SPOT_PLACEHOLDER, type CardSpot } from '../lib/cardSpots'
@@ -56,6 +56,8 @@ interface ProfileCardBodyProps {
   badges?: ReactNode
   /** Só no próprio perfil: avatar e nota vazia levam ao editor. */
   onEditProfile?: () => void
+  /** Próprio cartão (fora da prévia): edita a nota inline no balão. */
+  quickNote?: CardNoteQuickProps
   /** No cartão flutuante: clicar no avatar ou no nome abre a tela de perfil completo. */
   onOpenProfile?: () => void
   /** Prévia do editor: o avatar não usa o profileStore (mostra o rascunho). */
@@ -107,6 +109,7 @@ function ProfileCardBody({
   badge,
   badges,
   onEditProfile,
+  quickNote,
   onOpenProfile,
   preview = false,
   loading = false,
@@ -151,6 +154,7 @@ function ProfileCardBody({
               note={profile.status_text?.trim()}
               onAdd={addNote(isMe, onEditProfile, onEdit)}
               onEdit={onEdit}
+              quickNote={onEdit ? undefined : quickNote}
               placeholder={placeholders?.note}
             />
           </div>

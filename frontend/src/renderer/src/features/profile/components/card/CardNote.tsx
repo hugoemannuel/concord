@@ -1,25 +1,116 @@
-import { PlusIcon } from '../../../../shared/ui/icons'
+import { useRef, useState, type Ref } from 'react'
+import { PencilIcon, PlusIcon } from '../../../../shared/ui/icons'
 import type { CardSpot } from '../../lib/cardSpots'
+import { noteScopeKey, type NoteScope } from '../../lib/noteEditor'
+import CardNoteEditor from './CardNoteEditor'
 import EditableSpot from './EditableSpot'
 
-/**
- * Nota: o balão ao lado da foto, como no Discord. No próprio perfil sem nota,
- * o convite para adicionar uma.
- */
-export default function CardNote({
-  note,
-  onAdd,
-  onEdit,
-  placeholder = 'Adicionar uma nota'
-}: {
+export interface CardNoteQuickProps {
+  scope: NoteScope
+  onSave: (text: string) => Promise<boolean>
+  onResetToGlobal?: () => Promise<boolean>
+}
+
+interface CardNoteProps {
   note?: string
   onAdd?: () => void
   /** O convite do balão vazio (no editor: "No que você está pensando?"). */
   placeholder?: string
   /** Prévia do editor: a nota abre o modal dela. */
   onEdit?: (spot: CardSpot) => void
-}): React.JSX.Element | null {
-  if (!note && !onAdd) return null
+  /** Próprio cartão (fora da prévia): edita a nota inline no balão. */
+  quickNote?: CardNoteQuickProps
+}
+
+const EMPTY_BUBBLE_CLASS =
+  'focus-ring relative flex max-w-[170px] cursor-pointer items-center gap-1.5 rounded-xl border border-subtle bg-primary px-3 py-2 text-left text-ds-xs italic text-muted shadow-lg transition-colors hover:text-normal'
+
+const NOTE_TEXT_CLASS =
+  'relative max-w-[170px] break-words rounded-xl border border-subtle bg-primary px-3 py-2 text-ds-xs leading-snug text-normal shadow-lg'
+
+const EDITABLE_NOTE_CLASS =
+  'group/note focus-ring relative flex max-w-[170px] cursor-pointer items-start gap-1.5 rounded-xl border border-subtle bg-primary px-3 py-2 text-left text-ds-xs leading-snug text-normal shadow-lg transition-colors hover:border-normal'
+
+function BubbleContent({
+  note,
+  placeholder,
+  onAdd,
+  onEdit,
+  onQuickOpen,
+  triggerRef
+}: {
+  note?: string
+  placeholder: string
+  onAdd?: () => void
+  onEdit?: (spot: CardSpot) => void
+  onQuickOpen?: () => void
+  triggerRef?: Ref<HTMLButtonElement>
+}): React.JSX.Element {
+  if (onQuickOpen) {
+    if (note) {
+      return (
+        <button
+          ref={triggerRef}
+          type="button"
+          onClick={onQuickOpen}
+          aria-label="Editar nota"
+          title="Editar nota"
+          className={EDITABLE_NOTE_CLASS}
+        >
+          <span className="min-w-0 break-words">{note}</span>
+          <PencilIcon
+            size={12}
+            className="mt-0.5 shrink-0 text-muted transition-opacity [@media(hover:hover)]:opacity-60 [@media(hover:hover)]:group-hover/note:opacity-100 [@media(hover:hover)]:group-focus-visible/note:opacity-100"
+          />
+        </button>
+      )
+    }
+    return (
+      <button ref={triggerRef} type="button" onClick={onQuickOpen} className={EMPTY_BUBBLE_CLASS}>
+        <PlusIcon size={12} className="shrink-0 text-muted" />
+        {placeholder}
+      </button>
+    )
+  }
+  if (note) {
+    return (
+      <EditableSpot spot="note" onEdit={onEdit} className="rounded-xl">
+        <p className={NOTE_TEXT_CLASS}>{note}</p>
+      </EditableSpot>
+    )
+  }
+  return (
+    <button type="button" onClick={onAdd} className={EMPTY_BUBBLE_CLASS}>
+      <PlusIcon size={12} className="shrink-0 text-muted" />
+      {placeholder}
+    </button>
+  )
+}
+
+/**
+ * Nota: o balão ao lado da foto, como no Discord. No próprio perfil sem nota,
+ * o convite para adicionar uma; com `quickNote`, clica e edita direto ali.
+ */
+export default function CardNote({
+  note,
+  onAdd,
+  onEdit,
+  quickNote,
+  placeholder = 'Adicionar uma nota'
+}: CardNoteProps): React.JSX.Element | null {
+  const scopeKey = quickNote ? noteScopeKey(quickNote.scope) : ''
+  const [editingScope, setEditingScope] = useState<string | null>(null)
+  const triggerRef = useRef<HTMLButtonElement | null>(null)
+  const canQuickEdit = Boolean(quickNote && !onEdit)
+  const editing = canQuickEdit && editingScope === scopeKey
+
+  const closeEditor = (): void => {
+    setEditingScope(null)
+    triggerRef.current?.focus()
+  }
+
+  if (!note && !onAdd && !canQuickEdit) return null
+
   return (
     <div className="pointer-events-auto relative mt-[38px] min-w-0">
       <span
@@ -30,21 +121,27 @@ export default function CardNote({
         aria-hidden="true"
         className="absolute -left-4 -top-0.5 h-1.5 w-1.5 rounded-full border border-subtle bg-primary"
       />
-      {note ? (
-        <EditableSpot spot="note" onEdit={onEdit} className="rounded-xl">
-          <p className="relative max-w-[170px] break-words rounded-xl border border-subtle bg-primary px-3 py-2 text-ds-xs leading-snug text-normal shadow-lg">
-            {note}
-          </p>
-        </EditableSpot>
-      ) : (
-        <button
-          type="button"
-          onClick={onAdd}
-          className="relative flex max-w-[170px] cursor-pointer items-center gap-1.5 rounded-xl border border-subtle bg-primary px-3 py-2 text-left text-ds-xs italic text-muted shadow-lg transition-colors hover:text-normal"
-        >
-          <PlusIcon className="h-3.5 w-3.5 shrink-0 rounded-full bg-[var(--text-muted)] p-0.5 text-[var(--bg-floating)]" />
-          {placeholder}
-        </button>
+      <BubbleContent
+        note={note}
+        placeholder={placeholder}
+        onAdd={onAdd}
+        onEdit={onEdit}
+        triggerRef={triggerRef}
+        onQuickOpen={
+          canQuickEdit
+            ? () => setEditingScope((current) => (current === scopeKey ? null : scopeKey))
+            : undefined
+        }
+      />
+      {editing && quickNote && (
+        <CardNoteEditor
+          key={scopeKey}
+          initialNote={note ?? ''}
+          scope={quickNote.scope}
+          onSave={quickNote.onSave}
+          onResetToGlobal={quickNote.onResetToGlobal}
+          onClose={closeEditor}
+        />
       )}
     </div>
   )
