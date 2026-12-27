@@ -133,7 +133,7 @@ O cargo nasce junto com o bot, **no fim da lista**: para dar um cargo a alguém 
 | Gerenciar servidor | `MANAGE_SERVER` | 8 |
 | Ver registro de auditoria | `VIEW_AUDIT_LOG` | 16384 |
 | Criar convite | `CREATE_INVITE` | 16 |
-| Gerenciar mesa de áudio | `MANAGE_EXPRESSIONS` | 8388608 |
+| Gerenciar expressões | `MANAGE_EXPRESSIONS` | 8388608 |
 | Adicionar sons | `ADD_SOUNDS` | 268435456 |
 | Adicionar figurinhas | `ADD_STICKERS` | 536870912 |
 | Adicionar emojis | `ADD_EMOJIS` | 32768 |
@@ -158,6 +158,7 @@ O cargo nasce junto com o bot, **no fim da lista**: para dar um cargo a alguém 
 | Mover membros | `MOVE_MEMBERS` | 2097152 |
 | Desconectar membros | `DISCONNECT_MEMBERS` | 16777216 |
 | Convidar visitantes | `INVITE_GUESTS` | 33554432 |
+| Trancar sala de voz | `LOCK_VOICE_CHANNEL` | 4294967296 |
 
 Para juntar permissões pela API, some os números: ver canais e enviar mensagens é 1 + 256 = 257.
 

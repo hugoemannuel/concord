@@ -1,4 +1,4 @@
-import { Perm } from '../../servers/lib/permissions'
+import { Perm, has } from '../../servers/lib/permissions'
 import { MAX_EMOJIS_PER_SERVER } from '../../emojis/api/emojis'
 import { emojiNameError } from '../../emojis/lib/emojiUpload'
 
@@ -21,7 +21,7 @@ const KINDS: Record<ExpressionKind, { addPerm: number; limit: number; plural: st
 
 /** Pode enviar um novo desse tipo ao servidor. */
 export function canAddExpression(kind: ExpressionKind, perms: number): boolean {
-  return (perms & KINDS[kind].addPerm) !== 0
+  return has(perms, KINDS[kind].addPerm)
 }
 
 /** Pode editar e apagar: quem enviou ou quem tem Gerenciar expressões. */
@@ -31,7 +31,7 @@ export function canManageExpression(
   perms: number
 ): boolean {
   if (meId && item.uploader_id === meId) return true
-  return (perms & Perm.MANAGE_EXPRESSIONS) !== 0
+  return has(perms, Perm.MANAGE_EXPRESSIONS)
 }
 
 /** O servidor já chegou ao limite desse tipo. */

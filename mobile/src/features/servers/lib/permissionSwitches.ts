@@ -1,5 +1,5 @@
 // Cópia das contas de frontend/src/renderer/src/features/servers/components/PermissionSwitches.tsx: mantenha iguais.
-import { ALL_PERMISSIONS, Perm } from './permissions'
+import { ALL_PERMISSIONS, Perm, add, has, remove } from './permissions'
 
 export interface ItemState {
   allowed: boolean
@@ -24,7 +24,7 @@ export function computeItemState(
   }
 
   const allowed = !isAdminActive && canToggle(bit)
-  const checked = isAdminActive || (currentValue & bit) !== 0
+  const checked = isAdminActive || has(currentValue, bit)
   const title = isAdminActive
     ? 'Desabilitado para edição pois Administrador está ativo.'
     : allowed
@@ -41,8 +41,9 @@ export function nextPermissionsValue(
   nextChecked: boolean
 ): number {
   if (isCurrentAdmin) {
-    const next = nextChecked ? value | Perm.ADMINISTRATOR | ALL_PERMISSIONS : value & ~Perm.ADMINISTRATOR
-    return next >>> 0
+    return nextChecked
+      ? add(add(value, Perm.ADMINISTRATOR), ALL_PERMISSIONS)
+      : remove(value, Perm.ADMINISTRATOR)
   }
-  return (nextChecked ? value | bit : value & ~bit) >>> 0
+  return nextChecked ? add(value, bit) : remove(value, bit)
 }

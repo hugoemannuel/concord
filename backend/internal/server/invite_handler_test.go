@@ -52,7 +52,8 @@ func TestListasDeConvites(t *testing.T) {
 		"meus convites com falha":    {"ana", "/invites", "ListInvitesByInvitee", respostaHTTP{http.StatusInternalServerError, `{"error":"failed to list invites"}`}},
 		"do servidor":                {"dono", "/servers/s1/invites", "", respostaHTTP{http.StatusOK, `[]`}},
 		"do servidor sem usuário":    {"", "/servers/s1/invites", "", respostaHTTP{http.StatusUnauthorized, `{"error":"unauthorized"}`}},
-		"do servidor sem ser membro": {"ana", "/servers/s1/invites", "", respostaHTTP{http.StatusForbidden, `{"error":"you are not a member of this server"}`}},
+		"do servidor sem permissão":  {"ana", "/servers/s1/invites", "", respostaHTTP{http.StatusForbidden, `"code":"missing_permission"`}},
+		"do servidor sem ser membro": {"zeca", "/servers/s1/invites", "", respostaHTTP{http.StatusForbidden, `"code":"not_member"`}},
 		"do servidor com falha":      {"dono", "/servers/s1/invites", "ListInvitesByServer", respostaHTTP{http.StatusInternalServerError, `{"error":"failed to list invites"}`}},
 	}
 	for nome, caso := range casos {

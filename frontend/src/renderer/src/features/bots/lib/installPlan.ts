@@ -1,5 +1,5 @@
 import type { InstallInput, InstallTarget, PublicBot } from '../api/bots'
-import { Perm } from '../../servers/lib/permissions'
+import { Perm, add, has, intersect, remove } from '../../servers/lib/permissions'
 import { DEFAULT_BOT_PERMISSIONS, grantable, missingFrom, permissionLines, type PermissionLine } from './botPermissions'
 
 export interface InstallPlan {
@@ -13,8 +13,8 @@ export interface InstallPlan {
 
 /** Com Administrador ligado, só ele; desligado, ele e o que sobra. */
 function offeredLines(offered: number, chosen: number): PermissionLine[] {
-  const admin = permissionLines(offered & Perm.ADMINISTRATOR)
-  return chosen & Perm.ADMINISTRATOR ? admin : [...admin, ...permissionLines(offered & ~Perm.ADMINISTRATOR)]
+  const admin = permissionLines(intersect(offered, Perm.ADMINISTRATOR))
+  return has(chosen, Perm.ADMINISTRATOR) ? admin : [...admin, ...permissionLines(remove(offered, Perm.ADMINISTRATOR))]
 }
 
 /** `off`: as permissões que a pessoa tirou. `reads`: deixou ler as mensagens. */
@@ -22,9 +22,9 @@ export function installPlan(bot: PublicBot, target: InstallTarget | null, off: n
   const mine = target?.permissions ?? 0
   const asked = bot.default_permissions
   // Administrador já inclui o básico: sem ele, o bot ainda consegue conversar.
-  const isAdmin = (asked & Perm.ADMINISTRATOR) !== 0
-  const offered = grantable(mine, isAdmin ? asked | DEFAULT_BOT_PERMISSIONS : asked)
-  const permissions = (offered & ~off) >>> 0
+  const isAdmin = has(asked, Perm.ADMINISTRATOR)
+  const offered = grantable(mine, isAdmin ? add(asked, DEFAULT_BOT_PERMISSIONS) : asked)
+  const permissions = remove(offered, off)
   return {
     input: { permissions, reads_messages: bot.reads_messages && reads },
     offered: offeredLines(offered, permissions),

@@ -18,10 +18,14 @@ const state = vi.hoisted(() => ({
     startScreenShare: vi.fn(),
     stopScreenShare: vi.fn(),
     endCall: vi.fn()
-  }
+  },
+  canLock: true
 }))
 vi.mock('../store/callStore', () => ({
   useCallStore: (sel: (s: typeof state.call) => unknown) => sel(state.call)
+}))
+vi.mock('../hooks/useCanLockCall', () => ({
+  useCanLockCall: () => state.canLock
 }))
 vi.mock('../../activity/store/activityStore', () => ({
   useActivityStore: (sel: (s: { shared: null; local: null }) => unknown) =>
@@ -53,6 +57,7 @@ describe('VoiceControls — setas de dispositivo (como no Discord)', () => {
   beforeEach(() => {
     state.call.status = 'active'
     state.call.localCameraStream = null
+    state.canLock = true
   })
 
   it('microfone, fone e câmera têm a seta que abre o menu', () => {
@@ -99,5 +104,15 @@ describe('VoiceControls — setas de dispositivo (como no Discord)', () => {
     const chevrons = html.split('<button').filter((b) => b.includes('aria-haspopup="menu"'))
     expect(chevrons).toHaveLength(3)
     for (const c of chevrons) expect(c).toContain('type="button"')
+  })
+
+  it('desabilita o botão de trancar sala com aviso quando falta permissão, mas mantém a mesa de áudio', () => {
+    state.canLock = false
+    const html = render()
+    const lockBtn = html.match(/<button[^>]*aria-label="Trancar sala"[^>]*>/)?.[0] ?? ''
+    expect(lockBtn).not.toBe('')
+    expect(lockBtn).toContain('disabled')
+    expect(lockBtn).toContain('title="Você não tem permissão para trancar ou destrancar esta sala"')
+    expect(html).toContain('Mesa de Áudio')
   })
 })

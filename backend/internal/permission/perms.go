@@ -8,10 +8,11 @@ import (
 	"net/http"
 )
 
-// Bits de permissão. Cabem em 32 bits (o bitwise do JS, sem BigInt); o 1<<31 é o
-// último e, no app, sai com sinal: lib/permissions.ts devolve tudo sem sinal.
-// Os números são contrato com o app: não mudar. Acabaram os bits: a próxima
-// permissão precisa de outro formato (docs/adr/0054-emojis-de-outros-servidores.md).
+// Bits de permissão. O Postgres (BIGINT) e o Go (int64) aceitam até 63 bits;
+// usamos no máximo 53 bits positivos (0..52) para caber com precisão em `number`
+// do JS (Number.MAX_SAFE_INTEGER) sem quebrar o contrato JSON dos apps antigos.
+// No app, lib/permissions.ts faz o bitwise com BigInt internamente (ADR 0142).
+// Os números são contrato com o app: não mudar.
 const (
 	ViewChannel     int64 = 1 << 0
 	ManageChannels  int64 = 1 << 1
@@ -61,6 +62,9 @@ const (
 	// Usar emojis e figurinhas de outros servidores: vale no servidor onde a
 	// mensagem vai, e por canal (ADR 0054). Ligada no @everyone.
 	UseExternalEmojis int64 = 1 << 31
+	// Trancar e destrancar a sala de voz e aceitar/recusar pedidos para entrar
+	// ("bater na porta"). Fora do @everyone; vale por canal de voz (ADR 0142).
+	LockVoiceChannel int64 = 1 << 32
 )
 
 // Names: nome de cada bit (o mesmo do app e de testdata/vectors.json).
@@ -97,6 +101,7 @@ var Names = map[string]int64{
 	"SEND_TTS_MESSAGES":    SendTTSMessages,
 	"VIEW_AUDIT_LOG":       ViewAuditLog,
 	"USE_EXTERNAL_EMOJIS":  UseExternalEmojis,
+	"LOCK_VOICE_CHANNEL":   LockVoiceChannel,
 }
 
 // All é a soma de todos os bits conhecidos (dono e ADMINISTRATOR).
@@ -105,7 +110,7 @@ const All = ViewChannel | ManageChannels | ManageRoles | ManageServer | CreateIn
 	MentionEveryone | ManageMessages | ReadHistory | Connect | Speak | Stream |
 	MuteMembers | DeafenMembers | MoveMembers | DisconnectMembers | InviteGuests | UseSoundboard | ManageExpressions |
 	ChangeNickname | ManageNicknames | AddSounds | AddStickers | SendTTSMessages | AddEmojis |
-	ViewAuditLog | UseExternalEmojis
+	ViewAuditLog | UseExternalEmojis | LockVoiceChannel
 
 // DefaultEveryone: o que qualquer membro faz num servidor novo. Nos servidores
 // que já existiam, a migration 000039 ligou o CHANGE_NICKNAME no @everyone, a
@@ -166,7 +171,11 @@ func Has(perms, want int64) bool {
 }
 
 // Normalize descarta bits desconhecidos (o app pode mandar lixo). App antigo
-// manda o 1<<31 com sinal (número negativo): o E com All volta ao bit certo.
+// manda o 1<<31 como inteiro de 32 bits com sinal (negativo, bits 32..63 em 1):
+// corta para uint32 antes de filtrar por All para não ligar bits >= 32 (ADR 0142).
 func Normalize(perms int64) int64 {
+	if perms < 0 {
+		perms = int64(uint32(perms))
+	}
 	return perms & All
 }

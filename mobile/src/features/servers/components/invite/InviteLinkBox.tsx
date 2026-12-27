@@ -6,6 +6,7 @@ import { colors, fontSize, radius, spacing, veil } from '../../../../shared/them
 import { Button } from '../../../../shared/ui/Button'
 import { ConfirmSheet } from '../../../../shared/ui/ConfirmSheet'
 import { getInviteCode, rotateInviteCode } from '../../api/servers'
+import { useServerAccess } from '../../hooks/useServerAccess'
 import { inviteLink } from '../../lib/inviteLink'
 import { useInviteCodeStore } from '../../store/inviteCodeStore'
 
@@ -29,6 +30,7 @@ function useInviteCode(serverId: string): string | null {
 /** Link de convite do servidor (o InviteCodeBox do desktop): copiar, compartilhar e gerar um novo. */
 export function InviteLinkBox({ serverId }: { serverId: string }) {
   const code = useInviteCode(serverId)
+  const { canManageServer } = useServerAccess(serverId)
   const [confirmReset, setConfirmReset] = useState(false)
   const link = code ? inviteLink(code) : null
 
@@ -69,13 +71,17 @@ export function InviteLinkBox({ serverId }: { serverId: string }) {
         Mande para seus amigos: o link abre no navegador ou no app. Também dá para colar o link (ou o código <Text style={styles.code}>{code ?? '········'}</Text>) em{' '}
         <Text style={styles.strong}>+ › Entrar com código</Text>.
       </Text>
-      <Pressable accessibilityRole="button" disabled={!code} onPress={() => setConfirmReset(true)} style={({ pressed }) => [styles.resetBtn, !code && styles.off, pressed && styles.pressed]}>
-        <Text style={styles.reset}>Gerar novo link</Text>
-      </Pressable>
-      {confirmReset ? (
-        <ConfirmSheet title="Gerar novo link?" confirmLabel="Gerar novo link" onConfirm={reset} onClose={() => setConfirmReset(false)}>
-          O link atual para de funcionar na hora: quem ainda não entrou vai precisar do link novo. Quem já está no servidor continua nele.
-        </ConfirmSheet>
+      {canManageServer ? (
+        <>
+          <Pressable accessibilityRole="button" disabled={!code} onPress={() => setConfirmReset(true)} style={({ pressed }) => [styles.resetBtn, !code && styles.off, pressed && styles.pressed]}>
+            <Text style={styles.reset}>Gerar novo link</Text>
+          </Pressable>
+          {confirmReset ? (
+            <ConfirmSheet title="Gerar novo link?" confirmLabel="Gerar novo link" onConfirm={reset} onClose={() => setConfirmReset(false)}>
+              O link atual para de funcionar na hora: quem ainda não entrou vai precisar do link novo. Quem já está no servidor continua nele.
+            </ConfirmSheet>
+          ) : null}
+        </>
       ) : null}
     </View>
   )

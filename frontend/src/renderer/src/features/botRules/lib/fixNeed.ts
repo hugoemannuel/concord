@@ -1,4 +1,5 @@
 import type { BotPatch, InstallInput } from '../../bots/api/bots'
+import { add } from '../../servers/lib/permissions'
 import type { BotRule } from '../api/rules'
 import { neededPermissions, raisedOrder, type BotAccess, type NeedId } from './needs'
 import type { Places } from './places'
@@ -12,7 +13,7 @@ export interface FixApi {
   reorder: (roleIds: string[]) => Promise<unknown>
 }
 
-const union = (a: number, b: number): number => (a | b) >>> 0
+const union = (a: number, b: number): number => add(a, b)
 
 /** Dá ao bot a leitura e as permissões: no que ele pede e, se já está lá, no servidor. */
 async function grant(api: FixApi, { asks, has }: BotAccess, reads: boolean, permissions: number): Promise<void> {

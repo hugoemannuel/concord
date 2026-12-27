@@ -167,3 +167,4 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0139. A imagem da live volta sozinha quando o decodificador para](0139-imagem-da-live-volta-sozinha.md)
 - [0140. Copiar perfil: a personalização vai por referência à mesma imagem](0140-copiar-perfil.md)
 - [0141. Apagar o #avisos e o #musica](0141-apagar-avisos-e-musica.md)
+- [0142. Permissões acima de 32 bits (inteiro seguro de 53 bits) e permissão de trancar sala de voz](0142-permissoes-acima-de-32-bits-e-trancar-sala.md)

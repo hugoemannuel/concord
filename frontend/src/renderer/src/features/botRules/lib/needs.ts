@@ -1,4 +1,4 @@
-import { Perm } from '../../servers/lib/permissions'
+import { Perm, combine, has, hasAny } from '../../servers/lib/permissions'
 import type { BotRule, RuleAction } from '../api/rules'
 import type { Places } from './places'
 
@@ -33,17 +33,17 @@ const NEEDED: [bit: number, label: string, when: (a: RuleAction) => boolean][] =
 /** As permissões que estas regras usam, num número só. */
 export function neededPermissions(rules: BotRule[]): number {
   const actions = rules.filter((r) => r.enabled).flatMap((r) => r.actions)
-  return NEEDED.filter(([, , when]) => actions.some(when)).reduce((sum, [bit]) => (sum | bit) >>> 0, 0)
+  return combine(...NEEDED.filter(([, , when]) => actions.some(when)).map(([bit]) => bit))
 }
 
-const covers = (perms: number, bit: number): boolean => (perms & (bit | Perm.ADMINISTRATOR)) !== 0
+const covers = (perms: number, bit: number): boolean => hasAny(perms, combine(bit, Perm.ADMINISTRATOR))
 
 const isIn = (places: Places | null): string => (places ? ` em ${places.serverName}` : '')
 
 function permissionNeed(rules: BotRule[], access: BotAccess, places: Places | null): Need | null {
   const wanted = neededPermissions(rules)
   const lacks = NEEDED.filter(
-    ([bit]) => (wanted & bit) !== 0 && !(covers(access.asks.permissions, bit) && covers(access.has?.permissions ?? bit, bit))
+    ([bit]) => has(wanted, bit) && !(covers(access.asks.permissions, bit) && covers(access.has?.permissions ?? bit, bit))
   )
   if (lacks.length === 0) return null
   const names = lacks.map(([, label]) => label).join(' e ')

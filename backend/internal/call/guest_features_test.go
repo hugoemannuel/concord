@@ -28,8 +28,9 @@ func TestGuestLocksTheRoomAndOpensActivities(t *testing.T) {
 	putInCall(svc, "c1", "geral", "visita", "ana")
 	ctx := context.Background()
 
-	if err := svc.SetLocked(ctx, "c1", "visita", true); err != nil {
-		t.Fatalf("visitante tranca a sala: %v", err)
+	// Sem LOCK_VOICE_CHANNEL no @everyone do canal (padrão), visitante não tranca.
+	if err := svc.SetLocked(ctx, "c1", "visita", true); !errors.Is(err, ErrMissingPermission) {
+		t.Fatalf("visitante sem permissão tranca a sala: %v, want ErrMissingPermission", err)
 	}
 	if err := svc.StartActivity(ctx, "c1", "visita", "krunker", ""); err != nil {
 		t.Fatalf("visitante abre atividade: %v", err)

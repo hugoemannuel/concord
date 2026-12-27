@@ -102,7 +102,7 @@ func implicit(perms int64, channelType string) int64 {
 		perms &^= AttachFiles | MentionEveryone | SendTTSMessages
 	}
 	if channelType == ChannelVoice && perms&Connect == 0 {
-		perms &^= Speak | Stream | MuteMembers | DeafenMembers | MoveMembers | DisconnectMembers | UseSoundboard
+		perms &^= Speak | Stream | MuteMembers | DeafenMembers | MoveMembers | DisconnectMembers | UseSoundboard | LockVoiceChannel
 	}
 	return perms
 }

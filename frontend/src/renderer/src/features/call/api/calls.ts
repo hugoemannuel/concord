@@ -59,7 +59,7 @@ export interface CallStateResponse {
       nameplate_url?: string | null
     }[]
   >
-  /** pedidos para entrar na sala trancada (só no estado visto por participantes) */
+  /** pedidos para entrar na sala trancada (só no estado visto por quem tem LOCK_VOICE_CHANNEL) */
   join_requests?: {
     id: string
     username: string
@@ -68,6 +68,8 @@ export interface CallStateResponse {
     avatar_decoration_url?: string | null
     nameplate_url?: string | null
   }[]
+  /** se quem consultou pode trancar/destrancar e responder pedidos nesta call */
+  can_lock?: boolean
 }
 
 export interface StartCallInput {
