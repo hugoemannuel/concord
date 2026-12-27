@@ -110,6 +110,23 @@
   animation: boost-shine-run var(--boost-shine-ms, 1800ms) ease-in-out infinite;
 }
 
+/* Pulso contínuo da barra de XP enquanto a pessoa está ganhando XP. */
+@keyframes xp-bar-pulse {
+  0%,
+  100% {
+    filter: brightness(1);
+    opacity: 0.82;
+  }
+  50% {
+    filter: brightness(1.3);
+    opacity: 1;
+  }
+}
+
+.xp-bar-earning {
+  animation: xp-bar-pulse 2.2s ease-in-out infinite;
+}
+
 @keyframes boost-shine-run {
   0% {
     transform: translateX(-120%);
@@ -273,6 +290,7 @@ body.boost-quake #root {
   .boost-letter,
   .boost-letter[data-stage],
   .boost-shine,
+  .xp-bar-earning,
   .boost-ember,
   .boost-aura,
   .boost-anim,

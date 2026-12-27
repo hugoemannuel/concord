@@ -1,9 +1,11 @@
-import { StyleSheet, Text, View } from 'react-native'
+import { useEffect, useRef } from 'react'
+import { Animated, StyleSheet, Text, View } from 'react-native'
 import { legible } from '../../../shared/theme/legible'
 import { colors, spacing, veil } from '../../../shared/theme/tokens'
 import { useMyBoostPercent } from '../hooks/useMyBoost'
 import { boostRank } from '../lib/boost'
 import { formatVoiceTime, levelPercent, levelTier, minutesToNext } from '../lib/levels'
+import { xpPauseLabel, type XpPauseReason } from '../lib/xpPause'
 import { useLevelStore } from '../store/levelStore'
 
 /** O rank do bônus de call cheia ao lado do nível (o StyleRank da barra do desktop); pausado, nada. */
@@ -11,19 +13,51 @@ function BoostChip({ paused }: { paused: boolean }) {
   const rank = boostRank(useMyBoostPercent())
   if (!rank || paused) return null
   return (
-    <Text accessibilityLabel={`Bônus de XP: rank ${rank.letter}, ${rank.label}`} style={[styles.boost, { color: legible(rank.color), borderColor: `${rank.color}88` }]}>
+    <Text
+      accessibilityLabel={`Bônus de XP: rank ${rank.letter}, ${rank.label}`}
+      style={[styles.boost, { color: legible(rank.color), borderColor: `${rank.color}88` }]}
+    >
       {rank.letter} {rank.label}
     </Text>
   )
 }
 
-/** Barra de XP de quem está logado, na chamada (a do "Voz conectada" do desktop). Pausada, fica cinza. */
-export function XpBar({ paused }: { paused: boolean }) {
+/** Barra de XP de quem está logado, na chamada. Pulsa ganhando XP; pausada, fica cinza. */
+export function XpBar({ pauseReason }: { pauseReason: XpPauseReason | null }) {
   const me = useLevelStore((s) => s.me)
+  const paused = pauseReason !== null
+  const pulse = useRef(new Animated.Value(paused ? 1 : 0.6)).current
+
+  useEffect(() => {
+    if (paused) {
+      pulse.stopAnimation()
+      pulse.setValue(1)
+      return
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1, duration: 1100, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 0.6, duration: 1100, useNativeDriver: true })
+      ])
+    )
+    loop.start()
+    return () => loop.stop()
+  }, [paused, pulse])
+
   if (!me) return null
   const tier = levelTier(me.level)
   const percent = levelPercent(me.xp_into_level, me.xp_for_next)
   const minutes = minutesToNext(me.xp_into_level, me.xp_for_next)
+  const fillStyle = [
+    styles.fill,
+    {
+      width: `${percent}%` as const,
+      backgroundColor: paused ? '#4b5563' : tier.color,
+      opacity: paused ? 1 : pulse,
+      ...(!paused && percent === 0 ? { minWidth: 6 } : {})
+    }
+  ]
+
   return (
     <View
       accessible
@@ -37,10 +71,10 @@ export function XpBar({ paused }: { paused: boolean }) {
           <Text style={[styles.level, { color: paused ? colors.textFaint : legible(tier.color) }]}>Nível {me.level}</Text>
           <BoostChip paused={paused} />
         </View>
-        <Text style={styles.xp}>{paused ? 'XP pausado (mutado)' : `${me.xp_into_level}/${me.xp_for_next} XP`}</Text>
+        <Text style={styles.xp}>{pauseReason ? xpPauseLabel(pauseReason) : `${me.xp_into_level}/${me.xp_for_next} XP`}</Text>
       </View>
       <View style={styles.track}>
-        <View style={[styles.fill, { width: `${percent}%`, backgroundColor: paused ? '#4b5563' : tier.color }]} />
+        <Animated.View testID="xp-bar-fill" style={fillStyle} />
       </View>
     </View>
   )
