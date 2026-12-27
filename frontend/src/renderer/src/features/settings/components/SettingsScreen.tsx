@@ -32,6 +32,7 @@ import { useGameAccountsEnabled } from '../../jogos/hooks/useGameAccountsEnabled
 import McpSection from '../../mcp/components/McpSection'
 import PluginsUserSection from '../../plugins/components/settings/PluginsUserSection'
 import BotsSection from '../../bots/components/settings/BotsSection'
+import { RenderProfiler } from '../../apm/components/RenderProfiler'
 
 // "Aplicativo" (iniciar com o sistema, overlay) só existe no desktop; no dev
 // fica por causa da prévia da animação de nível.
@@ -65,7 +66,11 @@ const SECTION_VIEW: Record<SettingsSectionId, () => React.JSX.Element | null> = 
 function SettingsScreen(): React.JSX.Element | null {
   const open = useSettingsStore((s) => s.open)
   // Monta só aberta: a busca e o resto começam do zero a cada abertura.
-  return open ? <SettingsContent /> : null
+  return open ? (
+    <RenderProfiler id="Settings">
+      <SettingsContent />
+    </RenderProfiler>
+  ) : null
 }
 
 function SettingsContent(): React.JSX.Element {

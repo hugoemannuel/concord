@@ -36,6 +36,7 @@ import { startReportsEvents } from './features/reports/lib/reportsEventsStart'
 import { startServerLevels } from './features/serverlevel/lib/serverLevelStart'
 import { startErrorReports } from './features/errorReports/lib/errorReportStart'
 import { startDeviceTelemetry } from './features/observability/lib/device/deviceTelemetryStart'
+import { startRenderTelemetry } from './features/apm/lib/renderTelemetryStart'
 import { startUsage } from './features/usage/lib/usageStart'
 import { IS_WEB } from './shared/lib/config'
 import { keepNativeFieldMenu } from './shared/lib/nativeFieldMenu'
@@ -110,6 +111,7 @@ startJoinRequestsEvents()
 startSalinhasEvents()
 startReportsEvents()
 startDeviceTelemetry() // CPU, memória e travadas do aparelho, só com login de conta (docs/adr/0069)
+startRenderTelemetry() // tempos de render React em lote para /admin/desempenho (docs/adr/0143)
 startUsage() // quais funções são usadas, só a contagem (docs/adr/0137)
 
 // Soltar um arquivo fora do chat não pode fazer o Electron abrir o arquivo no
