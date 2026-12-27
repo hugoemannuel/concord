@@ -55,6 +55,7 @@ var profileOps = map[string]op{
 	"PUT /api/users/me/profile": {body: []field{text("display_name", "").max(user.MaxDisplayName).must(), pronounsField, bioField, noteField, bannerColor, linksField, nameStyle, profileTheme}, answer: user.User{},
 		note: "Mande o perfil inteiro: campo que não veio fica vazio. Só name_style e profile_theme ficam como estão se não vierem."},
 	"PUT /api/users/me/status":       {body: []field{oneOf("status", "", user.StatusOnline, user.StatusIdle, user.StatusDND, user.StatusInvisible).must()}, answer: user.User{}},
+	"PUT /api/users/me/status-text":  {body: []field{noteField.must()}, answer: user.User{}, note: "Texto vazio limpa a nota."},
 	"POST /api/users/me/avatar":      {file: imageFile, answer: user.User{}, note: upTo10MB},
 	"DELETE /api/users/me/avatar":    {answer: user.User{}},
 	"POST /api/users/me/banner":      {file: imageFile, answer: user.User{}, note: upTo10MB},

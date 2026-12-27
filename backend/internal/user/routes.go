@@ -24,6 +24,7 @@ func ProfileRoutes(router *gin.RouterGroup, handler *ProfileHandler, authMiddlew
 		users.GET("/:id/profile", handler.GetProfile)
 		users.PUT("/me/profile", handler.UpdateProfile)
 		users.PUT("/me/status", handler.SetStatus)
+		users.PUT("/me/status-text", handler.SetStatusText)
 		users.POST("/me/avatar", handler.UploadAvatar)
 		users.DELETE("/me/avatar", handler.DeleteAvatar)
 		users.POST("/me/banner", handler.UploadBanner)

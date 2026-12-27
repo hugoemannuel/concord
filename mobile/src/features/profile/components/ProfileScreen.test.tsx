@@ -57,6 +57,7 @@ describe('ProfileScreen', () => {
     useAuthStore.setState({ user: { id: 'u1', username: 'eu', display_name: 'Eu', email: 'e@x.co' } })
     await render(<ProfileScreen userId="u1" onBack={jest.fn()} {...nav} />)
     expect(screen.getByText(/^eu/)).toBeOnTheScreen()
+    expect(screen.getByRole('button', { name: 'Adicionar uma nota' })).toBeOnTheScreen()
     expect(getProfileMock).not.toHaveBeenCalled()
     expect(screen.queryByRole('tab', { name: /Servidores em comum/ })).toBeNull()
   })

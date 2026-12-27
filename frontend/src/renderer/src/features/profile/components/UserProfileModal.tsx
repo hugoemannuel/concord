@@ -78,6 +78,7 @@ function ProfileModalSidebar({
             <CardNote
               note={view.card.status_text?.trim()}
               onAdd={view.isMe ? model.editProfile : undefined}
+              quickNote={model.quickNote}
             />
           </div>
           {!view.isBot && (

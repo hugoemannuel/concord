@@ -22007,6 +22007,64 @@
     ]
    }
   },
+  "/api/users/me/status-text": {
+   "put": {
+    "description": "Texto vazio limpa a nota.",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "status_text": {
+          "description": "A nota do perfil.",
+          "maxLength": 128,
+          "type": "string"
+         }
+        },
+        "required": [
+         "status_text"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/User"
+        }
+       }
+      },
+      "description": "Deu certo."
+     },
+     "default": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erro"
+        }
+       }
+      },
+      "description": "Erro: error (texto para gente) e code (para o programa)."
+     }
+    },
+    "security": [
+     {
+      "pessoa": [
+       "perfil.editar"
+      ]
+     }
+    ],
+    "summary": "Muda a nota do seu perfil",
+    "tags": [
+     "Perfil"
+    ]
+   }
+  },
   "/api/users/search": {
    "get": {
     "description": "Até 20 pessoas; bots não aparecem. De cada uma vêm só id, nome, @, foto, estilo do nome e datas; os outros campos vêm vazios.",
