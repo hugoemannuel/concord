@@ -24,6 +24,12 @@ export function podiumSlots(podium: RankingEntry[]): PodiumSlot[] {
   return [...slot(1), ...slot(0), ...slot(2)]
 }
 
+/** A faixa que a pessoa usa nas listas (#907); a Pessoa oculta não mostra nada dela. */
+export const plateOf = (entry: RankingEntry): string | null => (entry.hidden ? null : (entry.nameplate_url ?? null))
+
+/** O destaque da minha linha. O contorno fica por fora: a faixa ou o banner cobre o fundo. */
+export const mineRowClass = (mine: boolean): string => (mine ? 'bg-brand/10 ring-1 ring-brand' : '')
+
 export const positionLabel = (position: number): string => `#${position}`
 
 export const formatXp = (xp: number): string => `${xp.toLocaleString('pt-BR')} XP`

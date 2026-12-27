@@ -11,6 +11,14 @@ describe('settingsStore', () => {
     expect(useSettingsStore.getState()).toMatchObject({ open: true, section: 'profiles' })
   })
 
+  it('no celular, um atalho começa na seção; a engrenagem, na lista', () => {
+    useSettingsStore.getState().openSettings('ia')
+    expect(useSettingsStore.getState().direct).toBe(true)
+    useSettingsStore.getState().close()
+    useSettingsStore.getState().openSettings()
+    expect(useSettingsStore.getState()).toMatchObject({ direct: false, section: 'account' })
+  })
+
   it('sem alterações, troca de seção e fecha', () => {
     useSettingsStore.getState().openSettings()
     useSettingsStore.getState().goTo('voice')

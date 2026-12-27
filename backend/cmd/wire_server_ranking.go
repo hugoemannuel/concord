@@ -1,6 +1,7 @@
 package main
 
 import (
+	"gin-quickstart/backend/internal/serverprofile"
 	"gin-quickstart/backend/internal/serverranking"
 
 	"github.com/gin-gonic/gin"
@@ -10,7 +11,7 @@ import (
 // e ícone. Só lê o nível do servidor (server_levels); não mexe no serverlevel.
 func (a *app) wireServerRanking() {
 	repository := serverranking.NewRepository(a.db)
-	ranking := serverranking.NewService(repository)
+	ranking := serverranking.NewService(repository, serverprofile.NewRepository(a.db))
 	handler := serverranking.NewHandler(
 		ranking,
 		serverranking.NewVisibility(repository, a.audit),

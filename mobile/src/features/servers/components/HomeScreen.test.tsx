@@ -1,6 +1,8 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useCallSessionStore } from '../../call/store/callSessionStore'
+import { listConversations } from '../../chat/api/conversations'
+import { useConversationsStore } from '../../chat/store/conversationsStore'
 import { listChannels, type Channel } from '../api/channels'
 import { listServers, type Server } from '../api/servers'
 import { useSelectedServerStore } from '../store/selectedServerStore'
@@ -53,6 +55,7 @@ describe('HomeScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     useCallSessionStore.getState().reset()
+    useConversationsStore.setState(useConversationsStore.getInitialState(), true)
     useServersStore.setState(useServersStore.getInitialState(), true)
     useSelectedServerStore.setState(useSelectedServerStore.getInitialState(), true)
     servers.mockResolvedValue([srv('s1', 'BH RX'), srv('s2', 'Stations')])
@@ -110,6 +113,42 @@ describe('HomeScreen', () => {
     await setup()
     await fireEvent.press(await screen.findByRole('button', { name: 'Abrir chamada em sala-1' }))
     expect(onOpenCall).toHaveBeenCalled()
+  })
+
+  // #921: a pessoa da chamada privada fica logo abaixo do ícone de DMs.
+  it('em chamada privada (mesmo tocando para o outro), a pessoa entra no trilho e o toque volta para a chamada', async () => {
+    useCallSessionStore.getState().begin({ callId: 'k1', kind: 'dm', phase: 'outgoing', name: 'Ana', conversationId: 'd1' })
+    await setup()
+    await fireEvent.press(await screen.findByRole('button', { name: 'Ana, em chamada' }))
+    expect(onOpenCall).toHaveBeenCalledTimes(1)
+    expect(onOpenConversation).not.toHaveBeenCalled()
+    await act(async () => useCallSessionStore.getState().reset())
+    expect(screen.queryByRole('button', { name: 'Ana, em chamada' })).toBeNull()
+  })
+
+  it('grupo em chamada vem antes da DM não lida, que continua abrindo a conversa', async () => {
+    const base = { members: [], created_at: '2026-11-01', updated_at: '2026-11-01' }
+    const ana = { id: 'u2', username: 'ana', display_name: 'Ana' }
+    jest.mocked(listConversations).mockResolvedValueOnce([
+      { ...base, id: 'd1', type: 'dm', name: '', other_user: ana, unread_count: 1 },
+      { ...base, id: 'g1', type: 'group', name: 'Turma', unread_count: 2 }
+    ])
+    useCallSessionStore.getState().begin({ callId: 'k1', kind: 'group', phase: 'active', name: 'Turma', conversationId: 'g1' })
+    const { toJSON } = await setup()
+    await screen.findByRole('button', { name: 'Ana, 1 mensagem não lida' })
+    const labels = JSON.stringify(toJSON()).match(/"accessibilityLabel":"(Turma|Ana), [^"]*"/g)
+    expect(labels?.map((l) => l.split('"')[3])).toEqual(['Turma, em chamada, 2 mensagens não lidas', 'Ana, 1 mensagem não lida'])
+    await fireEvent.press(screen.getByRole('button', { name: 'Ana, 1 mensagem não lida' }))
+    expect(onOpenConversation).toHaveBeenCalledWith({ id: 'd1', title: 'Ana', type: 'dm' })
+    expect(onOpenCall).not.toHaveBeenCalled()
+  })
+
+  it('canal de voz e chamada que só toca para mim não entram no trilho', async () => {
+    useCallSessionStore.getState().begin({ callId: 'k1', kind: 'channel', phase: 'active', name: 'sala-1', channelId: 'v1' })
+    await setup()
+    expect(screen.queryByRole('button', { name: /, em chamada/ })).toBeNull()
+    await act(async () => useCallSessionStore.getState().begin({ callId: 'k2', kind: 'dm', phase: 'ringing', name: 'Ana', conversationId: 'd1' }))
+    expect(screen.queryByRole('button', { name: /, em chamada/ })).toBeNull()
   })
 
   it('DMs: o ícone do topo abre o painel com a busca e a lista de conversas', async () => {

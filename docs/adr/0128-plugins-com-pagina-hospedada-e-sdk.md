@@ -59,6 +59,7 @@ entrega um `MessagePort`.
   "sempre permitir" vale por conta, aparelho e versão, e nunca para `@all`.
 - **App antigo** só recebe os plugins por URL (`?hosted=1` traz os outros): ele não sabe mostrar o selo.
 - **Oficiais embutidos**: um registro no app (`lib/officialPlugins.ts`), com componente nosso, sem iframe.
+  *(2026-12-27: saiu. O único era o MCP, que não é plugin e virou a aba IA (MCP) das Configurações.)*
 
 ## Consequências
 

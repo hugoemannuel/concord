@@ -1,3 +1,5 @@
+import type { ServerArt } from '../../serverprofile/api/serverProfile'
+import { resolveArt } from '../../serverprofile/lib/serverArt'
 import type { MyServerRank, ServerRankingEntry } from '../api/serverRanking'
 
 // Cópia adaptada de frontend/.../features/ranking/lib/serverRanking.ts (ADR 0021).
@@ -36,6 +38,9 @@ export function podiumOrder(podium: ServerRankingEntry[]): ServerPodiumSlot[] {
     podium[i] ? [{ entry: podium[i], place: (i + 1) as 1 | 2 | 3 }] : []
   return [...slot(1), ...slot(0), ...slot(2)]
 }
+
+/** O banner do servidor; oculto, sem banner ou servidor da Salinha antigo: null. */
+export const bannerOf = (e: ServerRankingEntry): ServerArt | null => (e.hidden ? null : resolveArt(e.banner ?? undefined))
 
 export const mineText = (m: MyServerRank): string => `${m.name} · ${m.position}º`
 

@@ -1,4 +1,5 @@
 import { request } from '../../../shared/api/client'
+import type { ServerArt } from '../../serverprofile/api/serverProfile'
 
 /**
  * Uma linha do rank de servidores (backend: internal/serverranking). Servidor
@@ -9,6 +10,8 @@ export interface ServerRankingEntry {
   server_id: string
   name: string
   icon_url: string | null
+  /** Banner do perfil do servidor; ausente ou null = não tem, não é para ver ou o backend é antigo. */
+  banner?: ServerArt | null
   hidden: boolean
   is_member: boolean
   member_count: number

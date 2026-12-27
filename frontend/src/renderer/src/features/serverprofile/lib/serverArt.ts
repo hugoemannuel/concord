@@ -63,6 +63,6 @@ export function artBackground(art: ServerArt, apiBase: string, animate = false):
 }
 
 /** A faixa escolhida; null = o servidor não tem (o cabeçalho fica como sempre). */
-export function resolveArt(art: ServerArt | undefined): ServerArt | null {
+export function resolveArt(art: ServerArt | null | undefined): ServerArt | null {
   return art && (art.preset || art.image || art.colors?.length) ? art : null
 }

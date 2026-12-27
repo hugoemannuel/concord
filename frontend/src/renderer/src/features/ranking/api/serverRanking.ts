@@ -1,8 +1,9 @@
 import { request } from '../../../shared/api/client'
+import type { ServerArt } from '../../serverprofile/api/serverProfile'
 
 /**
  * Uma linha do rank de servidores (backend: internal/serverranking). Servidor
- * oculto visto por quem não é membro vem com hidden e sem server_id, nome e ícone.
+ * oculto visto por quem não é membro vem com hidden e sem server_id, nome, ícone e banner.
  */
 export interface ServerRankingEntry {
   position: number
@@ -14,6 +15,8 @@ export interface ServerRankingEntry {
   member_count: number
   level: number
   xp: number
+  /** Só vem se o servidor escolheu um (e se eu posso ver: perfil privado, só membro). */
+  banner?: ServerArt | null
 }
 
 /** A posição de um servidor de que eu sou membro. */

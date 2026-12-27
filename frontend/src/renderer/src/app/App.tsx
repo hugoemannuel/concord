@@ -28,6 +28,7 @@ import ReactionLimitModal from '../features/chat/components/ReactionLimitModal'
 import SuperReactionBursts from '../features/chat/components/SuperReactionBursts'
 import UserProfileCard from '../features/profile/components/UserProfileCard'
 import UserProfileModal from '../features/profile/components/UserProfileModal'
+import CopyProfileHost from '../features/profile/components/CopyProfileHost'
 import FriendActionsHost from '../features/friends/components/FriendActionsHost'
 import SettingsScreen from '../features/settings/components/SettingsScreen'
 import { ThemeEditorHost } from '../features/appearance/components/ThemeEditorHost'
@@ -87,6 +88,7 @@ function App(): React.JSX.Element {
       <ReactionLimitModal />
       <SuperReactionBursts />
       <FriendActionsHost />
+      <CopyProfileHost />
       <SettingsScreen />
       <ThemeEditorHost />
       <ServerSettingsScreen />

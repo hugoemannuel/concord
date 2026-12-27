@@ -58,6 +58,16 @@ describe('RankingView', () => {
     expect(html).toContain('96.000 XP')
   })
 
+  it('a faixa de cada pessoa aparece no pódio e na lista (#907), menos na Pessoa oculta', () => {
+    const plate = (e: RankingEntry): RankingEntry => ({ ...e, nameplate_url: `/api/profile-media/faixa-${e.position}` })
+    const entries = [entry(1), entry(2), entry(3), entry(4), hidden(5), entry(6)].map(plate)
+    const html = render({ ranking: { entries: [...entries.slice(0, 5), entry(6)], me: null } })
+    for (const p of [1, 2, 3, 4]) expect(html).toContain(`faixa-${p}`)
+    expect(html).not.toContain('faixa-5')
+    // Sem faixa, a linha continua lisa.
+    expect(html.match(/data-rank-art/g)).toHaveLength(4)
+  })
+
   it('só pódio quando há menos de 4 pessoas (sem lista abaixo)', () => {
     const html = render({ ranking: { entries: list(3), me: null } })
     expect(html).not.toContain('aria-label="Classificação"')

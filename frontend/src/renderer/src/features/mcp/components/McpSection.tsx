@@ -1,11 +1,14 @@
 import { useEffect } from 'react'
 import Button from '../../../shared/ui/Button'
+import Fold from '../../../shared/ui/Fold'
 import SectionHeader from '../../../shared/ui/SectionHeader'
 import Spinner from '../../../shared/ui/Spinner'
-import { AlertCircleIcon } from '../../../shared/ui/icons'
+import { CopyIcon } from '../../../shared/ui/icons'
 import { useNow } from '../../../shared/hooks/useNow'
+import { copyText } from '../../../shared/lib/clipboard'
 import LinkField from '../../invitelinks/components/LinkField'
 import type { Connection } from '../api/connections'
+import { askPhrase } from '../lib/askPhrase'
 import { useConnectionsStore } from '../store/connectionsStore'
 import ConnectionList from './ConnectionList'
 import SetupGuide from './SetupGuide'
@@ -17,34 +20,43 @@ interface ReadyProps {
   onDisconnect: (id: string) => Promise<void>
 }
 
-function SafetyTip(): React.JSX.Element {
+/** A frase pronta: é tudo o que a maioria precisa. */
+function AskBox({ mcpUrl }: { mcpUrl: string }): React.JSX.Element {
+  const phrase = askPhrase(mcpUrl)
   return (
-    <p className="flex gap-2 rounded-lg bg-warning/10 px-3 py-2.5 text-ds-sm leading-relaxed text-normal">
-      <AlertCircleIcon size={20} className="mt-0.5 shrink-0 text-warning" />
-      <span className="min-w-0">
-        A IA pode ler o que outras pessoas escreveram, e uma mensagem pode tentar enganá-la. Confira
-        antes de deixar que ela apague, expulse ou mande algo por você.
-      </span>
-    </p>
+    <div className="flex flex-col gap-4 rounded-lg border border-subtle bg-surface p-4">
+      <p className="select-all whitespace-pre-line break-words text-ds-md text-strong">{phrase}</p>
+      <Button
+        icon={CopyIcon}
+        size="lg"
+        className="w-full sm:w-auto sm:self-start"
+        onClick={() => void copyText(phrase)}
+      >
+        Copiar frase
+      </Button>
+    </div>
   )
 }
 
 function Ready({ mcpUrl, connections, now, onDisconnect }: ReadyProps): React.JSX.Element {
   return (
     <>
-      <section className="flex flex-col gap-2">
-        <SectionHeader>Endereço para a IA</SectionHeader>
-        <LinkField label="Endereço para a IA" link={mcpUrl} />
-      </section>
-      <section className="flex flex-col gap-2">
-        <SectionHeader>Como ligar</SectionHeader>
-        <SetupGuide mcpUrl={mcpUrl} />
-      </section>
-      <section className="flex flex-col gap-2">
-        <SectionHeader>IAs ligadas</SectionHeader>
-        <ConnectionList connections={connections} now={now} onDisconnect={onDisconnect} />
-      </section>
-      <SafetyTip />
+      <AskBox mcpUrl={mcpUrl} />
+      {connections.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <SectionHeader>IAs ligadas</SectionHeader>
+          <ConnectionList connections={connections} now={now} onDisconnect={onDisconnect} />
+        </section>
+      )}
+      <Fold title="Não conectou? Veja o passo a passo">
+        <div className="flex flex-col gap-4 pt-2">
+          <LinkField label="Endereço para a IA" link={mcpUrl} />
+          <SetupGuide mcpUrl={mcpUrl} />
+        </div>
+      </Fold>
+      <p className="text-ds-sm text-muted">
+        Confira antes de deixar a IA apagar, expulsar ou enviar algo por você.
+      </p>
     </>
   )
 }
@@ -62,8 +74,8 @@ function Failed({ onRetry }: { onRetry: () => void }): React.JSX.Element {
   )
 }
 
-/** O cartão em cada estado (sem store). */
-export function McpPluginCardView({
+/** A tela em cada estado (sem store). */
+export function McpSectionView({
   status,
   onRetry,
   ...ready
@@ -74,8 +86,8 @@ export function McpPluginCardView({
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <p className="text-ds-sm leading-relaxed text-secondary">
-        Ligue a sua conta a uma IA, como o Claude ou o ChatGPT, e peça para ela ler, responder e
-        organizar a Salinha por você.
+        Sua IA pode criar e configurar servidores para você. Copie a frase e mande para ela, no
+        Claude, no ChatGPT ou em outra:
       </p>
       {status === 'loading' && (
         <p role="status" className="flex items-center gap-3 text-ds-sm text-secondary">
@@ -89,8 +101,8 @@ export function McpPluginCardView({
   )
 }
 
-/** Plugin oficial "MCP da Salinha" (docs/adr/0130): o conteúdo do cartão, sem props. */
-export default function McpPluginCard(): React.JSX.Element {
+/** Configurações → IA (MCP): ligar uma IA à conta (docs/adr/0130). */
+export default function McpSection(): React.JSX.Element {
   const { status, mcpUrl, connections, load, refresh, disconnect } = useConnectionsStore()
   const now = useNow()
 
@@ -103,7 +115,7 @@ export default function McpPluginCard(): React.JSX.Element {
   }, [load, refresh])
 
   return (
-    <McpPluginCardView
+    <McpSectionView
       status={status}
       mcpUrl={mcpUrl}
       connections={connections}

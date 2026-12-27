@@ -34,12 +34,14 @@ describe('ProfileActions', () => {
     await render(<ProfileActions profile={{ ...bia, id: 'me' }} {...props} />)
     await fireEvent.press(screen.getByRole('button', { name: 'Status: Não perturbe' }))
     expect(screen.getByRole('radio', { name: 'Invisível' })).toBeOnTheScreen()
+    expect(screen.queryByRole('button', { name: 'Copiar perfil' })).toBeNull()
   })
 
   it('de outra pessoa: mensagem, amizade e mais', async () => {
     await render(<ProfileActions profile={bia} {...props} />)
     expect(screen.getByRole('button', { name: 'Adicionar amigo' })).toBeOnTheScreen()
     expect(screen.getByRole('button', { name: 'Mais' })).toBeOnTheScreen()
+    expect(screen.getByRole('button', { name: 'Copiar perfil' })).toBeOnTheScreen()
     await fireEvent.press(screen.getByRole('button', { name: 'Enviar mensagem' }))
     await waitFor(() => expect(props.onOpenConversation).toHaveBeenCalledWith({ id: 'dm1', title: 'Bia' }))
     expect(getOrCreateConversationWith).toHaveBeenCalledWith('u2')
@@ -58,6 +60,7 @@ describe('ProfileActions', () => {
   it('pessoa sem vínculo (aberta pelo ranking): sem atalhos de conversa, mas com Denunciar perfil (exceto os nossos bots)', async () => {
     await render(<ProfileActions profile={{ ...bia, relationship: 'none' }} {...props} />)
     expect(screen.queryByRole('button', { name: 'Enviar mensagem' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Copiar perfil' })).toBeOnTheScreen()
     const reportBtn = screen.getByRole('button', { name: 'Denunciar perfil' })
     expect(reportBtn).toBeOnTheScreen()
     await fireEvent.press(reportBtn)
@@ -71,6 +74,7 @@ describe('ProfileActions', () => {
     await render(<ProfileActions profile={{ ...bia, is_bot: true }} {...props} />)
     expect(screen.getByRole('button', { name: 'Enviar mensagem' })).toBeOnTheScreen()
     expect(screen.queryByRole('button', { name: 'Adicionar amigo' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Copiar perfil' })).toBeNull()
   })
 
   it('adicionar amigo manda o pedido e avisa', async () => {

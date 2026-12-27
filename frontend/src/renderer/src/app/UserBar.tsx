@@ -285,7 +285,7 @@ function UserBar(): React.JSX.Element {
 
       <button
         type="button"
-        onClick={() => openSettings('account')}
+        onClick={() => openSettings()}
         aria-label="Configurações do usuário"
         title="Configurações do usuário"
         className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-gray-400 transition-colors hover:bg-fg/10 hover:text-strong"

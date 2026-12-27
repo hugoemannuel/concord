@@ -34,7 +34,7 @@ function Row({
   )
 }
 
-/** As IAs ligadas à conta, com o desligar. */
+/** As IAs ligadas à conta, com o desligar. Sem nenhuma, quem usa não mostra a lista. */
 export default function ConnectionList({
   connections,
   now,
@@ -45,13 +45,6 @@ export default function ConnectionList({
   onDisconnect: (id: string) => Promise<void>
 }): React.JSX.Element {
   const [asking, setAsking] = useState<Connection | null>(null)
-  if (connections.length === 0) {
-    return (
-      <p className="rounded-lg border border-subtle px-4 py-6 text-center text-ds-sm text-muted">
-        Nenhuma IA ligada ainda. Siga o passo a passo acima para ligar a primeira.
-      </p>
-    )
-  }
   return (
     <>
       <ul className="flex flex-col gap-2">

@@ -1,6 +1,6 @@
 import CodeBlock from '../../bots/components/CodeBlock'
 import CopyField from '../../bots/components/CopyField'
-import Fold from '../../bots/components/Fold'
+import Fold from '../../../shared/ui/Fold'
 import type { Webhook } from '../api/webhooks'
 import { curlExample, webhookUrl, webhookUrlHidden } from '../lib/webhookView'
 
