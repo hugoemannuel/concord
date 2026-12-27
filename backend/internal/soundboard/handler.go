@@ -5,7 +5,6 @@ import (
 	"errors"
 	"gin-quickstart/backend/internal/audit"
 	"log"
-	"mime"
 	"net/http"
 
 	"gin-quickstart/backend/internal/platform/media"
@@ -38,10 +37,6 @@ type spaceChecker interface {
 	HasRoom(incoming int64) bool
 }
 
-type mediaTokens interface {
-	VerifyMediaToken(token string) (userID string, err error)
-}
-
 type eventPublisher interface {
 	BroadcastToRoom(room string, event []byte)
 }
@@ -52,7 +47,6 @@ type Handler struct {
 	space         spaceChecker
 	servers       serverChecker
 	permissions   permissionChecker
-	tokens        mediaTokens
 	publisher     eventPublisher
 	visitors      visitorChecker
 	maxSoundBytes int64
@@ -66,7 +60,6 @@ func NewHandler(
 	space spaceChecker,
 	servers serverChecker,
 	permissions permissionChecker,
-	tokens mediaTokens,
 	publisher eventPublisher,
 ) *Handler {
 	return &Handler{
@@ -75,7 +68,6 @@ func NewHandler(
 		space:         space,
 		servers:       servers,
 		permissions:   permissions,
-		tokens:        tokens,
 		publisher:     publisher,
 		maxSoundBytes: MaxSoundBytes,
 		maxPerServer:  MaxSoundsPerServer,
@@ -121,48 +113,4 @@ func deleteError(err error) (int, string) {
 		return http.StatusNotFound, ErrSoundNotFound.Error()
 	}
 	return http.StatusInternalServerError, "failed to delete sound"
-}
-
-// ServeFile entrega o arquivo do som (o <audio> manda o media token na URL).
-func (h *Handler) ServeFile(c *gin.Context) {
-	token := c.Query("token")
-	if token == "" {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid media token"})
-		return
-	}
-	// Qualquer pessoa logada: som de outro servidor tocado numa chamada é
-	// ouvido por quem não é de lá, e o id (UUID) do som só chega a quem o vê
-	// na mesa ou o ouve (docs/adr/0013-mesa-de-audio-por-servidor.md e 0058).
-	if _, err := h.tokens.VerifyMediaToken(token); err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid media token"})
-		return
-	}
-
-	ctx := c.Request.Context()
-	notFound := func() { c.JSON(http.StatusNotFound, gin.H{"error": "sound not found"}) }
-
-	sound, err := h.repo.FindByID(ctx, c.Param("soundId"))
-	if errors.Is(err, ErrSoundNotFound) {
-		notFound()
-		return
-	}
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to load sound"})
-		return
-	}
-
-	file, err := h.store.Open(sound.ID)
-	if err != nil {
-		log.Printf("soundboard %s has no file: %v", sound.ID, err)
-		notFound()
-		return
-	}
-	defer file.Close()
-
-	header := c.Writer.Header()
-	header.Set("Content-Type", sound.ContentType)
-	header.Set("X-Content-Type-Options", "nosniff")
-	header.Set("Cache-Control", "private, max-age=86400")
-	header.Set("Content-Disposition", mime.FormatMediaType("inline", map[string]string{"filename": sound.Name}))
-	http.ServeContent(c.Writer, c.Request, "", sound.CreatedAt, file)
 }

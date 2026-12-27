@@ -168,7 +168,7 @@ func setupTestRouter(t *testing.T) (*gin.Engine, *Handler, *fakeRepo, *fakePubli
 	}
 	tokens := fakeTokens{users: map[string]string{"tok-1": "user-1", "tok-outsider": "outsider"}}
 	pub := &fakePublisher{}
-	h := NewHandler(repo, store, fakeSpace{ok: true}, srv, srv, tokens, pub)
+	h := NewHandler(repo, store, fakeSpace{ok: true}, srv, srv, pub)
 
 	r := gin.New()
 	api := r.Group("/api")
@@ -179,7 +179,7 @@ func setupTestRouter(t *testing.T) (*gin.Engine, *Handler, *fakeRepo, *fakePubli
 		}
 		c.Next()
 	}
-	Routes(api, h, auth)
+	Routes(api, h, NewFileHandler(repo, store, tokens), auth)
 	return r, h, repo, pub
 }
 
