@@ -65,6 +65,14 @@ describe('ServerRankingView', () => {
     expect(html).not.toContain('<img')
   })
 
+  it('o banner de cada servidor aparece no pódio e na lista (#907); sem banner, linha lisa', () => {
+    const banner = (id: number): { preset: string; image: string } => ({ preset: '', image: `/api/server-profile-images/banner-${id}` })
+    const html = render({ entries: [entry(1, { banner: banner(1) }), entry(2), entry(3), entry(4, { banner: banner(4) }), entry(5, { banner: null })], mine: [] })
+    expect(html).toContain('banner-1')
+    expect(html).toContain('banner-4')
+    expect(html.match(/data-rank-art/g)).toHaveLength(2)
+  })
+
   it('meus servidores no pé', () => {
     const html = render({
       entries: [entry(1)],

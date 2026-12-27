@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
+import { colors } from '../../../shared/theme/tokens'
 import type { ServerRanking, ServerRankingEntry } from '../api/serverRanking'
 import { useRankingStore } from '../store/rankingStore'
 import { useServerRankingStore } from '../store/serverRankingStore'
@@ -76,6 +77,39 @@ describe('RankingScreen: aba Servidores', () => {
     expect(screen.getByText('Não foi possível carregar o rank de servidores.')).toBeOnTheScreen()
     await fireEvent.press(screen.getByText('Tentar de novo'))
     expect(fetch).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('RankingScreen: banner do servidor (#907)', () => {
+  const hiddenToo = { includeHiddenElements: true }
+  const image = { preset: '', image: '/api/server-profile-images/b1', animated: true }
+  const open = async (entries: ServerRankingEntry[]) => {
+    seedServers({ entries, mine: [] })
+    await render(<RankingScreen onBack={jest.fn()} onOpenProfile={jest.fn()} initialTab="servidores" />)
+  }
+
+  it('linha: o banner parado atrás do conteúdo, com o degradê, e o XP ganha fundo', async () => {
+    await open([entry(1), entry(2), entry(3), entry(4, { banner: image }), entry(5)])
+    expect(screen.getAllByTestId('art-plate', hiddenToo)).toHaveLength(1)
+    expect(screen.getByTestId('art-image', hiddenToo).props.source.uri).toMatch(/\/b1\/static$/)
+    expect(screen.getByTestId('nameplate-fade', hiddenToo)).toBeTruthy()
+    expect(screen.getByText('46.000 XP')).toHaveStyle({ backgroundColor: colors.bgPrimary })
+    expect(screen.getByText('45.000 XP')).not.toHaveStyle({ backgroundColor: colors.bgPrimary })
+  })
+
+  it('pódio: o banner de cores preenche o degrau, com o número por cima de um véu escuro', async () => {
+    await open([entry(1, { banner: { preset: 'roxo', image: '' } }), entry(2), entry(3)])
+    expect(screen.getAllByTestId('art-plate', hiddenToo)).toHaveLength(1)
+    expect(screen.getAllByTestId('podium-scrim', hiddenToo)).toHaveLength(1)
+    expect(screen.queryByTestId('nameplate-fade', hiddenToo)).toBeNull()
+    expect(screen.getByText('#1')).toBeOnTheScreen()
+  })
+
+  it('sem banner (nulo, vazio ou servidor antigo) e servidor oculto: nada', async () => {
+    const hidden = { hidden: true, server_id: '', name: '', banner: image }
+    await open([entry(1, { banner: null }), entry(2, { banner: { preset: '', image: '' } }), entry(3, hidden), entry(4, hidden), entry(5)])
+    expect(screen.queryByTestId('art-plate', hiddenToo)).toBeNull()
+    expect(screen.queryByTestId('podium-scrim', hiddenToo)).toBeNull()
   })
 })
 

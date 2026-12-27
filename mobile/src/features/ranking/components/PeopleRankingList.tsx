@@ -1,15 +1,17 @@
 import { Ionicons } from '@expo/vector-icons'
 import type { ReactNode } from 'react'
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native'
-import { legible } from '../../../shared/theme/legible'
-import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../shared/theme/tokens'
+import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
+import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { Button } from '../../../shared/ui/Button'
+import { Nameplate } from '../../../shared/ui/Nameplate'
 import { LevelPill } from '../../levels/components/LevelBadge'
 import { nameColorOf } from '../../profile/lib/cardName'
 import { HIDDEN_PERSON_NAME } from '../../rankprivacy/lib/rankPrivacy'
 import type { MyRank, Ranking, RankingEntry } from '../api/ranking'
-import { formatXp, myPositionText, podiumSlots, positionLabel, splitRanking, type PodiumSlot } from '../lib/ranking'
+import { formatXp, myPositionText, plateOf, podiumSlots, positionLabel, splitRanking, type PodiumSlot } from '../lib/ranking'
+import { PodiumStep } from './PodiumStep'
+import { RowXp } from './RowXp'
 
 // Por colocação: tamanho do avatar, altura do degrau e cor do destaque (iguais às do desktop).
 const PLACE = {
@@ -21,7 +23,7 @@ const PLACE = {
 const nameOf = (e: RankingEntry): string => (e.hidden ? HIDDEN_PERSON_NAME : e.display_name || e.username)
 
 /** Toque que abre o perfil; a Pessoa oculta não abre nada (só é lida pelo leitor de tela). */
-function PersonTap({ entry, label, style, onOpenProfile, children }: { entry: RankingEntry; label: string; style: ViewStyle | ViewStyle[]; onOpenProfile: (id: string) => void; children: ReactNode }) {
+function PersonTap({ entry, label, style, onOpenProfile, children }: { entry: RankingEntry; label: string; style: StyleProp<ViewStyle>; onOpenProfile: (id: string) => void; children: ReactNode }) {
   if (entry.hidden) {
     return (
       <View accessible accessibilityLabel={label} style={style}>
@@ -52,6 +54,7 @@ const nameStyleOf = (entry: RankingEntry) => (entry.hidden ? styles.hiddenName :
 function Podium({ slot, onOpenProfile }: { slot: PodiumSlot; onOpenProfile: (id: string) => void }) {
   const { entry, place } = slot
   const look = PLACE[place]
+  const plate = plateOf(entry)
   return (
     <View style={styles.podiumItem}>
       <PersonTap entry={entry} label={`${nameOf(entry)}, ${place}º lugar`} onOpenProfile={onOpenProfile} style={styles.podiumTap}>
@@ -64,22 +67,22 @@ function Podium({ slot, onOpenProfile }: { slot: PodiumSlot; onOpenProfile: (id:
         <LevelPill level={entry.level} size="md" />
         <Text style={styles.xp}>{formatXp(entry.xp)}</Text>
       </PersonTap>
-      <View style={[styles.step, { height: look.step }]}>
-        <Text style={[styles.stepText, { color: legible(look.color) }]}>{positionLabel(place)}</Text>
-      </View>
+      <PodiumStep place={place} height={look.step} color={look.color} plate={plate ? <Nameplate url={plate} /> : null} />
     </View>
   )
 }
 
 function Row({ entry, isMe, onOpenProfile }: { entry: RankingEntry; isMe: boolean; onOpenProfile: (id: string) => void }) {
+  const plate = plateOf(entry)
   return (
-    <PersonTap entry={entry} label={`${positionLabel(entry.position)} ${nameOf(entry)}`} onOpenProfile={onOpenProfile} style={isMe ? [styles.row, styles.rowMe] : styles.row}>
+    <PersonTap entry={entry} label={`${positionLabel(entry.position)} ${nameOf(entry)}`} onOpenProfile={onOpenProfile} style={[styles.row, isMe && styles.rowMe, isMe && plate !== null && styles.rowMePlate]}>
+      <Nameplate url={plate} fade={colors.bgPrimary} />
       <Text style={styles.position}>{positionLabel(entry.position)}</Text>
       <PersonAvatar entry={entry} size={36} />
       <Text numberOfLines={1} style={[styles.rowName, nameStyleOf(entry)]}>
         {nameOf(entry)}
       </Text>
-      <Text style={styles.xp}>{formatXp(entry.xp)}</Text>
+      <RowXp xp={entry.xp} onPlate={plate !== null} />
       {/* O selo se alinha ao topo sozinho (alignSelf): a caixa o centraliza na linha. */}
       <View>
         <LevelPill level={entry.level} size="md" />
@@ -162,10 +165,10 @@ const styles = StyleSheet.create({
   ring: { borderRadius: 999, borderWidth: 2, padding: 2 },
   podiumName: { fontSize: fontSize.sm, fontWeight: '600', maxWidth: '100%' },
   xp: { color: colors.textMuted, fontSize: fontSize.xs },
-  step: { alignItems: 'center', justifyContent: 'center', borderTopLeftRadius: 8, borderTopRightRadius: 8, backgroundColor: veil(0.05) },
-  stepText: { fontSize: fontSize.xl, fontWeight: '900' },
-  row: { minHeight: MIN_TOUCH + 4, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.md, borderRadius: radius.md },
+  row: { minHeight: MIN_TOUCH + 4, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.md, borderRadius: radius.md, overflow: 'hidden' },
   rowMe: { backgroundColor: 'rgba(139,92,246,0.1)' },
+  // A faixa cobre o fundo da minha linha: o contorno mantém o destaque.
+  rowMePlate: { borderWidth: 1, borderColor: colors.brand },
   position: { width: 40, textAlign: 'right', color: colors.textMuted, fontSize: fontSize.sm, fontWeight: '700' },
   rowName: { flex: 1, fontSize: fontSize.sm, fontWeight: '600' },
   errorRow: { gap: spacing.md, alignItems: 'flex-start' },

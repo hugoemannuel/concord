@@ -7,12 +7,14 @@ import (
 	"time"
 
 	"gin-quickstart/backend/internal/serverlevel"
+	"gin-quickstart/backend/internal/serverprofile"
 )
 
 type fakeStore struct {
 	top      []Entry
 	mine     []Mine
 	members  map[string]bool
+	banners  map[string]serverprofile.ServerBanner
 	topCalls int
 	err      error
 }
@@ -37,11 +39,15 @@ func (f *fakeStore) MembersAmong(_ context.Context, _ string, ids []string) (map
 	return out, nil
 }
 
+func (f *fakeStore) Banners(_ context.Context, _ []string) (map[string]serverprofile.ServerBanner, error) {
+	return f.banners, nil
+}
+
 var t0 = time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
 
 func newTestService(store *fakeStore) (*Service, *time.Time) {
 	now := t0
-	s := NewService(store)
+	s := NewService(store, store)
 	s.now = func() time.Time { return now }
 	return s, &now
 }
@@ -66,6 +72,26 @@ func TestRankingNumeraPosicoesENivel(t *testing.T) {
 	want, _, _ := serverlevel.FromXP(9000)
 	if got.Entries[0].Level != want {
 		t.Errorf("nível = %d, quer %d", got.Entries[0].Level, want)
+	}
+}
+
+// Trocar o banner (ou deixar o perfil privado) vale na hora, mesmo com o top em cache.
+func TestRankingTrazOBannerDeAgora(t *testing.T) {
+	store := &fakeStore{top: servers(2), banners: map[string]serverprofile.ServerBanner{"a": {Art: serverprofile.Art{Preset: "rosa"}}}}
+	s, _ := newTestService(store)
+	banners := func() (first, second *serverprofile.Art) {
+		got, err := s.Get(context.Background(), "x", 100)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got.Entries[0].Banner, got.Entries[1].Banner
+	}
+	if a, b := banners(); a == nil || a.Preset != "rosa" || b != nil {
+		t.Fatalf("primeira leitura: %+v e %+v", a, b)
+	}
+	store.banners = map[string]serverprofile.ServerBanner{"a": {Art: serverprofile.Art{Preset: "rosa"}, Private: true}}
+	if a, _ := banners(); a != nil || store.topCalls != 1 {
+		t.Errorf("perfil privado ainda mostra %+v (consultas do top: %d)", a, store.topCalls)
 	}
 }
 
@@ -149,7 +175,7 @@ func TestRankingNaoMexeNoCache(t *testing.T) {
 // Listed: só o servidor do top que mostra o nome recebe pedidos de entrada.
 func TestListedSoServidorVisivelDoTop(t *testing.T) {
 	store := &fakeStore{top: []Entry{{ServerID: "a", XP: 10, show: true}, {ServerID: "b", XP: 5, show: false}}}
-	s := NewService(store)
+	s := NewService(store, store)
 	for id, want := range map[string]bool{"a": true, "b": false, "fora": false} {
 		got, err := s.Listed(context.Background(), id)
 		if err != nil || got != want {
@@ -159,7 +185,7 @@ func TestListedSoServidorVisivelDoTop(t *testing.T) {
 }
 
 func TestListedPropagaErro(t *testing.T) {
-	s := NewService(&fakeStore{err: errors.New("caiu")})
+	s := NewService(&fakeStore{err: errors.New("caiu")}, &fakeStore{})
 	if _, err := s.Listed(context.Background(), "a"); err == nil {
 		t.Fatal("quer o erro do store")
 	}

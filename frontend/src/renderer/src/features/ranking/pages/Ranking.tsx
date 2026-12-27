@@ -33,7 +33,7 @@ function RankingList({ ranking }: { ranking: RankingData }): React.JSX.Element {
         ))}
       </ol>
       {rest.length > 0 && (
-        <ol aria-label="Classificação" className="flex flex-col">
+        <ol aria-label="Classificação" className="flex flex-col gap-0.5">
           {rest.map((entry) => (
             <RankRow key={entry.position} entry={entry} isMe={entry.position === myId} />
           ))}

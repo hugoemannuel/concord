@@ -3,6 +3,8 @@
 // nome e ícone para quem não é membro.
 package serverranking
 
+import "gin-quickstart/backend/internal/serverprofile"
+
 const (
 	// DefaultLimit e MaxLimit: o rank é o top 100, como o de pessoas.
 	DefaultLimit = 100
@@ -10,7 +12,7 @@ const (
 )
 
 // Entry é uma linha do rank. Position começa em 1. Servidor oculto visto por
-// quem não é membro vem com Hidden e sem ServerID, Name e IconURL.
+// quem não é membro vem com Hidden e sem ServerID, Name, IconURL e Banner.
 type Entry struct {
 	Position    int     `json:"position"`
 	ServerID    string  `json:"server_id"`
@@ -21,6 +23,8 @@ type Entry struct {
 	MemberCount int     `json:"member_count"`
 	Level       int     `json:"level"`
 	XP          int64   `json:"xp"`
+	// Banner: o do perfil do servidor (#907); nil = usa o padrão ou não é para ver.
+	Banner *serverprofile.Art `json:"banner,omitempty"`
 	// show: servers.show_in_ranking. Fica fora do JSON: só a censura usa.
 	show bool
 }
