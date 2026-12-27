@@ -658,6 +658,9 @@ Quase todo erro é um JSON com `error`, um texto para gente (alguns ainda em ing
 - `PUT /api/users/me/status` (bot ou pessoa (perfil.editar)): Muda o seu status.
   - corpo: `{ status: "online" | "idle" | "dnd" | "invisible" }`
   - devolve 200: `User`
+- `PUT /api/users/me/status-text` (pessoa (perfil.editar)): Muda a nota do seu perfil. Texto vazio limpa a nota.
+  - corpo: `{ status_text: string /* até 128 letras. A nota do perfil. */ }`
+  - devolve 200: `User`
 - `GET /api/users/{id}/badges` (bot ou pessoa (perfil.ler)): Lista as insígnias de alguém. Só as que a pessoa já ganhou. Nas suas (self true), cada uma traz também value, progress, next_threshold, next_tier_name e next_at, as datas vêm com a hora, e streak traz longest e at_risk.
   - devolve 200: `{ badges: PublicBadge[], hidden_remaining: integer, self: boolean, streak?: PublicStreak | null, user_id: string }`
 - `GET /api/users/{id}/profile` (bot ou pessoa (perfil.ler)): Mostra o perfil de alguém. Sem amizade nem servidor em comum, username vem vazio.
