@@ -1,5 +1,6 @@
 import { useHoverActive } from '../../../shared/hooks/useHoverActive'
-import { formatXp, plateOf, type PodiumSlot } from '../lib/ranking'
+import { useRankPlate } from '../hooks/useRankPlate'
+import { formatXp, type PodiumSlot } from '../lib/ranking'
 import LevelChip from './LevelChip'
 import { PersonAvatar, PersonName, PersonTarget } from './PersonIdentity'
 import PodiumStep from './PodiumStep'
@@ -16,7 +17,7 @@ function PodiumCard({ slot }: { slot: PodiumSlot }): React.JSX.Element {
   const { entry, place } = slot
   const look = PLACE[place]
   const hover = useHoverActive()
-  const plate = plateOf(entry)
+  const plate = useRankPlate(entry)
   return (
     <li {...hover.bind} className="flex min-w-0 flex-1 flex-col items-center justify-end">
       <PersonTarget entry={entry} className="flex w-full min-w-0 flex-col items-center gap-1 rounded-xl px-1 py-2">
