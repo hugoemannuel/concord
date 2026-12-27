@@ -4,13 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"reflect"
 	"strings"
 	"testing"
 
 	"gin-quickstart/backend/internal/permission"
 )
 
-// systemStore: canais de sistema ("musica" e "avisos") e um comum em memória.
+// systemStore: canais de sistema ("musica", "avisos" e um de alerta) e um comum em memória.
 type systemStore struct {
 	fakeStore
 	channels map[string]*Channel
@@ -39,12 +40,14 @@ func (s *systemStore) Create(_ context.Context, ch *Channel, _ []permission.Over
 }
 
 func newSystemStore() *systemStore {
+	maestro, notices, alert := SystemKindMaestro, SystemKindNotices, "alert_infra"
 	return &systemStore{
 		fakeStore: *newFakeStore(),
 		channels: map[string]*Channel{
-			"musica": {ID: "musica", ServerID: "s1", Name: SystemChannelName, Type: TypeText, IsSystem: true},
-			"avisos": {ID: "avisos", ServerID: "s1", Name: NoticesChannelName, Type: TypeText, IsSystem: true},
-			"geral":  {ID: "geral", ServerID: "s1", Name: "geral", Type: TypeText},
+			"musica":  {ID: "musica", ServerID: "s1", Name: SystemChannelName, Type: TypeText, IsSystem: true, SystemKind: &maestro},
+			"avisos":  {ID: "avisos", ServerID: "s1", Name: NoticesChannelName, Type: TypeText, IsSystem: true, SystemKind: &notices},
+			"alertas": {ID: "alertas", ServerID: "s1", Name: "alertas", Type: TypeText, IsSystem: true, SystemKind: &alert},
+			"geral":   {ID: "geral", ServerID: "s1", Name: "geral", Type: TypeText},
 		},
 	}
 }
@@ -54,12 +57,9 @@ func TestSystemChannelCannotBeChanged(t *testing.T) {
 	svc := newService(store, nil)
 	ctx := context.Background()
 
-	for _, id := range []string{"musica", "avisos"} {
+	for _, id := range []string{"musica", "avisos", "alertas"} {
 		if _, err := svc.Update(ctx, id, UpdateInput{Name: "outro"}); !errors.Is(err, ErrSystemChannel) {
 			t.Fatalf("%s: Update err = %v, want ErrSystemChannel", id, err)
-		}
-		if err := svc.Delete(ctx, id); !errors.Is(err, ErrSystemChannel) {
-			t.Fatalf("%s: Delete err = %v, want ErrSystemChannel", id, err)
 		}
 		ch := store.channels[id]
 		if err := svc.SetOverwrite(ctx, ch, permission.Overwrite{}); !errors.Is(err, ErrSystemChannel) {
@@ -71,6 +71,26 @@ func TestSystemChannelCannotBeChanged(t *testing.T) {
 	}
 	if len(store.updated)+len(store.deleted) != 0 {
 		t.Fatalf("system channel was touched: updated=%v deleted=%v", store.updated, store.deleted)
+	}
+}
+
+// #avisos e #musica se apagam como qualquer canal (ADR 0141); os de alerta não:
+// o boot os recriaria.
+func TestOnlyNoticesAndMaestroCanBeDeleted(t *testing.T) {
+	store := newSystemStore()
+	svc := newService(store, nil)
+	ctx := context.Background()
+
+	for _, id := range []string{"musica", "avisos"} {
+		if err := svc.Delete(ctx, id); err != nil {
+			t.Fatalf("%s: Delete err = %v", id, err)
+		}
+	}
+	if err := svc.Delete(ctx, "alertas"); !errors.Is(err, ErrSystemChannel) {
+		t.Fatalf("alertas: Delete err = %v, want ErrSystemChannel", err)
+	}
+	if want := []string{"musica", "avisos"}; !reflect.DeepEqual(store.deleted, want) {
+		t.Fatalf("apagados = %v, want %v", store.deleted, want)
 	}
 }
 

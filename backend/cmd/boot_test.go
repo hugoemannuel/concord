@@ -1,8 +1,10 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"log"
 	"os"
 	"path/filepath"
 	"testing"
@@ -190,4 +192,17 @@ func TestWelcomeMember(t *testing.T) {
 	}
 
 	welcomeMember(ctx, fakeNotices{}, &fakePoster{err: errors.New("falhou")}, "s1", member) // só loga
+}
+
+// Quem apaga o #avisos desliga as boas-vindas (ADR 0141): não é erro e não enche o log.
+func TestWelcomeMemberSemAvisosFicaEmSilencio(t *testing.T) {
+	var logged bytes.Buffer
+	log.SetOutput(&logged)
+	t.Cleanup(func() { log.SetOutput(os.Stderr) })
+
+	poster := &fakePoster{}
+	welcomeMember(context.Background(), fakeNotices{err: channel.ErrChannelNotFound}, poster, "s1", server.ServerMember{UserID: "u1", Username: "ana"})
+	if len(poster.posted) != 0 || logged.Len() != 0 {
+		t.Errorf("postou %v e logou %q", poster.posted, logged.String())
+	}
 }

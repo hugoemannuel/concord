@@ -2,11 +2,14 @@ package main
 
 import (
 	"context"
+	"errors"
 
 	"gin-quickstart/backend/internal/bot"
+	"gin-quickstart/backend/internal/channel"
 	"gin-quickstart/backend/internal/music"
 
 	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5"
 )
 
 // wireMusic: Maestro (bot de música), um player LiveKit por canal de voz.
@@ -91,14 +94,35 @@ func (a *app) musicUser(ctx context.Context, userID string) (music.UserRef, erro
 	return music.UserRef{ID: u.ID, Username: u.Username, DisplayName: u.DisplayName, AvatarURL: u.AvatarURL}, nil
 }
 
-// postMusicMessage: as mensagens públicas do Maestro saem no canal "musica" do
-// servidor; sem ele (não deveria ocorrer) ficam no canal onde o comando foi dado.
+// postMusicMessage posta uma mensagem pública do Maestro (ver musicMessageChannel).
 func (a *app) postMusicMessage(ctx context.Context, textChannelID, content string) error {
-	if origin, err := a.channelService.FindByID(ctx, textChannelID); err == nil {
-		if sys, err := a.channelService.SystemChannel(ctx, origin.ServerID); err == nil {
-			textChannelID = sys.ID
-		}
+	target, err := musicMessageChannel(ctx, a.channelService, textChannelID)
+	if err != nil || target == "" {
+		return err
 	}
-	_, err := a.messageService.CreateSystemChannelMessage(ctx, textChannelID, bot.UserID, content, music.SystemKind)
+	_, err = a.messageService.CreateSystemChannelMessage(ctx, target, bot.UserID, content, music.SystemKind)
 	return err
+}
+
+// musicChannels: o que musicMessageChannel usa do serviço de canais.
+type musicChannels interface {
+	FindByID(ctx context.Context, id string) (*channel.Channel, error)
+	SystemChannel(ctx context.Context, serverID string) (*channel.Channel, error)
+}
+
+// musicMessageChannel: as mensagens públicas do Maestro saem no canal "musica" do
+// servidor; sem ele (dá para apagar, ADR 0141), no canal onde o comando foi dado.
+// "" = esse também já foi apagado: a música segue e a mensagem não sai.
+func musicMessageChannel(ctx context.Context, channels musicChannels, originID string) (string, error) {
+	origin, err := channels.FindByID(ctx, originID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	if sys, err := channels.SystemChannel(ctx, origin.ServerID); err == nil {
+		return sys.ID, nil
+	}
+	return origin.ID, nil
 }

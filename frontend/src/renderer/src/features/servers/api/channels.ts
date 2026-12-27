@@ -20,7 +20,7 @@ export interface Channel {
   type: ChannelType
   /** Ordem dentro da seção (texto ou voz); a lista já vem ordenada. */
   position?: number
-  /** Canal de sistema (#musica e #avisos): não pode ser editado nem removido, só movido. */
+  /** Canal de sistema (#musica, #avisos e os de alerta): não pode ser editado, só movido. Apagar: lib/channelDeletion. */
   is_system?: boolean
   /** Qual canal de sistema é: "maestro" (#musica) ou "notices" (#avisos); null nos demais. */
   system_kind?: SystemChannelKind | null

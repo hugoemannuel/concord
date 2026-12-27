@@ -5,6 +5,7 @@ import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../../shared
 import { ModalSheet } from '../../../../shared/ui/ModalSheet'
 import { useNotifySettingsStore } from '../../../notifications/store/notifySettingsStore'
 import type { Channel, ChannelCategory } from '../../api/channels'
+import { isDeletableChannel } from '../../lib/channelDeletion'
 import { channelTitle } from '../../lib/channelNames'
 import { CategoryMoveItems, ChannelCategoryField, ChannelMoveItems } from './MoveItems'
 import { useChannelEditorStore } from '../../store/channelEditorStore'
@@ -21,7 +22,7 @@ function Item({ icon, label, danger, onPress }: { icon: Icon; label: string; dan
   )
 }
 
-/** Canal de sistema (#musica, #avisos) e sala de evento não se editam nem apagam. */
+/** Canal de sistema (#musica, #avisos) e sala de evento não se editam. */
 export const isEditableChannel = (channel: Channel): boolean => !channel.is_system && !channel.managed
 
 /** Segurar um canal na lista: notificações e, para quem gerencia canais, editar e deletar (o ChannelMenu do desktop). */
@@ -54,7 +55,7 @@ export function ChannelMenuSheet({ serverId, channel, canManage, canManageRoles 
             }}
           />
         ) : null}
-        {editable ? <Item icon="trash-outline" label="Deletar canal" danger onPress={() => open({ kind: 'delete-channel', serverId, channel })} /> : null}
+        {canManage && isDeletableChannel(channel) ? <Item icon="trash-outline" label="Deletar canal" danger onPress={() => open({ kind: 'delete-channel', serverId, channel })} /> : null}
       </View>
       {canManage ? <ChannelCategoryField serverId={serverId} channelId={channel.id} /> : null}
     </ModalSheet>

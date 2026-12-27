@@ -193,6 +193,19 @@ describe('ServerSidebar', () => {
     expect(html).not.toContain('Definir como principal')
   })
 
+  it('menu do #avisos e do #musica: quem gerencia canais apaga, mas não edita; membro não apaga', () => {
+    for (const [id, system_kind] of [['avisos', 'notices'], ['musica', 'maestro']] as const) {
+      setup({ me: 'dono' })
+      useServerStore.setState({ channels: [channel('geral', 'text'), channel(id, 'text', { is_system: true, system_kind })] })
+      useChannelSidebarStore.setState({ menuFor: id })
+      const html = render()
+      expect(html).toContain('Deletar canal')
+      expect(html).not.toContain('Editar canal')
+      useAuthStore.setState({ user: { id: 'ana', username: 'ana' } as never })
+      expect(render()).not.toContain('Deletar canal')
+    }
+  })
+
   it('menu do canal de voz (dono)', () => {
     setup({ me: 'dono' })
     useChannelSidebarStore.setState({ menuFor: 'resenha' })
