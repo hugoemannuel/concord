@@ -1,26 +1,16 @@
 package joinrequest
 
-import (
-	"time"
+import "github.com/gin-gonic/gin"
 
-	"gin-quickstart/backend/internal/platform/ratelimit"
-
-	"github.com/gin-gonic/gin"
-)
-
-// Pedidos por pessoa: 10 por hora, contra quem sai pedindo em todo o rank.
-const (
-	requestsPerHour = 10
-	requestsMaxKeys = 10000
-)
-
+// Routes: pedir não tem limite, nem por pessoa nem por servidor (decisão do dono,
+// 2026-12-27). O que segura a repetição é ter um pedido pendente por servidor e a
+// espera depois de uma recusa (DeclineCooldown).
 func Routes(router *gin.RouterGroup, h *Handler, authMiddleware, requireVerified gin.HandlerFunc) {
-	limiter := ratelimit.New(requestsPerHour, time.Hour, requestsMaxKeys)
 	router.GET("/join-requests/counts", authMiddleware, h.Counts)
 	servers := router.Group("/servers")
 	servers.Use(authMiddleware)
 	servers.GET("/:id/join-request", h.Status)
-	servers.POST("/:id/join-request", requireVerified, ratelimit.ByUser(limiter, "too many requests"), h.Request)
+	servers.POST("/:id/join-request", requireVerified, h.Request)
 	servers.DELETE("/:id/join-request", h.Cancel)
 	servers.GET("/:id/join-requests", h.List)
 	servers.POST("/:id/join-requests/:requestId/approve", h.Approve)
