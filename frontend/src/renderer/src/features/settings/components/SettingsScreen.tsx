@@ -29,6 +29,7 @@ import { sectionVisible } from '../../creditos/lib/creditos'
 import { useCreditosStore } from '../../creditos/store/creditosStore'
 import ContasDeJogoSection from '../../jogos/components/ContasDeJogoSection'
 import { useGameAccountsEnabled } from '../../jogos/hooks/useGameAccountsEnabled'
+import McpSection from '../../mcp/components/McpSection'
 import PluginsUserSection from '../../plugins/components/settings/PluginsUserSection'
 import BotsSection from '../../bots/components/settings/BotsSection'
 
@@ -46,6 +47,7 @@ const SECTION_VIEW: Record<SettingsSectionId, () => React.JSX.Element | null> = 
   profiles: ProfilesSection,
   activity: ActivitySection,
   privacy: PrivacySection,
+  ia: McpSection,
   plugins: PluginsUserSection,
   bots: BotsSection,
   appearance: AppearanceSection,
@@ -68,6 +70,7 @@ function SettingsScreen(): React.JSX.Element | null {
 
 function SettingsContent(): React.JSX.Element {
   const section = useSettingsStore((s) => s.section)
+  const direct = useSettingsStore((s) => s.direct)
   const goTo = useSettingsStore((s) => s.goTo)
   const close = useSettingsStore((s) => s.close)
   const user = useAuthStore((s) => s.user)
@@ -112,6 +115,7 @@ function SettingsContent(): React.JSX.Element {
     <SettingsShell
       ariaLabel="Configurações"
       sectionKey={current.id}
+      startInSection={direct}
       title={current.label}
       titleClassName="text-ds-lg font-semibold text-strong"
       contentClassName={settingsContentWidth(current.id)}

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { Connection } from '../api/connections'
+import { askPhrase } from '../lib/askPhrase'
 import ConnectionList from './ConnectionList'
-import { McpPluginCardView } from './McpPluginCard'
+import { McpSectionView } from './McpSection'
 import SetupGuide from './SetupGuide'
 
 const NOW = Date.parse('2026-12-23T13:00:00Z')
@@ -20,12 +21,12 @@ const list = (connections: Connection[]): string =>
     <ConnectionList connections={connections} now={NOW} onDisconnect={async () => {}} />
   )
 
-const card = (status: 'loading' | 'ready' | 'error'): string =>
+const section = (status: 'loading' | 'ready' | 'error', connections: Connection[] = []): string =>
   renderToStaticMarkup(
-    <McpPluginCardView
+    <McpSectionView
       status={status}
       mcpUrl="https://app/mcp"
-      connections={[]}
+      connections={connections}
       now={NOW}
       onRetry={() => {}}
       onDisconnect={async () => {}}
@@ -49,25 +50,30 @@ describe('IAs ligadas', () => {
   it('o nome que o programa deu é só texto', () => {
     expect(list([{ ...claude, client_name: '<b>x</b>' }])).toContain('&lt;b&gt;x&lt;/b&gt;')
   })
-
-  it('vazio', () => {
-    expect(list([])).toContain('Nenhuma IA ligada ainda.')
-  })
 })
 
-describe('cartão do plugin', () => {
-  it('pronto: endereço, passo a passo, IAs ligadas e a dica de segurança', () => {
-    const html = card('ready')
-    expect(html).toContain('https://app/mcp')
-    expect(html).toContain('role="tablist"')
+describe('Configurações → IA (MCP)', () => {
+  it('a frase pronta vem primeiro; o passo a passo fica fechado', () => {
+    const html = section('ready')
+    expect(html).toContain(askPhrase('https://app/mcp'))
+    expect(html).toContain('Copiar frase')
+    expect(html.indexOf('Copiar frase')).toBeLessThan(html.indexOf('<details'))
+    expect(html).not.toMatch(/<details[^>]* open/)
+    expect(html.indexOf('<details')).toBeLessThan(html.indexOf('role="tablist"'))
+    expect(html).toContain('Confira antes de deixar a IA')
+  })
+
+  it('só fala das IAs ligadas quando tem alguma', () => {
+    expect(section('ready')).not.toContain('IAs ligadas')
+    const html = section('ready', [claude])
     expect(html).toContain('IAs ligadas')
-    expect(html).toContain('A IA pode ler o que outras pessoas escreveram')
+    expect(html).toContain('aria-label="Desligar Claude"')
   })
 
   it('carregando e erro com tentar de novo', () => {
-    expect(card('loading')).toContain('Carregando…')
-    expect(card('loading')).not.toContain('role="tablist"')
-    const failed = card('error')
+    expect(section('loading')).toContain('Carregando…')
+    expect(section('loading')).not.toContain('Copiar frase')
+    const failed = section('error')
     expect(failed).toContain('Tentar de novo')
     expect(failed).toMatch(/role="alert"/)
   })

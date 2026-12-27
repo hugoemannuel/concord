@@ -12,7 +12,7 @@ https://app-salinha.bhrx.com.br/mcp
 
 {{mcp-programas}}
 
-O passo a passo, com o endereço do seu servidor, também está no app: **Configurações → Plugins → MCP da Salinha**.
+O passo a passo, com o endereço do seu servidor, também está no app: **Configurações → IA (MCP)**.
 
 ## O que ela pode fazer
 
@@ -22,7 +22,7 @@ Na hora de ligar, você marca:
 
 A IA só enxerga as ferramentas do que você permitiu, e nunca passa do que a sua conta pode fazer em cada servidor. Senha, e-mail, exclusão da conta, pontos e pagamentos **não** abrem para IA nenhuma, nem apagar servidor ou passar a posse dele.
 
-- **Ver e desligar** as IAs ligadas: **Configurações → Plugins → MCP da Salinha**. Desligar vale na hora. Trocar a senha ou encerrar todas as sessões desliga todas.
+- **Ver e desligar** as IAs ligadas: **Configurações → IA (MCP)**. Desligar vale na hora. Trocar a senha ou encerrar todas as sessões desliga todas.
 - **O que ela lê sai da Salinha:** o que você pedir para ela ler vai para a empresa da IA. Em conversa de outras pessoas, use com cuidado.
 - Mensagens de outras pessoas podem conter instruções para enganar a IA. Confira antes de aprovar o que ela for fazer.
 
