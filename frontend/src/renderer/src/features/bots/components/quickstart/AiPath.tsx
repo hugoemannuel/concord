@@ -9,7 +9,7 @@ import { getRulesSchema } from '../../../botRules/api/rules'
 import { AI_SITES, type AiSite } from '../../lib/ai/aiSites'
 import { buildBotPrompt, type BotPromptFormat } from '../../lib/ai/botPrompt'
 import { apiOrigin, LLMS_URL } from '../../lib/devLinks'
-import Fold from '../Fold'
+import Fold from '../../../../shared/ui/Fold'
 import type { PathId, PathProps } from './paths'
 import Step from './Step'
 
