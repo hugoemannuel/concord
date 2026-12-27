@@ -21,6 +21,11 @@ export function setMyStatus(status: ChosenStatus): Promise<User> {
   return request<User>('/users/me/status', { method: 'PUT', body: JSON.stringify({ status }) })
 }
 
+/** Troca apenas a nota do meu perfil (vazio limpa a nota). Devolve a conta atualizada. */
+export function setMyStatusText(statusText: string): Promise<User> {
+  return request<User>('/users/me/status-text', { method: 'PUT', body: JSON.stringify({ status_text: statusText }) })
+}
+
 /** Quem pode mandar pedido de amizade (Privacidade e segurança). */
 export type FriendRequestPolicy = 'everyone' | 'mutual_friends' | 'mutual_servers' | 'nobody'
 
