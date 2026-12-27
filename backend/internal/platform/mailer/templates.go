@@ -31,8 +31,8 @@ type content struct {
 	Button    string
 	// URL vazia: e-mail sem botão (só avisa).
 	URL     string
-	Expires   string
-	Note      string
+	Expires string
+	Note    string
 	// IconSrc é typed (template.URL) porque o html/template barra o esquema cid:.
 	IconSrc template.URL
 }
@@ -78,6 +78,22 @@ func VerifyEmail(to, name, appURL, token string, ttl time.Duration) (Message, er
 		Title:     "Confirme seu e-mail",
 		Name:      name,
 		Intro:     "Bem-vindo à Salinha! Confirme que este endereço é seu para proteger sua conta e liberar todos os recursos.",
+		Button:    "Confirmar e-mail",
+		URL:       link(appURL, "/verify-email", token),
+		Expires:   "Este link expira em " + lifetime(ttl) + ".",
+		Note:      "Não criou uma conta? Pode ignorar este e-mail com tranquilidade.",
+	}, to)
+}
+
+// VerifyEmailReminder monta o e-mail de lembrete para contas que ainda não
+// confirmaram o endereço.
+func VerifyEmailReminder(to, name, appURL, token string, ttl time.Duration) (Message, error) {
+	return render(content{
+		Subject:   "Falta confirmar seu e-mail na Salinha",
+		Preheader: "Confirme seu endereço para liberar todos os recursos da sua conta.",
+		Title:     "Confirme seu e-mail",
+		Name:      name,
+		Intro:     "Você criou sua conta na Salinha recentemente, mas ainda não confirmou seu e-mail. Clique no botão abaixo para validar seu endereço e liberar todos os recursos.",
 		Button:    "Confirmar e-mail",
 		URL:       link(appURL, "/verify-email", token),
 		Expires:   "Este link expira em " + lifetime(ttl) + ".",
