@@ -20,6 +20,7 @@ var noTool = map[string]string{
 	"PUT /api/servers/*/channels/order":    "rota dos apps antigos; mover_canal",
 	"PUT /api/servers/*/categories/layout": "mover_canal e mover_categoria",
 	"POST /api/expressions/resolve":        "é do app, para desenhar emoji de fora",
+	"PUT /api/users/me/status-text":        "a nota é status_text, em editar_perfil",
 }
 
 func TestTabelaDeFerramentas(t *testing.T) {
