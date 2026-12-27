@@ -1,6 +1,6 @@
 # 0059. Tipo do canal de sistema em coluna própria
 
-- Status: aceito
+- Status: aceito; substituído em parte pelo [0141](0141-apagar-avisos-e-musica.md) (#avisos e #musica podem ser apagados)
 - Data: 2026-11-06
 
 ## Contexto

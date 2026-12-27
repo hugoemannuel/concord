@@ -9,8 +9,10 @@ export interface ChannelMenuContext {
   isText: boolean
   /** Canal de fórum: tem ajustes próprios (diretrizes, etiquetas, ordem). */
   isForum?: boolean
-  /** Canal fixo de sistema ("musica", "avisos"): não se edita nem apaga. */
+  /** Canal de sistema ("musica", "avisos"): não se edita. */
   isSystem: boolean
+  /** Dá para apagar (ver channelDeletion). */
+  isDeletable: boolean
   /** Canal da sala de um evento: só o evento o cria e apaga (não se edita, apaga nem vira canal principal). */
   isManaged?: boolean
   isPrimary: boolean
@@ -35,7 +37,7 @@ const CHANNEL_RULES: [ChannelMenuItem, (c: ChannelMenuContext) => boolean][] = [
   ['edit', (c) => c.canManageChannels && !c.isSystem && !c.isManaged],
   ['forum-settings', (c) => c.canManageChannels && Boolean(c.isForum)],
   ['permissions', (c) => c.canManageRolesHere && !c.isSystem && !c.isManaged],
-  ['delete', (c) => c.canManageChannels && !c.isSystem && !c.isManaged]
+  ['delete', (c) => c.canManageChannels && c.isDeletable]
 ]
 
 /** Itens do menu "•••" de um canal, na ordem em que aparecem. */

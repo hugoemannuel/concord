@@ -311,7 +311,14 @@ test('pedido sem resposta não prende os seguintes', async (t) => {
   const s = salinha(t, async (p) => {
     if (!preso) return null
     preso = false
-    await new Promise((_, recusar) => p.signal.addEventListener('abort', () => recusar(p.signal.reason)))
+    // O timer do AbortSignal.timeout não segura o processo: no fetch de verdade, quem segura é o socket aberto.
+    await new Promise((soltar, recusar) => {
+      const socket = setTimeout(soltar, 5000)
+      p.signal.addEventListener('abort', () => {
+        clearTimeout(socket)
+        recusar(p.signal.reason)
+      })
+    })
   })
   s.bot.waits.request = 20
   const [um, dois] = await Promise.allSettled([s.bot.send('c1', 'um'), s.bot.send('c1', 'dois')])

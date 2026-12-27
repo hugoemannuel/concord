@@ -12,6 +12,7 @@ describe('channelMenuItems', () => {
     hasServer: true,
     isText: true,
     isSystem: false,
+    isDeletable: true,
     isPrimary: false,
     index: 1,
     sectionLength: 3,
@@ -64,10 +65,18 @@ describe('channelMenuItems', () => {
   it('canal principal, de voz ou de sistema', () => {
     expect(channelMenuItems({ ...mod, isPrimary: true })).not.toContain('make-primary')
     expect(channelMenuItems({ ...mod, isText: false })).not.toContain('make-primary')
+    const alerts = channelMenuItems({ ...mod, isSystem: true, isDeletable: false })
+    expect(alerts).not.toContain('edit')
+    expect(alerts).not.toContain('permissions')
+    expect(alerts).not.toContain('delete')
+  })
+
+  it('#avisos e #musica: não se editam, mas quem gerencia canais apaga', () => {
     const system = channelMenuItems({ ...mod, isSystem: true })
     expect(system).not.toContain('edit')
     expect(system).not.toContain('permissions')
-    expect(system).not.toContain('delete')
+    expect(system).toContain('delete')
+    expect(channelMenuItems({ ...member, isSystem: true })).not.toContain('delete')
   })
 })
 
@@ -76,6 +85,7 @@ describe('canal de sala de evento (gerenciado)', () => {
     hasServer: true,
     isText: true,
     isSystem: false,
+    isDeletable: true,
     isPrimary: false,
     index: 1,
     sectionLength: 3,
@@ -92,7 +102,7 @@ describe('canal de sala de evento (gerenciado)', () => {
   })
 
   it('o canal gerenciado só pode ser silenciado e movido: nada de editar, apagar, permissões ou canal principal', () => {
-    expect(channelMenuItems({ ...mod, isManaged: true })).toEqual(['notifications', 'move-up', 'move-down'])
+    expect(channelMenuItems({ ...mod, isManaged: true, isDeletable: false })).toEqual(['notifications', 'move-up', 'move-down'])
   })
 })
 
