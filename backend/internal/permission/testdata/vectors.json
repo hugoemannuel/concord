@@ -32,7 +32,8 @@
     "ADD_STICKERS": 536870912,
     "SEND_TTS_MESSAGES": 1073741824,
     "VIEW_AUDIT_LOG": 16384,
-    "USE_EXTERNAL_EMOJIS": 2147483648
+    "USE_EXTERNAL_EMOJIS": 2147483648,
+    "LOCK_VOICE_CHANNEL": 4294967296
   },
   "defaults": {
     "everyone": ["VIEW_CHANNEL", "SEND_MESSAGES", "ATTACH_FILES", "ADD_REACTIONS", "READ_MESSAGE_HISTORY", "CREATE_INVITE", "CONNECT", "SPEAK", "STREAM", "USE_SOUNDBOARD", "CHANGE_NICKNAME", "ADD_SOUNDS", "ADD_STICKERS", "SEND_TTS_MESSAGES", "ADD_EMOJIS", "USE_EXTERNAL_EMOJIS"]
@@ -342,6 +343,42 @@
       "channel": {"type": "text", "overwrites": []},
       "expect_base": ["ALL"],
       "expect_channel": ["ALL"]
+    },
+    {
+      "name": "trancar sala de voz: cargo com LOCK_VOICE_CHANNEL mantém no canal de voz",
+      "owner_id": "dono", "user_id": "ana",
+      "everyone": ["VIEW_CHANNEL", "CONNECT"],
+      "roles": [{"id": "host", "position": 1, "permissions": ["LOCK_VOICE_CHANNEL"]}], "member_roles": ["host"],
+      "channel": {"type": "voice", "overwrites": []},
+      "expect_base": ["VIEW_CHANNEL", "CONNECT", "LOCK_VOICE_CHANNEL"],
+      "expect_channel": ["VIEW_CHANNEL", "CONNECT", "LOCK_VOICE_CHANNEL"]
+    },
+    {
+      "name": "trancar sala de voz: negado por sobrescrita do canal",
+      "owner_id": "dono", "user_id": "ana",
+      "everyone": ["VIEW_CHANNEL", "CONNECT"],
+      "roles": [{"id": "host", "position": 1, "permissions": ["LOCK_VOICE_CHANNEL"]}], "member_roles": ["host"],
+      "channel": {"type": "voice", "overwrites": [{"target_type": "role", "target_id": "host", "allow": [], "deny": ["LOCK_VOICE_CHANNEL"]}]},
+      "expect_base": ["VIEW_CHANNEL", "CONNECT", "LOCK_VOICE_CHANNEL"],
+      "expect_channel": ["VIEW_CHANNEL", "CONNECT"]
+    },
+    {
+      "name": "trancar sala de voz: sem CONNECT no canal de voz cai",
+      "owner_id": "dono", "user_id": "ana",
+      "everyone": ["VIEW_CHANNEL", "LOCK_VOICE_CHANNEL"],
+      "roles": [], "member_roles": [],
+      "channel": {"type": "voice", "overwrites": []},
+      "expect_base": ["VIEW_CHANNEL", "LOCK_VOICE_CHANNEL"],
+      "expect_channel": ["VIEW_CHANNEL"]
+    },
+    {
+      "name": "trancar sala de voz: Administrador sempre tem mesmo com deny no canal",
+      "owner_id": "dono", "user_id": "ana",
+      "everyone": ["VIEW_CHANNEL", "CONNECT"],
+      "roles": [{"id": "adm", "position": 1, "permissions": ["ADMINISTRATOR"]}], "member_roles": ["adm"],
+      "channel": {"type": "voice", "overwrites": [{"target_type": "role", "target_id": "everyone", "allow": [], "deny": ["LOCK_VOICE_CHANNEL"]}]},
+      "expect_base": ["ALL"],
+      "expect_channel": ["ALL"]
     }
   ],
   "category_gate": [
@@ -406,6 +443,8 @@
     {"name": "administrador dá qualquer coisa", "actor": ["ADMINISTRATOR"], "changed": ["BAN_MEMBERS", "KICK_MEMBERS"], "expect": true},
     {"name": "não mexer em nada sempre pode", "actor": [], "changed": [], "expect": true},
     {"name": "quem não usa emojis de outros servidores não dá essa permissão", "actor": ["VIEW_CHANNEL", "SEND_MESSAGES"], "changed": ["USE_EXTERNAL_EMOJIS"], "expect": false},
-    {"name": "quem usa emojis de outros servidores dá essa permissão", "actor": ["VIEW_CHANNEL", "USE_EXTERNAL_EMOJIS"], "changed": ["USE_EXTERNAL_EMOJIS"], "expect": true}
+    {"name": "quem usa emojis de outros servidores dá essa permissão", "actor": ["VIEW_CHANNEL", "USE_EXTERNAL_EMOJIS"], "changed": ["USE_EXTERNAL_EMOJIS"], "expect": true},
+    {"name": "quem não tranca sala de voz não dá essa permissão", "actor": ["VIEW_CHANNEL", "CONNECT"], "changed": ["LOCK_VOICE_CHANNEL"], "expect": false},
+    {"name": "quem tranca sala de voz dá essa permissão", "actor": ["VIEW_CHANNEL", "LOCK_VOICE_CHANNEL"], "changed": ["LOCK_VOICE_CHANNEL"], "expect": true}
   ]
 }

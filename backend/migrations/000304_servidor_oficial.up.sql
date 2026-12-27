@@ -1,4 +1,4 @@
--- O servidor oficial da Salinha (docs/adr/0142): toda conta nova nasce dentro dele.
+-- O servidor oficial da Salinha (docs/adr/0143): toda conta nova nasce dentro dele.
 -- Por isso ele não conta como "servidor em comum" nem entra no rank. No máximo um.
 ALTER TABLE servers ADD COLUMN IF NOT EXISTS official BOOLEAN NOT NULL DEFAULT FALSE;
 CREATE UNIQUE INDEX IF NOT EXISTS uq_servers_official ON servers (official) WHERE official;

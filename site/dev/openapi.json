@@ -17042,7 +17042,7 @@
   },
   "/api/servers/{id}/invite-code/reset": {
    "post": {
-    "description": "Pede Criar convite. O código antigo para na hora.",
+    "description": "Pede Gerenciar servidor. O código antigo para na hora.",
     "parameters": [
      {
       "in": "path",
@@ -17522,7 +17522,7 @@
   },
   "/api/servers/{id}/invites": {
    "get": {
-    "description": "Só os que ainda esperam resposta.",
+    "description": "Pede Criar convite. Só os que ainda esperam resposta.",
     "parameters": [
      {
       "in": "path",

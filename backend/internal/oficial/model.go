@@ -1,7 +1,7 @@
 // Package oficial cuida do servidor oficial da Salinha (servers.official, no máximo
 // um): toda conta nova nasce dentro dele, decide na primeira abertura se fica e
 // volta quando quiser. O que ele não conta (servidor em comum, rank, aniversários)
-// está nas consultas de cada domínio. Ver docs/adr/0142-servidor-oficial.md.
+// está nas consultas de cada domínio. Ver docs/adr/0143-servidor-oficial.md.
 package oficial
 
 import "errors"

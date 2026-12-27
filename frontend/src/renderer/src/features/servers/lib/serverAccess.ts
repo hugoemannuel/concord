@@ -139,7 +139,7 @@ export function serverAccess(input: ServerAccessInput): ServerAccess {
         (o) =>
           o.target_type === 'role' &&
           o.target_id === everyone.id &&
-          (o.deny & Perm.VIEW_CHANNEL) !== 0
+          has(o.deny, Perm.VIEW_CHANNEL)
       )
     }
   }

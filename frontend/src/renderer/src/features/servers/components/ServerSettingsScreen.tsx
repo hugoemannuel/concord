@@ -37,7 +37,7 @@ import JoinRequestsSection from '../../joinrequests/components/JoinRequestsSecti
 import { usePendingCount } from '../../joinrequests/hooks/usePendingCount'
 import ServerReportsSection from '../../reports/components/ServerReportsSection'
 import { useServerReportsCount } from '../../reports/hooks/useServerReportsCount'
-import { Perm } from '../lib/permissions'
+import { Perm, has } from '../lib/permissions'
 import { useEventAccess } from '../../events/hooks/useEventAccess'
 import EmojisSection from '../../expressions/components/EmojisSection'
 import StickersSection from '../../expressions/components/StickersSection'
@@ -101,8 +101,8 @@ function ServerSettingsContent(): React.JSX.Element | null {
   const canConfigureEvents = Boolean(useEventAccess(server?.id)?.configure)
   const sections = visibleServerSections(access.perms, access.isOwner, canConfigureEvents)
   const current = resolveServerSection(access.perms, wanted, access.isOwner, canConfigureEvents)
-  const pendingRequests = usePendingCount(server?.id, (access.perms & Perm.MANAGE_SERVER) !== 0)
-  const openReports = useServerReportsCount(server?.id, (access.perms & Perm.ADMINISTRATOR) !== 0)
+  const pendingRequests = usePendingCount(server?.id, has(access.perms, Perm.MANAGE_SERVER))
+  const openReports = useServerReportsCount(server?.id, has(access.perms, Perm.ADMINISTRATOR))
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {

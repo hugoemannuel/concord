@@ -16,7 +16,7 @@ type Server struct {
 	// Canal de texto onde vão os avisos do servidor (aniversários…). Se o
 	// escolhido não existe mais, é o primeiro canal de texto.
 	PrimaryChannelID *string `json:"primary_channel_id,omitempty"`
-	// Official: o servidor oficial da Salinha, em que toda conta nasce (ADR 0142).
+	// Official: o servidor oficial da Salinha, em que toda conta nasce (ADR 0143).
 	Official  bool      `json:"official,omitempty"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`

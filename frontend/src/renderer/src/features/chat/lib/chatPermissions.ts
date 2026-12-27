@@ -1,4 +1,4 @@
-import { Perm, has } from '../../servers/lib/permissions'
+import { Perm, combine, has } from '../../servers/lib/permissions'
 
 /** O que o chat de um canal deixa a pessoa fazer (mostra ou esconde os controles). */
 export interface ChatPermissions {
@@ -31,12 +31,12 @@ export const DIRECT_CHAT_PERMISSIONS: ChatPermissions = {
 export function chatPermissionsFor(channelPerms: number): ChatPermissions {
   return {
     canSend: has(channelPerms, Perm.SEND_MESSAGES),
-    canAttach: has(channelPerms, Perm.SEND_MESSAGES | Perm.ATTACH_FILES),
+    canAttach: has(channelPerms, combine(Perm.SEND_MESSAGES, Perm.ATTACH_FILES)),
     canReact: has(channelPerms, Perm.ADD_REACTIONS),
     canModerate: has(channelPerms, Perm.MANAGE_MESSAGES),
     canMentionEveryone: has(channelPerms, Perm.MENTION_EVERYONE),
     canReadHistory: has(channelPerms, Perm.READ_MESSAGE_HISTORY),
-    canSendTTS: has(channelPerms, Perm.SEND_MESSAGES | Perm.SEND_TTS_MESSAGES),
+    canSendTTS: has(channelPerms, combine(Perm.SEND_MESSAGES, Perm.SEND_TTS_MESSAGES)),
     bypassSlowmode:
       has(channelPerms, Perm.MANAGE_MESSAGES) || has(channelPerms, Perm.MANAGE_CHANNELS)
   }

@@ -1,6 +1,6 @@
 import { request } from '../../../shared/api/client'
 
-// O servidor oficial da Salinha (backend/internal/oficial, ADR 0142).
+// O servidor oficial da Salinha (backend/internal/oficial, ADR 0143).
 
 export interface OfficialServer {
   server_id: string

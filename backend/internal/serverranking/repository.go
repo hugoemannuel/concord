@@ -22,7 +22,7 @@ func NewRepository(db *pgxpool.Pool) *Repository {
 // Entra no rank quem já tem XP. Ordem: XP e, no empate, quem chegou àquele XP
 // primeiro (updated_at); o id deixa a ordem estável. Mesma ideia do rank de
 // pessoas (internal/level/ranking_repository.go). O servidor oficial tem nível, mas
-// fica fora: todo mundo está nele (ADR 0142).
+// fica fora: todo mundo está nele (ADR 0143).
 const (
 	rankedFilter = `l.xp > 0 AND NOT EXISTS (SELECT 1 FROM servers o WHERE o.id = l.server_id AND o.official)`
 	rankedOrder  = `l.xp DESC, l.updated_at ASC, l.server_id ASC`

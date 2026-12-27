@@ -1,8 +1,8 @@
-# 0142. Servidor oficial: toda conta nasce nele, e ele não conta como servidor em comum
+# 0143. Servidor oficial: toda conta nasce nele, e ele não conta como servidor em comum
 
 - Status: aceito
 - Data: 2026-12-27
-- Relacionado: [0119](0119-boas-vindas-guiadas-do-servidor.md), [0143](0143-email-nao-confirmado-nao-bloqueia.md)
+- Relacionado: [0119](0119-boas-vindas-guiadas-do-servidor.md), [0144](0144-email-nao-confirmado-nao-bloqueia.md)
 
 ## Contexto
 
@@ -32,7 +32,7 @@ Opção 1. No máximo um servidor tem a marca (índice único parcial). Num serv
   comum. Quem já estava nele ou entrou por convite não vê a janela. A resposta fica por conta (`official_server_intros`): sair e voltar não pergunta de novo.
 - **Volta**: `POST /official-server/join`, pelo botão no canto do rank de servidores. Quem foi banido não volta, e há limite
   de entradas por hora, porque cada uma avisa o servidor.
-- **E-mail**: não é preciso confirmar para participar dele nem de servidor nenhum (ADR 0143).
+- **E-mail**: não é preciso confirmar para participar dele nem de servidor nenhum (ADR 0144).
 - **Status**: quem está nele vê quem está online, como em qualquer servidor (decisão do dono).
 - **Não conta como servidor em comum** para jogo e música, DM, cartão de perfil e aniversários. A exceção são os bots dele,
   que trocam DM com qualquer um.

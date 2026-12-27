@@ -1,14 +1,14 @@
-# 0143. E-mail não confirmado não bloqueia nada, só não conta para o badge dos outros
+# 0144. E-mail não confirmado não bloqueia nada, só não conta para o badge dos outros
 
 - Status: aceito
 - Data: 2026-12-27
-- Relacionado: [0010](0010-afk-em-call.md), [0016](0016-nivel-do-servidor.md), [0108](0108-presentes-de-natal-sorteados-e-contados-no-servidor.md), [0142](0142-servidor-oficial.md)
+- Relacionado: [0010](0010-afk-em-call.md), [0016](0016-nivel-do-servidor.md), [0108](0108-presentes-de-natal-sorteados-e-contados-no-servidor.md), [0143](0143-servidor-oficial.md)
 
 ## Contexto
 
 Confirmar o e-mail era exigido para entrar e convidar em servidores, criar bot e plugin, usar propostas, denunciar, marcar
-partidas e ganhar presentes de Natal, e a conta sem confirmação não somava no nível do servidor. Em 27/12/2026, 351 das 728
-contas não tinham confirmado, em parte porque o e-mail não chega. A exigência barrava gente de verdade.
+partidas e ganhar presentes de Natal, e a conta sem confirmação não somava no nível do servidor. Boa parte das contas não tinha
+confirmado, em parte porque o e-mail não chega. A exigência barrava gente de verdade.
 
 ## Opções consideradas
 

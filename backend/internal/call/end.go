@@ -9,6 +9,30 @@ import (
 // Fim da chamada: tira da memória, grava no banco e avisa. Extraído do
 // service.go.
 
+// EndByUser: em DM encerra a chamada; em canal (e grupo), apenas remove quem
+// pediu (a chamada só acaba quando ficar vazia, via endIfEmpty).
+func (s *Service) EndByUser(ctx context.Context, callID string, userID string) error {
+	s.mu.RLock()
+	ac, ok := s.calls[callID]
+	var isParticipant bool
+	var callType string
+	if ok {
+		_, isParticipant = ac.participants[userID]
+		callType = ac.info.Type
+	}
+	s.mu.RUnlock()
+	if !ok {
+		return ErrNotFound
+	}
+	if !isParticipant {
+		return ErrNotAllowed
+	}
+	if callType == TypeChannel {
+		return s.leaveCall(ctx, callID, userID)
+	}
+	return s.End(ctx, callID)
+}
+
 func (s *Service) End(ctx context.Context, callID string) error {
 	if err := s.closeCall(callID); err != nil {
 		return err

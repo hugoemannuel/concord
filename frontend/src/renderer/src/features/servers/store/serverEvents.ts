@@ -6,6 +6,7 @@ import { useServerLayoutStore } from './serverLayoutStore'
 import { useMyRolesStore } from './myRolesStore'
 import { useBoasVindasStore } from '../../boasvindas/store/boasVindasStore'
 import { useAuthStore } from '../../auth/store/authStore'
+import { useCallLockAccessStore } from '../../call/store/callLockAccessStore'
 import { normalizeInviteCode } from '../lib/inviteLink'
 
 /** Como o evento mudou o que a pessoa vê (quem chama decide o que fazer na tela). */
@@ -70,7 +71,9 @@ function onMemberNickname(payload: Record<string, unknown>): void {
 
 function onPermissionsInvalidate(payload: Record<string, unknown>, deps: ServerEventDeps): void {
   const serverId = payload.server_id as string | undefined
-  if (serverId) deps.onPermissionsChanged(serverId)
+  if (!serverId) return
+  useCallLockAccessStore.getState().invalidate(serverId)
+  deps.onPermissionsChanged(serverId)
 }
 
 function onInviteCode(payload: Record<string, unknown>): void {

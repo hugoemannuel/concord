@@ -36,7 +36,7 @@ const primaryChannelFallback = `COALESCE(
 
 // Targets agrupa por servidor quem faz aniversário (e deixou anunciar), com
 // o canal principal de cada servidor. O oficial fica de fora: seria contar o
-// aniversário a todo mundo (ADR 0142).
+// aniversário a todo mundo (ADR 0143).
 func (r *Repository) Targets(ctx context.Context, month int, days []int) ([]target, error) {
 	rows, err := r.db.Query(
 		ctx,

@@ -8,6 +8,9 @@ vi.mock('../api/servers', () => ({
   rotateInviteCode: vi.fn()
 }))
 vi.mock('../../friends/components/ConfirmModal', () => ({ default: () => null }))
+vi.mock('../hooks/useServerAccess', () => ({
+  useServerAccess: () => ({ can: () => true })
+}))
 vi.mock('../store/inviteCodeStore', () => ({
   useInviteCodeStore: Object.assign(
     (select: (s: { codes: Record<string, string> }) => unknown) => select({ codes: { s1: 'K7P2QX9M' } }),

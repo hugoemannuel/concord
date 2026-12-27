@@ -9,7 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// wireOficial: o servidor oficial (ADR 0142). Toda conta nova nasce dentro dele
+// wireOficial: o servidor oficial (ADR 0143). Toda conta nova nasce dentro dele
 // (wireAccount chama o Enroll); quem saiu volta pelo rank de servidores.
 func (a *app) wireOficial() {
 	a.oficial = oficial.NewService(oficial.NewRepository(a.db), a.serverService, a.moderationService)

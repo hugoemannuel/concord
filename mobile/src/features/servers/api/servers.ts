@@ -7,7 +7,7 @@ export interface Server {
   icon_url?: string
   owner_id: string
   primary_channel_id?: string | null
-  /** O servidor oficial da Salinha, em que toda conta nasce (ADR 0142). */
+  /** O servidor oficial da Salinha, em que toda conta nasce (ADR 0143). */
   official?: boolean
 }
 

@@ -527,7 +527,7 @@ Quase todo erro é um JSON com `error`, um texto para gente (alguns ainda em ing
   - devolve 201: `{ message: string }`
 - `GET /api/servers/{id}/invite-code` (bot ou pessoa (servidores.ler)): Mostra o código de convite do servidor. Pede Criar convite.
   - devolve 200: `{ code: string }`
-- `POST /api/servers/{id}/invite-code/reset` (bot ou pessoa (servidores.gerenciar)): Troca o código de convite do servidor. Pede Criar convite. O código antigo para na hora.
+- `POST /api/servers/{id}/invite-code/reset` (bot ou pessoa (servidores.gerenciar)): Troca o código de convite do servidor. Pede Gerenciar servidor. O código antigo para na hora.
   - devolve 200: `{ code: string }`
 - `GET /api/servers/{id}/invite-links` (bot ou pessoa (servidores.ler)): Lista os links de convite. Pede Criar convite ou Gerenciar servidor. Quem não gerencia o servidor vê só os seus. Vencidos e esgotados não aparecem.
   - busca: `{ mine?: "1" /* Só os seus, mesmo gerenciando o servidor. */ }`
@@ -547,7 +547,7 @@ Quase todo erro é um JSON com `error`, um texto para gente (alguns ainda em ing
 - `GET /api/servers/{id}/invite-name/check` (pessoa (servidores.gerenciar)): Confere se um nome de link está livre. Pede Gerenciar servidor. Nome que não serve responde 200 com available false e reason: invalid, reserved ou taken.
   - busca: `{ name: string }`
   - devolve 200: `Check`
-- `GET /api/servers/{id}/invites` (bot ou pessoa (servidores.ler)): Lista os convites mandados pelo servidor. Só os que ainda esperam resposta.
+- `GET /api/servers/{id}/invites` (bot ou pessoa (servidores.ler)): Lista os convites mandados pelo servidor. Pede Criar convite. Só os que ainda esperam resposta.
   - devolve 200: `ServerInvite[]`
 
 ### Emojis e figurinhas

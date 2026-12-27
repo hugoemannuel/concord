@@ -4,6 +4,8 @@ import { showToast } from '../../../shared/store/toastStore'
 import { useInviteCodeStore } from '../store/inviteCodeStore'
 import { appInviteLink } from '../lib/appInviteLink'
 import { actionErrorMessage } from '../lib/permissionErrors'
+import { useServerAccess } from '../hooks/useServerAccess'
+import { Perm } from '../lib/permissions'
 import Button from '../../../shared/ui/Button'
 import { Skeleton } from '../../../shared/ui/skeleton/Skeleton'
 import ConfirmModal from '../../friends/components/ConfirmModal'
@@ -13,6 +15,7 @@ import { ChevronRightIcon } from '../../../shared/ui/icons'
 function InviteCodeBox({ serverId }: { serverId: string }): React.JSX.Element {
   // Do store: quando alguém gera um link novo (server:invite_code), este muda junto.
   const code = useInviteCodeStore((s) => s.codes[serverId] ?? null)
+  const canReset = useServerAccess().can(Perm.MANAGE_SERVER)
   const [confirmReset, setConfirmReset] = useState(false)
 
   useEffect(() => {
@@ -77,24 +80,28 @@ function InviteCodeBox({ serverId }: { serverId: string }): React.JSX.Element {
         <strong>+</strong> <ChevronRightIcon size={12} className="inline align-[-1px]" />{' '}
         <strong>Entrar com código</strong>.
       </p>
-      <button
-        type="button"
-        onClick={() => setConfirmReset(true)}
-        disabled={!code}
-        className="cursor-pointer text-ds-xs font-medium text-brand hover:text-strong hover:underline disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        Gerar novo link
-      </button>
-      <ConfirmModal
-        open={confirmReset}
-        title="Gerar novo link?"
-        confirmLabel="Gerar novo link"
-        onConfirm={reset}
-        onClose={() => setConfirmReset(false)}
-      >
-        O link atual para de funcionar na hora: quem ainda não entrou vai precisar do link novo.
-        Quem já está no servidor continua nele.
-      </ConfirmModal>
+      {canReset && (
+        <>
+          <button
+            type="button"
+            onClick={() => setConfirmReset(true)}
+            disabled={!code}
+            className="cursor-pointer text-ds-xs font-medium text-brand hover:text-strong hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Gerar novo link
+          </button>
+          <ConfirmModal
+            open={confirmReset}
+            title="Gerar novo link?"
+            confirmLabel="Gerar novo link"
+            onConfirm={reset}
+            onClose={() => setConfirmReset(false)}
+          >
+            O link atual para de funcionar na hora: quem ainda não entrou vai precisar do link novo.
+            Quem já está no servidor continua nele.
+          </ConfirmModal>
+        </>
+      )}
     </div>
   )
 }

@@ -12,6 +12,7 @@ import (
 
 	"gin-quickstart/backend/internal/audit"
 	"gin-quickstart/backend/internal/audit/audittest"
+	"gin-quickstart/backend/internal/permission"
 
 	"github.com/gin-gonic/gin"
 )
@@ -184,6 +185,25 @@ type updateErrorPermissions struct{}
 
 func (updateErrorPermissions) ServerPerms(context.Context, string, string) (int64, error) {
 	return 0, errors.New("falha de permissão")
+}
+
+type nonMemberPermissions struct{}
+
+func (nonMemberPermissions) ServerPerms(context.Context, string, string) (int64, error) {
+	return 0, permission.ErrNotMember
+}
+
+func TestUpdateRemetenteExMembroRecusado(t *testing.T) {
+	r, h, repo, _ := buildStickerRouter(t)
+	repo.stickers["item"] = &Sticker{ID: "item", ServerID: "srv-1", UploaderID: "ana", Name: "antigo"}
+	h.permissions = nonMemberPermissions{}
+	w := patchExpression(r, "ana", "srv-1", "item", `{"name":"novo"}`)
+	if w.Code != http.StatusForbidden {
+		t.Fatalf("status = %d, want 403: %s", w.Code, w.Body.String())
+	}
+	if repo.stickers["item"].Name != "antigo" {
+		t.Fatal("ex-membro não pode editar figurinha antiga")
+	}
 }
 
 func TestUpdateFalhasInternas(t *testing.T) {

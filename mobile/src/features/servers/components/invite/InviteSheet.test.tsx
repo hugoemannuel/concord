@@ -13,6 +13,10 @@ import { filterFriends, InviteSheet } from './InviteSheet'
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn().mockResolvedValue(true) }))
 jest.mock('../../api/servers', () => ({ getInviteCode: jest.fn().mockResolvedValue({ code: 'K7P2QX9M' }), rotateInviteCode: jest.fn().mockResolvedValue({ code: 'NOVO1234' }) }))
+const mockCanManageServer = { value: true }
+jest.mock('../../hooks/useServerAccess', () => ({
+  useServerAccess: () => ({ isOwner: mockCanManageServer.value, canInvite: true, canManageServer: mockCanManageServer.value })
+}))
 jest.mock('../../../chat/api/conversations', () => ({ getOrCreateConversationWith: jest.fn().mockResolvedValue({ id: 'dm1' }) }))
 jest.mock('../../../chat/api/messages', () => ({ sendConversationMessage: jest.fn().mockResolvedValue({}) }))
 
@@ -22,6 +26,7 @@ const LINK = 'https://app-salinha.bhrx.com.br/convite/K7P2QX9M'
 
 beforeEach(() => {
   jest.clearAllMocks()
+  mockCanManageServer.value = true
   useInviteCodeStore.setState({ codes: {} })
   useToastStore.setState({ current: null })
   useFriendsStore.setState({ friends: [ana, bia], status: 'ready' })
@@ -59,6 +64,13 @@ describe('InviteSheet', () => {
     await waitFor(() => expect(screen.getByText('Enviado')).toBeOnTheScreen())
     expect(getOrCreateConversationWith).toHaveBeenCalledWith('ana')
     expect(sendConversationMessage).toHaveBeenCalledWith('dm1', LINK)
+  })
+
+  it('gerar novo link fica escondido para quem não gerencia o servidor', async () => {
+    mockCanManageServer.value = false
+    await render(<InviteSheet serverId="s1" serverName="Sala" onClose={jest.fn()} />)
+    await screen.findByText(LINK)
+    expect(screen.queryByRole('button', { name: 'Gerar novo link' })).not.toBeOnTheScreen()
   })
 
   it('busca pelo nome ou @usuário; sem resultado, o aviso', async () => {
