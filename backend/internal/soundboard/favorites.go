@@ -88,8 +88,8 @@ func (h *FavoritesHandler) Remove(c *gin.Context) {
 	h.respondList(c, userID)
 }
 
-// checkVisible: o som existe e a pessoa é membro do servidor dele. Som de
-// outro servidor responde como inexistente, para não vazar.
+// checkVisible: o som existe e é padrão da Salinha ou de um servidor de que a
+// pessoa é membro. Som de outro servidor responde como inexistente, para não vazar.
 func (h *FavoritesHandler) checkVisible(ctx context.Context, userID, soundID string) *apiErr {
 	sound, err := h.sounds.FindByID(ctx, soundID)
 	if errors.Is(err, ErrSoundNotFound) {
@@ -97,6 +97,9 @@ func (h *FavoritesHandler) checkVisible(ctx context.Context, userID, soundID str
 	}
 	if err != nil {
 		return fail(http.StatusInternalServerError, "failed to load sound")
+	}
+	if sound.IsDefault() {
+		return nil
 	}
 	isMember, err := h.servers.IsMember(ctx, sound.ServerID, userID)
 	if err != nil {

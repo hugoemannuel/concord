@@ -73,6 +73,10 @@ func (a *app) wireChat() {
 	soundboardHandler.SetAudit(a.audit)
 	soundboardHandler.SetVisitors(appVisitors{a})
 	soundboardFiles := soundboard.NewFileHandler(a.soundboardRepository, soundboardUploads, a.authService)
+	// Sem as linhas só os sons padrão falham: não vale derrubar o servidor.
+	if err := a.soundboardRepository.SeedDefaults(a.ctx); err != nil {
+		log.Printf("[soundboard] %v", err)
+	}
 
 	a.wireExpressions(a.wireStickers())
 

@@ -5,6 +5,7 @@ const state = vi.hoisted(() => ({
   viewing: 'srv-a',
   server: [] as Array<Record<string, unknown>>,
   other: [] as Array<Record<string, unknown>>,
+  defaults: [] as Array<Record<string, unknown>>,
   favorites: [] as Array<Record<string, unknown>>
 }))
 
@@ -32,7 +33,7 @@ vi.mock('../../auth/store/authStore', () => ({
 vi.mock('../store/soundboardStore', () => ({
   useSoundboardStore: (sel: (s: Record<string, unknown>) => unknown) =>
     sel({
-      soundsByServer: { 'srv-a': state.server, 'srv-b': state.other },
+      soundsByServer: { 'srv-a': state.server, 'srv-b': state.other, salinha: state.defaults },
       loadingByServer: {},
       volume: 0.8,
       keybinds: {},
@@ -54,7 +55,7 @@ vi.mock('./SoundboardUploadModal', () => ({ default: () => null }))
 import { renderToStaticMarkup } from 'react-dom/server'
 import SoundboardSoundsPanel from './SoundboardSoundsPanel'
 import { Perm } from '../../servers/lib/permissions'
-import { StarIcon } from '../../../shared/ui/icons'
+import { SalinhaMarkIcon, StarIcon } from '../../../shared/ui/icons'
 
 const sound = (id: string, name: string, server = 'srv-a'): Record<string, unknown> => ({
   id,
@@ -103,6 +104,24 @@ describe('SoundboardSoundsPanel', () => {
     expect(html).toContain('aria-label="Favoritos"')
     expect(html).toContain('aria-label="Servidor A"')
     expect(html).toContain('aria-label="Servidor B"')
+  })
+
+  it('servidor sem som nenhum: os padrões da Salinha aparecem, com a marca e sem lixeira', () => {
+    state.perms = Perm.MANAGE_EXPRESSIONS
+    state.server = []
+    state.other = []
+    state.favorites = []
+    state.defaults = [{ ...sound('grilo', 'Grilo', 'salinha'), uploader_id: '', uploader_name: '' }]
+    const html = render()
+    state.defaults = []
+    expect(html).toContain('>Salinha<')
+    expect(html).toContain('aria-label="Salinha"')
+    // Sem som, o servidor não tem seção: o trilho não mostra um ícone que não leva a nada.
+    expect(html).not.toContain('aria-label="Servidor A"')
+    expect(html).toContain('>Grilo<')
+    expect(html).toContain(renderToStaticMarkup(<SalinhaMarkIcon size={20} />))
+    expect(html).not.toContain('Excluir som Grilo')
+    expect(html).not.toContain('Nenhum som neste servidor ainda.')
   })
 
   it('sem "Adicionar sons" esconde o envio', () => {

@@ -9,10 +9,11 @@ import (
 )
 
 // manageable: o item do servidor, se quem pede ainda é membro e o enviou ou
-// modera expressões.
+// modera expressões. Som padrão da Salinha não é de servidor: ninguém edita nem
+// apaga.
 func (h *Handler) manageable(ctx context.Context, serverID, id, actorID string, denied error) (*Sound, int, error) {
 	sound, err := h.repo.FindByID(ctx, id)
-	if errors.Is(err, ErrSoundNotFound) || (sound != nil && sound.ServerID != serverID) {
+	if errors.Is(err, ErrSoundNotFound) || (sound != nil && (sound.ServerID != serverID || sound.IsDefault())) {
 		return nil, http.StatusNotFound, ErrSoundNotFound
 	}
 	if err != nil {

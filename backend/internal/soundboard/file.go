@@ -1,6 +1,7 @@
 package soundboard
 
 import (
+	"bytes"
 	"errors"
 	"io"
 	"log"
@@ -38,6 +39,10 @@ func (h *FileHandler) ServeFile(c *gin.Context) {
 	}
 	if _, err := h.tokens.VerifyMediaToken(token); err != nil {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid media token"})
+		return
+	}
+	if sound, data, ok := defaults.file(c.Param("soundId")); ok {
+		serveAudio(c, sound, bytes.NewReader(data))
 		return
 	}
 	h.serveStored(c)

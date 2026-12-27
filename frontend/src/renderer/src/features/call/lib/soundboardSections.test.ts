@@ -67,6 +67,14 @@ describe('soundboardLayout', () => {
     })
     expect(sections[0]).toMatchObject({ server: visit, items: [{ id: 'v1' }] })
   })
+
+  it('os sons padrão da Salinha vêm logo depois do servidor da chamada', () => {
+    const withDefaults = { ...soundsByServer, salinha: [snd('grilo', 'salinha', 'Grilo')] }
+    const { sections } = soundboardLayout({ servers, soundsByServer: withDefaults, favorites: [], currentId: 'srv-a', search: '' })
+    expect(sections.map((s) => s.server.name)).toEqual(['Servidor A', 'Salinha', 'Servidor B'])
+    const found = soundboardLayout({ servers, soundsByServer: withDefaults, favorites: [], currentId: 'srv-a', search: 'gri' })
+    expect(found.sections.map((s) => s.items.map((i) => i.id))).toEqual([['grilo']])
+  })
 })
 
 describe('allServerSounds', () => {
