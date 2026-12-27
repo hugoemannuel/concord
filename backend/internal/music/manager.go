@@ -48,6 +48,7 @@ type ManagerDeps struct {
 	Listeners       func(callID string) []string
 	BotEnabled      func(ctx context.Context, serverID string) bool
 	IsMember        func(ctx context.Context, serverID, userID string) bool
+	CanViewChannel  func(ctx context.Context, serverID, channelID, userID string) bool
 	ChannelName     func(ctx context.Context, channelID string) string
 	User            func(ctx context.Context, userID string) (UserRef, error)
 	PostPublic      func(ctx context.Context, textChannelID, content string) error
@@ -356,12 +357,22 @@ func (m *Manager) StateFor(userID, serverID string) (*State, bool) {
 	return &st, true
 }
 
-// PresenceFor: canais com o Maestro tocando, só para quem é membro do servidor.
+// PresenceFor: canais com o Maestro tocando que o membro pode ver.
 func (m *Manager) PresenceFor(ctx context.Context, userID, serverID string) ([]string, bool) {
 	if m.deps.IsMember == nil || !m.deps.IsMember(ctx, serverID, userID) {
 		return nil, false
 	}
-	return m.Presence(serverID), true
+	ids := m.Presence(serverID)
+	if m.deps.CanViewChannel == nil {
+		return ids, true
+	}
+	visible := make([]string, 0, len(ids))
+	for _, chID := range ids {
+		if m.deps.CanViewChannel(ctx, serverID, chID, userID) {
+			visible = append(visible, chID)
+		}
+	}
+	return visible, true
 }
 
 // VideoFile: só quem está na call do player vê o vídeo.

@@ -7,6 +7,10 @@ vi.mock('../api/servers', () => ({
 vi.mock('../../friends/components/ConfirmModal', () => ({ default: () => null }))
 // No SSR o Zustand lê o estado inicial: o código vem do mock.
 const codes: Record<string, string> = { s1: 'abc123' }
+const canResetState = vi.hoisted(() => ({ allowed: true }))
+vi.mock('../hooks/useServerAccess', () => ({
+  useServerAccess: () => ({ can: () => canResetState.allowed })
+}))
 vi.mock('../store/inviteCodeStore', () => ({
   useInviteCodeStore: Object.assign(
     (select: (s: { codes: Record<string, string> }) => unknown) => select({ codes }),
@@ -26,7 +30,15 @@ describe('InviteCodeBox', () => {
   })
 
   it('sem o código ainda: o campo fica carregando', () => {
+    canResetState.allowed = true
     const html = renderToStaticMarkup(<InviteCodeBox serverId="s2" />)
     expect(html).toContain('Gerando link…')
+  })
+
+  it('só mostra "Gerar novo link" para quem pode gerenciar o servidor', () => {
+    canResetState.allowed = false
+    expect(renderToStaticMarkup(<InviteCodeBox serverId="s1" />)).not.toContain('Gerar novo link')
+    canResetState.allowed = true
+    expect(renderToStaticMarkup(<InviteCodeBox serverId="s1" />)).toContain('Gerar novo link')
   })
 })

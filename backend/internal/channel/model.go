@@ -35,7 +35,8 @@ type Channel struct {
 	ParentID *string `json:"parent_id,omitempty"`
 	// CategoryID: destino opcional da criação; a organização é lida na API de categorias.
 	CategoryID *string `json:"category_id,omitempty"`
-	// IsSystem: canal fixo do servidor ("musica" e "avisos"); não pode ser editado nem removido, só movido.
+	// IsSystem: canal de sistema ("musica", "avisos" e os de alerta); não pode ser
+	// editado, só movido. Quais podem ser apagados: ver removable.
 	IsSystem bool `json:"is_system"`
 	// SystemKind: qual canal de sistema é ("maestro" ou "notices"); null nos demais.
 	SystemKind *string `json:"system_kind"`
@@ -80,7 +81,16 @@ type ReorderEvent struct {
 	RequestID  string   `json:"request_id,omitempty"`
 }
 
-// systemChannel: o canal fixo (#musica ou #avisos) que nasce com o servidor.
+// removable: canal comum, #avisos ou #musica (ADR 0141). Os outros de sistema
+// são os de alerta (ADR 0071): o boot os recria, então apagar não adiantaria.
+func (ch *Channel) removable() bool {
+	if !ch.IsSystem {
+		return true
+	}
+	return ch.SystemKind != nil && (*ch.SystemKind == SystemKindMaestro || *ch.SystemKind == SystemKindNotices)
+}
+
+// systemChannel: o canal de sistema (#musica ou #avisos) que nasce com o servidor.
 func systemChannel(serverID, name, kind, createdBy string) *Channel {
 	return &Channel{ServerID: serverID, Name: name, Type: TypeText, CreatedBy: createdBy, IsSystem: true, SystemKind: &kind}
 }

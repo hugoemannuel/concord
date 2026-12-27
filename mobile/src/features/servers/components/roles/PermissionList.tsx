@@ -3,7 +3,7 @@ import { colors, fontSize, radius, spacing } from '../../../../shared/theme/toke
 import { SwitchRow } from '../../../../shared/ui/SwitchRow'
 import { PERMISSION_GROUPS, type PermissionGroup } from '../../lib/permissionCatalog'
 import { computeItemState, nextPermissionsValue } from '../../lib/permissionSwitches'
-import { Perm } from '../../lib/permissions'
+import { has, Perm } from '../../lib/permissions'
 
 interface PermissionListProps {
   /** Permissões ligadas (bits). */
@@ -16,7 +16,7 @@ interface PermissionListProps {
 
 /** Um interruptor por permissão, agrupados (Administrador, Geral, Membros, Texto, Voz): o PermissionSwitches do desktop. */
 export function PermissionList({ value, onChange, canToggle, groups = PERMISSION_GROUPS }: PermissionListProps) {
-  const isAdminActive = (value & Perm.ADMINISTRATOR) !== 0
+  const isAdminActive = has(value, Perm.ADMINISTRATOR)
   return (
     <View style={styles.groups}>
       {groups.map((group) => (

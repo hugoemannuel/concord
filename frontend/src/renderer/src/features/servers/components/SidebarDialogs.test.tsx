@@ -150,6 +150,19 @@ describe('SidebarDialogs', () => {
     expect(html).toContain('data-modal="Deletar servidor"')
   })
 
+  it.each([
+    ['notices', 'avisos', 'para de dar boas-vindas'],
+    ['maestro', 'musica', 'o Maestro passa a responder no canal']
+  ] as const)('apagar o canal de sistema %s diz o que muda no servidor', (system_kind, name, loss) => {
+    useChannelSidebarStore.setState({ deleting: { ...voice, type: 'text', name, is_system: true, system_kind } })
+    const html = render(<SidebarDialogs server={server} />)
+    expect(html).toContain(`<b class="text-strong">#${name}</b>`)
+    expect(html).toContain('todas as mensagens')
+    expect(html).toContain(loss)
+    useChannelSidebarStore.setState({ deleting: voice })
+    expect(render(<SidebarDialogs server={server} />)).not.toContain(loss)
+  })
+
   it('sair do servidor', () => {
     useChannelSidebarStore.setState({ confirm: 'leave' })
     const html = render(<SidebarDialogs server={server} />)

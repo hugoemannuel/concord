@@ -121,14 +121,17 @@ describe('PermissionSwitches component', () => {
 })
 
 describe('nextPermissionsValue com o bit mais alto', () => {
-  it('liga e desliga sem sinal (o valor vai ao servidor e é comparado)', () => {
+  it('liga e desliga sem sinal (incluindo bit 31 e bit 32)', () => {
     const on = nextPermissionsValue(Perm.VIEW_CHANNEL, Perm.USE_EXTERNAL_EMOJIS, false, true)
     expect(on).toBe(Perm.VIEW_CHANNEL + 2 ** 31)
     expect(nextPermissionsValue(on, Perm.VIEW_CHANNEL, false, false)).toBe(2 ** 31)
     expect(nextPermissionsValue(on, Perm.USE_EXTERNAL_EMOJIS, false, false)).toBe(Perm.VIEW_CHANNEL)
+    const withLock = nextPermissionsValue(on, Perm.LOCK_VOICE_CHANNEL, false, true)
+    expect(withLock).toBe(Perm.VIEW_CHANNEL + 2 ** 31 + 2 ** 32)
+    expect(nextPermissionsValue(withLock, Perm.LOCK_VOICE_CHANNEL, false, false)).toBe(on)
   })
 
-  it('ligar Administrador liga tudo, sem sinal', () => {
-    expect(nextPermissionsValue(0, Perm.ADMINISTRATOR, true, true)).toBe(2 ** 32 - 1)
+  it('ligar Administrador liga tudo, incluindo bit 32', () => {
+    expect(nextPermissionsValue(0, Perm.ADMINISTRATOR, true, true)).toBe(2 ** 33 - 1)
   })
 })

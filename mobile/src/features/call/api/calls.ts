@@ -23,6 +23,8 @@ export interface CallParticipantInfo extends Partial<CallUser> {
 export interface CallStateResponse {
   call: CallInfo | null
   participants: CallParticipantInfo[]
+  /** Se quem consultou pode trancar/destrancar e responder pedidos nesta call. */
+  can_lock?: boolean
 }
 
 export type StartCallInput = { type: 'channel'; channel_id: string } | { type: 'dm' | 'group'; conversation_id: string }

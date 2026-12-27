@@ -33,18 +33,25 @@ func (s *Service) WithRealListeners(calls ListenerSource, real RealAccounts) *Se
 	return s
 }
 
-// onlyHeardByReal tira do XP quem não tem outra conta real ouvindo na call.
-func (s *Service) onlyHeardByReal(ctx context.Context, active []call.VoiceActivity, now time.Time) []call.VoiceActivity {
-	if s.listeners == nil || len(active) == 0 {
-		return active
+// resolveVoiceTick filtra quem tem outra conta real ouvindo na call e, com a
+// mesma foto das calls, calcula o estado de ganho/pausa de XP de cada pessoa.
+func (s *Service) resolveVoiceTick(ctx context.Context, raw []call.VoiceActivity, now time.Time) ([]call.VoiceActivity, map[string]XPStatusEvent) {
+	if s.listeners == nil {
+		return raw, nil
 	}
-	byCall := make(map[string][]string)
+	snaps := s.listeners.calls.CallSnapshots()
+	byCall := make(map[string][]string, len(snaps))
 	var ids []string
-	for _, snap := range s.listeners.calls.CallSnapshots() {
+	for _, snap := range snaps {
 		byCall[snap.CallID] = snap.Listeners
 		ids = append(ids, snap.Listeners...)
 	}
-	return heardByReal(active, byCall, s.listeners.real.Lookup(ctx, ids, now))
+	var real map[string]bool
+	if len(ids) > 0 {
+		real = s.listeners.real.Lookup(ctx, ids, now)
+	}
+	active := heardByReal(raw, byCall, real)
+	return active, xpStatuses(snaps, active, real)
 }
 
 // heardByReal: quem de active tem, na própria call, outra conta real ouvindo.

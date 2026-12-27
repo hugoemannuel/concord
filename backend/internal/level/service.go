@@ -60,6 +60,8 @@ type Service struct {
 	lastTick  time.Time
 	// lastBoost: calls com buff ativo (percentual enviado por último).
 	lastBoost map[string]int
+	// lastStatus: último estado de ganho/pausa de XP de cada pessoa em call.
+	lastStatus map[string]XPStatusEvent
 }
 
 func LevelService(repository *Repository, publisher EventPublisher, voice VoiceSource) *Service {
@@ -71,6 +73,7 @@ func LevelService(repository *Repository, publisher EventPublisher, voice VoiceS
 		pending:    make(map[string]time.Duration),
 		remainder:  make(map[string]int64),
 		lastBoost:  make(map[string]int),
+		lastStatus: make(map[string]XPStatusEvent),
 	}
 }
 
@@ -93,11 +96,14 @@ func (s *Service) Run(ctx context.Context) {
 }
 
 func (s *Service) tick(ctx context.Context, now time.Time) {
-	active := s.onlyHeardByReal(ctx, s.voice.ActiveVoiceUsers(), now)
+	active, statuses := s.resolveVoiceTick(ctx, s.voice.ActiveVoiceUsers(), now)
 	boosts := callBoosts(active)
 	// O aviso do buff vai antes das gravações: ele é o batimento que mantém o
 	// buff vivo no cliente e não pode atrasar junto com o banco.
 	s.publishBoosts(boosts)
+	if statuses != nil {
+		s.publishXPStatus(statuses)
+	}
 	bonus := s.personalBonus(ctx, now, active)
 	s.giveAll(ctx, s.accrue(active, boosts, bonus, now))
 }

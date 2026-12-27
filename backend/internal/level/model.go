@@ -32,6 +32,21 @@ type LevelUpEvent struct {
 	ServerID      *string `json:"server_id,omitempty"`
 }
 
+// Motivos enviados em XPStatusEvent quando o XP de voz está pausado.
+const (
+	PauseMuted       = "muted"
+	PauseNoListeners = "no_listeners"
+	PauseAFK         = "afk"
+)
+
+// XPStatusEvent informa à pessoa, durante uma chamada ativa, se ela está
+// ganhando XP de voz agora ou por qual motivo o XP está pausado.
+type XPStatusEvent struct {
+	CallID  string `json:"call_id"`
+	Earning bool   `json:"earning"`
+	Reason  string `json:"reason,omitempty"`
+}
+
 // BoostEvent diz à chamada qual o buff de XP dela agora. Vai a cada tick
 // enquanto há buff (quem entra depois recebe no tick seguinte) e uma última
 // vez com Percent 100 quando o buff acaba.

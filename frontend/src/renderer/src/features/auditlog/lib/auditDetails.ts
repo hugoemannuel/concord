@@ -1,6 +1,6 @@
 import type { AuditChange, AuditEntry } from '../api/auditLog'
 import { PERMISSION_GROUPS } from '../../servers/lib/permissionCatalog'
-import { Perm } from '../../servers/lib/permissions'
+import { Perm, has, remove } from '../../servers/lib/permissions'
 import { actionInfo } from './auditActions'
 import { slowmodeLabel } from '../../chat/lib/slowmode'
 import { DISAPPEARING_OPTIONS } from '../../disappearing/lib/disappearing'
@@ -172,13 +172,17 @@ const PERMISSION_LABELS: [number, string][] = PERMISSION_GROUPS.flatMap((g) =>
 )
 
 function permissionLabels(bits: number): string[] {
-  return PERMISSION_LABELS.filter(([bit]) => (bits & bit) !== 0).map(([, label]) => label)
+  return PERMISSION_LABELS.filter(([bit]) => has(bits, bit)).map(([, label]) => label)
 }
 
 function permissionRow(label: string, c: AuditChange): PermissionRow {
   const before = Number(c.before ?? 0)
   const after = Number(c.after ?? 0)
-  return { label, added: permissionLabels(after & ~before), removed: permissionLabels(before & ~after) }
+  return {
+    label,
+    added: permissionLabels(remove(after, before)),
+    removed: permissionLabels(remove(before, after))
+  }
 }
 
 /**

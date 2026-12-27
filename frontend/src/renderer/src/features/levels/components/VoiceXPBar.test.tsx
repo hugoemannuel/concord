@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
+import type { XpPauseReason } from '../lib/xpPause'
 
 const state = vi.hoisted(() => ({
   me: null as null | {
@@ -17,7 +18,8 @@ vi.mock('../hooks/useMyBoost', () => ({ useMyBoostPercent: () => state.boost }))
 
 import VoiceXPBar from './VoiceXPBar'
 
-const render = (paused = false): string => renderToStaticMarkup(<VoiceXPBar paused={paused} />)
+const render = (pauseReason: XpPauseReason | null = null): string =>
+  renderToStaticMarkup(<VoiceXPBar pauseReason={pauseReason} />)
 const count = (html: string, needle: string): number => html.split(needle).length - 1
 
 describe('VoiceXPBar', () => {
@@ -31,13 +33,22 @@ describe('VoiceXPBar', () => {
     expect(render()).toBe('')
   })
 
-  it('sem buff: nível e XP, sem rank, brilho nem brasas', () => {
+  it('sem buff: nível, XP e pulso ativo, sem rank, brilho nem brasas', () => {
     const html = render()
     expect(html).toContain('Nível 12')
     expect(html).toContain('40/100 XP')
+    expect(html).toContain('xp-bar-earning')
+    expect(html).toContain('data-earning="true"')
     expect(html).not.toContain('boost-letter')
     expect(html).not.toContain('boost-shine')
     expect(html).not.toContain('boost-ember')
+  })
+
+  it('com 0% de XP e ganhando, garante largura mínima para o pulso aparecer', () => {
+    state.me = { level: 12, xp_into_level: 0, xp_for_next: 100, voice_seconds: 3600 }
+    const html = render(null)
+    expect(html).toContain('min-width:6px')
+    expect(html).toContain('xp-bar-earning')
   })
 
   it.each([
@@ -68,11 +79,19 @@ describe('VoiceXPBar', () => {
     expect(render()).toContain('--boost-shine-ms:800ms')
   })
 
-  it('pausado: texto de pausa, rank apagado, sem brilho nem brasas', () => {
+  it.each([
+    ['muted', 'XP pausado (mutado)'],
+    ['no_listeners', 'XP pausado (sem ouvintes)'],
+    ['afk', 'XP pausado (inativo)'],
+    ['calling', 'XP pausado']
+  ] as const)('pausado (%s): texto certo, cinza, sem pulso, brilho nem brasas', (reason, label) => {
     state.boost = 400
-    const html = render(true)
-    expect(html).toContain('XP pausado (mutado)')
+    const html = render(reason)
+    expect(html).toContain(label)
     expect(html).toContain('data-paused="true"')
+    expect(html).toContain('data-earning="false"')
+    expect(html).toContain('#4b5563')
+    expect(html).not.toContain('xp-bar-earning')
     expect(html).not.toContain('boost-shine')
     expect(html).not.toContain('boost-ember')
   })

@@ -50,7 +50,8 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
       {
         name: 'MANAGE_SERVER',
         label: 'Gerenciar servidor',
-        description: 'Mudar nome, ícone e canal principal do servidor.'
+        description:
+          'Mudar nome, ícone, perfil, canal principal, convites, boas-vindas, bots, plugins e webhooks do servidor.'
       },
       {
         name: 'VIEW_AUDIT_LOG',
@@ -65,8 +66,9 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
       },
       {
         name: 'MANAGE_EXPRESSIONS',
-        label: 'Gerenciar mesa de áudio',
-        description: 'Apagar os áudios que outras pessoas enviaram.'
+        label: 'Gerenciar expressões',
+        description:
+          'Editar e apagar emojis, figurinhas e sons da mesa de áudio que outras pessoas enviaram.'
       },
       {
         name: 'ADD_SOUNDS',
@@ -153,7 +155,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
       {
         name: 'MANAGE_MESSAGES',
         label: 'Gerenciar mensagens',
-        description: 'Apagar mensagens de outras pessoas e encerrar enquetes.',
+        description: 'Apagar mensagens de outras pessoas, fixar mensagens e encerrar enquetes.',
         scope: 'text'
       },
       {
@@ -215,6 +217,13 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
         label: 'Convidar visitantes',
         description:
           'Gerar um link para alguém de fora do servidor entrar só na call em que você está, por tempo limitado.',
+        scope: 'voice'
+      },
+      {
+        name: 'LOCK_VOICE_CHANNEL',
+        label: 'Trancar sala de voz',
+        description:
+          'Trancar e destrancar a sala de voz e aceitar ou recusar quem pedir para entrar.',
         scope: 'voice'
       }
     ]

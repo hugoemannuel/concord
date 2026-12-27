@@ -1,4 +1,4 @@
-import { Perm } from './permissions'
+import { Perm, combine, hasAny } from './permissions'
 
 // Seções das configurações do servidor (tela cheia, como as de usuário). Cada
 // uma aparece para quem tem ao menos uma das permissões que ela usa.
@@ -39,7 +39,12 @@ export interface ServerSettingsSection {
   eventsConfig?: boolean
 }
 
-const MEMBER_PERMS = Perm.MANAGE_ROLES | Perm.KICK_MEMBERS | Perm.BAN_MEMBERS | Perm.MANAGE_NICKNAMES
+const MEMBER_PERMS = combine(
+  Perm.MANAGE_ROLES,
+  Perm.KICK_MEMBERS,
+  Perm.BAN_MEMBERS,
+  Perm.MANAGE_NICKNAMES
+)
 
 export const SERVER_SETTINGS_SECTIONS: ServerSettingsSection[] = [
   { id: 'overview', label: 'Perfil do servidor', anyOf: Perm.MANAGE_SERVER },
@@ -47,9 +52,13 @@ export const SERVER_SETTINGS_SECTIONS: ServerSettingsSection[] = [
   { id: 'look', label: 'Fundo', anyOf: Perm.MANAGE_SERVER },
   // Emojis, figurinhas e sons juntos, como no Discord: quem envia vê a lista
   // (edita e apaga os seus); com Gerenciar expressões, os de todos.
-  { id: 'emojis', label: 'Emojis', anyOf: Perm.ADD_EMOJIS | Perm.MANAGE_EXPRESSIONS },
-  { id: 'stickers', label: 'Figurinhas', anyOf: Perm.ADD_STICKERS | Perm.MANAGE_EXPRESSIONS },
-  { id: 'sounds', label: 'Sons', anyOf: Perm.ADD_SOUNDS | Perm.MANAGE_EXPRESSIONS },
+  { id: 'emojis', label: 'Emojis', anyOf: combine(Perm.ADD_EMOJIS, Perm.MANAGE_EXPRESSIONS) },
+  {
+    id: 'stickers',
+    label: 'Figurinhas',
+    anyOf: combine(Perm.ADD_STICKERS, Perm.MANAGE_EXPRESSIONS)
+  },
+  { id: 'sounds', label: 'Sons', anyOf: combine(Perm.ADD_SOUNDS, Perm.MANAGE_EXPRESSIONS) },
   { id: 'roles', label: 'Cargos', anyOf: Perm.MANAGE_ROLES },
   { id: 'members', label: 'Membros', anyOf: MEMBER_PERMS },
   { id: 'bans', label: 'Banimentos', anyOf: Perm.BAN_MEMBERS },
@@ -78,7 +87,7 @@ export const SERVER_SETTINGS_SECTIONS: ServerSettingsSection[] = [
   { id: 'salinhas-em-jogo', label: 'Salinhas em Jogo', anyOf: Perm.MANAGE_SERVER },
   // Só leitura, por último (não vira a seção padrão): aparece para quem abre
   // qualquer outra; os membros veem o mesmo detalhamento pelo menu do servidor.
-  { id: 'level', label: 'Nível', anyOf: Perm.MANAGE_SERVER | MEMBER_PERMS }
+  { id: 'level', label: 'Nível', anyOf: combine(Perm.MANAGE_SERVER, MEMBER_PERMS) }
 ]
 
 /**
@@ -91,7 +100,7 @@ export function visibleServerSections(
   canConfigureEvents = false
 ): ServerSettingsSection[] {
   return SERVER_SETTINGS_SECTIONS.filter((s) => {
-    return s.eventsConfig ? isOwner || canConfigureEvents : (perms & s.anyOf) !== 0
+    return s.eventsConfig ? isOwner || canConfigureEvents : hasAny(perms, s.anyOf)
   })
 }
 

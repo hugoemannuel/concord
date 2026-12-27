@@ -1,4 +1,4 @@
-# 0141. Observabilidade de queries e render no painel do time com pgx.QueryTracer e React.Profiler
+# 0143. Observabilidade de queries e render no painel do time com pgx.QueryTracer e React.Profiler
 
 - Status: aceito
 - Data: 2026-12-27

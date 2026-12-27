@@ -413,7 +413,7 @@ Quase todo erro é um JSON com `error`, um texto para gente (alguns ainda em ing
 - `PUT /api/servers/{id}/channels/{channelId}` (bot ou pessoa (servidores.gerenciar)): Muda um canal. Pede Gerenciar canais. name é sempre obrigatório, mesmo sem mudar; os outros campos, se não vierem, ficam como estão. Não vale para canal de sistema (avisos e musica) nem de evento.
   - corpo: `{ age_restricted?: boolean /* Canal 18+. */, allow_view_once?: boolean /* Aceita mensagem de visualização única. */, disappearing_seconds?: 0 | 86400 | 604800 | 7776000 /* Apaga as mensagens depois de 24 horas, 7 dias ou 90 dias. 0 desliga. */, name: string /* até 100 letras */, slowmode_seconds?: 0 | 5 | 10 | 15 | 30 | 60 | 120 | 300 | 600 | 900 | 1800 | 3600 | 7200 | 21600 /* Modo lento: espera entre as mensagens de cada pessoa. 0 desliga. */, user_limit?: integer /* de 0 até 99. Máximo de pessoas; só em canal de voz. 0: sem limite. */ }`
   - devolve 200: `Canal`
-- `DELETE /api/servers/{id}/channels/{channelId}` (bot ou pessoa (servidores.gerenciar)): Apaga um canal. Pede Gerenciar canais. Não vale para canal de sistema (avisos e musica) nem de evento.
+- `DELETE /api/servers/{id}/channels/{channelId}` (bot ou pessoa (servidores.gerenciar)): Apaga um canal. Pede Gerenciar canais. Vale também para avisos e musica, que não voltam: sem avisos, o servidor fica sem boas-vindas; sem musica, o Maestro responde no canal do pedido. Não vale para canal de evento.
   - devolve 200: `{ message: string }`
 - `PUT /api/servers/{id}/channels/{channelId}/overwrites/{type}/{targetId}` (bot ou pessoa (servidores.gerenciar)): Muda as permissões de um cargo ou membro no canal. Pede Gerenciar cargos no canal. Troca a regra inteira desse cargo ou pessoa. type é role ou member, e targetId é o id do cargo ou da pessoa. Você só mexe em permissões que tem. Não vale para canal de sistema (avisos e musica) nem de evento.
   - corpo: `{ allow?: integer /* Permissões liberadas (soma dos bits). Sem ele, 0. */, deny?: integer /* Permissões negadas (soma dos bits). Sem ele, 0. O mesmo bit não pode estar nos dois. */ }`
@@ -527,7 +527,7 @@ Quase todo erro é um JSON com `error`, um texto para gente (alguns ainda em ing
   - devolve 201: `{ message: string }`
 - `GET /api/servers/{id}/invite-code` (bot ou pessoa (servidores.ler)): Mostra o código de convite do servidor. Pede Criar convite.
   - devolve 200: `{ code: string }`
-- `POST /api/servers/{id}/invite-code/reset` (bot ou pessoa (servidores.gerenciar)): Troca o código de convite do servidor. Pede Criar convite. O código antigo para na hora.
+- `POST /api/servers/{id}/invite-code/reset` (bot ou pessoa (servidores.gerenciar)): Troca o código de convite do servidor. Pede Gerenciar servidor. O código antigo para na hora.
   - devolve 200: `{ code: string }`
 - `GET /api/servers/{id}/invite-links` (bot ou pessoa (servidores.ler)): Lista os links de convite. Pede Criar convite ou Gerenciar servidor. Quem não gerencia o servidor vê só os seus. Vencidos e esgotados não aparecem.
   - busca: `{ mine?: "1" /* Só os seus, mesmo gerenciando o servidor. */ }`
@@ -547,7 +547,7 @@ Quase todo erro é um JSON com `error`, um texto para gente (alguns ainda em ing
 - `GET /api/servers/{id}/invite-name/check` (pessoa (servidores.gerenciar)): Confere se um nome de link está livre. Pede Gerenciar servidor. Nome que não serve responde 200 com available false e reason: invalid, reserved ou taken.
   - busca: `{ name: string }`
   - devolve 200: `Check`
-- `GET /api/servers/{id}/invites` (bot ou pessoa (servidores.ler)): Lista os convites mandados pelo servidor. Só os que ainda esperam resposta.
+- `GET /api/servers/{id}/invites` (bot ou pessoa (servidores.ler)): Lista os convites mandados pelo servidor. Pede Criar convite. Só os que ainda esperam resposta.
   - devolve 200: `ServerInvite[]`
 
 ### Emojis e figurinhas

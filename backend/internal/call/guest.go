@@ -83,6 +83,16 @@ func (s *Service) admitMovedGuest(ctx context.Context, snap *permission.Snapshot
 // @everyone pode usá-la naquele canal. É a regra mais simples: ele herda o que
 // vale para um membro sem cargo (ver e entrar o convite já dá).
 func (s *Service) guestUsesSoundboard(ctx context.Context, serverID, channelID, userID string) bool {
+	return s.guestHasEveryonePerm(ctx, serverID, channelID, userID, permission.UseSoundboard)
+}
+
+// guestCanLock: mesma regra da mesa de áudio — visitante só tranca/responde
+// pedidos se o @everyone tiver LOCK_VOICE_CHANNEL naquele canal (desligado por padrão).
+func (s *Service) guestCanLock(ctx context.Context, serverID, channelID, userID string) bool {
+	return s.guestHasEveryonePerm(ctx, serverID, channelID, userID, permission.LockVoiceChannel)
+}
+
+func (s *Service) guestHasEveryonePerm(ctx context.Context, serverID, channelID, userID string, perm int64) bool {
 	if _, ok := s.guestPerms(ctx, channelID, userID); !ok {
 		return false
 	}
@@ -90,7 +100,7 @@ func (s *Service) guestUsesSoundboard(ctx context.Context, serverID, channelID, 
 	if err != nil {
 		return false
 	}
-	return permission.Has(everyoneIn(snap, channelID), permission.UseSoundboard)
+	return permission.Has(everyoneIn(snap, channelID), perm)
 }
 
 // everyoneIn: as permissões do @everyone no canal (as do servidor com a

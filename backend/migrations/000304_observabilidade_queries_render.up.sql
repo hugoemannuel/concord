@@ -1,4 +1,4 @@
--- Observabilidade de queries SQL e renderização React (ADR 0141).
+-- Observabilidade de queries SQL e renderização React (ADR 0143).
 
 CREATE TABLE IF NOT EXISTS apm_endpoint_windows (
     window_at TIMESTAMPTZ NOT NULL,

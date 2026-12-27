@@ -54,10 +54,34 @@ describe('ChannelEditorHost', () => {
     expect(useToastStore.getState().current?.text).toBe('Canal deletado!')
   })
 
-  it('canal de sistema não se edita nem apaga', async () => {
+  it.each([
+    ['notices', 'avisos', /para de dar boas-vindas/],
+    ['maestro', 'musica', /o Maestro passa a responder no canal/]
+  ] as const)('canal de sistema %s: não se edita; apagar diz o que muda no servidor', async (system_kind, name, loss) => {
     asUser('dono')
-    useChannelEditorStore.getState().open({ kind: 'channel-menu', serverId: 's1', channel: { ...geral, is_system: true } })
+    const channel = { ...geral, id: name, name, is_system: true, system_kind }
+    useChannelEditorStore.getState().open({ kind: 'channel-menu', serverId: 's1', channel })
     await render(<ChannelEditorHost />)
+    expect(screen.queryByRole('menuitem', { name: 'Editar canal' })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: 'Permissões' })).toBeNull()
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Deletar canal' }))
+    expect(screen.getByText(loss)).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('button', { name: 'Deletar canal' }))
+    await waitFor(() => expect(deleteChannel).toHaveBeenCalledWith('s1', name))
+  })
+
+  it('membro comum não apaga o #avisos', async () => {
+    asUser('ana')
+    useChannelEditorStore.getState().open({ kind: 'channel-menu', serverId: 's1', channel: { ...geral, is_system: true, system_kind: 'notices' } })
+    await render(<ChannelEditorHost />)
+    expect(screen.queryByRole('menuitem', { name: 'Deletar canal' })).toBeNull()
+  })
+
+  it('canal de alerta não se edita nem apaga', async () => {
+    asUser('dono')
+    useChannelEditorStore.getState().open({ kind: 'channel-menu', serverId: 's1', channel: { ...geral, is_system: true, system_kind: 'alert_infra' } })
+    await render(<ChannelEditorHost />)
+    expect(screen.queryByRole('menuitem', { name: 'Editar canal' })).toBeNull()
     expect(screen.queryByRole('menuitem', { name: 'Deletar canal' })).toBeNull()
   })
 

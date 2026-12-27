@@ -239,7 +239,11 @@ func (h *Handler) State(c *gin.Context) {
 		c.JSON(http.StatusForbidden, gin.H{"error": ErrNotAllowed.Error()})
 		return
 	}
-	state.JoinRequests = h.service.joinRequestsOf(callID)
+	canLock := h.service.CanLockRoom(c.Request.Context(), callID, userID)
+	state.CanLock = canLock
+	if canLock {
+		state.JoinRequests = h.service.joinRequestsOf(callID)
+	}
 
 	// Só aqui (participante conferido): quem entra depois já vê a atividade.
 	state.Activity = h.service.ActivityFor(callID, userID)

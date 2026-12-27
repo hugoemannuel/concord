@@ -4,12 +4,16 @@
  * backend/internal/permission/testdata/vectors.json): o app só esconde ou
  * trava o que o servidor de fato recusaria.
  *
- * As permissões são bits, 32 no total, então o bitwise do JS funciona sem BigInt.
- * Cuidado com o último (1<<31): o bitwise do JS devolve número com sinal e o
- * servidor manda sem sinal. Por isso o resultado que sai daqui (ou vai para o
- * servidor) passa por `>>> 0` e `has` compara sem sinal; `perms & Perm.X` como
- * teste de verdadeiro vale sempre. Ver docs/adr/0054-emojis-de-outros-servidores.md.
+ * As permissões são bits (0..52), cabendo no inteiro seguro do JS (`number`,
+ * até Number.MAX_SAFE_INTEGER) sem mudar o contrato JSON dos apps antigos.
+ * Toda operação de bit usa BigInt internamente pelos helpers exportados
+ * (`has`, `hasAny`, `combine`, `add`, `remove`, `diff`, `intersect`, `normalize`).
+ * `toBits` também aceita inteiros negativos legados de 32 bits (`1<<31` com sinal).
+ * Ver docs/adr/0142-permissoes-acima-de-32-bits-e-trancar-sala.md.
  */
+
+import { add, combine, diff, has, hasAny, intersect, remove, toBits } from './permissionBits'
+export { add, combine, diff, has, hasAny, intersect, remove, toBits }
 
 export const Perm = {
   VIEW_CHANNEL: 1 << 0,
@@ -47,14 +51,16 @@ export const Perm = {
   ADD_STICKERS: 1 << 29,
   SEND_TTS_MESSAGES: 1 << 30,
   /** Usar emojis e figurinhas de outros servidores (ADR 0054). `1 << 31` daria negativo. */
-  USE_EXTERNAL_EMOJIS: 2 ** 31
+  USE_EXTERNAL_EMOJIS: 2 ** 31,
+  /** Trancar/destrancar a sala de voz e aceitar/recusar pedidos para entrar (ADR 0142). */
+  LOCK_VOICE_CHANNEL: 2 ** 32
 } as const
 
 export type PermName = keyof typeof Perm
 
 /** Soma de todas as permissões conhecidas (dono e ADMINISTRATOR). */
-export const ALL_PERMISSIONS: number =
-  Object.values(Perm).reduce<number>((sum, bit) => sum | bit, 0) >>> 0
+export const ALL_PERMISSIONS: number = combine(...Object.values(Perm))
+const ALL_BITS = toBits(ALL_PERMISSIONS)
 
 /**
  * O que todo membro faz num servidor novo (igual ao backend). "Alterar apelido"
@@ -62,25 +68,26 @@ export const ALL_PERMISSIONS: number =
  * "Adicionar sons", "Adicionar figurinhas" (migration 000125), "Adicionar emojis" (000174) e "Enviar
  * mensagens TTS" (a 000127 ligou nos antigos; ver docs/adr/0012-tts-no-cliente.md).
  * "Usar emojis e figurinhas de outros servidores" (000192; ADR 0054).
+ * "Trancar sala de voz" (ADR 0142) vem desligada no @everyone.
  */
-export const DEFAULT_EVERYONE: number =
-  (Perm.VIEW_CHANNEL |
-  Perm.SEND_MESSAGES |
-  Perm.ATTACH_FILES |
-  Perm.ADD_REACTIONS |
-  Perm.READ_MESSAGE_HISTORY |
-  Perm.CREATE_INVITE |
-  Perm.CONNECT |
-  Perm.SPEAK |
-  Perm.STREAM |
-  Perm.USE_SOUNDBOARD |
-  Perm.CHANGE_NICKNAME |
-  Perm.ADD_SOUNDS |
-  Perm.ADD_STICKERS |
-  Perm.SEND_TTS_MESSAGES |
-  Perm.ADD_EMOJIS |
-  Perm.USE_EXTERNAL_EMOJIS) >>>
-  0
+export const DEFAULT_EVERYONE: number = combine(
+  Perm.VIEW_CHANNEL,
+  Perm.SEND_MESSAGES,
+  Perm.ATTACH_FILES,
+  Perm.ADD_REACTIONS,
+  Perm.READ_MESSAGE_HISTORY,
+  Perm.CREATE_INVITE,
+  Perm.CONNECT,
+  Perm.SPEAK,
+  Perm.STREAM,
+  Perm.USE_SOUNDBOARD,
+  Perm.CHANGE_NICKNAME,
+  Perm.ADD_SOUNDS,
+  Perm.ADD_STICKERS,
+  Perm.SEND_TTS_MESSAGES,
+  Perm.ADD_EMOJIS,
+  Perm.USE_EXTERNAL_EMOJIS
+)
 
 export interface Role {
   id: string
@@ -124,11 +131,8 @@ export interface ChannelOverwrite {
 /** Como as permissões valem no canal; o fórum é como o de texto (enviar = criar post). */
 export type ChannelKind = 'text' | 'voice'
 
-/** Tem todos os bits de `want` (compara sem sinal: o `&` do bit 31 dá negativo). */
-export const has = (perms: number, want: number): boolean => (perms & want) >>> 0 === want >>> 0
-
-/** Descarta bits desconhecidos e devolve sem sinal, como o servidor. */
-export const normalize = (perms: number): number => (perms & ALL_PERMISSIONS) >>> 0
+/** Descarta bits desconhecidos e devolve inteiro seguro, como o servidor. */
+export const normalize = (perms: number): number => Number(toBits(perms) & ALL_BITS)
 
 export const everyoneRole = (roles: Role[]): Role | undefined => roles.find((r) => r.is_default)
 
@@ -149,11 +153,14 @@ export function computeBase(
   memberRoles: Role[]
 ): number {
   if (userId && userId === ownerId) return ALL_PERMISSIONS
-  let perms = everyone
-  for (const r of memberRoles) perms |= r.permissions
-  if (perms & Perm.ADMINISTRATOR) return ALL_PERMISSIONS
-  return normalize(perms)
+  let perms = toBits(everyone)
+  for (const r of memberRoles) perms |= toBits(r.permissions)
+  if ((perms & toBits(Perm.ADMINISTRATOR)) !== 0n) return ALL_PERMISSIONS
+  return Number(perms & ALL_BITS)
 }
+
+const applyOverwrite = (perms: bigint, o: ChannelOverwrite): bigint =>
+  (perms & ~toBits(o.deny)) | toBits(o.allow)
 
 /**
  * Aplica as sobrescritas do canal por cima das permissões base, na ordem do
@@ -168,67 +175,73 @@ export function computeChannel(
   userId: string | undefined,
   roleIds: string[]
 ): number {
-  if (base & Perm.ADMINISTRATOR) return ALL_PERMISSIONS
+  if (has(base, Perm.ADMINISTRATOR)) return ALL_PERMISSIONS
 
-  let perms = base
+  let perms = toBits(base)
   const own = new Set(roleIds)
 
   for (const o of overwrites) {
     if (o.target_type === 'role' && o.target_id === everyoneRoleId) {
-      perms &= ~o.deny
-      perms |= o.allow
+      perms = applyOverwrite(perms, o)
     }
   }
 
-  let allow = 0
-  let deny = 0
+  let allow = 0n
+  let deny = 0n
   for (const o of overwrites) {
     if (o.target_type === 'role' && o.target_id !== everyoneRoleId && own.has(o.target_id)) {
-      allow |= o.allow
-      deny |= o.deny
+      allow |= toBits(o.allow)
+      deny |= toBits(o.deny)
     }
   }
-  perms &= ~deny
-  perms |= allow
+  perms = (perms & ~deny) | allow
 
   for (const o of overwrites) {
     if (o.target_type === 'member' && o.target_id === userId) {
-      perms &= ~o.deny
-      perms |= o.allow
+      perms = applyOverwrite(perms, o)
     }
   }
 
-  return implicitChannel(normalize(perms), channelType)
+  return implicitChannel(Number(perms & ALL_BITS), channelType)
 }
+
+const TEXT_NEEDS_SEND = toBits(
+  combine(Perm.ATTACH_FILES, Perm.MENTION_EVERYONE, Perm.SEND_TTS_MESSAGES)
+)
+const VOICE_NEEDS_CONNECT = toBits(
+  combine(
+    Perm.SPEAK,
+    Perm.STREAM,
+    Perm.MUTE_MEMBERS,
+    Perm.DEAFEN_MEMBERS,
+    Perm.MOVE_MEMBERS,
+    Perm.DISCONNECT_MEMBERS,
+    Perm.USE_SOUNDBOARD,
+    Perm.LOCK_VOICE_CHANNEL
+  )
+)
 
 /**
  * Sem ver o canal não se faz nada nele; sem enviar não anexa, menciona
  * todos nem manda TTS (no texto e no chat do canal de voz); em voz, sem conectar não fala,
- * transmite nem modera.
+ * transmite, modera nem tranca a sala.
  */
 function implicitChannel(perms: number, channelType: ChannelKind): number {
-  if (!(perms & Perm.VIEW_CHANNEL)) return 0
-  if (!(perms & Perm.SEND_MESSAGES)) {
-    perms &= ~(Perm.ATTACH_FILES | Perm.MENTION_EVERYONE | Perm.SEND_TTS_MESSAGES)
+  let bits = toBits(perms)
+  if ((bits & toBits(Perm.VIEW_CHANNEL)) === 0n) return 0
+  if ((bits & toBits(Perm.SEND_MESSAGES)) === 0n) {
+    bits &= ~TEXT_NEEDS_SEND
   }
-  if (channelType === 'voice' && !(perms & Perm.CONNECT)) {
-    perms &= ~(
-      Perm.SPEAK |
-      Perm.STREAM |
-      Perm.MUTE_MEMBERS |
-      Perm.DEAFEN_MEMBERS |
-      Perm.MOVE_MEMBERS |
-      Perm.DISCONNECT_MEMBERS |
-      Perm.USE_SOUNDBOARD
-    )
+  if (channelType === 'voice' && (bits & toBits(Perm.CONNECT)) === 0n) {
+    bits &= ~VOICE_NEEDS_CONNECT
   }
-  return perms >>> 0
+  return Number(bits)
 }
 
 /** Só se liga ou desliga o que o ator mesmo tem (ADMINISTRATOR pode tudo). */
 export function canGrant(actorPerms: number, changed: number): boolean {
-  if (actorPerms & Perm.ADMINISTRATOR) return true
-  return (normalize(changed) & ~actorPerms) === 0
+  if (has(actorPerms, Perm.ADMINISTRATOR)) return true
+  return (toBits(normalize(changed)) & ~toBits(actorPerms)) === 0n
 }
 
 /** Posição do cargo mais alto da lista (0 = só @everyone). */

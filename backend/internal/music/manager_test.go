@@ -424,6 +424,21 @@ func TestManagerPresenceRequiresMembership(t *testing.T) {
 	}
 }
 
+func TestManagerPresenceFiltersPrivateChannels(t *testing.T) {
+	m, _ := newTestManager(t, true, true)
+	m.HandleCommand("srv1", "txt", "u1", "/play https://youtu.be/dQw4w9WgXcQ")
+	eventually(t, "player", func() bool { return len(m.Presence("srv1")) == 1 })
+	m.deps.CanViewChannel = func(_ context.Context, _, channelID, userID string) bool {
+		return userID == "vip"
+	}
+	if ids, ok := m.PresenceFor(context.Background(), "ana", "srv1"); !ok || len(ids) != 0 {
+		t.Fatalf("sem ver canal privado: %v %v", ids, ok)
+	}
+	if ids, ok := m.PresenceFor(context.Background(), "vip", "srv1"); !ok || len(ids) != 1 {
+		t.Fatalf("com acesso ao canal privado: %v %v", ids, ok)
+	}
+}
+
 func TestManagerCloseServerStopsPlayers(t *testing.T) {
 	m, hub := newTestManager(t, true, true)
 	m.HandleCommand("srv1", "txt", "u1", "/play https://youtu.be/dQw4w9WgXcQ")

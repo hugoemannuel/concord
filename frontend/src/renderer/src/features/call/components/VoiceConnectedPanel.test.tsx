@@ -6,7 +6,8 @@ const state = vi.hoisted(() => ({
   game: null as { name: string } | null,
   noise: true,
   activity: { shared: null, local: null } as Record<string, unknown>,
-  voiceMod: false
+  voiceMod: false,
+  canLock: true
 }))
 const pick = vi.hoisted(
   () => (read: () => unknown) => ({
@@ -38,12 +39,17 @@ vi.mock('../hooks/useCallConnectionView', () => ({ useCallConnectionView: () => 
 vi.mock('../hooks/useCallChannelName', () => ({
   useCallChannelName: (serverId: string | null) => (serverId ? 'Sala 1' : undefined)
 }))
+vi.mock('../hooks/useCanLockCall', () => ({
+  useCanLockCall: () => state.canLock && state.call.type === 'channel' && state.call.status === 'active'
+}))
 vi.mock('../hooks/useSoundboardHotkeys', () => ({ useSoundboardHotkeys: () => {} }))
 vi.mock('../../activity/lib/gameBroadcast', () => ({ canBroadcastGame: () => true }))
 vi.mock('../../activity/components/GameBroadcastButton', () => ({ default: () => <u>transmitir</u> }))
 vi.mock('../../activity/components/GameIcon', () => ({ default: () => null }))
 vi.mock('../../levels/components/VoiceXPBar', () => ({
-  default: ({ paused }: { paused: boolean }) => <u data-xp-paused={paused} />
+  default: ({ pauseReason }: { pauseReason: string | null }) => (
+    <u data-xp-paused={pauseReason !== null} data-xp-reason={pauseReason ?? ''} />
+  )
 }))
 vi.mock('./ConnectionQualityBars', () => ({ QualityBarsIcon: () => <u data-bars /> }))
 vi.mock('./ConnectionStatsPopover', () => ({ default: () => null }))
@@ -93,6 +99,7 @@ describe('VoiceConnectedPanel', () => {
     state.noise = true
     state.activity = { shared: null, local: null }
     state.voiceMod = false
+    state.canLock = true
   })
 
   it('fora de chamada não aparece', () => {
@@ -174,7 +181,31 @@ describe('VoiceConnectedPanel', () => {
     expect(button('Supressão de ruído')).toContain('desativada')
     expect(button('Atividades')).toContain('bg-brand/25')
     expect(html()).toContain('data-xp-paused="true"')
+    expect(html()).toContain('data-xp-reason="muted"')
     expect(html()).toContain('bg-success-strong"')
+  })
+
+  it('sem permissão para trancar: ícone visível, desabilitado e com aviso no hover', () => {
+    state.canLock = false
+    const lockBtn = button('Trancar sala')
+    expect(lockBtn).not.toBe('')
+    expect(lockBtn).toContain('disabled')
+    expect(lockBtn).toContain('title="Você não tem permissão para trancar ou destrancar esta sala"')
+    expect(lockBtn).toContain('cursor-not-allowed')
+    expect(lockBtn).not.toContain('cursor-pointer')
+  })
+
+  it('chamando, sozinho ou só com ensurdecido: XP pausado com o motivo certo', () => {
+    state.call.status = 'outgoing'
+    expect(html()).toContain('data-xp-reason="calling"')
+
+    state.call.status = 'active'
+    state.call.participants = []
+    expect(html()).toContain('data-xp-reason="no_listeners"')
+
+    state.call.participants = [{ id: 'ana', display_name: 'Ana Souza' }]
+    state.call.voiceStates = { ana: { deafened: true } }
+    expect(html()).toContain('data-xp-reason="no_listeners"')
   })
 
   it('jogando: o jogo no topo, com o botão de transmitir', () => {

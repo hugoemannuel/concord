@@ -11,7 +11,7 @@ import (
 )
 
 // wireApmObs liga a observabilidade de queries SQL e renderização React para a
-// aba Desempenho em /admin/desempenho (docs/adr/0141-observabilidade-de-queries-e-render.md).
+// aba Desempenho em /admin/desempenho (docs/adr/0143-observabilidade-de-queries-e-render.md).
 func (a *app) wireApmObs() {
 	recorder := apptrace.NewRecorder(apptrace.Config{Skip: skipApmTrace})
 	a.middlewares = append(a.middlewares, recorder.Middleware())

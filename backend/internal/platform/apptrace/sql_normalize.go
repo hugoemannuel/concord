@@ -1,5 +1,5 @@
 // Package apptrace mede pedidos HTTP e queries SQL em memória para a aba
-// Desempenho do painel do time (docs/adr/0141-observabilidade-de-queries-e-render.md).
+// Desempenho do painel do time (docs/adr/0143-observabilidade-de-queries-e-render.md).
 package apptrace
 
 import (

@@ -158,7 +158,7 @@ test('tryTokens: se nenhum token funciona, o erro do último sobe', () => {
   assert.deepEqual(warnings, [])
 })
 
-const workflow = readFileSync(new URL('../.github/workflows/release-pr.yml', import.meta.url), 'utf8')
+const workflow = readFileSync(new URL('../.github/workflows/release-pr.yml', import.meta.url), 'utf8').replaceAll('\r\n', '\n')
 
 test('release-pr.yml roda a cada push na develop e é serializado', () => {
   assert.match(workflow, /push:\n {4}branches: \[develop\]/)

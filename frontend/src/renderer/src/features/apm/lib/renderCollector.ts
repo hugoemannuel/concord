@@ -1,4 +1,4 @@
-// Coletor em memória dos eventos de React.Profiler (docs/adr/0141).
+// Coletor em memória dos eventos de React.Profiler (docs/adr/0143).
 // Mantém agregados por (screen, phase) e até 10 amostras lentas/representativas.
 
 export const RENDER_BOUNDS = [1, 2, 4, 8, 16, 33, 50, 100, 200, 500, 1000] as const

@@ -1,5 +1,5 @@
 import { computeItemState, nextPermissionsValue } from './permissionSwitches'
-import { ALL_PERMISSIONS, Perm } from './permissions'
+import { ALL_PERMISSIONS, Perm, remove } from './permissions'
 
 describe('permissionSwitches', () => {
   it('sem Administrador: liga conforme o valor e trava o que a pessoa não pode dar', () => {
@@ -13,10 +13,12 @@ describe('permissionSwitches', () => {
     expect(computeItemState(Perm.ADMINISTRATOR, true, false, 0, () => true)).toEqual({ allowed: true, checked: false, title: undefined })
   })
 
-  it('nextPermissionsValue: liga e desliga o bit; Administrador liga todas', () => {
+  it('nextPermissionsValue: liga e desliga o bit (inclusive bit 32); Administrador liga todas', () => {
     expect(nextPermissionsValue(0, Perm.SPEAK, false, true)).toBe(Perm.SPEAK)
     expect(nextPermissionsValue(Perm.SPEAK, Perm.SPEAK, false, false)).toBe(0)
+    expect(nextPermissionsValue(0, Perm.LOCK_VOICE_CHANNEL, false, true)).toBe(Perm.LOCK_VOICE_CHANNEL)
+    expect(nextPermissionsValue(Perm.LOCK_VOICE_CHANNEL, Perm.LOCK_VOICE_CHANNEL, false, false)).toBe(0)
     expect(nextPermissionsValue(0, Perm.ADMINISTRATOR, true, true)).toBe(ALL_PERMISSIONS)
-    expect(nextPermissionsValue(ALL_PERMISSIONS, Perm.ADMINISTRATOR, true, false)).toBe((ALL_PERMISSIONS & ~Perm.ADMINISTRATOR) >>> 0)
+    expect(nextPermissionsValue(ALL_PERMISSIONS, Perm.ADMINISTRATOR, true, false)).toBe(remove(ALL_PERMISSIONS, Perm.ADMINISTRATOR))
   })
 })

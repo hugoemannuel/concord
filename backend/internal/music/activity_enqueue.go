@@ -83,7 +83,8 @@ func (m *Manager) enqueueQuery(ctx context.Context, userID, serverID, query stri
 		say(TextSearchEmpty(query))
 		return
 	}
-	// O canal de voz serve de "canal de texto": o aviso público vai para o #musica.
+	// O canal de voz serve de "canal de texto": o aviso público vai para o #musica
+	// (sem ele, para o chat do canal de voz).
 	// O resultado da busca já basta: resolver o link de novo custava ~4 s (#445).
 	m.enqueueTrack(ctx, loc, loc.ChannelID, userID, firstPlayable(results), say)
 }

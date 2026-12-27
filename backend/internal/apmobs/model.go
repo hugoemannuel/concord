@@ -1,5 +1,5 @@
 // Package apmobs guarda e serve métricas de queries SQL e renderização React
-// para a aba Desempenho do painel do time (docs/adr/0141-observabilidade-de-queries-e-render.md).
+// para a aba Desempenho do painel do time (docs/adr/0143-observabilidade-de-queries-e-render.md).
 package apmobs
 
 import (

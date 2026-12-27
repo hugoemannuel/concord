@@ -12,6 +12,7 @@ import (
 
 	"gin-quickstart/backend/internal/audit"
 	"gin-quickstart/backend/internal/audit/audittest"
+	"gin-quickstart/backend/internal/permission"
 
 	"github.com/gin-gonic/gin"
 )
@@ -240,5 +241,24 @@ func TestUpdateLimpaEmoji(t *testing.T) {
 				t.Fatalf("mudanças = %+v, esperado %+v", event.Changes, want)
 			}
 		})
+	}
+}
+
+type nonMemberPermissions struct{}
+
+func (nonMemberPermissions) ServerPerms(context.Context, string, string) (int64, error) {
+	return 0, permission.ErrNotMember
+}
+
+func TestUpdateRemetenteExMembroRecusado(t *testing.T) {
+	r, h, repo, _ := setupTestRouter(t)
+	repo.sounds["item"] = Sound{ID: "item", ServerID: "srv-1", UploaderID: "user-1", Name: "antigo"}
+	h.permissions = nonMemberPermissions{}
+	w := patchExpression(r, "user-1", "srv-1", "item", `{"name":"novo"}`)
+	if w.Code != http.StatusForbidden {
+		t.Fatalf("status = %d, want 403: %s", w.Code, w.Body.String())
+	}
+	if repo.sounds["item"].Name != "antigo" {
+		t.Fatal("ex-membro não pode editar som antigo")
 	}
 }

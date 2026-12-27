@@ -15503,7 +15503,7 @@
   },
   "/api/servers/{id}/channels/{channelId}": {
    "delete": {
-    "description": "Pede Gerenciar canais. Não vale para canal de sistema (avisos e musica) nem de evento.",
+    "description": "Pede Gerenciar canais. Vale também para avisos e musica, que não voltam: sem avisos, o servidor fica sem boas-vindas; sem musica, o Maestro responde no canal do pedido. Não vale para canal de evento.",
     "parameters": [
      {
       "in": "path",
@@ -17040,7 +17040,7 @@
   },
   "/api/servers/{id}/invite-code/reset": {
    "post": {
-    "description": "Pede Criar convite. O código antigo para na hora.",
+    "description": "Pede Gerenciar servidor. O código antigo para na hora.",
     "parameters": [
      {
       "in": "path",
@@ -17520,7 +17520,7 @@
   },
   "/api/servers/{id}/invites": {
    "get": {
-    "description": "Só os que ainda esperam resposta.",
+    "description": "Pede Criar convite. Só os que ainda esperam resposta.",
     "parameters": [
      {
       "in": "path",

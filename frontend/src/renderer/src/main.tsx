@@ -23,6 +23,7 @@ import { startSavedProfilesSync } from './features/savedProfiles/lib/savedProfil
 import { startMemberProfilesSync } from './features/memberProfiles/lib/memberProfileStart'
 import { startPersonalNotesSync } from './features/personalNotes/lib/personalNotesStart'
 import { startSpeechReport } from './features/call/lib/speechReportStart'
+import { startXpStatus } from './features/levels/lib/xpStatusStart'
 import { startPushToTalk } from './features/call/lib/pushToTalkStart'
 import { startPresenceActivity } from './features/activity/lib/presenceActivityStart'
 import { startServerProfile } from './features/serverprofile/lib/serverProfileStart'
@@ -66,6 +67,9 @@ startArrivalBadges()
 // Aviso de fala para o servidor: 10 min sem falar na call para o XP e os badges.
 startSpeechReport()
 
+// Estado de ganho/pausa de XP vindo do servidor (voice:xp_status).
+startXpStatus()
+
 // Apertar para falar: a tecla que abre o microfone na call (docs/adr/0110).
 startPushToTalk()
 
@@ -107,7 +111,7 @@ startJoinRequestsEvents()
 startSalinhasEvents()
 startReportsEvents()
 startDeviceTelemetry() // CPU, memória e travadas do aparelho, só com login de conta (docs/adr/0069)
-startRenderTelemetry() // tempos de render React em lote para /admin/desempenho (docs/adr/0141)
+startRenderTelemetry() // tempos de render React em lote para /admin/desempenho (docs/adr/0143)
 startUsage() // quais funções são usadas, só a contagem (docs/adr/0137)
 
 // Soltar um arquivo fora do chat não pode fazer o Electron abrir o arquivo no
