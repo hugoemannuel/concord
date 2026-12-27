@@ -16,6 +16,7 @@ import { EmailVerifyBanner } from '../../src/features/auth/components/EmailVerif
 import { BadgeUnlockToast } from '../../src/features/levels/components/BadgeUnlockToast'
 import { BadgesModal } from '../../src/features/levels/components/BadgesModal'
 import { BoostBanner } from '../../src/features/levels/components/BoostBanner'
+import { useXpStatusEvents } from '../../src/features/levels/hooks/useXpStatusEvents'
 import { LevelSceneOverlay } from '../../src/features/levels/components/LevelSceneOverlay'
 import { LevelUpBanner } from '../../src/features/levels/components/LevelUpBanner'
 import { ServerProfileHost } from '../../src/features/serverprofile/components/ServerProfileHost'
@@ -26,6 +27,7 @@ import { ToastHost } from '../../src/shared/ui/ToastHost'
 
 // Coluna única como o app web/desktop (ADR 0007): a lista é a tela principal e o canal abre por cima.
 export default function AppLayout() {
+  useXpStatusEvents()
   const insets = useSafeAreaInsets()
   return (
     <View style={{ flex: 1, backgroundColor: colors.bgApp, paddingTop: insets.top, paddingBottom: insets.bottom }}>
