@@ -43,7 +43,9 @@ vi.mock('../../activity/lib/gameBroadcast', () => ({ canBroadcastGame: () => tru
 vi.mock('../../activity/components/GameBroadcastButton', () => ({ default: () => <u>transmitir</u> }))
 vi.mock('../../activity/components/GameIcon', () => ({ default: () => null }))
 vi.mock('../../levels/components/VoiceXPBar', () => ({
-  default: ({ paused }: { paused: boolean }) => <u data-xp-paused={paused} />
+  default: ({ pauseReason }: { pauseReason: string | null }) => (
+    <u data-xp-paused={pauseReason !== null} data-xp-reason={pauseReason ?? ''} />
+  )
 }))
 vi.mock('./ConnectionQualityBars', () => ({ QualityBarsIcon: () => <u data-bars /> }))
 vi.mock('./ConnectionStatsPopover', () => ({ default: () => null }))
@@ -174,7 +176,21 @@ describe('VoiceConnectedPanel', () => {
     expect(button('Supressão de ruído')).toContain('desativada')
     expect(button('Atividades')).toContain('bg-brand/25')
     expect(html()).toContain('data-xp-paused="true"')
+    expect(html()).toContain('data-xp-reason="muted"')
     expect(html()).toContain('bg-success-strong"')
+  })
+
+  it('chamando, sozinho ou só com ensurdecido: XP pausado com o motivo certo', () => {
+    state.call.status = 'outgoing'
+    expect(html()).toContain('data-xp-reason="calling"')
+
+    state.call.status = 'active'
+    state.call.participants = []
+    expect(html()).toContain('data-xp-reason="no_listeners"')
+
+    state.call.participants = [{ id: 'ana', display_name: 'Ana Souza' }]
+    state.call.voiceStates = { ana: { deafened: true } }
+    expect(html()).toContain('data-xp-reason="no_listeners"')
   })
 
   it('jogando: o jogo no topo, com o botão de transmitir', () => {

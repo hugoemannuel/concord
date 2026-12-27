@@ -1,5 +1,6 @@
 import { useAuthStore } from '../../auth/store/authStore'
 import { useChatStore } from '../../chat/store/chatStore'
+import { useXpStatusStore } from '../../levels/store/xpStatusStore'
 import { useCallStore } from '../store/callStore'
 import { createSpeechReporter, SPEECH_REPORT_EVERY_MS, type SpeechView } from './speechReport'
 
@@ -21,7 +22,10 @@ function viewNow(): SpeechView {
  */
 export function startSpeechReport(): () => void {
   const reporter = createSpeechReporter({
-    send: (callId) => useChatStore.getState().sendEvent('call:speaking', { call_id: callId }),
+    send: (callId) => {
+      useChatStore.getState().sendEvent('call:speaking', { call_id: callId })
+      useXpStatusStore.getState().clearReason(callId, 'afk')
+    },
     now: Date.now
   })
   const offState = useCallStore.subscribe((next, prev) => {
