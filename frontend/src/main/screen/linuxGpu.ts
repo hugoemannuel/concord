@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from 'fs'
-import { join } from 'path'
+import { posix } from 'path'
 
 // Placa de vídeo no Linux, lida do sysfs no boot: as features do Chromium
 // precisam ir no --enable-features antes do `ready`, e o app.getGPUInfo só
@@ -54,7 +54,7 @@ function displayVendors(fs: LinuxGpuFs): string[] {
 
 function hasNvidiaVaapi(fs: LinuxGpuFs, env: NodeJS.ProcessEnv): boolean {
   const custom = env.LIBVA_DRIVERS_PATH?.split(':').filter(Boolean) ?? []
-  return [...custom, ...DRIVER_DIRS].some((dir) => fs.exists(join(dir, DRIVER)))
+  return [...custom, ...DRIVER_DIRS].some((dir) => fs.exists(posix.join(dir, DRIVER)))
 }
 
 export function detectLinuxGpu(

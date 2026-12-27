@@ -8,7 +8,7 @@ import test from 'node:test'
 import * as sdk from './salinha.js'
 
 const here = import.meta.dirname
-const types = readFileSync(path.join(here, 'salinha.d.ts'), 'utf8')
+const types = readFileSync(path.join(here, 'salinha.d.ts'), 'utf8').replaceAll('\r\n', '\n')
 const { schemas } = JSON.parse(readFileSync(path.join(here, 'openapi.json'), 'utf8')).components
 
 /** Os campos do primeiro nível de uma interface. */

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { join } from 'node:path'
 import { test } from 'node:test'
 import {
   manifestVersion,
@@ -143,7 +144,7 @@ test('publishRelease cria rascunho com os arquivos e só então publica como lat
   ])
   assert.deepEqual(
     create.slice(10),
-    releaseAssets(VERSION).map((name) => `/updates/${name}`)
+    releaseAssets(VERSION).map((name) => join('/updates', name))
   )
   assert.deepEqual(calls.at(-1), ['release', 'edit', 'v0.9.3', '--draft=false', '--latest'])
   assert.ok(calls.indexOf(create) < calls.length - 1)

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
-const releasePr = readFileSync(new URL('../.github/workflows/release-pr.yml', import.meta.url), 'utf8')
+const releasePr = readFileSync(new URL('../.github/workflows/release-pr.yml', import.meta.url), 'utf8').replaceAll('\r\n', '\n')
 const STEP = 'Check do PR de release (status tipo-do-pr)'
 
 /** O texto do passo com esse nome. */

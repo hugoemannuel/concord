@@ -19,9 +19,10 @@ export function watchTyping(win: EventTarget, onChange: (typing: boolean) => voi
     clearTimeout(timer)
     timer = setTimeout(() => onChange(false), QUIET_MS)
   }
-  win.addEventListener('keydown', onKey, true)
+  // Em objeto: o removeEventListener do Node 22 ignora o `true` e não desliga nada.
+  win.addEventListener('keydown', onKey, { capture: true })
   return () => {
     clearTimeout(timer)
-    win.removeEventListener('keydown', onKey, true)
+    win.removeEventListener('keydown', onKey, { capture: true })
   }
 }
