@@ -4,11 +4,15 @@ const api = vi.hoisted(() => ({ canJoinChannel: vi.fn() }))
 vi.mock('../api/calls', () => api)
 const sounds = vi.hoisted(() => ({ playSound: vi.fn() }))
 vi.mock('../lib/sounds', () => sounds)
+vi.mock('../../../shared/store/toastStore', () => ({
+  showToast: { success: vi.fn(), info: vi.fn(), error: vi.fn() }
+}))
 
 import { ApiError } from '../../../shared/api/client'
 import { CallLockedError } from '../lib/callTypes'
 import type { CallState } from './callStore'
 import { createJoinVoiceChannel } from './joinVoiceChannel'
+import { createKnockEventHandlers } from './knockWsEvents'
 
 interface Rig {
   state: CallState
@@ -99,6 +103,44 @@ describe('entrar num canal de voz', () => {
     const noCall = setup({ startChannelCall: vi.fn().mockRejectedValue(new CallLockedError(null)) })
     await noCall.join('b')
     expect(noCall.knock).not.toHaveBeenCalled()
+  })
+
+  describe('pedido aceito, com a sala ainda trancada', () => {
+    const locked = { b: { call: { id: 'call-1', locked: true } } }
+    const pending = { channelId: 'b', callId: 'call-1', status: 'pending' }
+
+    /** O aviso do servidor passando pelo mesmo caminho do app: evento e depois a entrada. */
+    async function accept(over: Partial<CallState> = {}): Promise<CallState> {
+      const { state, join } = setup({ serverCalls: locked, knock: pending, ...over } as never)
+      state.joinVoiceChannel = join
+      const set = (u: Partial<CallState> | ((s: CallState) => Partial<CallState>)): void => {
+        Object.assign(state, typeof u === 'function' ? u(state) : u)
+      }
+      createKnockEventHandlers({ get: () => state, set })['call:knock_accepted']({
+        call_id: 'call-1',
+        channel_id: 'b'
+      })
+      await vi.waitFor(() => expect(state.startChannelCall).toHaveBeenCalledWith('b'))
+      return state
+    }
+
+    it('entra com o passe do servidor, sem bater na porta de novo', async () => {
+      const state = await accept()
+      expect(state.requestJoin).not.toHaveBeenCalled()
+    })
+
+    it('estando em outro canal: sai dele e entra', async () => {
+      const state = await accept(inOther)
+      expect(state.endCall).toHaveBeenCalled()
+      expect(state.requestJoin).not.toHaveBeenCalled()
+    })
+
+    it('o passe é só daquele canal: outra sala trancada continua pedindo', async () => {
+      const { join, state } = setup({ serverCalls: locked, admittedChannelId: 'c' } as never)
+      await join('b')
+      expect(state.requestJoin).toHaveBeenCalledWith('b')
+      expect(state.startChannelCall).not.toHaveBeenCalled()
+    })
   })
 
   it('outro erro sobe', async () => {

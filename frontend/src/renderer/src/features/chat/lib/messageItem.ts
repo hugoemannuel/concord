@@ -39,6 +39,7 @@ export function stickerUnavailable(message: Message): boolean {
       !message.gif_url &&
       !message.attachments?.length &&
       !message.poll &&
+      !message.view_once &&
       !hasRichContent(message) &&
       !message.system_kind)
   )

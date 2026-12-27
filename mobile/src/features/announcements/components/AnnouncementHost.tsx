@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { useAppUpdateStore } from '../../appUpdate/store/appUpdateStore'
+import { useAuthStore } from '../../auth/store/authStore'
 import { useAvisosSync } from '../hooks/useAvisosSync'
 import { useKeyboardVisible } from '../hooks/useKeyboardVisible'
 import { announcesRetro, isWatching, useRetrospectivaStore } from '../../retrospectiva/store/retrospectivaStore'
@@ -40,6 +41,7 @@ export function AnnouncementHost() {
   const free = useAppUpdateStore((s) => canShowAnnouncement(s.status, s.offer !== null))
   const avisos = useAvisosStore((s) => s.list)
   const [seen, mark] = useSeen()
+  const account = useAuthStore((s) => s.user)
   const retrospectivaOpen = useRetrospectivaStore(announcesRetro)
   // A retrospectiva ocupa a tela toda: o próximo espera ela fechar.
   const watching = useRetrospectivaStore(isWatching)
@@ -56,7 +58,9 @@ export function AnnouncementHost() {
   const aviso = nextAviso(avisos, seen, new Date())
   if (aviso) return typing ? null : <AvisoAnnouncement key={aviso.id} aviso={aviso} {...handlers(avisoSeenId(aviso.id))} />
 
-  const announcement = nextAnnouncement(ANNOUNCEMENTS, seen, { retrospectivaOpen })
+  // A sessão abre antes de a conta chegar (/users/me): até lá não dá para saber o que é novidade para a pessoa.
+  if (!account) return null
+  const announcement = nextAnnouncement(ANNOUNCEMENTS, seen, { retrospectivaOpen, accountCreatedAt: account.created_at })
   if (!announcement) return null
   const { Content } = announcement
   return <Content {...handlers(announcement.id)} />
