@@ -1,4 +1,5 @@
 import { useApoioStore } from '../../apoio/store/apoioStore'
+import { useAuthStore } from '../../auth/store/authStore'
 import { announcesRetro, useRetrospectivaStore } from '../../retrospectiva/store/retrospectivaStore'
 import { useThemeStore } from '../../settings/store/themeStore'
 import type { AnnouncementContext } from '../lib/types'
@@ -8,5 +9,6 @@ export function useAnnouncementContext(): AnnouncementContext {
   const apoioOpen = useApoioStore((s) => Boolean(s.view?.open))
   const natalOn = useThemeStore((s) => s.seasonal)
   const retrospectivaOpen = useRetrospectivaStore(announcesRetro)
-  return { apoioOpen, natalOn, retrospectivaOpen }
+  const accountCreatedAt = useAuthStore((s) => s.user?.created_at)
+  return { apoioOpen, natalOn, retrospectivaOpen, accountCreatedAt }
 }

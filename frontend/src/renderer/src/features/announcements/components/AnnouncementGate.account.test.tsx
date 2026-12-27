@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 // eles vêm de fora, e o Modal sem portal.
 const h = vi.hoisted(() => ({
   accessToken: 'token' as string | null,
+  user: null as { created_at?: string } | null,
   anonymous: false,
   list: [] as unknown[],
   typing: false,
@@ -12,7 +13,7 @@ const h = vi.hoisted(() => ({
 }))
 vi.mock('../../../app/router', () => ({ router: { navigate: vi.fn() } }))
 vi.mock('../../auth/store/authStore', () => ({
-  useAuthStore: (pick: (s: unknown) => unknown) => pick({ accessToken: h.accessToken })
+  useAuthStore: (pick: (s: unknown) => unknown) => pick({ accessToken: h.accessToken, user: h.user })
 }))
 vi.mock('../../guests/store/guestSessionStore', () => ({
   useGuestSessionStore: (pick: (s: unknown) => unknown) => pick({ anonymous: h.anonymous })
@@ -20,7 +21,10 @@ vi.mock('../../guests/store/guestSessionStore', () => ({
 vi.mock('../store/avisosStore', () => ({ useAvisosStore: (pick: (s: unknown) => unknown) => pick({ list: h.list }) }))
 vi.mock('../hooks/useAvisosSync', () => ({ useAvisosSync: vi.fn() }))
 vi.mock('../hooks/useTyping', () => ({ useTyping: () => h.typing }))
-vi.mock('../hooks/useAnnouncementContext', () => ({ useAnnouncementContext: () => ({ apoioOpen: false }) }))
+vi.mock('../../settings/store/themeStore', async (original) => ({
+  ...(await original<object>()),
+  useThemeStore: (pick: (s: unknown) => unknown) => pick({ seasonal: false })
+}))
 vi.mock('../../retrospectiva/store/retrospectivaStore', async (original) => ({
   ...(await original<object>()),
   useRetrospectivaStore: (pick: (s: unknown) => unknown) => pick({ year: 2026, story: null, loading: h.watching })
@@ -42,7 +46,16 @@ const aviso = {
 const render = (): string => renderToStaticMarkup(<AnnouncementGate fallback={<p>votação</p>} />)
 
 describe('AnnouncementGate', () => {
-  beforeEach(() => Object.assign(h, { accessToken: 'token', anonymous: false, list: [aviso], typing: false, watching: false }))
+  beforeEach(() => 
+    Object.assign(h, {
+      accessToken: 'token',
+      user: { created_at: '2026-11-01T12:00:00Z' },
+      anonymous: false,
+      list: [aviso],
+      typing: false,
+      watching: false
+    })
+  )
 
   it('o aviso do time passa na frente dos anúncios do app', () => {
     expect(render()).toContain('Manutenção hoje')
@@ -52,6 +65,23 @@ describe('AnnouncementGate', () => {
   it('sem aviso pendente, o anúncio do app', () => {
     h.list = []
     expect(render()).toContain('Chegou o rank global de servidores')
+  })
+
+  it('conta nova pula o que já existia quando ela entrou', () => {
+    Object.assign(h, { list: [], user: { created_at: '2026-12-27T15:00:00Z' } })
+    expect(render()).not.toContain('Chegou o rank global')
+    expect(render()).toContain('servidores de jogos')
+  })
+
+  // Entre guardar os tokens e a conta chegar do servidor não dá para saber se é nova.
+  it('logado, mas com a conta ainda chegando: nenhum anúncio (nem a votação) pisca', () => {
+    Object.assign(h, { list: [], user: null })
+    expect(render()).toBe('')
+  })
+
+  it('conta ainda chegando não segura o aviso do time', () => {
+    h.user = null
+    expect(render()).toContain('Manutenção hoje')
   })
 
   it('digitando, espera', () => {

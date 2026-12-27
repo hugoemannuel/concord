@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { Keyboard, Linking } from 'react-native'
 import { useAppUpdateStore } from '../../appUpdate/store/appUpdateStore'
+import { useAuthStore, type User } from '../../auth/store/authStore'
 import type { Aviso } from '../api/avisos'
 import { useRetrospectivaStore } from '../../retrospectiva/store/retrospectivaStore'
 import { useAvisosStore } from '../store/avisosStore'
@@ -18,8 +19,11 @@ const mockPush = jest.fn()
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 
+const account = (created_at?: string) => ({ id: 'u1', username: 'ana', display_name: 'Ana', email: 'a@b.co', created_at }) as User
+
 beforeEach(() => {
   jest.clearAllMocks()
+  useAuthStore.setState({ status: 'signedIn', user: account('2026-01-01T12:00:00Z') })
   mockRead.mockResolvedValue([])
   mockMark.mockResolvedValue(undefined)
   mockFetchAvisos.mockResolvedValue([])
@@ -88,6 +92,35 @@ describe('AnnouncementHost', () => {
   })
 })
 
+describe('AnnouncementHost e a idade da conta', () => {
+  const RANK = 'Chegou o rank global de servidores'
+  const JOGOS = 'A Salinha agora tem servidores de jogos'
+
+  it('espera a conta chegar; se é nova, vai direto aos servidores de jogos e depois ao Salinhas em Jogo e à IA', async () => {
+    useAuthStore.setState({ user: null })
+    useRetrospectivaStore.setState({ available: true, preview: false, year: 2026 })
+    await render(<AnnouncementHost />)
+    await act(async () => {})
+    expect(screen.toJSON()).toBeNull()
+
+    await act(async () => useAuthStore.getState().setUser(account('2026-12-27T12:00:00Z')))
+    expect(screen.getByText(JOGOS)).toBeOnTheScreen()
+    await act(async () => fireEvent.press(screen.getByText('Fechar')))
+    expect(screen.getByText('Salinhas em Jogo: jogue contra outros servidores')).toBeOnTheScreen()
+    await act(async () => fireEvent.press(screen.getByText('Agora não')))
+    expect(screen.getByText('Sua IA agora cria e configura seus servidores')).toBeOnTheScreen()
+    await act(async () => fireEvent.press(screen.getByText('Entendi')))
+    expect(screen.toJSON()).toBeNull()
+    expect(mockMark.mock.calls).toEqual([['servidores-de-jogos'], ['salinhas-em-jogo-v2'], ['ia-cria-servidores']])
+  })
+
+  it('conta sem data de criação: começa pelo rank, como antes', async () => {
+    useAuthStore.setState({ user: account() })
+    await render(<AnnouncementHost />)
+    expect(await screen.findByText(RANK)).toBeOnTheScreen()
+  })
+})
+
 describe('AnnouncementHost com aviso do time', () => {
   const aviso: Aviso = {
     id: 'a1',
@@ -108,6 +141,15 @@ describe('AnnouncementHost com aviso do time', () => {
     expect(mockMark).toHaveBeenCalledWith('aviso:a1')
     expect(mockPush).toHaveBeenCalledWith('/novidades')
     expect(screen.queryByText('Manutenção hoje')).toBeNull()
+  })
+
+  it('não depende da conta: aparece antes de ela chegar e para conta nova', async () => {
+    useAuthStore.setState({ user: null })
+    mockFetchAvisos.mockResolvedValue([aviso])
+    await render(<AnnouncementHost />)
+    expect(await screen.findByText('Manutenção hoje')).toBeOnTheScreen()
+    await act(async () => useAuthStore.getState().setUser(account('2026-12-27T12:00:00Z')))
+    expect(screen.getByText('Manutenção hoje')).toBeOnTheScreen()
   })
 
   it('chega com o app aberto e some se for encerrado, sem gravar como visto', async () => {

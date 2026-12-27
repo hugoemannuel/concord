@@ -22,6 +22,7 @@ import AvisoAnnouncement from './AvisoAnnouncement'
 function PendingAnnouncement({ fallback }: { fallback?: ReactNode }): React.JSX.Element | null {
   const typing = useTyping()
   const watching = useRetrospectivaStore(isWatching)
+  const accountLoaded = useAuthStore((s) => Boolean(s.user))
   const [seen, markSeen] = useSeenAnnouncements()
   const aviso = nextAviso(useAvisosStore((s) => s.list), seen, new Date())
   const announcement = nextAnnouncement(ANNOUNCEMENTS, seen, useAnnouncementContext())
@@ -45,6 +46,9 @@ function PendingAnnouncement({ fallback }: { fallback?: ReactNode }): React.JSX.
     // Chegou no meio de uma mensagem: espera a pessoa parar de digitar.
     return typing ? null : <AvisoAnnouncement key={aviso.id} aviso={aviso} {...handlers(avisoSeenId(aviso.id))} />
   }
+  // Logo depois de entrar, a conta ainda está vindo do servidor: sem saber se ela
+  // é nova, um anúncio que não é para ela piscaria na tela.
+  if (!accountLoaded) return null
   return <AnnouncementGateView announcement={announcement} fallback={fallback} {...handlers(announcement?.id)} />
 }
 
