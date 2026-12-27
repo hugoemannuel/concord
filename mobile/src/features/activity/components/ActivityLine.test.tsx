@@ -19,6 +19,13 @@ describe('ActivityLine', () => {
     expect(screen.getByText('Ouvindo Música boa')).toBeOnTheScreen()
   })
 
+  it('usando app desktop: o nome do app e leitura acessível', async () => {
+    useActivityStore.setState({ byUser: { u1: { game: { name: 'Visual Studio Code', kind: 'app', started_at: 1 } } } })
+    await render(<ActivityLine userId="u1" />)
+    expect(screen.getByText('Visual Studio Code')).toBeOnTheScreen()
+    expect(screen.getByLabelText('Usando Visual Studio Code')).toBeOnTheScreen()
+  })
+
   it('sem atividade: mostra o que veio no lugar (ou nada)', async () => {
     await render(<ActivityLine userId="u1" fallback={<Text>@ana</Text>} />)
     expect(screen.getByText('@ana')).toBeOnTheScreen()

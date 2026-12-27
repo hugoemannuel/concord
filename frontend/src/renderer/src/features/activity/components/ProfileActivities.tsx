@@ -15,10 +15,11 @@ import { ListeningActions } from './ListeningActions'
 export function PlayingNow({ game }: { game: PresenceActivity }): React.JSX.Element {
   return (
     <div className="mt-3 rounded-lg bg-fg/5 p-2.5">
-      <SectionHeader as="p">Jogando agora</SectionHeader>
+      <SectionHeader as="p">{game.kind === 'app' ? 'Usando agora' : 'Jogando agora'}</SectionHeader>
       <p className="mt-1 flex items-center gap-1.5 text-ds-md font-semibold text-strong">
         <GameIcon
           name={game.name}
+          kind={game.kind}
           appId={game.app_id}
           iconHash={game.icon_hash}
           className="h-4 w-4 shrink-0"

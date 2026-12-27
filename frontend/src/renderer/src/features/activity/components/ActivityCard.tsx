@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { appAccent } from '../../../../../shared/desktopApps'
 import { gameAccent } from '../../../../../shared/gameCatalog'
 import { activityElapsed, type PresenceActivity } from '../lib/presenceActivity'
 import type { NameStyle } from '../../profile/lib/nameStyle'
@@ -30,7 +31,7 @@ export function ActivityCard({
   activity: PresenceActivity
   onClick?: () => void
 }): React.JSX.Element {
-  const accent = gameAccent(activity.name) ?? '#5865f2'
+  const accent = gameAccent(activity.name) ?? appAccent(activity.name) ?? '#5865f2'
   const look = useFriendLook(user.id, {
     name: user.display_name || user.username,
     avatarUrl: user.avatar_url,
@@ -66,6 +67,7 @@ export function ActivityCard({
       >
         <GameIcon
           name={activity.name}
+          kind={activity.kind}
           appId={activity.app_id}
           iconHash={activity.icon_hash}
           className="h-6 w-6"

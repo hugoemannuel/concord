@@ -69,9 +69,11 @@ describe('CompactActivityLine', () => {
 })
 
 describe('GameBadge', () => {
-  it('só o jogo', () => {
+  it('mostra o verbo certo para jogo e para app desktop', () => {
     expect(renderToStaticMarkup(<GameBadge userId="u1" />)).toBe('')
     state.activity = game
     expect(renderToStaticMarkup(<GameBadge userId="u1" />)).toContain('Jogando VALORANT')
+    state.activity = { name: 'Visual Studio Code', kind: 'app', started_at: 0 }
+    expect(renderToStaticMarkup(<GameBadge userId="u1" />)).toContain('Usando Visual Studio Code')
   })
 })

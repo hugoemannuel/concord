@@ -42,14 +42,21 @@ export function listeningSummary(listening: ListeningActivity): string {
 }
 
 export interface ActivityLineText {
-  kind: 'game' | 'listening'
+  kind: 'game' | 'app' | 'listening'
   text: string
   spoken: string
 }
 
-/** A linha embaixo do nome nas listas: o jogo, senão a música; sem nenhum, nada. */
+/** A linha embaixo do nome nas listas: o jogo/app, senão a música; sem nenhum, nada. */
 export function activityLine(activity: UserActivity | undefined): ActivityLineText | null {
-  if (activity?.game) return { kind: 'game', text: activity.game.name, spoken: `Jogando ${activity.game.name}` }
+  if (activity?.game) {
+    const isApp = activity.game.kind === 'app'
+    return {
+      kind: isApp ? 'app' : 'game',
+      text: activity.game.name,
+      spoken: `${isApp ? 'Usando' : 'Jogando'} ${activity.game.name}`
+    }
+  }
   if (activity?.listening) return { kind: 'listening', text: listeningLabel(activity.listening), spoken: listeningSummary(activity.listening) }
   return null
 }

@@ -1,13 +1,22 @@
 import { execFile } from 'child_process'
+import {
+  detectDesktopApp,
+  type ActivityPlatform
+} from '../../shared/desktopApps'
 import { detectGame, exesNeedingWindow, withoutHiddenGames } from '../../shared/gameCatalog'
 import { detectSteamGame, type SteamGame } from './steamGames'
 import { exesWithVisibleWindow } from './visibleWindows'
 
 // "Em atividade": olha os processos em andamento (como o Discord, não só a
-// janela da frente) e avisa quando um jogo do catálogo abre ou fecha.
+// janela da frente) e avisa quando um jogo ou app desktop do catálogo abre ou
+// fecha (Windows e Linux).
+
+export type DetectedActivityKind = 'game' | 'app'
 
 export interface DetectedGame {
   name: string
+  /** Ausente = 'game' (compatível com versões anteriores). */
+  kind?: DetectedActivityKind
   /** Unix em ms de quando a Salinha o viu abrir. */
   startedAt: number
   /** appid e ícone na Steam; só em jogos da Steam fora do catálogo. */
@@ -27,27 +36,52 @@ export function parseTasklist(output: string): string[] {
   return names
 }
 
+/** Saída de `ps -e -o comm=` (Linux) → nomes dos processos. */
+export function parsePsComm(output: string): string[] {
+  return output
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+}
+
+function detectCatalogGame(runningExes: readonly string[], platform: ActivityPlatform) {
+  if (platform === 'win32') return detectGame(runningExes)
+  return detectGame(runningExes.map((proc) => (proc.endsWith('.exe') ? proc : `${proc}.exe`)))
+}
+
+function sameDetected(a: DetectedGame | null, b: DetectedGame | null): boolean {
+  return a?.name === b?.name && (a?.kind ?? 'game') === (b?.kind ?? 'game')
+}
+
 /**
- * Mantém o início se for o mesmo jogo; senão, começa agora (ou some).
- * O catálogo vence; `steamGame` (jogo da Steam fora do catálogo) é o plano B.
+ * Mantém o início se for a mesma atividade; senão, começa agora (ou some).
+ * Prioridade: jogo do catálogo > jogo da Steam > aplicativo desktop.
  */
 export function nextGame(
   previous: DetectedGame | null,
   runningExes: readonly string[],
   now: number,
-  steamGame: SteamGame | null = null
+  steamGame: SteamGame | null = null,
+  platform: ActivityPlatform = 'win32'
 ): DetectedGame | null {
-  const catalog = detectGame(runningExes)
-  const name = catalog?.name ?? steamGame?.name
-  if (!name) return null
-  if (previous && previous.name === name) return previous
-  if (catalog || !steamGame) return { name, startedAt: now }
-  return {
-    name,
-    startedAt: now,
-    appId: steamGame.appId,
-    ...(steamGame.iconHash ? { iconHash: steamGame.iconHash } : {})
+  const catalog = detectCatalogGame(runningExes, platform)
+  if (catalog) {
+    const candidate: DetectedGame = { name: catalog.name, startedAt: now }
+    return sameDetected(previous, candidate) ? previous : candidate
   }
+  if (steamGame) {
+    const candidate: DetectedGame = {
+      name: steamGame.name,
+      startedAt: now,
+      appId: steamGame.appId,
+      ...(steamGame.iconHash ? { iconHash: steamGame.iconHash } : {})
+    }
+    return sameDetected(previous, candidate) ? previous : candidate
+  }
+  const app = detectDesktopApp(runningExes, platform)
+  if (!app) return null
+  const candidate: DetectedGame = { name: app.name, kind: 'app', startedAt: now }
+  return sameDetected(previous, candidate) ? previous : candidate
 }
 
 /**
@@ -64,7 +98,7 @@ export async function visibleGameExes(
   return withoutHiddenGames(runningExes, await checkWindows(needing))
 }
 
-function listProcesses(): Promise<string[]> {
+function listProcessesWin(): Promise<string[]> {
   return new Promise((resolve) => {
     execFile(
       'tasklist',
@@ -75,17 +109,44 @@ function listProcesses(): Promise<string[]> {
   })
 }
 
+function listProcessesLinux(): Promise<string[]> {
+  return new Promise((resolve) => {
+    execFile('ps', ['-e', '-o', 'comm='], { maxBuffer: 4 * 1024 * 1024 }, (error, stdout) =>
+      resolve(error ? [] : parsePsComm(stdout))
+    )
+  })
+}
+
+async function sampleActivity(
+  previous: DetectedGame | null,
+  platform: ActivityPlatform
+): Promise<DetectedGame | null> {
+  if (platform === 'linux') {
+    return nextGame(previous, await listProcessesLinux(), Date.now(), null, 'linux')
+  }
+  const [running, steamGame] = await Promise.all([listProcessesWin(), detectSteamGame()])
+  const exes = await visibleGameExes(running, exesWithVisibleWindow)
+  return nextGame(previous, exes, Date.now(), steamGame, 'win32')
+}
+
+/** Plataforma com detecção de atividade suportada, ou null (ex.: macOS). */
+export function supportedPlatform(platform: NodeJS.Platform): ActivityPlatform | null {
+  return platform === 'win32' || platform === 'linux' ? platform : null
+}
+
 let timer: NodeJS.Timeout | null = null
 let current: DetectedGame | null = null
 
-/** Só no Windows. `onChange` roda quando o jogo muda (null = parou). */
-export function startGameDetector(onChange: (game: DetectedGame | null) => void): void {
-  if (timer || process.platform !== 'win32') return
+/** Windows e Linux. `onChange` roda quando o jogo ou app muda (null = parou). */
+export function startGameDetector(
+  onChange: (game: DetectedGame | null) => void,
+  sample: (prev: DetectedGame | null, p: ActivityPlatform) => Promise<DetectedGame | null> = sampleActivity
+): void {
+  const platform = supportedPlatform(process.platform)
+  if (timer || !platform) return
   const tick = async (): Promise<void> => {
-    const [running, steamGame] = await Promise.all([listProcesses(), detectSteamGame()])
-    const exes = await visibleGameExes(running, exesWithVisibleWindow)
-    const next = nextGame(current, exes, Date.now(), steamGame)
-    if (next?.name === current?.name) return
+    const next = await sample(current, platform)
+    if (sameDetected(next, current)) return
     current = next
     onChange(next)
   }
@@ -102,7 +163,7 @@ export function stopGameDetector(onChange?: (game: DetectedGame | null) => void)
   }
 }
 
-/** Jogo atual (para quem liga o detector depois da janela abrir). */
+/** Jogo ou app atual (para quem liga o detector depois da janela abrir). */
 export function currentGame(): DetectedGame | null {
   return current
 }

@@ -34,6 +34,15 @@ describe('FriendsActivity', () => {
     expect(onOpen).toHaveBeenCalledWith(friend('b', 'Bia'))
   })
 
+  it('mostra quem está usando aplicativo desktop', async () => {
+    jest.mocked(fetchActivities).mockResolvedValue({
+      a: { name: 'Antigravity', kind: 'app', started_at: Date.now() - 5 * 60_000 }
+    })
+    await render(<Subject friends={[friend('a', 'Ana')]} onOpenFriend={jest.fn()} />)
+    expect(await screen.findByText('Atividade — 1')).toBeOnTheScreen()
+    expect(screen.getByRole('button', { name: 'Ana, usando Antigravity, há 5 min' })).toBeOnTheScreen()
+  })
+
   it('ninguém em atividade: nada aparece; aviso ao vivo faz aparecer', async () => {
     jest.mocked(fetchActivities).mockResolvedValue({})
     await render(<Subject friends={[friend('a', 'Ana')]} onOpenFriend={jest.fn()} />)

@@ -21,6 +21,7 @@ import { ActivityPreview } from './ActivityPreview'
 const FILTERS: { id: ActivityFilter; label: string }[] = [
   { id: 'todos', label: 'Todos' },
   { id: 'jogo', label: 'Jogos' },
+  { id: 'app', label: 'Apps' },
   { id: 'musica', label: 'Música' }
 ]
 
@@ -29,7 +30,7 @@ function clock(ms: number): string {
 }
 
 function sharingHint(sharing: boolean, pausedUntil: number | null): string {
-  if (!sharing) return 'Desligado: ninguém vê o que você está jogando ou ouvindo.'
+  if (!sharing) return 'Desligado: ninguém vê o que você está jogando, usando ou ouvindo.'
   if (pausedUntil !== null)
     return `Pausado até ${clock(pausedUntil)}. Ninguém vê sua atividade até lá.`
   return 'Ligado: o que estiver ligado na lista abaixo aparece para os outros.'

@@ -2,9 +2,11 @@
 
 export interface GameActivity {
   name: string
+  /** Ausente = 'game' (compatível com versões anteriores). */
+  kind?: 'game' | 'app'
   /** Unix em ms. */
   started_at: number
-  /** A pessoa escolheu não mostrar há quanto tempo joga. */
+  /** A pessoa escolheu não mostrar há quanto tempo joga ou usa. */
   hide_time?: true
 }
 
@@ -33,10 +35,15 @@ const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 
 export function sanitizeGame(raw: unknown): GameActivity | null {
-  if (!isRecord(raw) || raw.kind !== 'game' || !finite(raw.started_at)) return null
+  if (!isRecord(raw) || (raw.kind !== 'game' && raw.kind !== 'app') || !finite(raw.started_at)) return null
   const name = text(raw.name)
   if (!name) return null
-  return raw.hide_time === true ? { name, started_at: raw.started_at, hide_time: true } : { name, started_at: raw.started_at }
+  return {
+    name,
+    ...(raw.kind === 'app' ? { kind: 'app' as const } : {}),
+    started_at: raw.started_at,
+    ...(raw.hide_time === true ? { hide_time: true as const } : {})
+  }
 }
 
 const hideTime = (raw: Raw): Partial<ListeningActivity> => (raw.hide_time === true ? { hide_time: true } : {})
@@ -81,13 +88,14 @@ export function activeFriends<F extends { id: string }>(friends: readonly F[], b
   return [...playing, ...listening]
 }
 
-/** O que vai no cartão da Atividade: o destaque (jogo ou música), a linha de baixo e a leitura do leitor de tela. */
+/** O que vai no cartão da Atividade: o destaque (jogo, app ou música), a linha de baixo e a leitura do leitor de tela. */
 export function activityCardText<F>(row: ActiveRow<F>, now: number): { title: string; detail: string; spoken: string } {
   if (row.kind === 'game') {
-    const { name, started_at, hide_time } = row.game
-    if (hide_time) return { title: name, detail: 'Jogando', spoken: `jogando ${name}` }
+    const { name, kind, started_at, hide_time } = row.game
+    const verb = kind === 'app' ? 'usando' : 'jogando'
+    if (hide_time) return { title: name, detail: kind === 'app' ? 'Usando' : 'Jogando', spoken: `${verb} ${name}` }
     const elapsed = activityElapsed(started_at, now)
-    return { title: name, detail: elapsed, spoken: `jogando ${name}, ${elapsed}` }
+    return { title: name, detail: elapsed, spoken: `${verb} ${name}, ${elapsed}` }
   }
   const { title, artist, app, details_hidden } = row.listening
   if (details_hidden) return { title: `Ouvindo ${app}`, detail: app, spoken: `ouvindo ${app}` }

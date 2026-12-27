@@ -17,13 +17,14 @@ function Box({ title, children }: { title: string; children?: React.ReactNode })
   )
 }
 
-/** "Jogando agora": o jogo e há quanto tempo (o tempo é lido uma vez, como no desktop). */
+/** "Jogando agora" ou "Usando agora": o jogo/app e há quanto tempo (o tempo é lido uma vez, como no desktop). */
 function PlayingNow({ game }: { game: GameActivity }) {
   const [now] = useState(() => Date.now())
+  const isApp = game.kind === 'app'
   return (
-    <Box title="Jogando agora">
+    <Box title={isApp ? 'Usando agora' : 'Jogando agora'}>
       <View style={styles.gameLine}>
-        <Ionicons name="game-controller" size={16} color={colors.textBrand} />
+        <Ionicons name={isApp ? 'code-slash' : 'game-controller'} size={16} color={colors.textBrand} />
         <Text numberOfLines={1} style={styles.game}>
           {game.name}
         </Text>

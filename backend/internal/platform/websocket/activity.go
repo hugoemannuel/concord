@@ -19,6 +19,7 @@ import (
 
 const (
 	ActivityKindGame = "game"
+	ActivityKindApp  = "app"
 
 	maxActivityNameRunes = 64
 	// Limite do appid da Steam (inteiro de 32 bits); acima disso é lixo.
@@ -132,11 +133,19 @@ func parseGameActivity(payload json.RawMessage, now time.Time) (*Activity, bool)
 		return nil, false
 	}
 	name := strings.TrimSpace(p.Name)
-	if p.Kind != ActivityKindGame || !runesWithin(name, 1, maxActivityNameRunes) {
+	if !validPrimaryKind(p.Kind) || !runesWithin(name, 1, maxActivityNameRunes) {
 		return nil, false
 	}
-	appID, iconHash := steamIcon(p.AppID, p.IconHash)
+	var appID int64
+	var iconHash string
+	if p.Kind == ActivityKindGame {
+		appID, iconHash = steamIcon(p.AppID, p.IconHash)
+	}
 	return &Activity{Name: name, Kind: p.Kind, StartedAt: clampStart(p.StartedAt, now), AppID: appID, IconHash: iconHash, HideTime: p.HideTime}, true
+}
+
+func validPrimaryKind(kind string) bool {
+	return kind == ActivityKindGame || kind == ActivityKindApp
 }
 
 // runesWithin: o texto tem entre min e max caracteres.
