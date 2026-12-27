@@ -71,6 +71,7 @@ export const FEATURE_LABELS: Record<string, string> = {
   enfeite_de_avatar: 'Enfeite de avatar',
   plaquinha: 'Plaquinha',
   perfis_salvos: 'Perfis salvos',
+  copiar_perfil: 'Copiar perfil',
   etiqueta_do_servidor: 'Etiqueta do servidor',
   sons_do_app: 'Sons do app',
   som_de_entrada: 'Som de entrada e saída',

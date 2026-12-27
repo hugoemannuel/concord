@@ -87,6 +87,7 @@ var eraseSteps = []eraseStep{
 	list(listedBy, func(e *Erasure) *[]string { return &e.ListedBy }),
 	list(deleteSoleServers, func(e *Erasure) *[]string { return &e.DeletedServers }),
 	act(reassignAndDelete),
+	keepShared,
 }
 
 // act: a parte que só confere ou apaga.

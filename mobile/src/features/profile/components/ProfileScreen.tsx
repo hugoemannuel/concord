@@ -80,6 +80,7 @@ export function ProfileScreen({
               <ProfileActions
                 profile={profile}
                 serverId={serverId}
+                shownServerId={own && !showGlobal ? serverId : undefined}
                 onOpenConversation={onOpenConversation}
                 onCalling={onCalling}
               />

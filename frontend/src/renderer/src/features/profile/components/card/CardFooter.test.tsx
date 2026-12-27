@@ -13,7 +13,7 @@ vi.mock('../../store/meActions', () => ({ changeMyStatus: vi.fn() }))
 import { SALINHA_BOT_USER_ID } from '../../../music/lib/bots'
 import CardFooter from './CardFooter'
 
-const footer = (userId: string, view: { isMe?: boolean; isBot?: boolean }): string =>
+const footer = (userId: string, view: { isMe?: boolean; isBot?: boolean; link?: string }): string =>
   renderToStaticMarkup(
     <CardFooter
       view={{ isMe: false, isBot: false, status: 'online', card: { display_name: 'Ana', username: 'ana' }, ...view } as never}
@@ -29,7 +29,12 @@ describe('pé do cartão de perfil', () => {
     const out = footer('u1', {})
     expect(out).toContain('data-acoes="ana"')
     expect(out).toContain('data-denunciar')
+    expect(out).toContain('Copiar perfil')
     expect(out).not.toContain('data-bot')
+  })
+
+  it('quem não tem vínculo comigo (aberto pelo rank): dá para copiar o perfil', () => {
+    expect(footer('u1', { link: 'none' })).toContain('Copiar perfil')
   })
 
   it('bot da comunidade: a ficha dele, mensagem sem pedido de amizade e denúncia', () => {
@@ -37,6 +42,7 @@ describe('pé do cartão de perfil', () => {
     expect(out).toContain('data-bot')
     expect(out).toContain('data-acoes="sem @"')
     expect(out).toContain('data-denunciar')
+    expect(out).not.toContain('Copiar perfil')
   })
 
   it('bot do sistema: nada disso', () => {
@@ -44,6 +50,8 @@ describe('pé do cartão de perfil', () => {
   })
 
   it('o meu: editar perfil', () => {
-    expect(footer('eu', { isMe: true })).toContain('Editar perfil')
+    const out = footer('eu', { isMe: true })
+    expect(out).toContain('Editar perfil')
+    expect(out).not.toContain('Copiar perfil')
   })
 })

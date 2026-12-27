@@ -27,6 +27,7 @@ type profileRepo interface {
 	SetDecorationID(ctx context.Context, id string, presetID *string) (*User, error)
 	SetNameplateMode(ctx context.Context, id string, mode string) (*User, error)
 	ApplySnapshot(ctx context.Context, id string, s ProfileSnapshot) (*User, []*string, error)
+	ApplyLook(ctx context.Context, id string, look ProfileLook) (*User, *string, error)
 }
 
 // ProfileEvents avisa os outros clientes (o hub do websocket implementa).

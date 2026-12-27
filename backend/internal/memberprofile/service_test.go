@@ -401,3 +401,18 @@ func TestMolduraNoServidorTresEstados(t *testing.T) {
 		t.Fatalf("null deveria herdar: %+v %v", view, err)
 	}
 }
+
+// Seen: outro membro vê o perfil do servidor; quem está de fora, não.
+func TestSeenSoParaMembro(t *testing.T) {
+	e := newEnv(permission.DefaultEveryone)
+	color := "#112233"
+	e.store.rows[key("s1", "ana")] = Overrides{BannerColor: &color}
+
+	got, err := e.svc.Seen(context.Background(), "s1", "dono", "ana")
+	if err != nil || got.BannerColor == nil || *got.BannerColor != color {
+		t.Fatalf("visto pelo dono = %+v, %v", got, err)
+	}
+	if _, err := e.svc.Seen(context.Background(), "s1", "zé", "ana"); !errors.Is(err, ErrNotMember) {
+		t.Fatalf("visto por quem não é membro: %v", err)
+	}
+}
