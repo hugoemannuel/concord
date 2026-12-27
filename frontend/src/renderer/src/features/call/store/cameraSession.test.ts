@@ -135,10 +135,10 @@ describe('enquanto publica', () => {
   it('trocar de câmera ou de fundo não é desligar: ela segue na sala', async () => {
     const { camera, media, shown, sent, done } = await publishing()
     openCamera.mockResolvedValue(fakeStream())
-    await camera.setDevice('cam-2')
+    const swap = camera.setDevice('cam-2')
     blur()
     sent.resolve()
-    await done
+    await Promise.all([done, swap])
     await flush()
     expect(shown()).toBe(pipelines[0].stream)
     expect(media.unpublish).not.toHaveBeenCalled()

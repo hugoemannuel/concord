@@ -49,18 +49,28 @@ async function publishing() {
   const { engine } = me as unknown as { engine: { client: object } }
   Object.defineProperty(engine.client, 'currentState', { value: 1 }) // conectado
   const transport = Promise.withResolvers<void>()
+  let swapped = Promise.resolve()
   // O que o SDK faz ao terminar de publicar.
   const publish = async (track: LocalVideoTrack): Promise<LocalTrackPublication> => {
     await transport.promise
-    const info = { sid: 'TR_1', name: 'camera' }
+    const info = { sid: 'TR_1', name: 'camera', source: 1 } // TrackSource.CAMERA
     const publication = new LocalTrackPublication(Track.Kind.Video, info as never, track)
     me.trackPublications.set('TR_1', publication)
+    track.sender = { replaceTrack: () => swapped } as unknown as RTCRtpSender
     return publication
   }
   Object.assign(me, { publish })
 
-  const track = new FakeTrack()
-  rtc.getCameraStream.mockResolvedValue({ getTracks: () => [track], getVideoTracks: () => [track] })
+  /** A próxima câmera que o app abrir. */
+  const nextCamera = (): FakeTrack => {
+    const track = new FakeTrack()
+    rtc.getCameraStream.mockResolvedValue({
+      getTracks: () => [track],
+      getVideoTracks: () => [track]
+    })
+    return track
+  }
+  const track = nextCamera()
   let state = { type: 'channel', status: 'active', callId: 'c1', canStream: true } as CallState
   const camera = createCamera({
     get: () => state,
@@ -74,7 +84,17 @@ async function publishing() {
     transport.resolve()
     return done
   }
-  return { camera, arrive, track, inRoom: () => me.trackPublications.size }
+  return {
+    camera,
+    arrive,
+    track,
+    nextCamera,
+    /** Segura a troca do vídeo no transporte até resolver. */
+    holdSwap: (until: Promise<void>) => (swapped = until),
+    inRoom: () => me.trackPublications.size,
+    /** O vídeo que a sala está mandando. */
+    sending: () => [...me.trackPublications.values()].map((p) => p.track?.mediaStreamTrack)
+  }
 }
 
 describe('câmera com o SDK de verdade', () => {
@@ -92,4 +112,44 @@ describe('câmera com o SDK de verdade', () => {
     await arrive()
     expect(inRoom()).toBe(0)
   })
+
+  it('trocar de aparelho manda a câmera nova', async () => {
+    const { camera, arrive, track, nextCamera, sending } = await publishing()
+    await arrive()
+    const next = nextCamera()
+    await camera.setDevice('cam-2')
+    expect(sending()).toEqual([next])
+    expect([track.readyState, next.readyState]).toEqual(['ended', 'live'])
+  })
+
+  it('regressão: trocar de aparelho enquanto publica também manda a câmera nova', async () => {
+    const { camera, arrive, nextCamera, sending } = await publishing()
+    const next = nextCamera()
+    const swap = camera.setDevice('cam-2')
+    await flush()
+    await arrive()
+    await swap
+    expect(sending()).toEqual([next])
+    expect(next.readyState).toBe('live')
+  })
+
+  it.each([0, 1, 2, 3, 4, 5, 6, 8, 10])(
+    'regressão: desligar no meio da troca não deixa nada na sala (%i passos depois)',
+    async (steps) => {
+      const { camera, arrive, track, nextCamera, holdSwap, inRoom } = await publishing()
+      await arrive()
+      const next = nextCamera()
+      const transport = Promise.withResolvers<void>()
+      holdSwap(transport.promise)
+      const swap = camera.setDevice('cam-2')
+      await flush()
+      transport.resolve()
+      for (let i = 0; i < steps; i++) await Promise.resolve()
+      await camera.toggle()
+      await swap
+      await flush()
+      expect(inRoom()).toBe(0)
+      expect([track.readyState, next.readyState]).toEqual(['ended', 'ended'])
+    }
+  )
 })

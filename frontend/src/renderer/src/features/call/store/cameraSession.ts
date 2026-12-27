@@ -62,7 +62,7 @@ async function openCamera(): Promise<MediaStream | null> {
 export function createCamera({ get, set, media, busy }: CameraDeps): CameraSession {
   /** O que é publicado e aparece no tile. Com efeito de fundo é o stream do pipeline. */
   let camera: MediaStream | null = null
-  /** A câmera de verdade (igual a `camera` quando não há efeito). */
+  /** A câmera de verdade (igual a `camera` quando não há efeito); numa troca, já é a nova. */
   let raw: MediaStream | null = null
   /** A vez em que liguei a câmera (null = desligada): trocar de dispositivo ou de fundo não muda. */
   let turnedOn: symbol | null = null
@@ -92,18 +92,39 @@ export function createCamera({ get, set, media, busy }: CameraDeps): CameraSessi
     return run
   }
 
+  /**
+   * Põe `next` no lugar do vídeo que está na sala. False: a câmera foi desligada nesse meio
+   * tempo e `next` já saiu da sala e parou.
+   */
+  const replaceInRoom = async (next: MediaStream): Promise<boolean> => {
+    const mine = turnedOn
+    const stillOn = (): boolean => turnedOn === mine
+    await publishing // antes disso a sala não tem o que trocar
+    const connection = media()
+    try {
+      if (stillOn()) await connection?.replaceCamera(next)
+    } catch (err) {
+      if (stillOn()) throw err
+    }
+    if (stillOn()) return true
+    // O `stop` procurou na sala o vídeo antigo, e lá já podia estar o novo.
+    releaseMediaStream(connection, next)
+    return false
+  }
+
   /** Troca o stream publicado do pipeline pela câmera crua, sem desligar a câmera. */
   const dropEffect = async (): Promise<void> => {
-    await publishing
-    if (!pipeline || !raw) return
-    const plain = pipeline.detach()
-    pipeline = null
+    const effect = pipeline
+    const plain = raw
+    if (!effect || !plain) return
     try {
-      await media()?.replaceCamera(plain)
+      if (!(await replaceInRoom(plain))) return
     } catch {
       showToast.error('Não foi possível trocar o vídeo da câmera.')
     }
-    if (raw === plain) show(plain)
+    effect.detach()
+    pipeline = null
+    show(plain)
   }
 
   /** O pipeline não conseguiu o modelo: volta para a câmera crua, com aviso. */
@@ -126,19 +147,16 @@ export function createCamera({ get, set, media, busy }: CameraDeps): CameraSessi
 
   /** Liga o efeito sobre a câmera que já está publicada. */
   const addEffect = async (): Promise<void> => {
-    await publishing
-    const source = raw
-    if (!source || pipeline || !camera) return
-    const next = makePipeline(source)
+    if (!raw || pipeline) return
+    const next = makePipeline(raw)
     if (!next) return
+    let replaced = false
     try {
-      await media()?.replaceCamera(next.stream)
+      replaced = await replaceInRoom(next.stream)
     } catch {
-      next.detach()
       showToast.error('Não foi possível aplicar o fundo.')
-      return
     }
-    if (raw !== source) {
+    if (!replaced) {
       next.detach()
       return
     }
@@ -167,6 +185,7 @@ export function createCamera({ get, set, media, busy }: CameraDeps): CameraSessi
   const stop = (): void => {
     if (!camera) return
     const stream = camera
+    const source = raw
     const effect = pipeline
     turnedOn = null
     raw = null
@@ -175,6 +194,7 @@ export function createCamera({ get, set, media, busy }: CameraDeps): CameraSessi
     releaseMediaStream(media(), stream)
     // A câmera por trás do efeito apaga já: com a sala travada a negociação leva segundos.
     effect?.destroy()
+    stopStreamTracks(source)
   }
 
   const publish = async (connection: CallMedia, stream: MediaStream): Promise<void> => {
@@ -236,16 +256,21 @@ export function createCamera({ get, set, media, busy }: CameraDeps): CameraSessi
 
   /** Passa a câmera ligada para `next`, na sala e na prévia. */
   const switchTo = async (next: MediaStream): Promise<void> => {
+    const old = raw
+    raw = next // desligar no meio da troca já apaga a nova
+    watchEnded(next)
     if (pipeline) {
       pipeline.setSource(next) // para a câmera antiga
-    } else {
-      const old = raw
-      await media()?.replaceCamera(next)
-      stopStreamTracks(old)
-      show(next)
+      return
     }
-    raw = next
-    watchEnded(next)
+    try {
+      if (!(await replaceInRoom(next))) return
+    } catch (err) {
+      raw = old
+      throw err
+    }
+    stopStreamTracks(old)
+    show(next)
   }
 
   const setDevice = async (deviceId: string): Promise<void> => {
