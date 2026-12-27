@@ -59,35 +59,50 @@ func (r *Repository) Erase(ctx context.Context, userID string) (*Erasure, error)
 	if userID == DeletedUserID {
 		return nil, ErrNotFound
 	}
-	tx, err := r.db.Begin(ctx)
+	erasure := &Erasure{}
+	err := pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
+		for _, step := range eraseSteps {
+			if err := step(ctx, tx, userID, erasure); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback(ctx)
+	return erasure, nil
+}
 
-	if err := lockUser(ctx, tx, userID); err != nil {
-		return nil, err
+// eraseStep é uma parte da exclusão; anota em e o que vai ser usado depois do
+// commit.
+type eraseStep func(ctx context.Context, tx pgx.Tx, userID string, e *Erasure) error
+
+// eraseSteps roda nesta ordem: as listas são lidas antes de as linhas sumirem.
+var eraseSteps = []eraseStep{
+	act(lockUser),
+	act(refuseOwnedServers),
+	collectFiles,
+	list(memberOf, func(e *Erasure) *[]string { return &e.LeftServers }),
+	list(listedBy, func(e *Erasure) *[]string { return &e.ListedBy }),
+	list(deleteSoleServers, func(e *Erasure) *[]string { return &e.DeletedServers }),
+	act(reassignAndDelete),
+}
+
+// act: a parte que só confere ou apaga.
+func act(run func(context.Context, pgx.Tx, string) error) eraseStep {
+	return func(ctx context.Context, tx pgx.Tx, userID string, _ *Erasure) error {
+		return run(ctx, tx, userID)
 	}
-	if err := refuseOwnedServers(ctx, tx, userID); err != nil {
-		return nil, err
+}
+
+// list: a parte que devolve ids e onde eles ficam.
+func list(run func(context.Context, pgx.Tx, string) ([]string, error), field func(*Erasure) *[]string) eraseStep {
+	return func(ctx context.Context, tx pgx.Tx, userID string, e *Erasure) error {
+		ids, err := run(ctx, tx, userID)
+		*field(e) = ids
+		return err
 	}
-	erasure, err := collectFiles(ctx, tx, userID)
-	if err != nil {
-		return nil, err
-	}
-	if erasure.LeftServers, err = memberOf(ctx, tx, userID); err != nil {
-		return nil, err
-	}
-	if erasure.ListedBy, err = listedBy(ctx, tx, userID); err != nil {
-		return nil, err
-	}
-	if erasure.DeletedServers, err = deleteSoleServers(ctx, tx, userID); err != nil {
-		return nil, err
-	}
-	if err := reassignAndDelete(ctx, tx, userID); err != nil {
-		return nil, err
-	}
-	return erasure, tx.Commit(ctx)
 }
 
 // lockUser trava a linha (dois pedidos de exclusão ao mesmo tempo: um espera).
@@ -119,20 +134,19 @@ func refuseOwnedServers(ctx context.Context, tx pgx.Tx, userID string) error {
 	return nil
 }
 
-func collectFiles(ctx context.Context, tx pgx.Tx, userID string) (*Erasure, error) {
-	rows, err := tx.Query(ctx, filesSQL, userID)
-	if err != nil {
-		return nil, fmt.Errorf("arquivos da conta: %w", err)
-	}
+func collectFiles(ctx context.Context, tx pgx.Tx, userID string, e *Erasure) error {
+	// O erro da consulta chega pelo CollectRows.
+	rows, _ := tx.Query(ctx, filesSQL, userID)
 	files, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (File, error) {
 		var f File
 		err := row.Scan(&f.Kind, &f.ID)
 		return f, err
 	})
 	if err != nil {
-		return nil, fmt.Errorf("arquivos da conta: %w", err)
+		return fmt.Errorf("arquivos da conta: %w", err)
 	}
-	return &Erasure{Files: files}, nil
+	e.Files = files
+	return nil
 }
 
 // memberOf: servidores de outras pessoas em que a conta é membro.
