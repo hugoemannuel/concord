@@ -1,9 +1,10 @@
 import { act, render, renderHook, screen } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
 import { onWsEvent, type WsEvent } from '../../../shared/api/ws'
 import { useAuthStore } from '../../auth/store/authStore'
 import { fetchMyLevel } from '../api/levels'
 import { useLevelEvents } from '../hooks/useLevelEvents'
-import { formatVoiceTime, levelPercent, minutesToNext } from '../lib/levels'
+import { formatVoiceTime, levelPercent, levelTier, minutesToNext } from '../lib/levels'
 import { useLevelStore } from '../store/levelStore'
 import { XpBar } from './XpBar'
 import { useBoostStore } from '../store/boostStore'
@@ -31,23 +32,43 @@ describe('XpBar', () => {
   beforeEach(() => useLevelStore.setState({ me: null, levels: {} }))
 
   it('sem dados do nível, não mostra nada', async () => {
-    await render(<XpBar paused={false} />)
+    await render(<XpBar pauseReason={null} />)
     expect(screen.queryByText(/Nível/)).toBeNull()
   })
 
-  it('mostra o nível, o XP e a barra; descrição para o leitor de tela', async () => {
+  it('mostra o nível, o XP, a cor do tier e a descrição para o leitor de tela', async () => {
     useLevelStore.setState({ me })
-    await render(<XpBar paused={false} />)
+    await render(<XpBar pauseReason={null} />)
     expect(screen.getByText('Nível 12')).toBeOnTheScreen()
     expect(screen.getByText('75/150 XP')).toBeOnTheScreen()
     expect(screen.getByRole('progressbar')).toHaveProp('accessibilityValue', { min: 0, max: 100, now: 50 })
     expect(screen.getByLabelText(/1 h 15 min de call no total, faltam cerca de 8 min para o nível 13/)).toBeOnTheScreen()
+    expect(StyleSheet.flatten(screen.getByTestId('xp-bar-fill').props.style)).toMatchObject({
+      backgroundColor: levelTier(12).color
+    })
   })
 
-  it('mutado ou ensurdecido, o XP está pausado', async () => {
+  it('com 0% e ganhando XP, mantém largura mínima para o pulso aparecer', async () => {
+    useLevelStore.setState({ me: { ...me, xp_into_level: 0 } })
+    await render(<XpBar pauseReason={null} />)
+    expect(StyleSheet.flatten(screen.getByTestId('xp-bar-fill').props.style)).toMatchObject({
+      minWidth: 6
+    })
+  })
+
+  it.each([
+    ['muted', 'XP pausado (mutado)'],
+    ['no_listeners', 'XP pausado (sem ouvintes)'],
+    ['afk', 'XP pausado (inativo)'],
+    ['calling', 'XP pausado']
+  ] as const)('pausado (%s): mostra o motivo e deixa a barra cinza sem pulso', async (reason, label) => {
     useLevelStore.setState({ me })
-    await render(<XpBar paused />)
-    expect(screen.getByText('XP pausado (mutado)')).toBeOnTheScreen()
+    await render(<XpBar pauseReason={reason} />)
+    expect(screen.getByText(label)).toBeOnTheScreen()
+    expect(StyleSheet.flatten(screen.getByTestId('xp-bar-fill').props.style)).toMatchObject({
+      backgroundColor: '#4b5563',
+      opacity: 1
+    })
   })
 })
 
@@ -98,15 +119,15 @@ describe('XpBar: bônus de call cheia', () => {
 
   it('com bônus na minha call, o rank e o multiplicador aparecem na barra; pausado, não', async () => {
     useBoostStore.setState({ byCall: { c1: { percent: 250, eligible: 5 } } })
-    await render(<XpBar paused={false} />)
+    await render(<XpBar pauseReason={null} />)
     expect(screen.getByLabelText('Bônus de XP: rank S, x2.5')).toBeOnTheScreen()
-    await render(<XpBar paused />)
+    await render(<XpBar pauseReason="muted" />)
     expect(screen.queryByLabelText(/Bônus de XP/)).toBeNull()
   })
 
   it('sem bônus (ou bônus de outra call), nada', async () => {
     useBoostStore.setState({ byCall: { c2: { percent: 250, eligible: 5 } } })
-    await render(<XpBar paused={false} />)
+    await render(<XpBar pauseReason={null} />)
     expect(screen.queryByLabelText(/Bônus de XP/)).toBeNull()
   })
 })

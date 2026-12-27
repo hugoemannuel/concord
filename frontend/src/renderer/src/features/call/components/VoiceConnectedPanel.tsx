@@ -7,6 +7,7 @@ import { canBroadcastGame } from '../../activity/lib/gameBroadcast'
 import { useSoundboardHotkeys } from '../hooks/useSoundboardHotkeys'
 import { showVoicePanel } from '../lib/voicePanel'
 import VoiceXPBar from '../../levels/components/VoiceXPBar'
+import { useMyXpPauseReason } from '../../levels/hooks/useMyXpPause'
 import VoicePanelActions from './VoicePanelActions'
 import { ConnectionHeading, ConnectionNotice } from './VoicePanelConnection'
 import VoicePanelPlace from './VoicePanelPlace'
@@ -42,7 +43,7 @@ function PanelGame(): React.JSX.Element | null {
  */
 function VoiceConnectedPanel(): React.JSX.Element | null {
   const visible = useCallStore((s) => showVoicePanel(s.status))
-  const silent = useCallStore((s) => s.muted || s.deafened)
+  const xpPauseReason = useMyXpPauseReason()
 
   useSoundboardHotkeys()
 
@@ -60,7 +61,7 @@ function VoiceConnectedPanel(): React.JSX.Element | null {
       </div>
       <ConnectionNotice />
       <VoicePanelActions />
-      <VoiceXPBar paused={silent} />
+      <VoiceXPBar pauseReason={xpPauseReason} />
     </div>
   )
 }

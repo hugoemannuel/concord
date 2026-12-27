@@ -24,7 +24,7 @@ import { TileQuality } from './TileQuality'
 import { CallInviteButton } from './CallInviteButton'
 import { GroupRingButton } from './GroupRingButton'
 import { XpBar } from '../../levels/components/XpBar'
-import { useVoiceControlsStore } from '../../voice/store/voiceControlsStore'
+import { useMyXpPauseReason } from '../../levels/hooks/useMyXpPause'
 import { MusicPanel } from '../../music/components/MusicPanel'
 import { useMusicStore } from '../../music/store/musicStore'
 import { CallControls } from './CallControls'
@@ -65,7 +65,7 @@ export function CallScreen({ onBack, onLeave, onOpenSettings, onToggleShare, onW
   const callId = useCallSessionStore((s) => s.callId)
   const hasMusic = useMusicStore((s) => s.state !== null)
   const openMusic = useMusicStore((s) => s.openPanel)
-  const xpPaused = useVoiceControlsStore((s) => s.muted || s.deafened)
+  const xpPauseReason = useMyXpPauseReason()
   const sharers = useScreenShareStore((s) => s.sharers)
   const sharing = useScreenShareStore((s) => s.sharing)
   const watching = useScreenShareStore((s) => s.watching)
@@ -104,7 +104,7 @@ export function CallScreen({ onBack, onLeave, onOpenSettings, onToggleShare, onW
       <CallNotice onOpenSettings={onOpenSettings} />
       <JoinRequests />
       {serverId ? <CastigoCallLayer serverId={serverId} callId={callId} /> : null}
-      <XpBar paused={xpPaused} />
+      <XpBar pauseReason={xpPauseReason} />
       {watching && renderScreen ? (
         <ScreenViewer name={people.find((p) => p.id === watching)?.display_name ?? 'transmissão'} userId={watching} onStop={() => onWatch?.(null)} renderScreen={renderScreen} />
       ) : null}

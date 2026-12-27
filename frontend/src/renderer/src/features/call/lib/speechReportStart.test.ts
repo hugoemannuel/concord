@@ -16,6 +16,7 @@ vi.mock('../../chat/store/chatStore', async () => {
 })
 
 import { useCallStore } from '../store/callStore'
+import { useXpStatusStore } from '../../levels/store/xpStatusStore'
 import { startSpeechReport } from './speechReportStart'
 import { SPEECH_REPORT_EVERY_MS } from './speechReport'
 
@@ -25,6 +26,7 @@ describe('startSpeechReport (store zustand + timer)', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     h.sendEvent.mockClear()
+    useXpStatusStore.getState().reset()
     useCallStore.setState({ callId: 'c1', status: 'active', muted: false, speakingIds: [] })
     stop = startSpeechReport()
   })
@@ -34,9 +36,14 @@ describe('startSpeechReport (store zustand + timer)', () => {
     vi.useRealTimers()
   })
 
-  it('avisa ao começar a falar e de novo a cada 15 s falando', () => {
+  it('avisa ao começar a falar, limpa AFK e avisa de novo a cada 15 s falando', () => {
+    useXpStatusStore.getState().handleWsEvent({
+      type: 'voice:xp_status',
+      payload: { call_id: 'c1', earning: false, reason: 'afk' }
+    })
     useCallStore.setState({ speakingIds: ['eu'] })
     expect(h.sendEvent).toHaveBeenCalledWith('call:speaking', { call_id: 'c1' })
+    expect(useXpStatusStore.getState().pausedByCall.c1).toBeUndefined()
 
     vi.advanceTimersByTime(SPEECH_REPORT_EVERY_MS)
     expect(h.sendEvent).toHaveBeenCalledTimes(2)
