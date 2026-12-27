@@ -58,6 +58,13 @@ export function setStatus(status: ChosenStatus): Promise<User> {
   return request<User>('/users/me/status', { method: 'PUT', body: JSON.stringify({ status }) })
 }
 
+export function setStatusText(statusText: string): Promise<User> {
+  return request<User>('/users/me/status-text', {
+    method: 'PUT',
+    body: JSON.stringify({ status_text: statusText })
+  })
+}
+
 export type ProfileImageKind = 'avatar' | 'banner'
 
 export function deleteProfileImage(kind: ProfileImageKind): Promise<User> {
