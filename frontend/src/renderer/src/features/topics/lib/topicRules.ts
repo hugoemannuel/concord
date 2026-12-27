@@ -2,7 +2,7 @@
 // aqui só se mostra ou esconde.
 import type { ArchiveMinutes, Topic } from '../api/topics'
 import type { Channel } from '../../servers/api/channels'
-import { Perm, has } from '../../servers/lib/permissions'
+import { Perm, combine, has, remove } from '../../servers/lib/permissions'
 import { actionErrorMessage } from '../../servers/lib/permissionErrors'
 
 export const TOPIC_NAME_MAX = 100
@@ -15,18 +15,19 @@ export const ARCHIVE_OPTIONS: { value: ArchiveMinutes; label: string }[] = [
 ]
 export const DEFAULT_ARCHIVE: ArchiveMinutes = 1440
 
-const WRITING =
-  Perm.SEND_MESSAGES |
-  Perm.ATTACH_FILES |
-  Perm.ADD_REACTIONS |
-  Perm.MENTION_EVERYONE |
+const WRITING = combine(
+  Perm.SEND_MESSAGES,
+  Perm.ATTACH_FILES,
+  Perm.ADD_REACTIONS,
+  Perm.MENTION_EVERYONE,
   Perm.SEND_TTS_MESSAGES
+)
 
 /** As permissões no tópico: as do canal pai; fechado pela moderação, só ela escreve. */
 export function topicPerms(parentPerms: number, locked: boolean): number {
-  const perms = parentPerms & ~Perm.CONNECT
+  const perms = remove(parentPerms, Perm.CONNECT)
   const silenced = locked && !has(parentPerms, Perm.MANAGE_MESSAGES)
-  return (silenced ? perms & ~WRITING : perms) >>> 0
+  return silenced ? remove(perms, WRITING) : perms
 }
 
 export interface TopicAbilities {

@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { useCallStore } from '../store/callStore'
+import { useCanLockCall } from '../hooks/useCanLockCall'
 import { useNoiseSuppressionStore } from '../store/noiseSuppressionStore'
 import { HangUpIcon, LockIcon, LockOpenIcon, NoiseSuppressionIcon } from '../../../shared/ui/icons'
 import NoiseSuppressionPopover from './NoiseSuppressionPopover'
@@ -8,12 +9,26 @@ import NoiseSuppressionPopover from './NoiseSuppressionPopover'
 // ruído e desconectar.
 
 // @max-[239px]: sidebar no mínimo (o @container é o SidebarFooter).
-const ICON_BUTTON =
-  'flex h-8 w-8 @max-[239px]:w-7 shrink-0 cursor-pointer items-center justify-center rounded-md transition-colors'
+const ICON_BUTTON_BASE =
+  'flex h-8 w-8 @max-[239px]:w-7 shrink-0 items-center justify-center rounded-md transition-colors'
+const ICON_BUTTON = `${ICON_BUTTON_BASE} cursor-pointer`
+const LOCK_DENIED_TITLE = 'Você não tem permissão para trancar ou destrancar esta sala'
 
-/** Trancar a sala: só em canal de voz, já conectado. */
+function lockPanelTitle(canLock: boolean, locked: boolean): string {
+  if (!canLock) return LOCK_DENIED_TITLE
+  return locked ? 'Destrancar sala' : 'Trancar sala (pedir permissão para entrar)'
+}
+
+function lockPanelClass(canLock: boolean, locked: boolean): string {
+  if (!canLock) return 'cursor-not-allowed text-gray-500 opacity-50'
+  if (locked) return 'cursor-pointer bg-amber-500/20 text-amber-300 hover:bg-amber-500/30'
+  return 'cursor-pointer text-gray-300 hover:bg-fg/10 hover:text-strong'
+}
+
+/** Trancar a sala: visível em canal de voz ativo; desabilitado sem LOCK_VOICE_CHANNEL. */
 function LockButton(): React.JSX.Element | null {
   const available = useCallStore((s) => s.type === 'channel' && s.status === 'active')
+  const canLock = useCanLockCall()
   const locked = useCallStore((s) => s.locked)
   const toggleLock = useCallStore((s) => s.toggleLock)
   if (!available) return null
@@ -21,16 +36,13 @@ function LockButton(): React.JSX.Element | null {
     <button
       type="button"
       onClick={toggleLock}
+      disabled={!canLock}
       aria-label={locked ? 'Destrancar sala' : 'Trancar sala'}
-      title={locked ? 'Destrancar sala' : 'Trancar sala (pedir permissão para entrar)'}
-      className={`${ICON_BUTTON} ${
-        locked
-          ? 'bg-amber-500/20 text-amber-300 hover:bg-amber-500/30'
-          : 'text-gray-300 hover:bg-fg/10 hover:text-strong'
-      }`}
+      title={lockPanelTitle(canLock, locked)}
+      className={`${ICON_BUTTON_BASE} ${lockPanelClass(canLock, locked)}`}
     >
       {locked ? (
-        <LockIcon className="h-5 w-5 text-amber-400" />
+        <LockIcon className={canLock ? 'h-5 w-5 text-amber-400' : 'h-5 w-5'} />
       ) : (
         <LockOpenIcon className="h-5 w-5" />
       )}

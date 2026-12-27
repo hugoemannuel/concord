@@ -1,10 +1,10 @@
 import type { Channel } from '../../../servers/api/channels'
 import type { Server } from '../../../servers/api/servers'
-import type { Role } from '../../../servers/lib/permissions'
+import { Perm, has, type Role } from '../../../servers/lib/permissions'
 import type { PromptServer } from './botPrompt'
 
 const isPrivate = (channel: Channel, everyoneId: string | undefined): boolean =>
-  (channel.overwrites ?? []).some((o) => o.target_id === everyoneId && (o.deny & 1) !== 0)
+  (channel.overwrites ?? []).some((o) => o.target_id === everyoneId && has(o.deny, Perm.VIEW_CHANNEL))
 
 /** Só o que ajuda a IA: canais de texto abertos e cargos que dá para dar. */
 export function promptServer(server: Pick<Server, 'id' | 'name'>, channels: Channel[], roles: Role[]): PromptServer {

@@ -1,5 +1,14 @@
 import { PERMISSION_GROUPS } from '../../servers/lib/permissionCatalog'
-import { Perm, type PermName } from '../../servers/lib/permissions'
+import {
+  Perm,
+  combine,
+  diff,
+  has,
+  intersect,
+  normalize,
+  remove,
+  type PermName
+} from '../../servers/lib/permissions'
 
 // O que um bot pode fazer num servidor, em frases para quem instala.
 
@@ -42,36 +51,36 @@ const LINES: PermissionLine[] = PERMISSION_GROUPS.flatMap((g) => g.permissions).
   strong: STRONG.has(p.name)
 }))
 
-const isAdmin = (perms: number): boolean => (perms & Perm.ADMINISTRATOR) !== 0
+const isAdmin = (perms: number): boolean => has(perms, Perm.ADMINISTRATOR)
 
 /** As permissões em frases. Administrador já inclui as outras: vai sozinho. */
 export function permissionLines(perms: number): PermissionLine[] {
   const wanted = isAdmin(perms) ? Perm.ADMINISTRATOR : perms
-  return LINES.filter((l) => (wanted & l.bit) !== 0)
+  return LINES.filter((l) => has(wanted, l.bit))
 }
 
 /** Do que o bot pede, o que a pessoa pode dar (o servidor recusa o resto). */
 export function grantable(mine: number, wanted: number): number {
-  return (isAdmin(mine) ? wanted : wanted & mine & ~Perm.ADMINISTRATOR) >>> 0
+  return isAdmin(mine) ? normalize(wanted) : remove(intersect(wanted, mine), Perm.ADMINISTRATOR)
 }
 
 /** O que o bot pede e a pessoa não tem para dar. */
 export function missingFrom(mine: number, wanted: number): PermissionLine[] {
   const can = grantable(mine, wanted)
-  return permissionLines(wanted).filter((l) => (can & l.bit) === 0)
+  return permissionLines(wanted).filter((l) => !has(can, l.bit))
 }
 
-export const togglePermission = (perms: number, bit: number): number => (perms ^ bit) >>> 0
+export const togglePermission = (perms: number, bit: number): number => diff(perms, bit)
 
 /** O que um bot novo pede (igual a botapp.DefaultPermissions). */
-export const DEFAULT_BOT_PERMISSIONS =
-  (Perm.VIEW_CHANNEL |
-    Perm.SEND_MESSAGES |
-    Perm.ATTACH_FILES |
-    Perm.ADD_REACTIONS |
-    Perm.READ_MESSAGE_HISTORY |
-    Perm.USE_EXTERNAL_EMOJIS) >>>
-  0
+export const DEFAULT_BOT_PERMISSIONS = combine(
+  Perm.VIEW_CHANNEL,
+  Perm.SEND_MESSAGES,
+  Perm.ATTACH_FILES,
+  Perm.ADD_REACTIONS,
+  Perm.READ_MESSAGE_HISTORY,
+  Perm.USE_EXTERNAL_EMOJIS
+)
 
 export interface BotPreset {
   id: 'conversar' | 'cargos' | 'moderar'
@@ -91,18 +100,19 @@ export const BOT_PRESETS: BotPreset[] = [
     id: 'cargos',
     label: 'Dar cargos',
     description: 'Conversar e também dar e tirar cargos.',
-    permissions: (DEFAULT_BOT_PERMISSIONS | Perm.MANAGE_ROLES) >>> 0
+    permissions: combine(DEFAULT_BOT_PERMISSIONS, Perm.MANAGE_ROLES)
   },
   {
     id: 'moderar',
     label: 'Ajudar na moderação',
     description: 'Conversar, apagar mensagens e expulsar.',
-    permissions: (DEFAULT_BOT_PERMISSIONS | Perm.MANAGE_MESSAGES | Perm.KICK_MEMBERS) >>> 0
+    permissions: combine(DEFAULT_BOT_PERMISSIONS, Perm.MANAGE_MESSAGES, Perm.KICK_MEMBERS)
   }
 ]
 
 export function presetOf(perms: number): BotPreset | null {
-  return BOT_PRESETS.find((p) => p.permissions === perms >>> 0) ?? null
+  const norm = normalize(perms)
+  return BOT_PRESETS.find((p) => p.permissions === norm) ?? null
 }
 
 const SUMMARY_COUNT = 3

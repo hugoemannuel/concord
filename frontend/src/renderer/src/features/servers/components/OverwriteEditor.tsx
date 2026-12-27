@@ -14,7 +14,14 @@ import {
   type TriState
 } from '../lib/channelPermissions'
 import { editorSelection, memberCandidates, privateToggleWrites } from '../lib/overwriteEditor'
-import { Perm, everyoneRole, type ChannelKind, type ChannelOverwrite, type OverwriteTarget } from '../lib/permissions'
+import {
+  Perm,
+  everyoneRole,
+  has,
+  type ChannelKind,
+  type ChannelOverwrite,
+  type OverwriteTarget
+} from '../lib/permissions'
 import { channelPermissionGroups } from '../lib/permissionCatalog'
 import Modal from '../../../shared/ui/Modal'
 import Switch from '../../../shared/ui/Switch'
@@ -112,7 +119,7 @@ function OverwriteEditor({
       overwrites,
       everyoneId: everyone.id,
       makePrivate,
-      alwaysSees: access.isOwner || (access.perms & Perm.ADMINISTRATOR) !== 0,
+      alwaysSees: access.isOwner || has(access.perms, Perm.ADMINISTRATOR),
       meId,
       kind
     })

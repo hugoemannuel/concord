@@ -6,7 +6,8 @@ const state = vi.hoisted(() => ({
   game: null as { name: string } | null,
   noise: true,
   activity: { shared: null, local: null } as Record<string, unknown>,
-  voiceMod: false
+  voiceMod: false,
+  canLock: true
 }))
 const pick = vi.hoisted(
   () => (read: () => unknown) => ({
@@ -37,6 +38,9 @@ vi.mock('../hooks/useGroupCall', () => ({
 vi.mock('../hooks/useCallConnectionView', () => ({ useCallConnectionView: () => state.view }))
 vi.mock('../hooks/useCallChannelName', () => ({
   useCallChannelName: (serverId: string | null) => (serverId ? 'Sala 1' : undefined)
+}))
+vi.mock('../hooks/useCanLockCall', () => ({
+  useCanLockCall: () => state.canLock && state.call.type === 'channel' && state.call.status === 'active'
 }))
 vi.mock('../hooks/useSoundboardHotkeys', () => ({ useSoundboardHotkeys: () => {} }))
 vi.mock('../../activity/lib/gameBroadcast', () => ({ canBroadcastGame: () => true }))
@@ -93,6 +97,7 @@ describe('VoiceConnectedPanel', () => {
     state.noise = true
     state.activity = { shared: null, local: null }
     state.voiceMod = false
+    state.canLock = true
   })
 
   it('fora de chamada não aparece', () => {
@@ -175,6 +180,16 @@ describe('VoiceConnectedPanel', () => {
     expect(button('Atividades')).toContain('bg-brand/25')
     expect(html()).toContain('data-xp-paused="true"')
     expect(html()).toContain('bg-success-strong"')
+  })
+
+  it('sem permissão para trancar: ícone visível, desabilitado e com aviso no hover', () => {
+    state.canLock = false
+    const lockBtn = button('Trancar sala')
+    expect(lockBtn).not.toBe('')
+    expect(lockBtn).toContain('disabled')
+    expect(lockBtn).toContain('title="Você não tem permissão para trancar ou destrancar esta sala"')
+    expect(lockBtn).toContain('cursor-not-allowed')
+    expect(lockBtn).not.toContain('cursor-pointer')
   })
 
   it('jogando: o jogo no topo, com o botão de transmitir', () => {

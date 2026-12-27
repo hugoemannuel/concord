@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { onRealtimeReconnect } from '../../../shared/api/realtime'
 import { onWsEvent } from '../../../shared/api/ws'
 import { useAuthStore } from '../../auth/store/authStore'
+import { useCallLockAccessStore } from '../../call/store/callLockAccessStore'
 import { useServersStore } from '../store/serversStore'
 
 const CHANNEL_EVENTS = new Set([
@@ -34,6 +35,9 @@ export function useChannelsLive(): void {
     const offEvents = onWsEvent((event) => {
       const serverId = (event.payload as { server_id?: string } | null)?.server_id
       if (!CHANNEL_EVENTS.has(event.type) || !serverId) return
+      if (event.type === 'server:permissions:invalidate') {
+        useCallLockAccessStore.getState().invalidate(serverId)
+      }
       const { channelsByServer, loadChannels } = useServersStore.getState()
       if (channelsByServer[serverId] !== undefined) void loadChannels(serverId)
     })

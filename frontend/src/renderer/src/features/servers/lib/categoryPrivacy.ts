@@ -1,12 +1,12 @@
 import { createCategory, updateCategory, type Category, type CategoryPrivacy } from '../api/categories'
-import { Perm } from './permissions'
+import { Perm, has } from './permissions'
 
 /** O que a opção "Categoria privada" mostra: quem está fechado e quem foi escolhido. */
 export function privacyOf(category: Category | undefined, everyoneId: string | undefined): CategoryPrivacy {
   const rows = category?.overwrites ?? []
-  const allowed = rows.filter((row) => (row.allow & Perm.VIEW_CHANNEL) !== 0)
+  const allowed = rows.filter((row) => has(row.allow, Perm.VIEW_CHANNEL))
   return {
-    private: rows.some((row) => row.target_type === 'role' && row.target_id === everyoneId && (row.deny & Perm.VIEW_CHANNEL) !== 0),
+    private: rows.some((row) => row.target_type === 'role' && row.target_id === everyoneId && has(row.deny, Perm.VIEW_CHANNEL)),
     role_ids: allowed.filter((row) => row.target_type === 'role').map((row) => row.target_id),
     member_ids: allowed.filter((row) => row.target_type === 'member').map((row) => row.target_id)
   }
