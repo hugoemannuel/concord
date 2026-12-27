@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -30,9 +31,17 @@ func poolConfig(databaseURL string) (*pgxpool.Config, error) {
 }
 
 func Connect(databaseURL string) (*pgxpool.Pool, error) {
+	return ConnectWithTracer(databaseURL, nil)
+}
+
+// ConnectWithTracer abre o pool com um pgx.QueryTracer opcional (ex.: apptrace).
+func ConnectWithTracer(databaseURL string, tracer pgx.QueryTracer) (*pgxpool.Pool, error) {
 	config, err := poolConfig(databaseURL)
 	if err != nil {
 		return nil, err
+	}
+	if tracer != nil {
+		config.ConnConfig.Tracer = tracer
 	}
 
 	ctx, cancel := context.WithTimeout(
@@ -60,12 +69,17 @@ const connectRetryInterval = 500 * time.Millisecond
 // boot da VPS o Postgres do Docker pode levar alguns segundos para aceitar
 // conexões. URL inválida falha na hora.
 func ConnectWithRetry(databaseURL string, wait time.Duration) (*pgxpool.Pool, error) {
+	return ConnectWithRetryTracer(databaseURL, wait, nil)
+}
+
+// ConnectWithRetryTracer é igual a ConnectWithRetry, anexando um QueryTracer opcional.
+func ConnectWithRetryTracer(databaseURL string, wait time.Duration, tracer pgx.QueryTracer) (*pgxpool.Pool, error) {
 	if _, err := poolConfig(databaseURL); err != nil {
 		return nil, err
 	}
 	deadline := time.Now().Add(wait)
 	for {
-		db, err := Connect(databaseURL)
+		db, err := ConnectWithTracer(databaseURL, tracer)
 		if err == nil {
 			return db, nil
 		}

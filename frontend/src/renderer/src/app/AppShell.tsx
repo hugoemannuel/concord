@@ -46,6 +46,7 @@ import { useAccountRefresh } from '../features/auth/hooks/useAccountRefresh'
 import { useUIStore } from '../shared/store/uiStore'
 import { useAppViewportHeight } from '../shared/hooks/useAppViewportHeight'
 import { useMobileShell } from '../features/navigation/hooks/useMobileShell'
+import { RenderProfiler } from '../features/apm/components/RenderProfiler'
 
 // A coluna ao lado do trilho: a do servidor, a da visita (link de visitante)
 // ou, no resto, as DMs.
@@ -83,20 +84,26 @@ function AppShell(): React.JSX.Element {
     <div className="flex h-full">
       <div className={`${columns.nav} ${NAV_FILL}`}>
         <ServerRail />
-        <Sidebar />
+        <RenderProfiler id="ServerSidebar">
+          <Sidebar />
+        </RenderProfiler>
       </div>
       <div ref={contentRef} className={`flex min-w-0 flex-1 flex-col ${columns.content}`}>
         <ConnectionBanner />
         <EmailVerifyBanner />
         <XpEventBanner />
         <main className="min-h-0 min-w-0 flex-1 overflow-hidden">
-          <Outlet />
+          <RenderProfiler id="AppShell">
+            <Outlet />
+          </RenderProfiler>
         </main>
       </div>
       <IncomingCallModal />
       <JoinRequestsStack />
       <CastigoHost />
-      <CallOverlay />
+      <RenderProfiler id="CallOverlay">
+        <CallOverlay />
+      </RenderProfiler>
       <BirthdayModal />
       <ScreenMiniPlayer />
       <ActivityPanel />

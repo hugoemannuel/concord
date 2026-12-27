@@ -1,0 +1,38 @@
+package main
+
+import (
+	"strings"
+
+	"gin-quickstart/backend/internal/admin"
+	"gin-quickstart/backend/internal/apmobs"
+	"gin-quickstart/backend/internal/platform/apptrace"
+
+	"github.com/gin-gonic/gin"
+)
+
+// wireApmObs liga a observabilidade de queries SQL e renderização React para a
+// aba Desempenho em /admin/desempenho (docs/adr/0143-observabilidade-de-queries-e-render.md).
+func (a *app) wireApmObs() {
+	recorder := apptrace.NewRecorder(apptrace.Config{Skip: skipApmTrace})
+	a.middlewares = append(a.middlewares, recorder.Middleware())
+
+	repo := apmobs.NewRepository(a.db)
+	go apmobs.NewCollector(recorder, repo).Run(a.ctx)
+	go apmobs.NewRetention(repo).Run(a.ctx)
+
+	team := admin.NewTeam(envList("TECH_TEAM_USER_IDS"))
+	ingest := apmobs.NewIngestHandler(repo)
+	report := apmobs.NewReportHandler(repo)
+	a.route(func(_ *gin.Engine, api *gin.RouterGroup) {
+		apmobs.IngestRoutes(api, ingest, a.authMiddleware)
+		apmobs.AdminRoutes(api, report, a.authMiddleware, admin.RequireTeam(team))
+	})
+}
+
+func skipApmTrace(c *gin.Context) bool {
+	if skipMetrics(c) {
+		return true
+	}
+	route := c.FullPath()
+	return route == "/api/obs/render" || strings.HasPrefix(route, "/api/admin/desempenho")
+}

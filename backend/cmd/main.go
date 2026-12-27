@@ -11,9 +11,11 @@ import (
 	"syscall"
 	"time"
 
+	"gin-quickstart/backend/internal/platform/apptrace"
 	"gin-quickstart/backend/internal/platform/database"
 	"gin-quickstart/backend/internal/platform/lifecycle"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -42,7 +44,8 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
 	defer stop()
 
-	db := openDatabase()
+	pgxTracer := apptrace.NewPGXTracer()
+	db := openDatabase(pgxTracer)
 	defer db.Close()
 	// `concord-server migrate`: só aplica as migrations e sai. O deploy roda
 	// assim com o binário antigo ainda no ar; se falhar, nada é reiniciado.
@@ -83,8 +86,8 @@ func isSubcommand(args []string, name string) bool {
 
 // openDatabase conecta (esperando o Postgres, que pode subir depois do
 // backend num boot da VPS) e aplica as migrations.
-func openDatabase() *pgxpool.Pool {
-	db, err := database.ConnectWithRetry(os.Getenv("DATABASE_URL"), 30*time.Second)
+func openDatabase(tracer pgx.QueryTracer) *pgxpool.Pool {
+	db, err := database.ConnectWithRetryTracer(os.Getenv("DATABASE_URL"), 30*time.Second, tracer)
 	must(err, "")
 	must(database.Migrate(db, findMigrationsDir()), "failed to run migrations")
 	return db
