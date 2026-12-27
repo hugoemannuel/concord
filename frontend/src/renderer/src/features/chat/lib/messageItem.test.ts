@@ -51,6 +51,11 @@ describe('stickerUnavailable', () => {
     expect(stickerUnavailable(msg({ content: '', embeds: [{ title: 'x' }] }))).toBe(false)
   })
 
+  it('foto de visualização única sem texto: sem aviso', () => {
+    const view_once = { kind: 'image' } as Message['view_once']
+    expect(stickerUnavailable(msg({ content: '', view_once }))).toBe(false)
+  })
+
   it('figurinha que não veio, ou mensagem vazia: aviso', () => {
     expect(stickerUnavailable(msg({ sticker_id: 's' }))).toBe(true)
     expect(stickerUnavailable(msg({ content: '' }))).toBe(true)
