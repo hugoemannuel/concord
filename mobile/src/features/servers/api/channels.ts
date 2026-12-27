@@ -3,6 +3,9 @@ import type { ChannelOverwrite, OverwriteTarget } from '../lib/permissions'
 
 export type ChannelType = 'text' | 'voice' | 'forum'
 
+// alert_*: os canais de alerta do servidor dos devs (backend internal/alert, ADR 0071).
+export type SystemChannelKind = 'maestro' | 'notices' | 'alert_infra' | 'alert_errors' | 'alert_quality' | 'alert_daily'
+
 export interface Channel {
   id: string
   server_id: string
@@ -10,7 +13,10 @@ export interface Channel {
   type: ChannelType
   /** Ordem por tipo (texto ou voz), a dos apps antigos; a da barra vem da organização. */
   position?: number
+  /** Canal de sistema (#musica, #avisos e os de alerta): não pode ser editado, só movido. Apagar: lib/channelDeletion. */
   is_system?: boolean
+  /** Qual canal de sistema é: "maestro" (#musica) ou "notices" (#avisos); null nos demais. */
+  system_kind?: SystemChannelKind | null
   /** Canal da sala de um evento: só o evento o cria e apaga. */
   managed?: boolean
   /** Modo lento: intervalo mínimo (s) entre as mensagens de cada membro; 0 = desligado. */

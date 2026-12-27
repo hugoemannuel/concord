@@ -17,6 +17,7 @@ type overwriteGone = struct {
 const (
 	needsManageChannels = "Pede Gerenciar canais."
 	fixedChannel        = " Não vale para canal de sistema (avisos e musica) nem de evento."
+	deletedChannel      = " Vale também para avisos e musica, que não voltam: sem avisos, o servidor fica sem boas-vindas; sem musica, o Maestro responde no canal do pedido. Não vale para canal de evento."
 	overwriteTarget     = " type é role ou member, e targetId é o id do cargo ou da pessoa."
 	overwriteRule       = overwriteTarget + " Você só mexe em permissões que tem."
 	categoryRule        = "Pede Gerenciar canais e Gerenciar cargos."
@@ -57,7 +58,7 @@ var channelOps = map[string]op{
 		integer("disappearing_seconds", "Apaga as mensagens depois de 24 horas, 7 dias ou 90 dias. 0 desliga.").with("enum", []int{0, 86400, 604800, 7776000}),
 		flag("allow_view_once", "Aceita mensagem de visualização única."), userLimit, ageRestricted,
 	}, answer: channel.Channel{}, note: needsManageChannels + " name é sempre obrigatório, mesmo sem mudar; os outros campos, se não vierem, ficam como estão." + fixedChannel},
-	"DELETE /api/servers/:id/channels/:channelId": {fields: doneAnswer, note: needsManageChannels + fixedChannel},
+	"DELETE /api/servers/:id/channels/:channelId": {fields: doneAnswer, note: needsManageChannels + deletedChannel},
 	"PUT /api/servers/:id/channels/order": {body: []field{
 		oneOf("type", "", channel.TypeText, channel.TypeVoice).must(), texts("channel_ids", "Todos os canais desse tipo no servidor, na ordem nova.").must(),
 		text("request_id", "Volta igual no evento, para você reconhecer o próprio pedido.").max(channel.MaxRequestIDLength),

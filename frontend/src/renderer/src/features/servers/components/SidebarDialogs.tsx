@@ -8,6 +8,7 @@ import { showToast } from '../../../shared/store/toastStore'
 import Modal from '../../../shared/ui/Modal'
 import Button from '../../../shared/ui/Button'
 import { channelLabel, errorText } from '../lib/channelSidebar'
+import { deletionLoss } from '../lib/channelDeletion'
 import ChannelPermissionsModal from './ChannelPermissionsModal'
 import ChannelFormModal from './ChannelFormModal'
 import ForumSettingsModal from '../../forum/components/ForumSettingsModal'
@@ -40,7 +41,7 @@ function DeleteChannelDialog({
       <p className="text-ds-md text-secondary">
         Tem certeza que deseja deletar o canal{' '}
         <b className="text-strong">{channelLabel(channel)}</b>? Esta ação não pode ser desfeita e apagará{' '}
-        {channel.type === 'forum' ? 'todos os posts' : 'todas as mensagens'} do canal.
+        {channel.type === 'forum' ? 'todos os posts' : 'todas as mensagens'} do canal. {deletionLoss(channel)}
       </p>
       <div className="mt-4 flex justify-end gap-2">
         <Button variant="ghost" onClick={cancelDelete}>

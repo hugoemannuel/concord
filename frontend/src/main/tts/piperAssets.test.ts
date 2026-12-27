@@ -1,3 +1,4 @@
+import { join } from 'path'
 import { describe, expect, it } from 'vitest'
 import {
   PIPER_BUNDLE,
@@ -42,9 +43,10 @@ describe('piperAssetsFor', () => {
 
 describe('piperPaths', () => {
   it('binário e modelo dentro da pasta da versão', () => {
-    expect(piperPaths('/d/tts/v1')).toEqual({
-      binary: '/d/tts/v1/piper/piper',
-      model: '/d/tts/v1/pt_BR-faber-medium.onnx'
+    const dir = join('/d', 'tts', 'v1')
+    expect(piperPaths(dir)).toEqual({
+      binary: join(dir, 'piper', 'piper'),
+      model: join(dir, 'pt_BR-faber-medium.onnx')
     })
   })
 })

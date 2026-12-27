@@ -166,3 +166,4 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0138. Quando o app relê as listas que o WebSocket mantém em dia](0138-releitura-das-listas.md)
 - [0139. A imagem da live volta sozinha quando o decodificador para](0139-imagem-da-live-volta-sozinha.md)
 - [0140. Copiar perfil: a personalização vai por referência à mesma imagem](0140-copiar-perfil.md)
+- [0141. Apagar o #avisos e o #musica](0141-apagar-avisos-e-musica.md)
