@@ -1,10 +1,16 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { useAuthStore } from '../../../auth/store/authStore'
 import { useLevelStore } from '../../../levels/store/levelStore'
 import { useLevelBannerStore } from '../../../levels/store/levelBannerStore'
 import { colors } from '../../../../shared/theme/tokens'
+import { patchMemberProfile } from '../../../memberProfiles/api/memberProfiles'
+import { setMyStatusText } from '../../api/users'
 import type { ProfileData } from '../../lib/profileTypes'
 import { ProfileCard } from './ProfileCard'
 import { fetchActivities } from '../../../activity/api/activities'
+
+jest.mock('../../api/users', () => ({ setMyStatusText: jest.fn() }))
+jest.mock('../../../memberProfiles/api/memberProfiles', () => ({ patchMemberProfile: jest.fn() }))
 
 const FULL: ProfileData = {
   id: 'u1',
@@ -98,5 +104,59 @@ describe('ProfileCard: atividade', () => {
   it('na prévia da edição do perfil não busca a atividade', async () => {
     await render(<ProfileCard profile={FULL} preview />)
     expect(fetchActivities).not.toHaveBeenCalledWith(['u1'])
+  })
+})
+
+describe('ProfileCard: edição rápida da nota', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    useAuthStore.setState({ user: { id: 'u1', username: 'ana', display_name: 'Ana', email: 'a@x.co', status_text: 'oi' } })
+  })
+
+  it('no próprio cartão edita, valida limite e salva a nota global', async () => {
+    jest.mocked(setMyStatusText).mockResolvedValue({ id: 'u1', username: 'ana', display_name: 'Ana', email: 'a@x.co', status_text: 'nova nota' } as never)
+    await render(<ProfileCard profile={{ ...FULL, status_text: '' }} noteScope={{ kind: 'global' }} />)
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Adicionar uma nota' }))
+    expect(screen.getByTestId('card-note-editor')).toBeOnTheScreen()
+
+    const input = screen.getByLabelText('Nota')
+    await fireEvent.changeText(input, 'a'.repeat(129))
+    expect(screen.getByText('Até 128 caracteres.')).toBeOnTheScreen()
+
+    await fireEvent.changeText(input, 'nova nota')
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(setMyStatusText).toHaveBeenCalledWith('nova nota'))
+    expect(screen.queryByTestId('card-note-editor')).toBeNull()
+  })
+
+  it('no escopo do servidor com sobrescrita mostra "Usar nota global"', async () => {
+    jest.mocked(patchMemberProfile).mockResolvedValue({
+      server_id: 's1',
+      user_id: 'u1',
+      has_profile: false,
+      profile: {}
+    } as never)
+    await render(
+      <ProfileCard
+        profile={FULL}
+        serverId="s1"
+        noteScope={{ kind: 'server', serverId: 's1', hasOverride: true }}
+      />
+    )
+    await fireEvent.press(screen.getByRole('button', { name: 'Editar nota' }))
+    expect(screen.getByText('Nota neste servidor')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('button', { name: 'Usar nota global' }))
+    await waitFor(() => expect(patchMemberProfile).toHaveBeenCalledWith('s1', { status_text: null }))
+  })
+
+  it('sem noteScope (ex.: editores de perfil) não abre editor inline da nota', async () => {
+    await render(<ProfileCard profile={{ ...FULL, status_text: 'oi' }} />)
+    expect(screen.queryByRole('button', { name: 'Editar nota' })).toBeNull()
+  })
+
+  it('na prévia da edição não abre editor inline da nota', async () => {
+    await render(<ProfileCard profile={{ ...FULL, status_text: 'oi' }} noteScope={{ kind: 'global' }} preview />)
+    expect(screen.queryByRole('button', { name: 'Editar nota' })).toBeNull()
   })
 })

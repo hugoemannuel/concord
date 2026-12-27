@@ -1,22 +1,48 @@
-import { StyleSheet, Text, View } from 'react-native'
-import { colors, fontSize, radius, spacing } from '../../../../shared/theme/tokens'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
+import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../../shared/theme/tokens'
 import type { Ink } from '../../lib/profileInk'
 
 // Tinta escura (fundo claro) = balão claro, como o desktop no tema claro do cartão.
-const LIGHT_BUBBLE = { backgroundColor: '#ffffff', borderColor: 'rgba(0,0,0,0.12)', color: '#1f2937' }
+const LIGHT_BUBBLE_BOX = { backgroundColor: '#ffffff', borderColor: 'rgba(0,0,0,0.12)' }
+const LIGHT_BUBBLE_TEXT = { color: '#1f2937' }
+const LIGHT_MUTED = '#4e5058'
 
 /** A nota (status) no balão ao lado da foto, como no desktop e no Discord: duas bolinhas apontando para o avatar. */
-export function CardNote({ note, ink = 'light' }: { note?: string; ink?: Ink }) {
+export function CardNote({ note, ink = 'light', onPress }: { note?: string; ink?: Ink; onPress?: () => void }) {
   const text = note?.trim()
-  if (!text) return null
+  if (!text && !onPress) return null
   const light = ink === 'dark'
   return (
     <View style={styles.wrap}>
-      <View style={[styles.dot, styles.big, light && LIGHT_BUBBLE]} />
-      <View style={[styles.dot, styles.small, light && LIGHT_BUBBLE]} />
-      <Text testID="card-status" style={[styles.bubble, light && LIGHT_BUBBLE]} numberOfLines={4}>
-        {text}
-      </Text>
+      <View style={[styles.dot, styles.big, light && LIGHT_BUBBLE_BOX]} />
+      <View style={[styles.dot, styles.small, light && LIGHT_BUBBLE_BOX]} />
+      {onPress ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={text ? 'Editar nota' : 'Adicionar uma nota'}
+          onPress={onPress}
+          style={({ pressed }) => [styles.bubbleBox, styles.pressable, light && LIGHT_BUBBLE_BOX, pressed && styles.pressed]}
+        >
+          {text ? (
+            <View style={styles.row}>
+              <Text testID="card-status" style={[styles.bubbleText, light && LIGHT_BUBBLE_TEXT]} numberOfLines={4}>
+                {text}
+              </Text>
+              <Ionicons name="pencil" size={12} color={light ? LIGHT_MUTED : colors.textMuted} />
+            </View>
+          ) : (
+            <View style={styles.row}>
+              <Ionicons name="add-circle" size={14} color={light ? LIGHT_MUTED : colors.textMuted} />
+              <Text style={[styles.placeholder, light && { color: LIGHT_MUTED }]}>Adicionar uma nota</Text>
+            </View>
+          )}
+        </Pressable>
+      ) : (
+        <Text testID="card-status" style={[styles.bubbleBox, styles.bubbleText, light && LIGHT_BUBBLE_BOX, light && LIGHT_BUBBLE_TEXT]} numberOfLines={4}>
+          {text}
+        </Text>
+      )}
     </View>
   )
 }
@@ -26,7 +52,7 @@ const styles = StyleSheet.create({
   dot: { position: 'absolute', borderRadius: radius.pill, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: colors.bgPrimary },
   big: { width: 12, height: 12, left: -10, top: 4 },
   small: { width: 6, height: 6, left: -16, top: -2 },
-  bubble: {
+  bubbleBox: {
     maxWidth: 190,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
@@ -34,9 +60,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderSubtle,
     backgroundColor: colors.bgPrimary,
+    overflow: 'hidden'
+  },
+  pressable: { minHeight: MIN_TOUCH, justifyContent: 'center' },
+  pressed: { opacity: 0.85 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  bubbleText: {
+    flexShrink: 1,
     color: colors.textNormal,
     fontSize: fontSize.xs,
-    lineHeight: 16,
-    overflow: 'hidden'
-  }
+    lineHeight: 16
+  },
+  placeholder: { color: colors.textMuted, fontSize: fontSize.xs, fontStyle: 'italic' }
 })

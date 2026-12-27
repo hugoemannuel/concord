@@ -14,6 +14,7 @@ import { useCardPresence } from '../hooks/useCardPresence'
 import { useMutuals } from '../hooks/useMutuals'
 import { useProfileCard } from '../hooks/useProfileCard'
 import { isCommunityBot } from '../lib/profileKind'
+import { noteScopeFromCard } from '../lib/noteEditor'
 import { profileTabs, resolveProfileTab, type ProfileTab } from '../lib/profileTabs'
 import { ProfileCard } from './card/ProfileCard'
 import { ProfileActions, type ProfileNavigation } from './ProfileActions'
@@ -69,6 +70,7 @@ export function ProfileScreen({
             status={presence}
             onOpenLink={onOpenLink}
             serverId={own && showGlobal ? undefined : serverId}
+            noteScope={isMe ? noteScopeFromCard({ serverId, own, showingGlobal: showGlobal }) : undefined}
           />
           <ProfileTabStrip tabs={tabs} active={activeTab} onSelect={setRequestedTab} />
           {activeTab === 'about' ? (

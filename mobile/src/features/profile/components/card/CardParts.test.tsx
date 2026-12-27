@@ -5,6 +5,7 @@ import { CardAvatar } from './CardAvatar'
 import { CardBanner } from './CardBanner'
 import { CardLinks } from './CardLinks'
 import { CardNames } from './CardNames'
+import { CardNote } from './CardNote'
 
 const LOOK = cardLook(null)
 
@@ -115,5 +116,24 @@ describe('CardLinks', () => {
     expect(screen.queryByRole('link')).toBeNull()
     expect(screen.queryByText('javascript:alert(1)')).toBeNull()
     expect(screen.queryByRole('link')).toBeNull()
+  })
+})
+
+describe('CardNote', () => {
+  it('sem nota e sem onPress não renderiza nada', async () => {
+    await render(<CardNote />)
+    expect(screen.queryByTestId('card-status')).toBeNull()
+    expect(screen.queryByText('Adicionar uma nota')).toBeNull()
+  })
+
+  it('com onPress vazio mostra "Adicionar uma nota" e com nota mostra botão "Editar nota"', async () => {
+    const onPress = jest.fn()
+    const { rerender } = await render(<CardNote onPress={onPress} />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Adicionar uma nota' }))
+    expect(onPress).toHaveBeenCalledTimes(1)
+
+    await rerender(<CardNote note="oi" onPress={onPress} />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Editar nota' }))
+    expect(onPress).toHaveBeenCalledTimes(2)
   })
 })
