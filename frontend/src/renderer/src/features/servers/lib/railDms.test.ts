@@ -37,6 +37,12 @@ describe('unreadRailDms', () => {
     expect(unreadRailDms(list, unread)).toHaveLength(MAX_RAIL_DMS)
   })
 
+  it('a conversa da chamada em que estou fica de fora: ela tem o próprio lugar no trilho', () => {
+    const list = [conv('a', '2026-11-01'), conv('b', '2026-11-02')]
+    const unread = { 'conversation:a': 2, 'conversation:b': 1 }
+    expect(unreadRailDms(list, unread, 'b').map((e) => e.conv.id)).toEqual(['a'])
+  })
+
   it('nada não lido: lista vazia', () => {
     expect(unreadRailDms([conv('a', '2026-11-01')], { 'conversation:a': 0 })).toEqual([])
   })
@@ -46,5 +52,10 @@ describe('railDmLabel', () => {
   it('nome e quantas mensagens, no singular e no plural', () => {
     expect(railDmLabel('Ana', 1)).toBe('Ana, 1 mensagem não lida')
     expect(railDmLabel('Ana', 3)).toBe('Ana, 3 mensagens não lidas')
+  })
+
+  it('em chamada, com e sem mensagem não lida', () => {
+    expect(railDmLabel('Ana', 0, true)).toBe('Ana, em chamada')
+    expect(railDmLabel('Ana', 2, true)).toBe('Ana, em chamada, 2 mensagens não lidas')
   })
 })

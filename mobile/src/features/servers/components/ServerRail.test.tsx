@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
+import { colors } from '../../../shared/theme/tokens'
 import type { Server } from '../api/servers'
 import { ServerRail } from './ServerRail'
 
@@ -55,7 +56,7 @@ describe('ServerRail', () => {
     const onOpenDm = jest.fn()
     const dms = [{ id: 'c1', title: 'Ana', type: 'dm' as const, avatarUrl: null, unread: 3 }]
     const { toJSON } = await render(
-      <ServerRail servers={servers} selectedId="s1" onSelect={() => {}} unreadDms={dms} onOpenDm={onOpenDm} />
+      <ServerRail servers={servers} selectedId="s1" onSelect={() => {}} dms={dms} onOpenDm={onOpenDm} />
     )
     const dm = screen.getByRole('button', { name: 'Ana, 3 mensagens não lidas' })
     expect(screen.getByLabelText('3 mensagens não lidas')).toBeOnTheScreen()
@@ -63,6 +64,31 @@ describe('ServerRail', () => {
     expect(labels?.map((l) => l.split('"')[3])).toEqual(['Mensagens diretas', 'Ana, 3 mensagens não lidas', 'BH RX'])
     await fireEvent.press(dm)
     expect(onOpenDm).toHaveBeenCalledWith(dms[0])
+  })
+
+  it('em chamada privada: contorno e selo de voz, mesmo sem não lida (#921)', async () => {
+    const dms = [{ id: 'c1', title: 'Ana', type: 'dm' as const, avatarUrl: null, unread: 0, inCall: true }]
+    await render(<ServerRail servers={servers} selectedId="s1" onSelect={() => {}} dms={dms} />)
+    expect(screen.getByRole('button', { name: 'Ana, em chamada' })).toBeOnTheScreen()
+    expect(screen.getByTestId('rail-call-ring', { includeHiddenElements: true })).toHaveStyle({ borderColor: colors.green })
+    expect(screen.getByTestId('rail-call-badge', { includeHiddenElements: true })).toHaveStyle({ backgroundColor: colors.greenStrong })
+    expect(screen.queryByLabelText(/não lida/)).toBeNull()
+  })
+
+  it('em chamada e com não lidas: um item só, com os dois selos', async () => {
+    const dms = [{ id: 'c1', title: 'Ana', type: 'dm' as const, avatarUrl: null, unread: 2, inCall: true }]
+    await render(<ServerRail servers={servers} selectedId="s1" onSelect={() => {}} dms={dms} />)
+    expect(screen.getAllByRole('button', { name: /^Ana/ })).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Ana, em chamada, 2 mensagens não lidas' })).toBeOnTheScreen()
+    expect(screen.getByTestId('rail-call-badge', { includeHiddenElements: true })).toBeTruthy()
+    expect(screen.getByLabelText('2 mensagens não lidas')).toBeOnTheScreen()
+  })
+
+  it('só não lida: sem contorno nem selo de voz', async () => {
+    const dms = [{ id: 'c1', title: 'Ana', type: 'dm' as const, avatarUrl: null, unread: 1 }]
+    await render(<ServerRail servers={servers} selectedId="s1" onSelect={() => {}} dms={dms} />)
+    expect(screen.queryByTestId('rail-call-ring', { includeHiddenElements: true })).toBeNull()
+    expect(screen.queryByTestId('rail-call-badge', { includeHiddenElements: true })).toBeNull()
   })
 
   it('o "+" no fim abre criar ou entrar', async () => {
