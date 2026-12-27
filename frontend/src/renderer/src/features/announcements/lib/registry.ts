@@ -1,6 +1,7 @@
 import ApoioAnnouncement from '../../apoio/components/ApoioAnnouncement'
 import CobbleverseAnnouncement from '../../gameservers/components/CobbleverseAnnouncement'
 import GameServersAnnouncement from '../../gameservers/components/GameServersAnnouncement'
+import McpAnnouncement, { MCP_ANNOUNCEMENT_ID } from '../../mcp/components/McpAnnouncement'
 import ServerRankingAnnouncement from '../../ranking/components/ServerRankingAnnouncement'
 import RetrospectivaAnnouncement from '../../retrospectiva/components/RetrospectivaAnnouncement'
 import SalinhasEmJogoAnnouncement, { SALINHAS_ANNOUNCEMENT_ID } from '../../salinhasEmJogo/components/SalinhasEmJogoAnnouncement'
@@ -44,5 +45,7 @@ export const ANNOUNCEMENTS: readonly Announcement[] = [
   { id: 'servidores-de-jogos', Content: GameServersAnnouncement },
   { id: 'cobbleverse-da-salinha', news: '2026-12-13', Content: CobbleverseAnnouncement },
   // O v1 ('salinhas-em-jogo') foi trocado pelo v2 com o como usar; nunca reaproveite o id antigo.
-  { id: SALINHAS_ANNOUNCEMENT_ID, Content: SalinhasEmJogoAnnouncement }
+  { id: SALINHAS_ANNOUNCEMENT_ID, Content: SalinhasEmJogoAnnouncement },
+  // Sem `news` de propósito: conta nova também vê (decisão do dono).
+  { id: MCP_ANNOUNCEMENT_ID, Content: McpAnnouncement }
 ]

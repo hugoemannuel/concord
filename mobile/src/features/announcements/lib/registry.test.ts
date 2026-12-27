@@ -13,12 +13,12 @@ function queue(accountCreatedAt?: string): string[] {
   }
 }
 
-const ALL = ['retrospectiva-2026', 'rank-global-servidores', 'servidores-de-jogos', 'cobbleverse-da-salinha', 'salinhas-em-jogo-v2']
+const ALL = ['retrospectiva-2026', 'rank-global-servidores', 'servidores-de-jogos', 'cobbleverse-da-salinha', 'salinhas-em-jogo-v2', 'ia-cria-servidores']
 
 describe('fila de anúncios por idade da conta', () => {
-  it('conta nova vê só os servidores de jogos e o Salinhas em Jogo, nesta ordem', () => {
-    expect(queue('2026-12-27T03:00:00Z')).toEqual(['servidores-de-jogos', 'salinhas-em-jogo-v2'])
-    expect(queue('2027-05-01T12:00:00Z')).toEqual(['servidores-de-jogos', 'salinhas-em-jogo-v2'])
+  it('conta nova vê só os servidores de jogos, o Salinhas em Jogo e a IA, nesta ordem', () => {
+    expect(queue('2026-12-27T03:00:00Z')).toEqual(['servidores-de-jogos', 'salinhas-em-jogo-v2', 'ia-cria-servidores'])
+    expect(queue('2027-05-01T12:00:00Z')).toEqual(['servidores-de-jogos', 'salinhas-em-jogo-v2', 'ia-cria-servidores'])
   })
 
   it('conta de antes das novidades, ou sem data, vê todos como antes', () => {
@@ -27,6 +27,6 @@ describe('fila de anúncios por idade da conta', () => {
   })
 
   it('a retrospectiva só some para conta criada a partir de 27/12', () => {
-    expect(queue('2026-12-27T02:59:59Z')).toEqual(['retrospectiva-2026', 'servidores-de-jogos', 'salinhas-em-jogo-v2'])
+    expect(queue('2026-12-27T02:59:59Z')).toEqual(['retrospectiva-2026', 'servidores-de-jogos', 'salinhas-em-jogo-v2', 'ia-cria-servidores'])
   })
 })

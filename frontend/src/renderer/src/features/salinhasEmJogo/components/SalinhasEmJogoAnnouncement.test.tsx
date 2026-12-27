@@ -19,8 +19,8 @@ describe('anúncio do Salinhas em Jogo', () => {
     expect(html).toContain('Publicar minha primeira partida')
   })
 
-  it('o v2 entra no fim da lista com id novo (sai de novo para quem viu o v1)', () => {
-    expect(ANNOUNCEMENTS[ANNOUNCEMENTS.length - 1].id).toBe('salinhas-em-jogo-v2')
+  it('o v2 está na lista com id novo (sai de novo para quem viu o v1)', () => {
+    expect(ANNOUNCEMENTS.some((a) => a.id === 'salinhas-em-jogo-v2')).toBe(true)
     expect(ANNOUNCEMENTS.some((a) => a.id === 'salinhas-em-jogo')).toBe(false)
   })
 })

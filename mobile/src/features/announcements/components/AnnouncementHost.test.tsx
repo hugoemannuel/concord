@@ -96,7 +96,7 @@ describe('AnnouncementHost e a idade da conta', () => {
   const RANK = 'Chegou o rank global de servidores'
   const JOGOS = 'A Salinha agora tem servidores de jogos'
 
-  it('espera a conta chegar; se é nova, vai direto aos servidores de jogos e depois ao Salinhas em Jogo', async () => {
+  it('espera a conta chegar; se é nova, vai direto aos servidores de jogos e depois ao Salinhas em Jogo e à IA', async () => {
     useAuthStore.setState({ user: null })
     useRetrospectivaStore.setState({ available: true, preview: false, year: 2026 })
     await render(<AnnouncementHost />)
@@ -108,8 +108,10 @@ describe('AnnouncementHost e a idade da conta', () => {
     await act(async () => fireEvent.press(screen.getByText('Fechar')))
     expect(screen.getByText('Salinhas em Jogo: jogue contra outros servidores')).toBeOnTheScreen()
     await act(async () => fireEvent.press(screen.getByText('Agora não')))
+    expect(screen.getByText('Sua IA agora cria e configura seus servidores')).toBeOnTheScreen()
+    await act(async () => fireEvent.press(screen.getByText('Entendi')))
     expect(screen.toJSON()).toBeNull()
-    expect(mockMark.mock.calls).toEqual([['servidores-de-jogos'], ['salinhas-em-jogo-v2']])
+    expect(mockMark.mock.calls).toEqual([['servidores-de-jogos'], ['salinhas-em-jogo-v2'], ['ia-cria-servidores']])
   })
 
   it('conta sem data de criação: começa pelo rank, como antes', async () => {

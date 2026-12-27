@@ -1,5 +1,6 @@
 import { CobbleverseAnnouncement } from '../../gameservers/components/CobbleverseAnnouncement'
 import { GameServersAnnouncement } from '../../gameservers/components/GameServersAnnouncement'
+import { MCP_ANNOUNCEMENT_ID, McpAnnouncement } from '../../mcp/components/McpAnnouncement'
 import { ServerRankingAnnouncement } from '../../ranking/components/ServerRankingAnnouncement'
 import { RetrospectivaAnnouncement } from '../../retrospectiva/components/RetrospectivaAnnouncement'
 import { SALINHAS_ANNOUNCEMENT_ID, SalinhasEmJogoAnnouncement } from '../../salinhasEmJogo/components/SalinhasEmJogoAnnouncement'
@@ -19,5 +20,7 @@ export const ANNOUNCEMENTS: readonly Announcement[] = [
   { id: 'rank-global-servidores', Content: ServerRankingAnnouncement, news: '2026-12-10' },
   { id: 'servidores-de-jogos', Content: GameServersAnnouncement },
   { id: 'cobbleverse-da-salinha', Content: CobbleverseAnnouncement, news: '2026-12-13' },
-  { id: SALINHAS_ANNOUNCEMENT_ID, Content: SalinhasEmJogoAnnouncement }
+  { id: SALINHAS_ANNOUNCEMENT_ID, Content: SalinhasEmJogoAnnouncement },
+  // Sem `news` de propósito: conta nova também vê (decisão do dono).
+  { id: MCP_ANNOUNCEMENT_ID, Content: McpAnnouncement }
 ]

@@ -60,8 +60,8 @@ retrospectiva) contando como novidade o que para ele sempre existiu.
 - Cada anúncio pode ter `news`, o dia (`AAAA-MM-DD`, à meia-noite de Brasília) em que virou
   novidade. Conta criada nesse dia ou depois **nunca** o vê; não fica pendente para depois.
   Sem `news`, todo mundo vê.
-- Conta nova vê só três, por decisão do dono: a campanha de apoio (enquanto aberta), os
-  servidores de jogos e as Salinhas em Jogo. Ficam de fora o tema de Natal (2026-12-15), o
+- Conta nova vê só quatro, por decisão do dono: a campanha de apoio (enquanto aberta), os
+  servidores de jogos, as Salinhas em Jogo e a IA que cria servidores. Ficam de fora o tema de Natal (2026-12-15), o
   rank global (2026-12-10), o Cobbleverse (2026-12-13) e a retrospectiva.
 - A retrospectiva usa 2026-12-27, o dia desta regra, e não o da abertura (28/12): quem já
   tinha conta antes continua recebendo o convite.

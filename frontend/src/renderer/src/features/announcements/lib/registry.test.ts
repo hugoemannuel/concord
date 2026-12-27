@@ -22,22 +22,25 @@ const TODOS = [
   'campanha-apoio-coracao',
   'servidores-de-jogos',
   'cobbleverse-da-salinha',
-  'salinhas-em-jogo-v2'
+  'salinhas-em-jogo-v2',
+  'ia-cria-servidores'
 ]
 
 describe('fila de anúncios por idade da conta', () => {
-  it('conta nova vê só os três que valem para todos, na ordem', () => {
+  it('conta nova vê só os quatro que valem para todos, na ordem', () => {
     expect(fila({ accountCreatedAt: '2026-12-27T15:00:00Z' })).toEqual([
       'campanha-apoio-coracao',
       'servidores-de-jogos',
-      'salinhas-em-jogo-v2'
+      'salinhas-em-jogo-v2',
+      'ia-cria-servidores'
     ])
   })
 
-  it('conta nova com a campanha de apoio fechada: só os outros dois', () => {
+  it('conta nova com a campanha de apoio fechada: só os outros três', () => {
     expect(fila({ accountCreatedAt: '2026-12-27T15:00:00Z', apoioOpen: false })).toEqual([
       'servidores-de-jogos',
-      'salinhas-em-jogo-v2'
+      'salinhas-em-jogo-v2',
+      'ia-cria-servidores'
     ])
   })
 

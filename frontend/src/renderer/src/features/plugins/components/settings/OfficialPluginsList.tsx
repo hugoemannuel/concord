@@ -1,11 +1,13 @@
-import { useId, useState } from 'react'
+import { useId } from 'react'
 import { ChevronDownIcon } from '../../../../shared/ui/icons'
 import SectionHeader from '../../../../shared/ui/SectionHeader'
 import { OFFICIAL_PLUGINS, type OfficialPlugin } from '../../lib/officialPlugins'
+import { useOfficialPluginStore } from '../../store/officialPluginStore'
 
 /** Um plugin da Salinha: o cartão abre e mostra o conteúdo dele aqui mesmo. */
 function OfficialCard({ plugin }: { plugin: OfficialPlugin }): React.JSX.Element {
-  const [open, setOpen] = useState(false)
+  const open = useOfficialPluginStore((s) => s.openId === plugin.id)
+  const toggle = useOfficialPluginStore((s) => s.toggle)
   const contentId = useId()
   const { icon: Icon, Content } = plugin
   return (
@@ -14,7 +16,7 @@ function OfficialCard({ plugin }: { plugin: OfficialPlugin }): React.JSX.Element
         type="button"
         aria-expanded={open}
         aria-controls={contentId}
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => toggle(plugin.id)}
         className="focus-ring-inset flex min-h-14 w-full cursor-pointer items-center gap-3 p-3 text-left hover:bg-fg/5"
       >
         <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand/15 text-brand">
