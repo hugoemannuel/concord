@@ -1,6 +1,6 @@
 # 0101. Tema sazonal de Natal: uma camada por cima da escolha de tema, com arte e sons gravados
 
-- Status: aceito
+- Status: aceito; o modal, emendado em 2026-12-27 (ver "Emenda: conta nova não vê o modal")
 - Data: 2026-12-15
 - Complementa: [0040](0040-aparencia-personalizada.md), [0043](0043-aparencia-v3.md) e [0092](0092-anuncios-unicos-no-aparelho.md)
 
@@ -112,6 +112,13 @@ Opção 2, (b) e (ii), na pasta nova `features/seasonal`.
 - Os clipes foram conferidos por medição (duração, parciais, volume), não de ouvido: quem
   montou não ouve áudio. Som que desagradar se troca substituindo o MP3 do evento.
 - App Android fica de fora: não tem troca de tema.
+
+## Emenda: conta nova não vê o modal (2026-12-27)
+
+O tema continua chegando ligado para todos, mas o modal agora é só para conta criada antes de
+2026-12-15 ([ADR 0092](0092-anuncios-unicos-no-aparelho.md), emenda): para quem chegou depois,
+não houve troca de tema para avisar. Essa pessoa desliga em Configurações → Aparência, no
+"Voltar para o meu tema" ou escolhendo qualquer outro tema.
 
 ## Fontes
 

@@ -15,6 +15,8 @@ export interface AnnouncementContext {
   natalOn: boolean
   /** A retrospectiva do ano abriu para todos (ADR 0125). */
   retrospectivaOpen?: boolean
+  /** Quando a conta foi criada; sem isto, nenhum anúncio é escondido pela data. */
+  accountCreatedAt?: string
 }
 
 export interface Announcement {
@@ -23,4 +25,9 @@ export interface Announcement {
   Content: ComponentType<AnnouncementContentProps>
   /** Só aparece quando vale (sem isto, sempre). Fora da condição, fica pendente. */
   available?: (ctx: AnnouncementContext) => boolean
+  /**
+   * O dia (AAAA-MM-DD, em Brasília) em que virou novidade. Conta criada nesse
+   * dia ou depois nunca vê: para ela sempre foi assim. Sem isto, todos veem.
+   */
+  news?: string
 }
