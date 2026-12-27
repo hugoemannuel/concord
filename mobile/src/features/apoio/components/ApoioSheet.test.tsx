@@ -77,8 +77,8 @@ describe('passo do valor', () => {
   })
 
   it('quem não pode apoiar vê o motivo no botão desativado', async () => {
-    await step({ view: { ...view, can_donate: false, blocked: 'email' } })
-    expect(screen.getByRole('button', { name: 'Confirme seu e-mail para apoiar' })).toBeDisabled()
+    await step({ view: { ...view, can_donate: false, blocked: 'guest' } })
+    expect(screen.getByRole('button', { name: 'Crie sua conta para apoiar' })).toBeDisabled()
   })
 
   it('mostra o erro do último envio como alerta', async () => {

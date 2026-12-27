@@ -11,16 +11,23 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Conta real (anti-farm do Festeiro, do Amigos, do nível do servidor e do
-// "outra conta real ouvindo" do tempo de call, do Barulhento e do DJ): não
-// é bot e confirmou o e-mail, sem prazo de idade da conta. Só elas fazem
-// número no pico da call, contam como amigo e dão XP ao servidor. A função SQL
-// server_level_real (migration 000170) tem a mesma regra; contareal_test.go
-// trava os dois.
+// Conta real (anti-farm do Festeiro, do Amigos, do Dono, da Primeira mensagem
+// e do "outra conta real ouvindo" do tempo de call, do Barulhento e do DJ):
+// não é bot e confirmou o e-mail, sem prazo de idade da conta. Vale só para o
+// que uma conta rende às OUTRAS: quem não confirmou ganha os próprios badges
+// como todo mundo (decisão do dono, 2026-12-27).
 
 // contaRealSQL é a condição "u é conta real" (alias da tabela de users).
 func contaRealSQL(alias string) string {
 	return fmt.Sprintf("(NOT %[1]s.is_bot AND %[1]s.email_verified_at IS NOT NULL)", alias)
+}
+
+// pessoaSQL é a condição "u é uma pessoa com conta" (nem bot, nem visitante),
+// com ou sem o e-mail confirmado: o que vale para o que a conta rende a si
+// mesma e ao servidor. A função SQL server_level_real (migration 000306) tem a
+// mesma regra; contareal_test.go trava as duas.
+func pessoaSQL(alias string) string {
+	return fmt.Sprintf("(NOT %[1]s.is_bot AND NOT %[1]s.is_guest)", alias)
 }
 
 // RealAccountSource diz quais destes usuários são contas reais (Repository).
@@ -37,7 +44,7 @@ const (
 
 // RealAccountCache guarda, só de quem está em call, se é conta real e quando
 // foi conferido. Só um tick usa (sem mutex). Também serve ao nível do
-// servidor (internal/serverlevel), que conta as mesmas contas reais.
+// servidor (NewPeopleCache).
 type RealAccountCache struct {
 	src     RealAccountSource
 	checked map[string]realEntry
@@ -59,6 +66,19 @@ func (s *Service) WithRealAccounts(src RealAccountSource) *Service {
 // NewRealAccountCache monta o cache sobre a fonte (o Repository).
 func NewRealAccountCache(src RealAccountSource) *RealAccountCache {
 	return &RealAccountCache{src: src, checked: make(map[string]realEntry)}
+}
+
+// peopleSource responde com quem é pessoa, em vez de conta real.
+type peopleSource struct{ repository *Repository }
+
+func (p peopleSource) RealAccounts(ctx context.Context, userIDs []string) (map[string]bool, error) {
+	return p.repository.People(ctx, userIDs)
+}
+
+// NewPeopleCache é o mesmo cache para quem conta qualquer pessoa com conta,
+// mesmo sem o e-mail confirmado (nível do servidor).
+func NewPeopleCache(repository *Repository) *RealAccountCache {
+	return NewRealAccountCache(peopleSource{repository})
 }
 
 // realAccountsIn: as contas reais entre quem está ouvindo nas calls com mais
@@ -120,14 +140,22 @@ func (r *RealAccountCache) refresh(ctx context.Context, ids []string, now time.T
 
 // RealAccounts: quais destes usuários são contas reais.
 func (r *Repository) RealAccounts(ctx context.Context, userIDs []string) (map[string]bool, error) {
+	return r.usersWhere(ctx, contaRealSQL("u"), userIDs)
+}
+
+// People: quais destes usuários são pessoas com conta (nem bot, nem
+// visitante), com ou sem o e-mail confirmado.
+func (r *Repository) People(ctx context.Context, userIDs []string) (map[string]bool, error) {
+	return r.usersWhere(ctx, pessoaSQL("u"), userIDs)
+}
+
+// usersWhere: quais destes usuários passam na condição (com o alias u).
+func (r *Repository) usersWhere(ctx context.Context, condition string, userIDs []string) (map[string]bool, error) {
 	// Erro do Query volta pelo CollectRows (idioma do pgx).
-	rows, _ := r.db.Query(ctx, `
-		SELECT u.id::text FROM users u
-		WHERE u.id = ANY($1::uuid[])
-		  AND `+contaRealSQL("u"), userIDs)
+	rows, _ := r.db.Query(ctx, `SELECT u.id::text FROM users u WHERE u.id = ANY($1::uuid[]) AND `+condition, userIDs)
 	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	if err != nil {
-		return nil, fmt.Errorf("contas reais: %w", err)
+		return nil, fmt.Errorf("contas que valem: %w", err)
 	}
 	return idSet(ids), nil
 }

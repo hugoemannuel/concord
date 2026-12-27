@@ -8,7 +8,6 @@ import { useAuthStore } from '../../auth/store/authStore'
 import { commitMe } from '../../auth/store/accountActions'
 import { patchMemberProfile } from '../../memberProfiles/api/memberProfiles'
 import type { NoteScope } from '../lib/noteEditor'
-import { useBoasVindasStore } from '../../boasvindas/store/boasVindasStore'
 import { useChannelNameStore } from '../../servers/store/channelNameStore'
 import { useChatStore } from '../../chat/store/chatStore'
 import { endSessionState } from '../../auth/store/sessionEnd'
@@ -49,7 +48,6 @@ async function resetLocalSession(loginPath = '/login'): Promise<void> {
   useProfileStore.getState().reset()
   useMemberProfileStore.getState().reset()
   useChannelNameStore.getState().reset()
-  useBoasVindasStore.getState().reset()
   useChatStore.getState().disconnect()
   useProfileCardStore.getState().close()
   useSettingsStore.getState().forceClose()

@@ -42,8 +42,6 @@ func (a *app) wireCore() {
 	a.userRepository = user.UserRepository(a.db)
 	a.userService = user.UserService(a.userRepository)
 	checkLoginIndexes(a.userService)
-	// Toda rota autenticada passa aqui: o "sim" fica em cache (trocar o e-mail esquece).
-	a.requireVerified = auth.RequireVerified(a.userRepository.IsVerified)
 
 	// WebSocket hub (criado antes dos serviços que publicam eventos)
 	a.bus = botevent.NewBus()

@@ -50,6 +50,13 @@ func (p *Publisher) PublishReactionRemove(ev message.ReactionEvent) {
 
 func (p *Publisher) PublishMemberJoin(ev server.MemberJoinEvent) {
 	p.Hub.PublishMemberJoin(ev)
+	if !ev.Quiet {
+		p.PublishMemberArrived(ev)
+	}
+}
+
+// PublishMemberArrived é a parte dos bots: os apps já souberam de quem entrou calado.
+func (p *Publisher) PublishMemberArrived(ev server.MemberJoinEvent) {
 	community := ev.Member.IsBot && !bot.IsBot(ev.Member.UserID)
 	if community {
 		p.installs(func(i *Installs) { i.add(ev.ServerID, ev.Member.UserID) })

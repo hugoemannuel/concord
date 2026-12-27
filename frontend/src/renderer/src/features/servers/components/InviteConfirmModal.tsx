@@ -8,7 +8,7 @@ import { InviteBackdrop, InviteServerIcon, InviteServerInfo } from './InviteServ
 import InviteConfirmActions from './InviteConfirmActions'
 import { ButtonSkeleton, InvitePreviewSkeleton } from '../../../shared/ui/skeleton/layouts'
 import { Skeleton } from '../../../shared/ui/skeleton/Skeleton'
-import { useInviteJoin, type InviteJoin } from '../hooks/useInviteJoin'
+import { useInviteJoin } from '../hooks/useInviteJoin'
 import { useInvitePreview } from '../hooks/useInvitePreview'
 
 /**
@@ -69,7 +69,7 @@ function InviteConfirm({ code }: { code: string }): React.JSX.Element {
               <div className="flex w-full flex-1 flex-col justify-center">
                 <InviteServerInfo preview={preview} code={code} signedIn />
               </div>
-              <InviteNotices join={join} />
+              <InviteError message={join.joinError} />
               <InviteConfirmActions preview={preview} isMember={isMember} join={join} onOpen={openServer} onClose={close} />
             </div>
           )}
@@ -122,19 +122,15 @@ function InviteUnavailable({ message, onClose }: { message: string; onClose: () 
   )
 }
 
-function InviteNotices({ join }: { join: InviteJoin }): React.JSX.Element {
+function InviteError({ message }: { message: string | null }): React.JSX.Element | null {
+  if (!message) return null
   return (
-    <>
-      {join.joinError && (
-        <p
-          role="alert"
-          className="mt-6 w-full rounded-lg border border-danger/30 bg-danger/15 px-3 py-2 text-center text-ds-sm text-danger"
-        >
-          {join.joinError}
-        </p>
-      )}
-      {join.notice && <p className="mt-6 w-full text-center text-ds-sm text-success">{join.notice}</p>}
-    </>
+    <p
+      role="alert"
+      className="mt-6 w-full rounded-lg border border-danger/30 bg-danger/15 px-3 py-2 text-center text-ds-sm text-danger"
+    >
+      {message}
+    </p>
   )
 }
 

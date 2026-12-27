@@ -107,7 +107,7 @@ func (a *app) wireChat() {
 		user.SoundRoutes(api, entranceSoundHandler, a.authMiddleware)
 		user.SoundRoutes(api, exitSoundHandler, a.authMiddleware)
 		user.SoundRoutes(api, liveSoundHandler, a.authMiddleware)
-		server.ServerRoutes(api, serverHandler, a.authMiddleware, a.requireVerified, auth.OptionalAuthMiddleware(a.authService))
+		server.ServerRoutes(api, serverHandler, a.authMiddleware, auth.OptionalAuthMiddleware(a.authService))
 		server.RailLayoutRoutes(api, railLayoutHandler, a.authMiddleware)
 		conversation.ConversationRoutes(api, conversationHandler, a.authMiddleware)
 		message.MessageRoutes(api, a.messageHandler, a.authMiddleware)

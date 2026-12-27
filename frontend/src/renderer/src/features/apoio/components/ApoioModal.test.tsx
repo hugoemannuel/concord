@@ -50,9 +50,9 @@ describe('ApoioAmountStep', () => {
   })
 
   it('quem não pode apoiar vê o motivo no botão desativado', () => {
-    const html = amount({ can_donate: false, blocked: 'email' })
-    expect(html).toContain('Confirme seu e-mail para apoiar')
-    expect(html).toMatch(/<button[^>]*disabled[^>]*>.*Confirme seu e-mail para apoiar/s)
+    const html = amount({ can_donate: false, blocked: 'guest' })
+    expect(html).toContain('Crie sua conta para apoiar')
+    expect(html).toMatch(/<button[^>]*disabled[^>]*>.*Crie sua conta para apoiar/s)
   })
 
   it('mostra o erro do último envio como alerta', () => {

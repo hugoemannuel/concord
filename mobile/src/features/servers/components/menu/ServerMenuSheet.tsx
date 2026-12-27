@@ -4,6 +4,7 @@ import { showToast } from '../../../../shared/store/toastStore'
 import { colors } from '../../../../shared/theme/tokens'
 import { ConfirmSheet } from '../../../../shared/ui/ConfirmSheet'
 import { ModalSheet } from '../../../../shared/ui/ModalSheet'
+import { COMING_BACK } from '../../../oficial/lib/officialCopy'
 import { ServerLevelDetails } from '../../../serverlevel/components/ServerLevelDetails'
 import { deleteServer, leaveServer, type Server } from '../../api/servers'
 import { useServerSettingsAccess } from '../../hooks/useServerSettingsAccess'
@@ -53,7 +54,8 @@ export function ServerMenuSheet({ server, onClose }: { server: Server; onClose: 
   if (panel === 'leave') {
     return (
       <ConfirmSheet title={`Sair de ${server.name}`} confirmLabel="Sair do servidor" onClose={onClose} onConfirm={() => removeAfter(leaveServer(server.id), server, 'Não foi possível sair do servidor.')}>
-        Você sai de <Text style={styles.strong}>{server.name}</Text> e só volta com um novo convite.
+        Você sai de <Text style={styles.strong}>{server.name}</Text>
+        {server.official ? `. ${COMING_BACK}` : ' e só volta com um novo convite.'}
       </ConfirmSheet>
     )
   }

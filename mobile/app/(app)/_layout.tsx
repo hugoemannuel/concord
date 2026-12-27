@@ -9,6 +9,7 @@ import { BotsHost } from '../../src/features/botMessages/components/BotsHost'
 import { BoasVindasHost } from '../../src/features/boasvindas/components/BoasVindasHost'
 import { FestasHost } from '../../src/features/festas/components/FestasHost'
 import { JoinRequestsSync } from '../../src/features/joinrequests/components/JoinRequestsSync'
+import { OfficialIntroHost } from '../../src/features/oficial/components/OfficialIntroHost'
 import { RetrospectivaHost } from '../../src/features/retrospectiva/components/RetrospectivaHost'
 import { PublishMatchHost } from '../../src/features/salinhasEmJogo/components/PublishMatchHost'
 import { ReportsSync } from '../../src/features/reports/components/ReportsSync'
@@ -54,6 +55,8 @@ export default function AppLayout() {
       <ReportsSync />
       {/* Regras e perguntas de quem entra num servidor (ADR 0119). */}
       <BoasVindasHost />
+      {/* A primeira vez no servidor oficial da Salinha (ADR 0142), antes das boas-vindas. */}
+      <OfficialIntroHost />
       {/* Respostas dos bots aos comandos e botões, e o modal que um bot abre. */}
       <BotsHost />
       {/* Lembretes e mensagens agendadas (ADR 0116). */}

@@ -8,32 +8,6 @@ const LINK = 'cursor-pointer text-ds-sm font-medium text-muted hover:text-strong
 
 type Me = ReturnType<typeof useAuthStore.getState>['user']
 
-function UnverifiedActions({ me, join, onClose }: { me: Me; join: InviteJoin; onClose: () => void }): React.JSX.Element {
-  return (
-    <>
-      <p className="mt-6 text-center text-ds-sm text-normal">
-        Confirme seu e-mail{me?.email ? ` (${me.email})` : ''} para entrar no servidor.
-        O link está no e-mail que enviamos.
-      </p>
-      <Button className="mt-4 w-full py-2.5" onClick={() => void join.recheckEmail()} disabled={join.checking}>
-        {join.checking ? 'Conferindo...' : 'Já confirmei'}
-      </Button>
-      <div className="mt-3 flex gap-4">
-        <button
-          type="button"
-          className="cursor-pointer text-ds-sm font-medium text-link hover:text-strong hover:underline"
-          onClick={() => void join.resend()}
-        >
-          Reenviar e-mail
-        </button>
-        <button type="button" className={LINK} onClick={onClose}>
-          Não, obrigado
-        </button>
-      </div>
-    </>
-  )
-}
-
 function MemberActions({ serverId, onOpen, onClose }: { serverId?: string; onOpen: (id: string) => void; onClose: () => void }): React.JSX.Element {
   return (
     <>
@@ -89,8 +63,6 @@ export default function InviteConfirmActions({
       </Button>
     )
   }
-  // Entrar em servidor pede o e-mail confirmado (contas antigas não trazem o campo).
-  if (me?.email_verified === false && !isMember) return <UnverifiedActions me={me} join={join} onClose={onClose} />
   if (isMember) return <MemberActions serverId={preview.server_id} onOpen={onOpen} onClose={onClose} />
   return <AcceptActions me={me} join={join} onClose={onClose} />
 }

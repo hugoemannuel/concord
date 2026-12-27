@@ -26,7 +26,7 @@ func TestDonateRecusaForaDaFaixa(t *testing.T) {
 
 func TestDonateRecusaContaNaoReal(t *testing.T) {
 	e := newEnv()
-	for _, b := range []string{BlockedBot, BlockedGuest, BlockedEmail} {
+	for _, b := range []string{BlockedBot, BlockedGuest} {
 		e.store.users["x"] = fakeUser{blocked: b}
 		if _, err := e.svc.Donate(ctx, "x", 2500); !errors.Is(err, ErrNotEligible) {
 			t.Errorf("%s: err = %v", b, err)
@@ -188,9 +188,9 @@ func TestViewNaoExpoeValoresDosOutros(t *testing.T) {
 
 func TestViewMostraMotivoDeNaoPoderApoiar(t *testing.T) {
 	e := newEnv()
-	e.store.users["c"] = fakeUser{blocked: BlockedEmail}
+	e.store.users["c"] = fakeUser{blocked: BlockedGuest}
 	v, _ := e.svc.View(ctx, "c")
-	if v.CanDonate || v.Blocked != BlockedEmail || v.MyPosition != 0 {
+	if v.CanDonate || v.Blocked != BlockedGuest || v.MyPosition != 0 {
 		t.Fatalf("view = %+v", v)
 	}
 }

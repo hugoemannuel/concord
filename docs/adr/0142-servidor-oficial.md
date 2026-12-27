@@ -1,0 +1,57 @@
+# 0142. Servidor oficial: toda conta nasce nele, e ele não conta como servidor em comum
+
+- Status: aceito
+- Data: 2026-12-27
+- Relacionado: [0119](0119-boas-vindas-guiadas-do-servidor.md), [0143](0143-email-nao-confirmado-nao-bloqueia.md)
+
+## Contexto
+
+Quem cria uma conta na Salinha cai num app vazio: sem amigos e sem servidor. O servidor oficial resolve isso, com gente para
+jogar, ajuda e novidades desde o primeiro minuto. Ele tem de aceitar a volta de quem saiu e não pode bagunçar o resto do app:
+
+- "Dividir um servidor" hoje libera ver quem está online, o @, o jogo e a música, mandar DM e aparecer nos aniversários. Com
+  todo mundo no mesmo servidor, tudo isso ficaria aberto para qualquer pessoa, e só parte disso faz sentido entre estranhos.
+- No rank de servidores ele ficaria em primeiro para sempre.
+
+## Opções consideradas
+
+1. **Uma marca no servidor (`servers.official`)**, com as exceções nas consultas que tratam de servidor em comum e de rank.
+2. **Um id fixo na configuração.** Sem coluna, mas cada consulta teria de receber o id, e um esquecimento abriria a
+   privacidade sem ninguém notar.
+3. **Entrar só ao abrir** (o servidor aparece na lista sem a pessoa ser membro). Não mexeria em "servidor em comum", mas
+   criaria um segundo tipo de participação em canais, permissões, não lidas e notificações.
+
+## Decisão
+
+Opção 1. No máximo um servidor tem a marca (índice único parcial). Num servidor próprio da Salinha não há nenhum, e nada muda.
+
+- **Entrada** (`internal/oficial`): o cadastro põe a pessoa no servidor antes de abrir a sessão, sem mensagem no canal de
+  avisos, sem contar aos bots e avisando só menções. Se falhar, o cadastro segue. As contas que já existiam entram pela migration 000305, do mesmo
+  jeito.
+- **Primeira abertura**: uma janela pergunta se a pessoa continua ou sai. Continuar anuncia a chegada, como numa entrada
+  comum. Quem já estava nele ou entrou por convite não vê a janela. A resposta fica por conta (`official_server_intros`): sair e voltar não pergunta de novo.
+- **Volta**: `POST /official-server/join`, pelo botão no canto do rank de servidores. Quem foi banido não volta, e há limite
+  de entradas por hora, porque cada uma avisa o servidor.
+- **E-mail**: não é preciso confirmar para participar dele nem de servidor nenhum (ADR 0143).
+- **Status**: quem está nele vê quem está online, como em qualquer servidor (decisão do dono).
+- **Não conta como servidor em comum** para jogo e música, DM, cartão de perfil e aniversários. A exceção são os bots dele,
+  que trocam DM com qualquer um.
+- **O @ aparece na lista de membros**, como em qualquer servidor, porque é por ele que se menciona alguém. No cartão de perfil
+  e no rank, continua escondido de quem só tem o oficial em comum. Como a lista entrega centenas de @ de uma vez, os pedidos
+  de amizade passaram a ter limite por hora.
+- **Rank**: fica fora das duas listas, mas ganha XP e nível como qualquer um.
+
+## Consequências
+
+- Uma consulta nova que use "servidor em comum" precisa excluir o oficial. `TestDBOficialNaoContaComoServidorEmComum` cobre as
+  que existem hoje.
+- Cada mudança de status avisa todo mundo que está online no servidor oficial, ou seja, quase todo mundo que está no app.
+- É o primeiro servidor com centenas de pessoas: a busca de presença passou a ser dividida em pedidos de 150 ids, porque a URL
+  com todos passava do limite de alguns proxies.
+- Um app antigo pede a presença de todos de uma vez e, sem resposta, mostra a lista inteira offline até ser atualizado.
+- Quem se cadastra com o banco fora do ar pode ficar fora do servidor; entra depois pelo rank.
+- A lista de membros ainda desenha todos. Com milhares de pessoas ela vai precisar carregar por partes.
+
+## Fontes
+
+- Padrão do repo: `internal/server/admit.go` (ganchos da entrada), ADR 0119 (trava das regras) e `internal/relationship`.

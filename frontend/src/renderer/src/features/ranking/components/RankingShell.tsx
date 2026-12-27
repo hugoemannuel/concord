@@ -7,6 +7,8 @@ export const RANKING_PANEL_ID = 'rank-painel'
 interface ShellProps {
   /** As abas Pessoas | Servidores (no cabeçalho). */
   tabs?: ReactNode
+  /** No canto do cabeçalho (em tela estreita desce para a linha de baixo). */
+  action?: ReactNode
   /** Erro com dados antigos na tela: aviso no topo, sem trocar a lista. */
   staleError?: string | null
   onRetry: () => void
@@ -17,7 +19,7 @@ interface ShellProps {
 }
 
 /** Moldura da tela Rank global: cabeçalho, conteúdo rolável e faixa no pé. */
-function RankingShell({ tabs, staleError, onRetry, footer, panelLabelledBy, children }: ShellProps): React.JSX.Element {
+function RankingShell({ tabs, action, staleError, onRetry, footer, panelLabelledBy, children }: ShellProps): React.JSX.Element {
   return (
     <div className="flex h-full w-full overflow-hidden bg-primary backdrop-blur-2xl text-strong">
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
@@ -25,6 +27,7 @@ function RankingShell({ tabs, staleError, onRetry, footer, panelLabelledBy, chil
           <CrownIcon className="h-5 w-5 text-warning" />
           <h1 className="text-ds-md font-semibold">Rank global</h1>
           {tabs}
+          {action && <div className="ml-auto min-w-0">{action}</div>}
         </header>
         <main
           className="flex-1 overflow-y-auto p-4"

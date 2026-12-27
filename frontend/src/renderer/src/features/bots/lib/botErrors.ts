@@ -17,8 +17,7 @@ const MESSAGES: Record<string, string> = {
   invalid_note: 'Diga o motivo, em até 500 letras.',
   cannot_grant: 'Você não pode dar ao bot uma permissão que você não tem.',
   role_hierarchy: 'O cargo do bot está acima do seu. Peça a quem está acima dele.',
-  banned: 'Este bot foi banido do servidor. Desfaça o banimento para ele voltar.',
-  email_not_verified: 'Confirme o seu e-mail antes de criar um bot.'
+  banned: 'Este bot foi banido do servidor. Desfaça o banimento para ele voltar.'
 }
 
 const TOO_FAST = 'Você fez isso muitas vezes seguidas. Espere um pouco e tente de novo.'

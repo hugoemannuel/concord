@@ -33,7 +33,7 @@ var botOps = map[string]op{
 		note: "Conecte em url + \"?ticket=\" + ticket. O ticket vale uma vez, por 30 segundos. Até 10 por minuto."},
 
 	"GET /api/bots":                        {answer: []botapp.Bot{}},
-	"POST /api/bots":                       {body: []field{text("name", "").max(32).must(), text("username", "O @; sem ele, sai do nome.").max(32), text("description", "").max(400)}, fields: []field{refers("bot", "Bot").must()}, status: http.StatusCreated, note: "Até 10 bots por conta. Pede e-mail confirmado."},
+	"POST /api/bots":                       {body: []field{text("name", "").max(32).must(), text("username", "O @; sem ele, sai do nome.").max(32), text("description", "").max(400)}, fields: []field{refers("bot", "Bot").must()}, status: http.StatusCreated, note: "Até 10 bots por conta."},
 	"GET /api/bots/directory":              {query: []field{text("q", "Parte do nome ou da descrição.")}, answer: []botapp.PublicBot{}},
 	"GET /api/bots/:botId":                 {answer: botapp.PublicBot{}, note: "O dono recebe a ficha completa (Bot)."},
 	"GET /api/bots/:botId/servers":         {answer: []botapp.Target{}, note: "permissions é o máximo que você pode dar ao bot em cada servidor."},

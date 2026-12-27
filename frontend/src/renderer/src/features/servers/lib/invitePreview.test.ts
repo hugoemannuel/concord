@@ -26,9 +26,6 @@ describe('inviteErrorMessage', () => {
       'Este convite já foi usado o máximo de vezes. Peça um novo a quem te chamou.'
     )
     expect(inviteErrorMessage(apiError(403, 'banned'))).toBe('Você foi banido deste servidor.')
-    expect(inviteErrorMessage(apiError(403, 'email_not_verified'))).toBe(
-      'Confirme seu e-mail para entrar no servidor.'
-    )
     expect(inviteErrorMessage(apiError(429))).toBe(
       'Muitas tentativas. Espere um pouco e tente de novo.'
     )

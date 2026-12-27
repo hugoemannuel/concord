@@ -28,9 +28,6 @@ function errorMessage(err: unknown, editing: boolean): string {
     if (err.code === 'too_many_open') {
       return `Você já tem ${MAX_OPEN_PER_USER} propostas em votação. Espere uma terminar para criar outra.`
     }
-    if (err.code === 'email_not_verified') {
-      return 'Confirme seu e-mail para propor melhorias.'
-    }
     if (err.status === 403) return 'Você não pode editar esta proposta.'
   }
   if (err instanceof Error && err.message) return err.message

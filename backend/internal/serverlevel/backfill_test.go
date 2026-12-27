@@ -57,7 +57,7 @@ func TestBackfillCalculaOXPInicialSemAvisarSubida(t *testing.T) {
 	msg(ana, "oi", "40 days 3 hours")
 	msg(ana, "oi", "40 days 2 hours 30 minutes") // repetida em < 1 h: não conta
 	msg(ana, "oi", "40 days 1 hour")             // repetida depois de 1 h: conta
-	msg(nova, "oi", "40 days")                   // sem e-mail confirmado
+	msg(nova, "oi", "40 days")                   // sem e-mail confirmado: conta igual
 	msg(bot, "oi", "40 days")                    // bot
 	for i := 0; i < 60; i++ {                    // 60 mensagens no mesmo dia: teto de 100 XP
 		msg(bia, "msg "+uuid.NewString(), "20 days")
@@ -76,10 +76,10 @@ func TestBackfillCalculaOXPInicialSemAvisarSubida(t *testing.T) {
 	if err := tx.QueryRow(ctx, `SELECT xp, level FROM server_levels WHERE server_id = $1`, server).Scan(&xp, &level); err != nil {
 		t.Fatal(err)
 	}
-	// membros: ana e bia (100) + mensagens: ana 2 (4) e bia no teto (100) +
-	// figurinha (10) + som (10).
-	if xp != 224 {
-		t.Errorf("xp = %d, quer 224", xp)
+	// membros: ana, bia e nova (150) + mensagens: ana 2 (4), nova 1 (2) e bia no
+	// teto (100) + figurinha (10) + som (10).
+	if xp != 276 {
+		t.Errorf("xp = %d, quer 276", xp)
 	}
 	if level != nil {
 		t.Errorf("level = %v, quer NULL (o backend acerta sem aviso)", *level)
@@ -88,7 +88,7 @@ func TestBackfillCalculaOXPInicialSemAvisarSubida(t *testing.T) {
 	if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM server_level_members WHERE server_id = $1`, server).Scan(&members); err != nil {
 		t.Fatal(err)
 	}
-	if members != 2 {
-		t.Errorf("membros contados = %d, quer 2 (sem a conta sem e-mail e o bot)", members)
+	if members != 3 {
+		t.Errorf("membros contados = %d, quer 3 (sem o bot)", members)
 	}
 }

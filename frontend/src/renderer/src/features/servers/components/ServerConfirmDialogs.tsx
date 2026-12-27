@@ -9,6 +9,7 @@ import Modal from '../../../shared/ui/Modal'
 import Button from '../../../shared/ui/Button'
 import { actionErrorMessage } from '../lib/permissionErrors'
 import { errorText } from '../lib/channelSidebar'
+import LeaveServerWarning from './LeaveServerWarning'
 
 /** Depois de sair ou apagar: só sai da tela se era a deste servidor. */
 function useLeaveScreen(server: Server): () => void {
@@ -91,9 +92,7 @@ export function LeaveServerDialog({
       onClose={onClose}
       onConfirm={leave}
     >
-      <p>
-        Você sai de <b className="text-strong">{server.name}</b> e só volta com um novo convite.
-      </p>
+      <LeaveServerWarning server={server} />
     </ConfirmModal>
   )
 }

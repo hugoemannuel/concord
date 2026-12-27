@@ -8,13 +8,13 @@ import (
 )
 
 // wireServerLevel: nível do servidor (docs/adr/0016-nivel-do-servidor.md). O
-// tempo de call vem das mesmas fotos sem AFK do XP e dos badges, só de contas
-// reais; mensagens, figurinhas e sons são contados por trigger no banco.
+// tempo de call vem das mesmas fotos sem AFK do XP e dos badges, de toda pessoa
+// com conta; mensagens, figurinhas e sons são contados por trigger no banco.
 func (a *app) wireServerLevel() {
 	service := serverlevel.NewService(
 		serverlevel.NewRepository(a.db),
 		a.callAFK,
-		badge.NewRealAccountCache(badge.BadgeRepository(a.db)),
+		badge.NewPeopleCache(badge.BadgeRepository(a.db)),
 		a.hub,
 	)
 	// O desligamento espera os badges (a.badgeDone); o nível grava o último

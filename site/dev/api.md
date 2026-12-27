@@ -182,7 +182,7 @@ Quase todo erro é um JSON com `error`, um texto para gente (alguns ainda em ing
 
 - `GET /api/bots` (pessoa (bots.gerenciar)): Lista os seus bots.
   - devolve 200: `Bot[]`
-- `POST /api/bots` (pessoa (bots.gerenciar)): Cria um bot (o token fica para gerar no app). Até 10 bots por conta. Pede e-mail confirmado.
+- `POST /api/bots` (pessoa (bots.gerenciar)): Cria um bot (o token fica para gerar no app). Até 10 bots por conta.
   - corpo: `{ description?: string /* até 400 letras */, name: string /* até 32 letras */, username?: string /* até 32 letras. O @; sem ele, sai do nome. */ }`
   - devolve 201: `{ bot: Bot }`
 - `GET /api/bots/@me` (bot): Mostra a ficha do próprio bot.
@@ -299,25 +299,25 @@ Quase todo erro é um JSON com `error`, um texto para gente (alguns ainda em ing
 - `GET /api/plugins` (pessoa (servidores.ler)): Lista os plugins da vitrine.
   - busca: `{ hosted?: "1" /* 1 inclui os plugins com a página na Salinha; sem ele, vêm só os de panel_url. */ }`
   - devolve 200: `Plugin[]`
-- `POST /api/plugins` (pessoa (bots.gerenciar)): Cria um plugin. Com source hosted, html é obrigatório e o plugin nasce como rascunho, que você já pode instalar. Com url, panel_url é obrigatório, permissions é ignorado e o plugin vai direto para a revisão do time da Salinha. Até 10 por conta. Pede e-mail confirmado.
+- `POST /api/plugins` (pessoa (bots.gerenciar)): Cria um plugin. Com source hosted, html é obrigatório e o plugin nasce como rascunho, que você já pode instalar. Com url, panel_url é obrigatório, permissions é ignorado e o plugin vai direto para a revisão do time da Salinha. Até 10 por conta.
   - corpo: `{ description: string /* até 120 letras */, html?: string /* A página inteira, até 512 KB. */, icon?: "quebra-cabeca" | "bola" | "enquete" | "relogio" | "dado" | "estrela" | "musica" | "jogo" | "calendario" | "grafico" /* Padrão quebra-cabeca. */, name: string /* até 40 letras */, panel_url?: string /* até 2048 letras. Endereço https; só com source url. */, permissions?: ("contexto" | "mensagens.ler" | "mensagens.enviar" | "armazenamento" | "avisos" | "internet")[] /* O que o plugin pede a quem o liga. */, source?: "hosted" | "url" /* hosted: a página fica na Salinha (html). url: fica no seu endereço (panel_url). Sem ele, url. */ }`
   - devolve 201: `Plugin`
 - `GET /api/plugins/mine` (pessoa (bots.gerenciar)): Lista os seus plugins. Todos, em qualquer estado.
   - devolve 200: `Plugin[]`
 - `GET /api/plugins/{pluginId}` (pessoa (servidores.ler)): Mostra um plugin. Abre os seus, os da vitrine e os que têm o link ligado.
   - devolve 200: `Plugin`
-- `PATCH /api/plugins/{pluginId}` (pessoa (bots.gerenciar)): Liga ou desliga o link de um plugin seu. Só em plugin hosted. Pede e-mail confirmado.
+- `PATCH /api/plugins/{pluginId}` (pessoa (bots.gerenciar)): Liga ou desliga o link de um plugin seu. Só em plugin hosted.
   - corpo: `{ link_enabled: boolean /* Quem tem o link pode instalar. */ }`
   - devolve 200: `Plugin`
 - `DELETE /api/plugins/{pluginId}` (pessoa (bots.gerenciar)): Apaga um plugin seu. Sai de todos os servidores, e não tem volta.
   - devolve 204
-- `POST /api/plugins/{pluginId}/listing` (pessoa (bots.gerenciar)): Pede para um plugin seu entrar na vitrine. Só em plugin hosted. Vai a última versão publicada; o time da Salinha confere. Pede e-mail confirmado.
+- `POST /api/plugins/{pluginId}/listing` (pessoa (bots.gerenciar)): Pede para um plugin seu entrar na vitrine. Só em plugin hosted. Vai a última versão publicada; o time da Salinha confere.
   - devolve 200: `Plugin`
 - `DELETE /api/plugins/{pluginId}/listing` (pessoa (bots.gerenciar)): Desiste do pedido de vitrine. O que já está na vitrine continua nela.
   - devolve 200: `Plugin`
 - `GET /api/plugins/{pluginId}/versions` (pessoa (bots.gerenciar)): Lista as versões de um plugin seu. Da mais nova para a mais antiga, sem o html. Ficam guardadas as 10 últimas, a que está no ar e a que está em revisão.
   - devolve 200: `Version[]`
-- `POST /api/plugins/{pluginId}/versions` (pessoa (bots.gerenciar)): Publica uma versão de um plugin seu. Só em plugin hosted. Mande a ficha inteira: sem icon volta o padrão, e sem permissions o plugin não pede nenhuma. A versão vale na hora, menos em plugin da vitrine: nele, peça a vitrine de novo para o time conferir. Pede e-mail confirmado.
+- `POST /api/plugins/{pluginId}/versions` (pessoa (bots.gerenciar)): Publica uma versão de um plugin seu. Só em plugin hosted. Mande a ficha inteira: sem icon volta o padrão, e sem permissions o plugin não pede nenhuma. A versão vale na hora, menos em plugin da vitrine: nele, peça a vitrine de novo para o time conferir.
   - corpo: `{ description: string /* até 120 letras */, html: string /* A página inteira, até 512 KB. */, icon?: "quebra-cabeca" | "bola" | "enquete" | "relogio" | "dado" | "estrela" | "musica" | "jogo" | "calendario" | "grafico" /* Padrão quebra-cabeca. */, name: string /* até 40 letras */, permissions?: ("contexto" | "mensagens.ler" | "mensagens.enviar" | "armazenamento" | "avisos" | "internet")[] /* O que o plugin pede a quem o liga. */ }`
   - devolve 201: `Plugin`
 - `GET /api/plugins/{pluginId}/versions/{version}` (pessoa (bots.gerenciar)): Mostra o código de uma versão de um plugin seu. version é o número da versão.
@@ -515,14 +515,14 @@ Quase todo erro é um JSON com `error`, um texto para gente (alguns ainda em ing
 
 - `GET /api/invites` (pessoa (servidores.ler)): Lista os convites que você recebeu. Só os que ainda esperam resposta.
   - devolve 200: `ServerInvite[]`
-- `POST /api/invites/join` (pessoa (servidores.gerenciar)): Entra num servidor pelo código do convite. Pede e-mail confirmado. Quem já é membro recebe o servidor do mesmo jeito.
+- `POST /api/invites/join` (pessoa (servidores.gerenciar)): Entra num servidor pelo código do convite. Quem já é membro recebe o servidor do mesmo jeito.
   - corpo: `{ code: string /* Só o código, não o endereço inteiro. Vale também o nome do link. */ }`
   - devolve 200: `Servidor`
-- `POST /api/invites/{id}/accept` (pessoa (servidores.gerenciar)): Aceita um convite. Pede e-mail confirmado.
+- `POST /api/invites/{id}/accept` (pessoa (servidores.gerenciar)): Aceita um convite.
   - devolve 200: `{ message: string }`
 - `POST /api/invites/{id}/decline` (pessoa (servidores.gerenciar)): Recusa um convite.
   - devolve 200: `{ message: string }`
-- `POST /api/servers/{id}/invite` (pessoa (servidores.gerenciar)): Convida um amigo para o servidor. Pede Criar convite e e-mail confirmado.
+- `POST /api/servers/{id}/invite` (pessoa (servidores.gerenciar)): Convida um amigo para o servidor. Pede Criar convite.
   - corpo: `{ user_id: string /* Um amigo seu que ainda não é membro. */ }`
   - devolve 201: `{ message: string }`
 - `GET /api/servers/{id}/invite-code` (bot ou pessoa (servidores.ler)): Mostra o código de convite do servidor. Pede Criar convite.
@@ -825,7 +825,7 @@ Quase todo erro é um JSON com `error`, um texto para gente (alguns ainda em ing
 - `ServerLeaveData`: `{ server_id: string }`
 - `ServerPlugin`: `{ author_id: string, author_username: string, created_at: string, description: string, enabled: boolean, granted: string[], icon: string, id: string, link_enabled: boolean, live_version: integer, name: string, panel_url: string, permissions: string[], review_note: string | null, review_version: integer | null, source: string, status: string, updated_at: string, version: integer }`
 - `ServerStickers`: `{ server_icon_url?: string | null, server_id: string, server_name: string, stickers: Sticker[] }`
-- `Servidor`: `{ created_at: string, icon_url: string, id: string, name: string, owner_id: string, primary_channel_id?: string | null, updated_at: string }`
+- `Servidor`: `{ created_at: string, icon_url: string, id: string, name: string, official?: boolean, owner_id: string, primary_channel_id?: string | null, updated_at: string }`
 - `ServidorDoBot`: `{ icon_url: string, id: string, name: string, owner_id: string, permissions: integer, reads_messages: boolean }`
 - `Settings`: `{ channel_id: string, default_sort: string, guidelines: string, require_tag: boolean, tags: EtiquetaDoForum[] }`
 - `Sticker`: `{ content_type: string, created_at: string, id: string, name: string, server_id: string, size_bytes: integer, uploader_id: string, uploader_name?: string }`

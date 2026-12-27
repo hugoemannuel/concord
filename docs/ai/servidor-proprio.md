@@ -142,16 +142,15 @@ Pergunte:
 
 Explique por que importa:
 
-> A Salinha pede para cada pessoa confirmar o e-mail antes de entrar num
-> servidor por convite. Para os e-mails de confirmação saírem, precisamos de
-> um serviço de envio. O Brevo é gratuito até 300 e-mails por dia, o que sobra
+> É por e-mail que se recupera a senha, e a Salinha pede para cada pessoa
+> confirmar o dela. Para esses e-mails saírem, precisamos de um serviço de
+> envio. O Brevo é gratuito até 300 e-mails por dia, o que sobra
 > para um grupo de amigos. Quer configurar? Leva uns 10 minutos.
 
 - **Sim** (recomendado) → seção 4.9.
 - **Não** → avise o que muda: os e-mails só ficam no registro do servidor, e
-  cada amigo novo precisa ser **liberado por você (IA)** com um comando antes
-  de entrar por convite (seção 7.3). Conversas diretas, amizades e chamadas
-  entre amigos funcionam sem isso.
+  quem esquecer a senha depende de você. Todo o resto funciona sem isso, menos
+  os palpites nas lives, que pedem a conta confirmada (seção 7.3).
 
 ## 4. Caminho VPS
 
@@ -338,7 +337,7 @@ Grave cada valor com `make-env.sh --set` e, no fim, reinicie o backend:
 
 | Recurso | Sem ele | Como ligar |
 |---|---|---|
-| **E-mail** (recomendado) | e-mails de confirmação e de "esqueci a senha" não saem; cada amigo novo precisa ser liberado à mão (seção 7.3) e quem esquecer a senha depende de você | Conta grátis no [Brevo](https://www.brevo.com) (300 e-mails/dia). Em "SMTP e API": servidor `smtp-relay.brevo.com`, porta `587`, o **login SMTP** mostrado na página e uma **chave SMTP** nova (não é a senha da conta). Em "Remetentes", cadastre e confirme o e-mail da pessoa. Grave `SMTP_HOST`, `SMTP_PORT=587`, `SMTP_USER`, `SMTP_PASS` e `MAIL_FROM='Salinha <email-confirmado@...>'`. O `APP_URL` já é o endereço do servidor (links dos e-mails). Confira no log: `journalctl -u concord-server -n 50` não pode ter `SMTP_HOST/MAIL_FROM vazios`. |
+| **E-mail** (recomendado) | e-mails de confirmação e de "esqueci a senha" não saem; quem esquecer a senha depende de você, e para palpitar cada amigo precisa ser confirmado à mão (seção 7.3) | Conta grátis no [Brevo](https://www.brevo.com) (300 e-mails/dia). Em "SMTP e API": servidor `smtp-relay.brevo.com`, porta `587`, o **login SMTP** mostrado na página e uma **chave SMTP** nova (não é a senha da conta). Em "Remetentes", cadastre e confirme o e-mail da pessoa. Grave `SMTP_HOST`, `SMTP_PORT=587`, `SMTP_USER`, `SMTP_PASS` e `MAIL_FROM='Salinha <email-confirmado@...>'`. O `APP_URL` já é o endereço do servidor (links dos e-mails). Confira no log: `journalctl -u concord-server -n 50` não pode ter `SMTP_HOST/MAIL_FROM vazios`. |
 | **GIFs** (aba GIF do seletor) | a aba mostra "GIFs indisponíveis" | Chave grátis em [partner.klipy.com](https://partner.klipy.com) (API Keys): `KLIPY_API_KEY`. Começa em modo Testing (100 pedidos/hora): peça Production no painel. |
 | **Spotify** ("Ouvir no Spotify" abre a faixa) | o botão abre a busca do Spotify (Apple Music, Deezer e YouTube funcionam sem chave) | App no Spotify for Developers: `SPOTIFY_CLIENT_ID` e `SPOTIFY_CLIENT_SECRET` ([ADR 0033](../adr/0033-links-diretos-do-ouvir-tambem.md)). |
 | **Notificação no Android** (push) | só serve com o APK próprio (seção 6.4); no navegador não muda nada | Projeto Firebase: [docs/PUSH.md](../PUSH.md) (`FCM_SERVICE_ACCOUNT_FILE`). |
@@ -363,7 +362,7 @@ Depois, com a pessoa:
 
 1. "Abra **https://ENDERECO** no navegador (Chrome, Edge ou Firefox) e crie a
    sua conta." Se o e-mail estiver ligado, ela confirma pelo link; se não,
-   libere a conta dela (seção 7.3).
+   confirme a conta dela (seção 7.3).
 2. "Crie um servidor (o botão **+** na barra da esquerda) e um canal de voz."
 3. **Teste de chamada com duas abas:** ela abre uma **janela anônima**, cria
    uma segunda conta de teste, entra no servidor pelo link de convite (seção
@@ -520,16 +519,17 @@ dela) e mandar no WhatsApp. O amigo abre o link, cria a conta e entra. Também
 dá para mandar só o **código** (ex.: `K7P2QX9M`): o amigo usa **+ → Entrar
 com código**.
 
-### 7.3 Liberar a conta de um amigo (só sem e-mail configurado)
+### 7.3 Confirmar a conta de um amigo (só sem e-mail configurado)
 
-Sintoma: o amigo vê "Confirme seu e-mail para liberar convites e entrada em
-servidores". Peça o **nome de usuário** dele e rode na VPS:
+Sintoma: o amigo vê "Confirme seu e-mail para palpitar", ou o aviso de
+confirmar o e-mail no topo do app. Sem confirmar ele usa todo o resto, só não
+conta para os badges dos outros. Peça o **nome de usuário** dele e rode na VPS:
 
 ```bash
 docker exec concord-postgres psql -U concord-user -d concord -c "UPDATE users SET email_verified_at = NOW() WHERE lower(username) = lower('fulano') AND email_verified_at IS NULL"
 ```
 
-`UPDATE 1` = liberado (vale na hora).
+`UPDATE 1` = confirmado (vale na hora).
 
 ### 7.4 Como atualizar no futuro
 
@@ -568,7 +568,7 @@ de novo). Contas e conversas continuam; o link antigo para de valer.
 | Abre, mas "Reconectando ao servidor…" sem parar | backend parado | `systemctl status concord-server`; `journalctl -u concord-server -n 50`; `curl -s 127.0.0.1:8090/healthz` |
 | Entra na chamada mas fica sem som/vídeo para todos | portas de mídia fechadas (firewall do painel do provedor) ou LiveKit parado | liberar UDP 7882 e TCP 7881 no painel; `docker ps`; `docker logs concord-livekit --tail 50` |
 | **Só quem tem IPv6 entra na call** | `LIVEKIT_NODE_IP` preenchido | `make-env.sh --set LIVEKIT_NODE_IP=` e `scripts/deploy-vps.sh --infra root@localhost` com ninguém em chamada (recria o LiveKit) |
-| Amigo não entra no servidor pelo convite | e-mail não confirmado | e-mail configurado (4.9) ou liberar a conta (7.3) |
+| Amigo não consegue palpitar | e-mail não confirmado | e-mail configurado (4.9) ou confirmar a conta (7.3) |
 | Não chega e-mail de confirmação | SMTP errado ou remetente não confirmado no Brevo | `journalctl -u concord-server \| grep mailer`; conferir login, chave e remetente |
 | "Upload recusado" / disco cheio | menos de 5 GB livres | `df -h`; apagar arquivos velhos ou aumentar o disco no painel |
 | Deploy avisa `docker-compose.yml/.env mudou ... --infra` | mudança de banco/LiveKit pendente | com ninguém em chamada: `PATH=/usr/local/go/bin:$PATH /opt/concord-src/scripts/deploy-vps.sh --infra root@localhost` |

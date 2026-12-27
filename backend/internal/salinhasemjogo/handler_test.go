@@ -16,8 +16,7 @@ func call(t *testing.T, w *world, user, method, path, body string) *httptest.Res
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	pass := func(*gin.Context) {}
-	Routes(r.Group("/api"), NewHandler(w.svc), func(c *gin.Context) { c.Set("userID", user) }, pass)
+	Routes(r.Group("/api"), NewHandler(w.svc), func(c *gin.Context) { c.Set("userID", user) })
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(method, "/api"+path, strings.NewReader(body))
 	req.Host = "salinha.app"

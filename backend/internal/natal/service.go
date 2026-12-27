@@ -17,10 +17,10 @@ type Counter interface {
 	CountTotal(ctx context.Context, userID, category string, n int64) (int64, error)
 }
 
-// Store: o que o natal lê do badge (badge.Repository): quem é conta real
-// (não é bot nem visitante e confirmou o e-mail) e as contagens.
+// Store: o que o natal lê do badge (badge.Repository): quem é pessoa com
+// conta (nem bot, nem visitante) e as contagens.
 type Store interface {
-	RealAccounts(ctx context.Context, userIDs []string) (map[string]bool, error)
+	People(ctx context.Context, userIDs []string) (map[string]bool, error)
 	CountOf(ctx context.Context, userID, category string) (int64, error)
 	CountsAtLeast(ctx context.Context, category string, userIDs []string, min int64) (map[string]bool, error)
 }
@@ -125,7 +125,7 @@ func (s *Service) Bonus(ctx context.Context, now time.Time, userIDs []string) ma
 	return out
 }
 
-// requireOpen: conta real e temporada aberta (leva e pegar).
+// requireOpen: pessoa com conta e temporada aberta (leva e pegar).
 func (s *Service) requireOpen(ctx context.Context, userID string) error {
 	if err := s.requireEligible(ctx, userID); err != nil {
 		return err
@@ -136,14 +136,14 @@ func (s *Service) requireOpen(ctx context.Context, userID string) error {
 	return nil
 }
 
-// requireEligible: só conta real (a mesma regra do badge Festeiro e do nível
-// do servidor): bot e visitante ficam de fora.
+// requireEligible: bot e visitante ficam de fora. O presente é da própria
+// pessoa, então não pede o e-mail confirmado.
 func (s *Service) requireEligible(ctx context.Context, userID string) error {
-	real, err := s.store.RealAccounts(ctx, []string{userID})
+	people, err := s.store.People(ctx, []string{userID})
 	if err != nil {
-		return fmt.Errorf("conta real %s: %w", userID, err)
+		return fmt.Errorf("conferir a conta %s: %w", userID, err)
 	}
-	if !real[userID] {
+	if !people[userID] {
 		return ErrNotEligible
 	}
 	return nil

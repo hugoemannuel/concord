@@ -32,7 +32,7 @@ type fakeStore struct {
 
 var errDown = errors.New("banco fora")
 
-func (f *fakeStore) RealAccounts(_ context.Context, ids []string) (map[string]bool, error) {
+func (f *fakeStore) People(_ context.Context, ids []string) (map[string]bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.fail {

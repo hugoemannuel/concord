@@ -44,6 +44,7 @@ import StickersSection from '../../expressions/components/StickersSection'
 import SoundsSection from '../../expressions/components/SoundsSection'
 import ServerBotsSection from '../../bots/components/server/ServerBotsSection'
 import ServerWebhooksSection from '../../webhooks/components/ServerWebhooksSection'
+import LeaveServerWarning from './LeaveServerWarning'
 
 const SECTION_VIEW = {
   overview: ProfileSection,
@@ -167,9 +168,7 @@ function ServerSettingsContent(): React.JSX.Element | null {
               }
             }}
           >
-            <p>
-              Você sai de <b className="text-strong">{server.name}</b> e só volta com um novo convite.
-            </p>
+            <LeaveServerWarning server={server} />
           </ConfirmModal>
 
           <ConfirmModal

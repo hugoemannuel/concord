@@ -25,9 +25,9 @@ type CallSource interface {
 	CallSnapshots() []call.CallSnapshot
 }
 
-// RealAccounts diz quais destes usuários são contas reais
+// People diz quais destes usuários são pessoas com conta (nem bot, nem visitante)
 // (badge.RealAccountCache).
-type RealAccounts interface {
+type People interface {
 	Lookup(ctx context.Context, ids []string, now time.Time) map[string]bool
 }
 
@@ -47,7 +47,7 @@ type store interface {
 type Service struct {
 	store     store
 	calls     CallSource
-	real      RealAccounts
+	people    People
 	publisher EventPublisher
 
 	mu      sync.Mutex
@@ -57,11 +57,11 @@ type Service struct {
 	lastXP map[string]int64
 }
 
-func NewService(store store, calls CallSource, real RealAccounts, publisher EventPublisher) *Service {
+func NewService(store store, calls CallSource, people People, publisher EventPublisher) *Service {
 	return &Service{
 		store:     store,
 		calls:     calls,
-		real:      real,
+		people:    people,
 		publisher: publisher,
 		tracker:   newTracker(time.Now()),
 		lastXP:    make(map[string]int64),
@@ -90,9 +90,9 @@ func (s *Service) Run(ctx context.Context) {
 
 func (s *Service) tick(ctx context.Context, now time.Time) {
 	snaps := s.calls.CallSnapshots()
-	real := s.real.Lookup(ctx, serverParticipants(snaps), now)
+	people := s.people.Lookup(ctx, serverParticipants(snaps), now)
 	s.mu.Lock()
-	s.tracker.accrue(snaps, real, now)
+	s.tracker.accrue(snaps, people, now)
 	s.ticks++
 	flush, members := s.ticks%flushEvery == 0, s.ticks%membersEvery == 0
 	s.mu.Unlock()
@@ -108,8 +108,8 @@ func (s *Service) tick(ctx context.Context, now time.Time) {
 	}
 }
 
-// serverParticipants: quem está em call de servidor (para o cache de contas
-// reais).
+// serverParticipants: quem está em call de servidor (para o cache de quem
+// conta).
 func serverParticipants(snaps []call.CallSnapshot) []string {
 	var ids []string
 	for _, snap := range snaps {

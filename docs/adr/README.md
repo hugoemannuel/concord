@@ -167,3 +167,5 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0139. A imagem da live volta sozinha quando o decodificador para](0139-imagem-da-live-volta-sozinha.md)
 - [0140. Copiar perfil: a personalização vai por referência à mesma imagem](0140-copiar-perfil.md)
 - [0141. Apagar o #avisos e o #musica](0141-apagar-avisos-e-musica.md)
+- [0142. Servidor oficial: toda conta nasce nele, e ele não conta como servidor em comum](0142-servidor-oficial.md)
+- [0143. E-mail não confirmado não bloqueia nada, só não conta para o badge dos outros](0143-email-nao-confirmado-nao-bloqueia.md)

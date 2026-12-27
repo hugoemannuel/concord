@@ -16,8 +16,7 @@ const MESSAGES: Record<string, string> = {
   own_plugin: 'Este plugin é seu.',
   note_required: 'Escreva o motivo.',
   invalid_note: 'O motivo pode ter até 500 letras.',
-  invalid_report: 'Os detalhes podem ter até 500 letras.',
-  email_not_verified: 'Confirme o seu e-mail para criar plugins.'
+  invalid_report: 'Os detalhes podem ter até 500 letras.'
 }
 
 const codeOf = (err: unknown): string | undefined => {

@@ -32,7 +32,7 @@ func (a *app) wireSalinhasEmJogo() {
 	go svc.RunSweeper(a.ctx, salinhasSweepEvery)
 	handler := salinhasemjogo.NewHandler(svc)
 	a.route(func(_ *gin.Engine, api *gin.RouterGroup) {
-		salinhasemjogo.Routes(api, handler, a.authMiddleware, a.requireVerified)
+		salinhasemjogo.Routes(api, handler, a.authMiddleware)
 	})
 }
 

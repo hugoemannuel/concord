@@ -45,7 +45,7 @@ func TestDBRotasDosBots(t *testing.T) {
 			authctx.SetCredential(c, authctx.Credential{Kind: authctx.Kind(kind), Scopes: []string{apicredential.ScopeServersManage}})
 		}
 	}
-	Routes(router.Group("/api"), NewHandler(e.bots, e.listings, e.installer, images), auth, func(*gin.Context) {})
+	Routes(router.Group("/api"), NewHandler(e.bots, e.listings, e.installer, images), auth)
 	call := func(who, kind, method, path, body string) (int, string) {
 		req := httptest.NewRequest(method, "/api"+path, strings.NewReader(body))
 		req.Header.Set("X-User", who)

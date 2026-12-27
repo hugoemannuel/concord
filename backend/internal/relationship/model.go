@@ -1,5 +1,6 @@
 // Package relationship diz que vínculo quem vê tem com outra pessoa: ela
-// mesma, amizade aceita ou pelo menos um servidor em comum. Sem vínculo, a
+// mesma, amizade aceita ou pelo menos um servidor em comum (no oficial, em que
+// todo mundo está, só os bots contam: ADR 0142). Sem vínculo, a
 // pessoa só aparece com o nome de exibição e a customização do perfil (sem o
 // @ e sem os atalhos para mensagem e amizade).
 package relationship

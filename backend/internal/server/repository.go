@@ -64,6 +64,7 @@ func (r *Repository) FindByID(ctx context.Context, id string) (*Server, error) {
 			s.icon_url,
 			s.owner_id,
 			`+primaryChannelColumn+`,
+			s.official,
 			s.created_at,
 			s.updated_at
 		FROM servers s
@@ -76,6 +77,7 @@ func (r *Repository) FindByID(ctx context.Context, id string) (*Server, error) {
 		&s.IconURL,
 		&s.OwnerID,
 		&s.PrimaryChannelID,
+		&s.Official,
 		&s.CreatedAt,
 		&s.UpdatedAt,
 	)
@@ -138,6 +140,7 @@ func (r *Repository) ListByUserID(ctx context.Context, userID string) ([]Server,
 			s.icon_url,
 			s.owner_id,
 			`+primaryChannelColumn+`,
+			s.official,
 			s.created_at,
 			s.updated_at
 		FROM servers s
@@ -161,6 +164,7 @@ func (r *Repository) ListByUserID(ctx context.Context, userID string) ([]Server,
 			&s.IconURL,
 			&s.OwnerID,
 			&s.PrimaryChannelID,
+			&s.Official,
 			&s.CreatedAt,
 			&s.UpdatedAt,
 		); err != nil {
@@ -176,7 +180,8 @@ func (r *Repository) ListByUserID(ctx context.Context, userID string) ([]Server,
 	return servers, nil
 }
 
-// SharesServer: os dois estão em pelo menos um servidor em comum.
+// SharesServer: os dois estão em pelo menos um servidor em comum. O oficial, em que
+// todo mundo está, só conta entre uma pessoa e um bot (ADR 0142).
 func (r *Repository) SharesServer(ctx context.Context, userA string, userB string) (bool, error) {
 	var shares bool
 	err := r.db.QueryRow(
@@ -184,7 +189,9 @@ func (r *Repository) SharesServer(ctx context.Context, userA string, userB strin
 		`SELECT EXISTS (
 			SELECT 1 FROM server_members a
 			JOIN server_members b ON a.server_id = b.server_id
+			JOIN servers s ON s.id = a.server_id
 			WHERE a.user_id = $1 AND b.user_id = $2
+			  AND (NOT s.official OR EXISTS (SELECT 1 FROM bots WHERE user_id IN ($1, $2)))
 		)`,
 		userA,
 		userB,
@@ -192,7 +199,7 @@ func (r *Repository) SharesServer(ctx context.Context, userA string, userB strin
 	return shares, err
 }
 
-// MutualServers: servidores em que os dois estão (cartão de perfil).
+// MutualServers: servidores em que os dois estão (cartão de perfil), sem o oficial.
 func (r *Repository) MutualServers(ctx context.Context, userA string, userB string) ([]MutualServer, error) {
 	rows, err := r.db.Query(
 		ctx,
@@ -200,6 +207,7 @@ func (r *Repository) MutualServers(ctx context.Context, userA string, userB stri
 		FROM servers s
 		JOIN server_members a ON a.server_id = s.id AND a.user_id = $1
 		JOIN server_members b ON b.server_id = s.id AND b.user_id = $2
+		WHERE NOT s.official
 		ORDER BY s.name`,
 		userA,
 		userB,

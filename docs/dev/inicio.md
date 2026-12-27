@@ -80,5 +80,3 @@ Apareceu "está no ar"? Escreva `/ola` num canal. O bot funciona enquanto esse p
 | Mensagens por webhook | 5 a cada 2 segundos e 30 por minuto |
 | Texto da mensagem | 4.000 letras |
 | Plugins por conta | 10, de até 512 KB cada |
-
-Criar bot e plugin pede o e-mail confirmado.

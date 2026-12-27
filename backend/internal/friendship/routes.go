@@ -1,12 +1,23 @@
 package friendship
 
-import "github.com/gin-gonic/gin"
+import (
+	"time"
+
+	"gin-quickstart/backend/internal/platform/ratelimit"
+
+	"github.com/gin-gonic/gin"
+)
+
+// requestsPerHour: folga para quem chega com a turma toda, e um teto para quem
+// pediria amizade ao servidor oficial inteiro (cada pedido avisa a pessoa).
+const requestsPerHour = 40
 
 func FriendRoutes(router *gin.RouterGroup, handler *Handler, authMiddleware gin.HandlerFunc) {
 	friends := router.Group("/friends")
 	friends.Use(authMiddleware)
 	{
-		friends.POST("/request", handler.SendRequest)
+		limit := ratelimit.ByUser(ratelimit.New(requestsPerHour, time.Hour, 20000), "muitos pedidos de amizade seguidos, espere um pouco")
+		friends.POST("/request", limit, handler.SendRequest)
 		friends.DELETE("/request/:username", handler.CancelRequest)
 		friends.GET("", handler.ListFriends)
 		friends.GET("/", handler.ListFriends)

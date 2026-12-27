@@ -7,36 +7,47 @@ import (
 
 const amigosRestoreMigration = "../../migrations/000166_badge_amigos_devolver.up.sql"
 
-// Conta real é só quem não é bot e confirmou o e-mail, sem prazo de idade.
-// A função SQL do nível do servidor (server_level_real), a consulta do Festeiro
-// (RealAccounts) e a do Amigos (Stats) têm que dar a mesma resposta.
-func TestContaRealEhEmailConfirmadoNoGoENoSQL(t *testing.T) {
+// Para o badge dos outros só conta quem não é bot e confirmou o e-mail, sem
+// prazo de idade: a consulta do Festeiro (RealAccounts) e a do Amigos (Stats)
+// têm que dar a mesma resposta. No resto (nível do servidor, em SQL, e
+// presentes de Natal, People) basta ser uma pessoa com conta.
+func TestContaRealSoNoBadgeDosOutros(t *testing.T) {
 	d := newTestDB(t)
 	cases := []struct {
 		name     string
 		age      string
 		verified bool
 		bot      bool
+		guest    bool
 		want     bool
+		person   bool
 	}{
-		{"recém-criada com e-mail confirmado", "1 minute", true, false, true},
-		{"conta antiga com e-mail confirmado", "30 days", true, false, true},
-		{"recém-criada sem e-mail", "1 minute", false, false, false},
-		{"antiga sem e-mail", "30 days", false, false, false},
-		{"bot com e-mail confirmado", "30 days", true, true, false},
+		{"recém-criada com e-mail confirmado", "1 minute", true, false, false, true, true},
+		{"conta antiga com e-mail confirmado", "30 days", true, false, false, true, true},
+		{"recém-criada sem e-mail", "1 minute", false, false, false, false, true},
+		{"antiga sem e-mail", "30 days", false, false, false, false, true},
+		{"visitante sem conta", "1 minute", false, false, true, false, false},
+		{"bot com e-mail confirmado", "30 days", true, true, false, false, false},
 	}
 	repo := BadgeRepository(d.db)
 	for _, tc := range cases {
 		id, _ := d.user()
-		d.exec(`UPDATE users SET created_at = NOW() - $2::interval, is_bot = $3,
-			email_verified_at = CASE WHEN $4 THEN NOW() ELSE NULL END WHERE id = $1`, id, tc.age, tc.bot, tc.verified)
+		d.exec(`UPDATE users SET created_at = NOW() - $2::interval, is_bot = $3, is_guest = $5,
+			email_verified_at = CASE WHEN $4 THEN NOW() ELSE NULL END WHERE id = $1`, id, tc.age, tc.bot, tc.verified, tc.guest)
 
 		var sql bool
 		if err := d.db.QueryRow(d.ctx, `SELECT server_level_real($1)`, id).Scan(&sql); err != nil {
 			t.Fatal(err)
 		}
-		if sql != tc.want {
-			t.Errorf("%s: server_level_real = %v, quer %v", tc.name, sql, tc.want)
+		if sql != tc.person {
+			t.Errorf("%s: server_level_real = %v, quer %v", tc.name, sql, tc.person)
+		}
+		people, err := repo.People(d.ctx, []string{id})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if people[id] != tc.person {
+			t.Errorf("%s: People = %v, quer %v", tc.name, people[id], tc.person)
 		}
 
 		real, err := repo.RealAccounts(d.ctx, []string{id})

@@ -156,7 +156,6 @@ var hints = map[string]string{
 	"cannot_grant":       "Só dá para dar ou tirar permissões que a própria pessoa tem.",
 	"rules_pending":      "A pessoa precisa aceitar as regras do servidor no app antes.",
 	"age_restricted":     "O canal é 18+ e a pessoa precisa confirmar a idade no app.",
-	"email_not_verified": "A pessoa precisa confirmar o e-mail no app antes.",
 	"route_not_allowed":  "Isso só dá para fazer dentro do app.",
 	"slowmode":           "O canal está em modo lento.",
 	"rate_limited":       "Espere e tente de novo.",

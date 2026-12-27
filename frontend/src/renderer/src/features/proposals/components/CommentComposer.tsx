@@ -35,7 +35,6 @@ const uploadForComment: DraftUploader = (_proposalId, file, meta, opts) =>
 function commentError(err: unknown): string {
   if (err instanceof ApiError) {
     if (err.code === 'rate_limited') return 'Calma! Você está comentando rápido demais.'
-    if (err.code === 'email_not_verified') return 'Confirme seu e-mail para comentar.'
     if (err.status === 400 && err.message === 'invalid reply') {
       return 'O comentário que você respondia não existe mais.'
     }

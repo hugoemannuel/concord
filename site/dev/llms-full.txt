@@ -104,8 +104,6 @@ Apareceu "está no ar"? Escreva `/ola` num canal. O bot funciona enquanto esse p
 | Texto da mensagem | 4.000 letras |
 | Plugins por conta | 10, de até 512 KB cada |
 
-Criar bot e plugin pede o e-mail confirmado.
-
 ## Bot sem código
 
 Você diz "quando isto acontecer, faça aquilo" e a Salinha faz. Não há programa, servidor nem token: o bot fica ligado sempre.
@@ -2121,7 +2119,7 @@ Aqui estão as rotas que um bot (ou quem tem o endereço) chama. As que só serv
 - `SearchResult`: `{ attachments?: Anexo[], author?: Autor | null, author_id: string, call_invite?: CallInvite | null, channel_id?: string | null, channel_name?: string | null, components?: Linha[], content: string, content_is_fallback?: boolean, conversation_id?: string | null, created_at: string, deleted_sticker_name?: string | null, edited_at?: string | null, embeds?: Embed[], embeds_suppressed?: boolean, expires_at?: string | null, forwarded_from?: ForwardedFrom | null, gif_metadata?: GifMetadata | null, gif_url?: string | null, id: string, interaction?: InteracaoDaMensagem | null, mention_everyone: string | null, mention_roles: RoleMention[], pinned_at?: string | null, poll?: Enquete | null, reactions?: ReactionSummary[], reply_to?: ReplyPreview | null, reply_to_id?: string | null, sticker?: StickerPreview | null, sticker_id?: string | null, suppress_mentions?: boolean, system_kind?: string | null, topic?: TopicCard | null, topic_parent_id?: string | null, tts?: boolean, tts_voice_channel_id?: string | null, view_once?: ViewOnceMedia | null, webhook_id?: string | null }`
 - `ServerData`: `{ server: Servidor, server_id: string }`
 - `ServerLeaveData`: `{ server_id: string }`
-- `Servidor`: `{ created_at: string, icon_url: string, id: string, name: string, owner_id: string, primary_channel_id?: string | null, updated_at: string }`
+- `Servidor`: `{ created_at: string, icon_url: string, id: string, name: string, official?: boolean, owner_id: string, primary_channel_id?: string | null, updated_at: string }`
 - `ServidorDoBot`: `{ icon_url: string, id: string, name: string, owner_id: string, permissions: integer, reads_messages: boolean }`
 - `StickerPreview`: `{ content_type: string, id: string, name: string, server_id: string }`
 - `Style`: `{ colors: string[], effect: string, font: string }`

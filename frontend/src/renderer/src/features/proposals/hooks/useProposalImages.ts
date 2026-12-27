@@ -20,7 +20,6 @@ function uploadError(err: unknown): string {
   if (err instanceof ApiError) {
     if (err.status === 413) return 'A imagem tem mais de 8 MB.'
     if (err.status === 415) return 'Tipo de imagem não suportado.'
-    if (err.code === 'email_not_verified') return 'Confirme seu e-mail para enviar imagens.'
   }
   return 'Não foi possível enviar a imagem.'
 }

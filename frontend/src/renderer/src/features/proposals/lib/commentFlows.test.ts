@@ -3,12 +3,9 @@ import { ApiError } from '../../../shared/api/client'
 import { commentEdit, reactError, runCommentEdit, type CommentEditDeps } from './commentFlows'
 
 describe('reactError', () => {
-  it('emojis demais e e-mail sem confirmar têm texto próprio', () => {
+  it('emojis demais tem texto próprio', () => {
     expect(reactError(new ApiError(400, 'x', 'too_many_reactions'))).toBe(
       'Esse comentário já tem emojis demais.'
-    )
-    expect(reactError(new ApiError(403, 'x', 'email_not_verified'))).toBe(
-      'Confirme seu e-mail para reagir.'
     )
   })
 

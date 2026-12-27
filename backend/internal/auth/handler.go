@@ -55,6 +55,8 @@ type Handler struct {
 	limits *emailLimits
 	// punishments: motivo e prazo da suspensão no login (nulo: só o código).
 	punishments punishmentReader
+	// onRegistered: o que uma conta nova ganha ao nascer (nulo: nada).
+	onRegistered func(ctx context.Context, userID string)
 }
 
 // Cadastros por IP por hora: cada um custa um bcrypt, e o 409 conjunto
@@ -199,18 +201,7 @@ func (h *Handler) Register(c *gin.Context) {
 		return
 	}
 
-	// Link de confirmação de e-mail, em segundo plano.
-	if h.emails != nil {
-		h.emails.SendVerification(newUser)
-	}
-
-	if input.BirthdayDay != nil {
-		birthday := user.Birthday{Day: input.BirthdayDay, Month: input.BirthdayMonth, Year: input.BirthdayYear, Announce: true}
-		if err := h.accounts.SetBirthday(c.Request.Context(), newUser.ID, birthday); err != nil {
-			log.Printf("[auth] save birthday for %s: %v", newUser.ID, err)
-		}
-	}
-
+	h.settleIn(c.Request.Context(), newUser, user.Birthday{Day: input.BirthdayDay, Month: input.BirthdayMonth, Year: input.BirthdayYear, Announce: true})
 	h.respondTokens(c, http.StatusCreated, newUser.ID)
 }
 

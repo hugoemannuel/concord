@@ -36,9 +36,9 @@ func newTracker(start time.Time) *tracker {
 	return &tracker{lastTick: start, pending: make(map[key]time.Duration), touched: make(map[key]bool)}
 }
 
-// accrue soma o tempo desde o último tick. real: contas reais (as outras não
+// accrue soma o tempo desde o último tick. people: pessoas com conta (os outros não
 // contam).
-func (t *tracker) accrue(snaps []call.CallSnapshot, real map[string]bool, now time.Time) {
+func (t *tracker) accrue(snaps []call.CallSnapshot, people map[string]bool, now time.Time) {
 	elapsed := now.Sub(t.lastTick)
 	t.lastTick = now
 	// Servidor travado/suspenso: não dá de uma vez o tempo que ninguém viu.
@@ -51,7 +51,7 @@ func (t *tracker) accrue(snaps []call.CallSnapshot, real map[string]bool, now ti
 		}
 		add := func(source string, userIDs []string) {
 			for _, userID := range userIDs {
-				if real[userID] {
+				if people[userID] {
 					k := key{*s.ServerID, userID, source}
 					t.pending[k] += elapsed
 					t.touched[k] = true
@@ -61,7 +61,7 @@ func (t *tracker) accrue(snaps []call.CallSnapshot, real map[string]bool, now ti
 		add(SourceVoice, s.Voice)
 		add(SourceStream, streamers(s))
 		add(SourceWatch, watchers(s))
-		add(SourcePresence, crowd(s, real))
+		add(SourcePresence, crowd(s, people))
 	}
 }
 
@@ -87,12 +87,12 @@ func watchers(s call.CallSnapshot) []string {
 	return out
 }
 
-// crowd (Festeiro): na call cheia (presenceMin contas reais ouvindo e sem
+// crowd (Festeiro): na call cheia (presenceMin pessoas ouvindo e sem
 // AFK), todas elas; senão ninguém.
-func crowd(s call.CallSnapshot, real map[string]bool) []string {
+func crowd(s call.CallSnapshot, people map[string]bool) []string {
 	var out []string
 	for _, userID := range s.Listeners {
-		if real[userID] && !contains(s.Away, userID) {
+		if people[userID] && !contains(s.Away, userID) {
 			out = append(out, userID)
 		}
 	}

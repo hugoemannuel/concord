@@ -35,7 +35,9 @@ func (r *Repository) Of(ctx context.Context, viewerID string, userIDs []string) 
 				WHEN EXISTS (
 					SELECT 1 FROM server_members a
 					JOIN server_members b ON b.server_id = a.server_id
+					JOIN servers s ON s.id = a.server_id
 					WHERE a.user_id = $1::uuid AND b.user_id = t.id
+					  AND (NOT s.official OR EXISTS (SELECT 1 FROM bots WHERE user_id = t.id))
 				) THEN 'shared_server'
 				ELSE 'none'
 			END

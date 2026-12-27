@@ -13,11 +13,11 @@ const (
 	reportsMaxKeys = 10000
 )
 
-func Routes(router *gin.RouterGroup, h *Handler, authMiddleware, requireVerified gin.HandlerFunc) {
+func Routes(router *gin.RouterGroup, h *Handler, authMiddleware gin.HandlerFunc) {
 	limiter := ratelimit.New(reportsPerHour, time.Hour, reportsMaxKeys)
 
 	reports := router.Group("/reports", authMiddleware)
-	reports.POST("", requireVerified, ratelimit.ByUser(limiter, "muitas denúncias, espere um pouco"), h.Create)
+	reports.POST("", ratelimit.ByUser(limiter, "muitas denúncias, espere um pouco"), h.Create)
 
 	servers := router.Group("/servers", authMiddleware)
 	servers.GET("/:id/reports", h.ListServer)

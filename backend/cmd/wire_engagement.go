@@ -76,7 +76,7 @@ func (a *app) wireEngagement() *badge.Service {
 		level.LevelRoutes(api, levelHandler, rankingHandler, a.authMiddleware)
 		badge.BadgeRoutes(api, badgeHandler, a.authMiddleware)
 		notifysettings.Routes(api, notifySettingsHandler, a.authMiddleware)
-		proposal.ProposalRoutes(api, proposalHandler, a.authMiddleware, a.requireVerified)
+		proposal.ProposalRoutes(api, proposalHandler, a.authMiddleware)
 		birthday.BirthdayRoutes(api, birthdayHandler, a.authMiddleware)
 	})
 	return badgeService

@@ -38,6 +38,17 @@ describe('boasVindasStore', () => {
     expect(store().open).toBeNull()
   })
 
+  it('sair da tela do servidor solta os anúncios, e elas voltam com a pessoa', async () => {
+    api.getWelcome.mockResolvedValue(view())
+    await store().load('s1')
+    store().release('s2')
+    expect(store().open).not.toBeNull()
+    store().release('s1')
+    expect(store().open).toBeNull()
+    await store().load('s1')
+    expect(store().open).toEqual({ serverId: 's1', mode: 'entry' })
+  })
+
   it('quem já terminou não é incomodado', async () => {
     api.getWelcome.mockResolvedValue(view({ show: false, rules_pending: false, completed: true }))
     await store().load('s1')
