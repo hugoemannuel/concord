@@ -22,6 +22,7 @@ func (a *app) wireMusic() {
 		Humans:          a.callService.ParticipantIDs,
 		Listeners:       a.callListeners,
 		IsMember:        a.isServerMember,
+		CanViewChannel:  a.canListServerChannel,
 		BotEnabled:      func(ctx context.Context, serverID string) bool { return a.isServerMember(ctx, serverID, bot.UserID) },
 		ChannelName:     a.channelName,
 		User:            a.musicUser,
@@ -76,6 +77,14 @@ func (a *app) callListeners(callID string) []string {
 func (a *app) isServerMember(ctx context.Context, serverID, userID string) bool {
 	ok, err := a.permissionService.IsMember(ctx, serverID, userID)
 	return err == nil && ok
+}
+
+func (a *app) canListServerChannel(ctx context.Context, serverID, channelID, userID string) bool {
+	snap, err := a.permissionService.Snapshot(ctx, serverID)
+	if err != nil {
+		return false
+	}
+	return snap.CanList(channelID, userID)
 }
 
 func (a *app) channelName(ctx context.Context, channelID string) string {

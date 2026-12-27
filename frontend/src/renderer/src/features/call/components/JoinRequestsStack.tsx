@@ -1,12 +1,14 @@
 import React from 'react'
 import { useCallStore } from '../store/callStore'
+import { useCanLockCall } from '../hooks/useCanLockCall'
 import { CheckIcon, XIcon, LockIcon } from '../../../shared/ui/icons'
 
 export function JoinRequestsStack(): React.JSX.Element | null {
   const requests = useCallStore((s) => s.joinRequests)
   const respond = useCallStore((s) => s.respondJoinRequest)
+  const canLock = useCanLockCall()
 
-  if (requests.length === 0) return null
+  if (!canLock || requests.length === 0) return null
 
   return (
     <div className="pointer-events-none fixed inset-x-4 bottom-20 z-50 flex flex-col gap-2 sm:left-auto sm:right-6 sm:w-full sm:max-w-sm">

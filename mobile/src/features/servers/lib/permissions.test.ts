@@ -1,6 +1,19 @@
 import { readFileSync } from 'fs'
 import { join } from 'path'
-import { ALL_PERMISSIONS, computeBase, computeChannel, has, normalize, Perm, rolesOfMember, type Role } from './permissions'
+import {
+  ALL_PERMISSIONS,
+  add,
+  combine,
+  computeBase,
+  computeChannel,
+  diff,
+  has,
+  normalize,
+  Perm,
+  remove,
+  rolesOfMember,
+  type Role
+} from './permissions'
 import { gateRules } from './rulesGate'
 
 // Os mesmos casos que o backend e o desktop rodam (backend/internal/permission/testdata/vectors.json).
@@ -33,28 +46,35 @@ const vectors: Vectors = JSON.parse(
 )
 
 const bits = (names: string[]): number =>
-  names.reduce((sum, n) => {
-    if (n === 'ALL') return (sum | ALL_PERMISSIONS) >>> 0
-    const bit = vectors.bits[n]
-    if (bit === undefined) throw new Error(`permissão desconhecida ${n}`)
-    return (sum | bit) >>> 0
-  }, 0)
+  combine(
+    ...names.map((n) => {
+      if (n === 'ALL') return ALL_PERMISSIONS
+      const bit = vectors.bits[n]
+      if (bit === undefined) throw new Error(`permissão desconhecida ${n}`)
+      return bit
+    })
+  )
 
 describe('bits compartilhados com o backend', () => {
   it('têm os mesmos nomes e valores', () => {
     expect(Perm).toEqual(vectors.bits)
   })
 
-  it('has reconhece o bit 31, com ou sem sinal', () => {
-    const perms = (Perm.VIEW_CHANNEL | Perm.USE_EXTERNAL_EMOJIS) >>> 0
+  it('has e helpers BigInt reconhecem os bits 31 e 32', () => {
+    const perms = add(add(Perm.VIEW_CHANNEL, Perm.USE_EXTERNAL_EMOJIS), Perm.LOCK_VOICE_CHANNEL)
     expect(has(perms, Perm.USE_EXTERNAL_EMOJIS)).toBe(true)
+    expect(has(perms, Perm.LOCK_VOICE_CHANNEL)).toBe(true)
     expect(has(perms | 0, Perm.USE_EXTERNAL_EMOJIS)).toBe(true)
+    expect(has(remove(perms, Perm.LOCK_VOICE_CHANNEL), Perm.LOCK_VOICE_CHANNEL)).toBe(false)
+    expect(diff(perms, Perm.VIEW_CHANNEL)).toBe(
+      combine(Perm.USE_EXTERNAL_EMOJIS, Perm.LOCK_VOICE_CHANNEL)
+    )
     expect(has(Perm.VIEW_CHANNEL, Perm.USE_EXTERNAL_EMOJIS)).toBe(false)
   })
 
-  it('normalize descarta bits desconhecidos e devolve sem sinal', () => {
+  it('normalize descarta bits desconhecidos e aceita negativo legado de 32 bits', () => {
     expect(normalize(-2147483648)).toBe(Perm.USE_EXTERNAL_EMOJIS)
-    expect(normalize(2 ** 32 + Perm.VIEW_CHANNEL)).toBe(Perm.VIEW_CHANNEL)
+    expect(normalize(2 ** 33 + Perm.VIEW_CHANNEL)).toBe(Perm.VIEW_CHANNEL)
   })
 })
 

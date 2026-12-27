@@ -100,20 +100,20 @@ func TestRolesOfOrderedAndHighest(t *testing.T) {
 }
 
 func TestNormalizeDropsUnknownBits(t *testing.T) {
-	if got := Normalize(All | 1<<32 | 1<<40); got != All {
+	if got := Normalize(All | 1<<33 | 1<<52); got != All {
 		t.Fatalf("Normalize = %d, want %d", got, All)
 	}
-	snap := NewSnapshot("s1", "dono", ViewChannel|1<<32).WithMember("ana").WithChannel("c", ChannelText)
+	snap := NewSnapshot("s1", "dono", ViewChannel|1<<33).WithMember("ana").WithChannel("c", ChannelText)
 	if got := snap.Server("ana"); got != ViewChannel {
 		t.Fatalf("bit desconhecido vazou: %d", got)
 	}
 }
 
-// O app faz bitwise em 32 bits (e devolve o resultado sem sinal). Não sobrou
-// nenhum: a próxima permissão precisa de outro formato (ADR 0054).
-func TestAllBitsFit32Bits(t *testing.T) {
-	if All <= 0 || All >= 1<<32 {
-		t.Fatal("o app faz bitwise em 32 bits: todos os bits precisam caber neles")
+// O contrato JSON mantém `permissions` como `number` (inteiro seguro de 53
+// bits do JS: 0..52). Ver ADR 0142.
+func TestAllBitsFitSafeInt53(t *testing.T) {
+	if All <= 0 || All >= 1<<53 {
+		t.Fatal("os bits precisam caber no inteiro seguro de 53 bits do JS (Number.MAX_SAFE_INTEGER)")
 	}
 }
 

@@ -24,7 +24,7 @@ func (s *Service) RequestJoin(ctx context.Context, callID, userID string) error 
 		s.mu.Unlock()
 		return ErrNotFound
 	}
-	announce, err := s.knockLocked(ac, user, userID, time.Now())
+	announce, err := s.knockLocked(ctx, ac, user, userID, time.Now())
 	s.mu.Unlock()
 	if err == nil {
 		announce()
@@ -46,6 +46,11 @@ func (s *Service) canKnock(ctx context.Context, callID, userID string) error {
 	}
 	if err := s.requireAge(ctx, channelID, userID); err != nil {
 		return err
+	}
+	if s.perms != nil {
+		if err := s.requireConnect(ctx, channelID, userID); err != nil {
+			return err
+		}
 	}
 	return s.requireRoom(ctx, callID, userID)
 }
@@ -70,7 +75,7 @@ func deref(p *string) string {
 
 // knockLocked põe o pedido na fila (sob s.mu) e devolve o aviso a mandar
 // depois de soltar o lock.
-func (s *Service) knockLocked(ac *activeCall, user UserInfo, userID string, now time.Time) (announce func(), err error) {
+func (s *Service) knockLocked(ctx context.Context, ac *activeCall, user UserInfo, userID string, now time.Time) (announce func(), err error) {
 	callID, channelID, serverID := ac.info.ID, ac.info.ChannelID, ac.info.ServerID
 	if _, in := ac.participants[userID]; in {
 		return func() {}, nil
@@ -87,7 +92,23 @@ func (s *Service) knockLocked(ac *activeCall, user UserInfo, userID string, now 
 	}
 	req := s.queueKnockLocked(ac, user, userID, now)
 	event := KnockEvent{CallID: callID, ChannelID: channelID, User: req.user, RequestedAt: req.requestedAt}
-	return func() { s.publisher.BroadcastToCall(callID, marshalEvent("call:knock", event)) }, nil
+	targets := participantIDsLocked(ac)
+	return func() { s.deliverKnock(ctx, callID, deref(serverID), deref(channelID), targets, event) }, nil
+}
+
+// deliverKnock entrega o pedido apenas aos participantes que podem trancar/responder
+// no canal (quando há fonte de permissões); sem ela, avisa a call inteira.
+func (s *Service) deliverKnock(ctx context.Context, callID, serverID, channelID string, targets []string, event KnockEvent) {
+	raw := marshalEvent("call:knock", event)
+	if s.perms == nil {
+		s.publisher.BroadcastToCall(callID, raw)
+		return
+	}
+	for _, uid := range targets {
+		if s.canLockChannel(ctx, serverID, channelID, uid) {
+			s.publisher.SendToUser(uid, raw)
+		}
+	}
 }
 
 // queueKnockLocked: o pedido na fila. Repetido (ex.: reconectou), é o mesmo.

@@ -4,19 +4,23 @@ import {
   ALL_PERMISSIONS,
   DEFAULT_EVERYONE,
   Perm,
+  add,
   canActOn,
   canEditRolesOf,
   canGrant,
   canManageNicknameOf,
   canManageRole,
   canModerateVoice,
+  combine,
   computeBase,
   computeChannel,
+  diff,
   has,
   highestPosition,
   normalize,
   parseColorCss,
   permissionError,
+  remove,
   roleColorCss,
   rolesOfMember,
   type ChannelKind,
@@ -122,12 +126,14 @@ const vectors: Vectors = JSON.parse(
 )
 
 const bits = (names: string[]): number =>
-  names.reduce((sum, n) => {
-    if (n === 'ALL') return (sum | ALL_PERMISSIONS) >>> 0
-    const bit = vectors.bits[n]
-    if (bit === undefined) throw new Error(`permissão desconhecida ${n}`)
-    return (sum | bit) >>> 0
-  }, 0)
+  combine(
+    ...names.map((n) => {
+      if (n === 'ALL') return ALL_PERMISSIONS
+      const bit = vectors.bits[n]
+      if (bit === undefined) throw new Error(`permissão desconhecida ${n}`)
+      return bit
+    })
+  )
 
 describe('bits compartilhados com o backend', () => {
   it('têm os mesmos nomes e valores', () => {
@@ -138,23 +144,31 @@ describe('bits compartilhados com o backend', () => {
     expect(DEFAULT_EVERYONE).toBe(bits(vectors.defaults.everyone))
   })
 
-  it('cabem em 32 bits (bitwise do JS) e saem sem sinal', () => {
-    expect(ALL_PERMISSIONS).toBe(2 ** 32 - 1)
+  it('cabem no inteiro seguro de 53 bits (ADR 0142) e mantêm o bit 31 e 32', () => {
+    expect(ALL_PERMISSIONS).toBe(2 ** 33 - 1)
+    expect(Number.isSafeInteger(ALL_PERMISSIONS)).toBe(true)
     expect(Perm.USE_EXTERNAL_EMOJIS).toBe(2 ** 31)
+    expect(Perm.LOCK_VOICE_CHANNEL).toBe(2 ** 32)
+    expect(has(DEFAULT_EVERYONE, Perm.LOCK_VOICE_CHANNEL)).toBe(false)
     expect(DEFAULT_EVERYONE).toBeGreaterThan(0)
   })
 
-  it('normalize descarta bits desconhecidos e devolve sem sinal', () => {
-    expect(normalize(ALL_PERMISSIONS | (1 << 14) | (1 << 29))).toBe(ALL_PERMISSIONS)
+  it('normalize descarta bits desconhecidos e aceita negativo legado de 32 bits', () => {
+    expect(normalize(add(ALL_PERMISSIONS, 2 ** 33))).toBe(ALL_PERMISSIONS)
     expect(normalize(-2147483648)).toBe(Perm.USE_EXTERNAL_EMOJIS)
-    expect(normalize(2 ** 32 + Perm.VIEW_CHANNEL)).toBe(Perm.VIEW_CHANNEL)
+    expect(normalize(2 ** 33 + Perm.VIEW_CHANNEL)).toBe(Perm.VIEW_CHANNEL)
   })
 
-  it('has reconhece o bit 31, com ou sem sinal', () => {
-    const perms = (Perm.VIEW_CHANNEL | Perm.USE_EXTERNAL_EMOJIS) >>> 0
+  it('helpers BigInt preservam os bits 31 e 32', () => {
+    const perms = add(add(Perm.VIEW_CHANNEL, Perm.USE_EXTERNAL_EMOJIS), Perm.LOCK_VOICE_CHANNEL)
     expect(has(perms, Perm.USE_EXTERNAL_EMOJIS)).toBe(true)
+    expect(has(perms, Perm.LOCK_VOICE_CHANNEL)).toBe(true)
     expect(has(perms | 0, Perm.USE_EXTERNAL_EMOJIS)).toBe(true)
-    expect(has(perms, (Perm.VIEW_CHANNEL | Perm.USE_EXTERNAL_EMOJIS) >>> 0)).toBe(true)
+    expect(has(remove(perms, Perm.LOCK_VOICE_CHANNEL), Perm.LOCK_VOICE_CHANNEL)).toBe(false)
+    expect(has(remove(perms, Perm.LOCK_VOICE_CHANNEL), Perm.USE_EXTERNAL_EMOJIS)).toBe(true)
+    expect(diff(perms, Perm.VIEW_CHANNEL)).toBe(
+      combine(Perm.USE_EXTERNAL_EMOJIS, Perm.LOCK_VOICE_CHANNEL)
+    )
     expect(has(Perm.VIEW_CHANNEL, Perm.USE_EXTERNAL_EMOJIS)).toBe(false)
   })
 })

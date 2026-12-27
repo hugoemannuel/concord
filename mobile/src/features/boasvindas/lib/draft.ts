@@ -1,6 +1,11 @@
 // Cópia do desktop (frontend/src/renderer/src/features/boasvindas/lib/draft.ts): aqui o id vem do newUuid.
 import { newUuid } from '../../../shared/lib/uuid'
-import { DEFAULT_EVERYONE, type ChannelOverwrite, type Role } from '../../servers/lib/permissions'
+import {
+  DEFAULT_EVERYONE,
+  remove,
+  type ChannelOverwrite,
+  type Role
+} from '../../servers/lib/permissions'
 import type { ConfigOption, ConfigQuestion, WelcomeConfig, WelcomeConfigInput } from '../api/boasVindas'
 
 // O rascunho da tela de configuração: criar, mexer, comparar e conferir. Sem React.
@@ -59,7 +64,7 @@ export function mustAskAgain(saved: WelcomeDraft, draft: WelcomeDraft): boolean 
   return JSON.stringify(saved.rules) !== JSON.stringify(draft.rules)
 }
 
-const beyondMember = (perms: number): boolean => (perms & ~DEFAULT_EVERYONE) !== 0
+const beyondMember = (perms: number): boolean => remove(perms, DEFAULT_EVERYONE) !== 0
 
 interface RoleContext {
   channels: { overwrites?: ChannelOverwrite[] }[]

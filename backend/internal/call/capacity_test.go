@@ -195,7 +195,7 @@ func TestReinicioNaoDerrubaSalaAcimaDoLimite(t *testing.T) {
 
 func TestBaterNaPortaDeSalaCheia(t *testing.T) {
 	svc, limit := limitedVoice(t, 3, "bia", "caio")
-	mustEnter(t, svc, "ana", "bia")
+	mustEnter(t, svc, "dono", "bia")
 	ac := geralCall(svc)
 	ac.info.Locked = true
 	ctx := context.Background()
@@ -203,13 +203,13 @@ func TestBaterNaPortaDeSalaCheia(t *testing.T) {
 		t.Fatalf("com vaga, pode bater: %v", err)
 	}
 	limit.Store(2)
-	if err := svc.RespondJoinRequest(ctx, ac.info.ID, "ana", "caio", true); !errors.Is(err, ErrChannelFull) {
+	if err := svc.RespondJoinRequest(ctx, ac.info.ID, "dono", "caio", true); !errors.Is(err, ErrChannelFull) {
 		t.Fatalf("aceitar com a sala cheia: err = %v", err)
 	}
 	if len(svc.joinRequestsOf(ac.info.ID)) != 1 {
 		t.Fatal("o pedido devia continuar na fila (dá para aceitar quando abrir vaga)")
 	}
-	if err := svc.RespondJoinRequest(ctx, ac.info.ID, "ana", "caio", false); err != nil {
+	if err := svc.RespondJoinRequest(ctx, ac.info.ID, "dono", "caio", false); err != nil {
 		t.Fatalf("recusar com a sala cheia continua valendo: %v", err)
 	}
 	if err := svc.RequestJoin(ctx, ac.info.ID, "vip"); !errors.Is(err, ErrChannelFull) {
@@ -250,21 +250,21 @@ func TestAceitarComSalaCheiaDevolveOPedido(t *testing.T) {
 	svc, limit := limitedVoice(t, 3, "caio")
 	pub := &fakePublisher{}
 	svc.publisher = pub
-	mustEnter(t, svc, "ana", "vip")
+	mustEnter(t, svc, "dono", "vip")
 	ac := geralCall(svc)
 	ac.info.Locked = true
 	if err := svc.RequestJoin(context.Background(), ac.info.ID, "caio"); err != nil {
 		t.Fatal(err)
 	}
 	limit.Store(2)
-	if err := svc.RespondJoinRequest(context.Background(), ac.info.ID, "ana", "caio", true); !errors.Is(err, ErrChannelFull) {
+	if err := svc.RespondJoinRequest(context.Background(), ac.info.ID, "dono", "caio", true); !errors.Is(err, ErrChannelFull) {
 		t.Fatal(err)
 	}
 	knocks := pub.eventsOf("call:knock")
-	if len(knocks) != 2 || knocks[1].target != "user:ana" {
+	if len(knocks) != 2 || knocks[1].target != "user:dono" {
 		t.Fatalf("avisos = %+v", knocks)
 	}
-	svc.resendKnock(ac.info.ID, "ana", "ninguem") // sem pedido na fila: nada a devolver
+	svc.resendKnock(ac.info.ID, "dono", "ninguem") // sem pedido na fila: nada a devolver
 	if len(pub.eventsOf("call:knock")) != 2 {
 		t.Fatal("devolveu um pedido que não existe")
 	}

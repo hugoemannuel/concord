@@ -5,6 +5,8 @@ import (
 	"errors"
 	"sort"
 	"time"
+
+	"gin-quickstart/backend/internal/permission"
 )
 
 // Sala de voz trancada: quem está dentro tranca/destranca; quem chega pede
@@ -133,9 +135,56 @@ func takeRequestLocked(ac *activeCall, userID string) (*joinRequest, bool) {
 	return req, true
 }
 
-// SetLocked tranca/destranca a sala. Só participantes de chamadas de canal.
-// Destrancar aceita todos os pedidos pendentes.
+// canLockChannel diz se userID tem LOCK_VOICE_CHANNEL no canal de voz.
+// Sem fonte de permissões configurada (testes isolados), mantém liberado.
+// Visitantes seguem o @everyone do canal (guestCanLock).
+func (s *Service) canLockChannel(ctx context.Context, serverID, channelID, userID string) bool {
+	if s.perms == nil {
+		return true
+	}
+	perms, err := s.perms.ChannelPerms(ctx, channelID, userID)
+	if err != nil {
+		return s.guestCanLock(ctx, serverID, channelID, userID)
+	}
+	return permission.Has(perms, permission.LockVoiceChannel)
+}
+
+// CanLockRoom diz se userID pode trancar/destrancar e responder pedidos na chamada.
+func (s *Service) CanLockRoom(ctx context.Context, callID, userID string) bool {
+	channelID, serverID, err := s.channelScope(callID)
+	if err != nil {
+		return false
+	}
+	return s.canLockChannel(ctx, serverID, channelID, userID)
+}
+
+// lockParticipantScope valida chamada ativa de canal e participação de userID (sem lock retido).
+func (s *Service) lockParticipantScope(callID, userID string, checkLockable bool) (channelID, serverID string, err error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	ac, ok := s.calls[callID]
+	if !ok || ac.info.Status == StatusEnded {
+		return "", "", ErrNotFound
+	}
+	if checkLockable && ac.info.Type != TypeChannel {
+		return "", "", ErrNotLockable
+	}
+	if _, ok := ac.participants[userID]; !ok {
+		return "", "", ErrNotAllowed
+	}
+	return deref(ac.info.ChannelID), deref(ac.info.ServerID), nil
+}
+
+// SetLocked tranca/destranca a sala. Só participantes de chamadas de canal com
+// LOCK_VOICE_CHANNEL. Destrancar aceita todos os pedidos pendentes.
 func (s *Service) SetLocked(ctx context.Context, callID, userID string, locked bool) error {
+	chID, srvID, err := s.lockParticipantScope(callID, userID, true)
+	if err != nil {
+		return err
+	}
+	if !s.canLockChannel(ctx, srvID, chID, userID) {
+		return ErrMissingPermission
+	}
 	by, err := s.lookupUser(ctx, userID)
 	if err != nil {
 		return err
@@ -175,15 +224,22 @@ func (s *Service) SetLocked(ctx context.Context, callID, userID string, locked b
 	event := marshalEvent("call:lock", LockEvent{CallID: callID, ChannelID: channelID, Locked: locked, By: by})
 	s.publisher.BroadcastToCall(callID, event)
 	if serverID != nil {
-		s.publisher.BroadcastToRoom("server:"+*serverID, event)
+		s.broadcastServer(*serverID, channelID, event)
 	}
 	s.sendKnockAnswers(callID, channelID, serverID, &by, answers)
 	return nil
 }
 
-// RespondJoinRequest: um participante aceita/recusa. O primeiro a responder
-// vence; respostas atrasadas são ignoradas.
+// RespondJoinRequest: um participante com LOCK_VOICE_CHANNEL aceita/recusa.
+// O primeiro a responder vence; respostas atrasadas são ignoradas.
 func (s *Service) RespondJoinRequest(ctx context.Context, callID, responderID, targetID string, accept bool) error {
+	chID, srvID, err := s.lockParticipantScope(callID, responderID, false)
+	if err != nil {
+		return err
+	}
+	if !s.canLockChannel(ctx, srvID, chID, responderID) {
+		return ErrMissingPermission
+	}
 	by, err := s.lookupUser(ctx, responderID)
 	if err != nil {
 		return err
@@ -296,6 +352,8 @@ func (s *Service) cancelKnocksBy(userID string) {
 func (s *Service) sendKnockError(userID, callID string, err error) {
 	message := err.Error()
 	switch {
+	case errors.Is(err, ErrMissingPermission):
+		message = ErrMissingPermission.Error()
 	case errors.Is(err, ErrNotAllowed):
 		message = "só quem está na sala pode fazer isso"
 	case errors.Is(err, ErrNotFound):

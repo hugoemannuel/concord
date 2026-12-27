@@ -143,6 +143,21 @@ describe('detalhes do que mudou', () => {
     ])
   })
 
+  it('permissões acima de 32 bits aparecem no diff (LOCK_VOICE_CHANNEL)', () => {
+    const rows = describeChanges(
+      entry({
+        changes: [
+          {
+            field: 'permissions',
+            before: Perm.VIEW_CHANNEL,
+            after: Perm.VIEW_CHANNEL + Perm.LOCK_VOICE_CHANNEL
+          }
+        ]
+      })
+    )
+    expect(rows).toEqual([{ label: 'Permissões', added: ['Trancar sala de voz'], removed: [] }])
+  })
+
   it('sobrescritas do canal: permitido e negado', () => {
     const rows = describeChanges(
       entry({

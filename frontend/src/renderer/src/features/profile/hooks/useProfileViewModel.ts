@@ -12,7 +12,7 @@ import { useServerStore } from '../../servers/store/serverStore'
 import { useSettingsStore } from '../../settings/store/settingsStore'
 import { useServerAccess } from '../../servers/hooks/useServerAccess'
 import { useModerationStore } from '../../call/store/moderationStore'
-import { Perm } from '../../servers/lib/permissions'
+import { Perm, combine } from '../../servers/lib/permissions'
 import { isUserLive, liveTarget, type MyCall } from '../../call/lib/screenPreview'
 import { profileCardView, type ProfileViewTarget } from '../lib/profileCardView'
 import { profileThemeLook, resolveProfileTheme } from '../lib/profileTheme'
@@ -68,7 +68,7 @@ export function useProfileViewModel(target: ProfileViewTarget, close: () => void
     meId: me?.id,
     call: myCall,
     serverCalls,
-    canConnect: (channelId) => access.canInChannel(channelId, Perm.VIEW_CHANNEL | Perm.CONNECT)
+    canConnect: (channelId) => access.canInChannel(channelId, combine(Perm.VIEW_CHANNEL, Perm.CONNECT))
   })
   const view = profileCardView({
     target,

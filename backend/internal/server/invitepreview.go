@@ -269,7 +269,7 @@ type InviteCodeRotator interface {
 }
 
 // RotateInviteCode responde POST /servers/:id/invite-code/reset ("Gerar novo
-// link"): só quem tem CREATE_INVITE.
+// link"): só quem tem MANAGE_SERVER.
 func (h *Handler) RotateInviteCode(c *gin.Context) {
 	userID := c.GetString("userID")
 	if userID == "" {
@@ -277,7 +277,7 @@ func (h *Handler) RotateInviteCode(c *gin.Context) {
 		return
 	}
 	serverID := c.Param("id")
-	if err := h.perms.Require(c.Request.Context(), serverID, userID, permission.CreateInvite); err != nil {
+	if err := h.perms.Require(c.Request.Context(), serverID, userID, permission.ManageServer); err != nil {
 		if !respondPermission(c, err) {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to reset invite code"})
 		}

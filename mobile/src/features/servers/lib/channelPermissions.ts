@@ -1,5 +1,5 @@
 // Adaptado do desktop (frontend/src/renderer/src/features/servers/lib/channelPermissions.ts). Mudou lá, mude aqui.
-import { Perm, type ChannelOverwrite, type OverwriteTarget, type Role } from './permissions'
+import { Perm, add, has, remove, type ChannelOverwrite, type OverwriteTarget, type Role } from './permissions'
 
 // Editor de permissões do canal: para cada cargo ou membro, cada permissão
 // está em um de três estados — negada (✗), herdada do servidor (/) ou
@@ -14,8 +14,8 @@ export interface OverwriteTargetRef {
 
 export function triState(o: ChannelOverwrite | undefined, bit: number): TriState {
   if (!o) return 'inherit'
-  if (o.deny & bit) return 'deny'
-  if (o.allow & bit) return 'allow'
+  if (has(o.deny, bit)) return 'deny'
+  if (has(o.allow, bit)) return 'allow'
   return 'inherit'
 }
 
@@ -26,14 +26,14 @@ export function withTriState(
   bit: number,
   state: TriState
 ): ChannelOverwrite {
-  const allow = (o?.allow ?? 0) & ~bit
-  const deny = (o?.deny ?? 0) & ~bit
+  const allow = remove(o?.allow ?? 0, bit)
+  const deny = remove(o?.deny ?? 0, bit)
   return {
     channel_id: o?.channel_id,
     target_type: target.type,
     target_id: target.id,
-    allow: (state === 'allow' ? allow | bit : allow) >>> 0,
-    deny: (state === 'deny' ? deny | bit : deny) >>> 0
+    allow: state === 'allow' ? add(allow, bit) : allow,
+    deny: state === 'deny' ? add(deny, bit) : deny
   }
 }
 
@@ -56,7 +56,7 @@ export function isPrivateChannel(
 ): boolean {
   if (!everyoneId) return false
   const o = findOverwrite(overwrites, { type: 'role', id: everyoneId })
-  return !!o && (o.deny & Perm.VIEW_CHANNEL) !== 0
+  return !!o && has(o.deny, Perm.VIEW_CHANNEL)
 }
 
 /** Sobrescrita do @everyone para virar (ou deixar de ser) privado, mantendo o resto. */

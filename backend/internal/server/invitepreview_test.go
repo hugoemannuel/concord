@@ -418,17 +418,31 @@ type denyPerms struct{ err error }
 
 func (d denyPerms) Require(context.Context, string, string, int64) error { return d.err }
 
-// Gerar novo link: só quem tem CREATE_INVITE (sem permissão, nem chega ao banco).
-func TestRotateInviteCodeNeedsCreateInvite(t *testing.T) {
+type capturePerm struct {
+	got int64
+	err error
+}
+
+func (c *capturePerm) Require(_ context.Context, _, _ string, want int64) error {
+	c.got = want
+	return c.err
+}
+
+// Gerar novo link: só quem tem MANAGE_SERVER (sem permissão, nem chega ao banco).
+func TestRotateInviteCodeNeedsManageServer(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	for _, err := range []error{permission.ErrMissingPermission, permission.ErrNotMember} {
-		h := &Handler{perms: denyPerms{err: err}}
+		cap := &capturePerm{err: err}
+		h := &Handler{perms: cap}
 		router := gin.New()
 		router.POST("/servers/:id/invite-code/reset", func(c *gin.Context) { c.Set("userID", "u1"); c.Next() }, h.RotateInviteCode)
 		w := httptest.NewRecorder()
 		router.ServeHTTP(w, httptest.NewRequest(http.MethodPost, "/servers/s1/invite-code/reset", nil))
 		if w.Code != http.StatusForbidden {
 			t.Errorf("%v: status = %d, want 403", err, w.Code)
+		}
+		if cap.got != permission.ManageServer {
+			t.Errorf("perm pedida = %d, want ManageServer (%d)", cap.got, permission.ManageServer)
 		}
 	}
 }

@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { Button } from '../../../shared/ui/Button'
+import { useCanLockCall } from '../hooks/useCanLockCall'
 import { KNOCK_COPY } from '../lib/knockCopy'
 import { respondToKnock } from '../lib/knockFlow'
 import { useKnockStore } from '../store/knockStore'
@@ -9,7 +10,8 @@ import { useKnockStore } from '../store/knockStore'
 /** Quem bate na porta da sala trancada em que estou: um cartão por pessoa, com Aceitar e Recusar. */
 export function JoinRequests() {
   const requests = useKnockStore((s) => s.requests)
-  if (requests.length === 0) return null
+  const canLock = useCanLockCall()
+  if (!canLock || requests.length === 0) return null
   return (
     <View style={styles.list}>
       {requests.map((user) => {

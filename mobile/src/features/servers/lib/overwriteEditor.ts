@@ -3,7 +3,7 @@ import type { ServerMember } from '../api/members'
 import { channelTitle } from './channelNames'
 import { serverDisplayName } from './serverNames'
 import { findOverwrite, privateOverwrite, withTriState, type OverwriteRow, type OverwriteTargetRef } from './channelPermissions'
-import { Perm, type ChannelKind, type ChannelOverwrite } from './permissions'
+import { Perm, combine, type ChannelKind, type ChannelOverwrite } from './permissions'
 
 // Estado derivado do editor de permissões do canal (ChannelPermissionsModal):
 // quem está selecionado, o que está salvo e o rascunho em edição.
@@ -118,6 +118,9 @@ export function privateToggleWrites(input: {
   if (!makePrivate || alwaysSees) return writes
   // Quem torna privado sem ter acesso garantido por cargo não se tranca fora.
   const me: OverwriteTargetRef = { type: 'member', id: meId }
-  const access = kind === 'text' || kind === 'forum' ? Perm.VIEW_CHANNEL : Perm.VIEW_CHANNEL | Perm.CONNECT
+  const access =
+    kind === 'text' || kind === 'forum'
+      ? Perm.VIEW_CHANNEL
+      : combine(Perm.VIEW_CHANNEL, Perm.CONNECT)
   return [...writes, withTriState(findOverwrite(overwrites, me), me, access, 'allow')]
 }

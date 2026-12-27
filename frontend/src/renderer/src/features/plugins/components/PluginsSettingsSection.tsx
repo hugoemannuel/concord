@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useServerStore } from '../../servers/store/serverStore'
 import { useServerAccess } from '../../servers/hooks/useServerAccess'
-import { Perm } from '../../servers/lib/permissions'
+import { Perm, has } from '../../servers/lib/permissions'
 import Button from '../../../shared/ui/Button'
 import SectionHeader from '../../../shared/ui/SectionHeader'
 import type { Plugin, ServerPlugin } from '../api/plugins'
@@ -134,7 +134,7 @@ export default function PluginsSettingsSection(): React.JSX.Element | null {
   const serverId = useServerStore((s) => s.currentServer?.id)
   const { perms, isOwner } = useServerAccess()
   // `perms` já vem com o Administrador somado (computeBase).
-  const canManage = isOwner || (perms & Perm.MANAGE_SERVER) !== 0
+  const canManage = isOwner || has(perms, Perm.MANAGE_SERVER)
   const list = usePluginsStore((s) => (serverId ? s.byServer[serverId] : undefined)) ?? NO_PLUGINS
   const catalog = usePluginsStore((s) => s.catalog)
   const busy = usePluginBusy()

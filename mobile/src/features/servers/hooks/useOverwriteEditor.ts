@@ -5,7 +5,7 @@ import type { ServerMember } from '../api/members'
 import { isEmptyOverwrite, isPrivateChannel, targetRows, withTriState, type OverwriteTargetRef, type TriState } from '../lib/channelPermissions'
 import { editorSelection, memberCandidates, privateToggleWrites } from '../lib/overwriteEditor'
 import { actionErrorMessage } from '../lib/permissionErrors'
-import { everyoneRole, Perm, type ChannelKind, type ChannelOverwrite, type OverwriteTarget } from '../lib/permissions'
+import { everyoneRole, has, Perm, type ChannelKind, type ChannelOverwrite, type OverwriteTarget } from '../lib/permissions'
 import type { ServerAccess } from '../lib/serverAccess'
 import { serverDisplayName } from '../lib/serverNames'
 import { useServerMembersStore } from '../store/serverMembersStore'
@@ -62,7 +62,7 @@ export function useOverwriteEditor({ serverId, kind, errorMessage, overwrites, p
 
   const togglePrivate = async (makePrivate: boolean): Promise<void> => {
     if (!everyone) return
-    const alwaysSees = access.isOwner || (access.perms & Perm.ADMINISTRATOR) !== 0
+    const alwaysSees = access.isOwner || has(access.perms, Perm.ADMINISTRATOR)
     const writes = privateToggleWrites({ overwrites, everyoneId: everyone.id, makePrivate, alwaysSees, meId, kind })
     await run(async () => {
       for (const write of writes) await put(write)
