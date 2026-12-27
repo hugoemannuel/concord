@@ -121,3 +121,25 @@ export function CodeIcon(props: IconProps): React.JSX.Element {
     </Icon>
   )
 }
+
+/** Cilindro de banco de dados: queries SQL e alerta de N+1. */
+export function DatabaseIcon(props: IconProps): React.JSX.Element {
+  return (
+    <Icon {...props}>
+      <ellipse cx="12" cy="5.5" rx="8" ry="3" />
+      <path d="M4 8.2v3.3c0 1.66 3.58 3 8 3s8-1.34 8-3V8.2c-1.76 1.2-4.7 1.8-8 1.8s-6.24-.6-8-1.8z" />
+      <path d="M4 14.2v3.8c0 1.66 3.58 3 8 3s8-1.34 8-3v-3.8c-1.76 1.2-4.7 1.8-8 1.8s-6.24-.6-8-1.8z" />
+    </Icon>
+  )
+}
+
+/** Camadas empilhadas: renderização React. */
+export function LayersIcon(props: IconProps): React.JSX.Element {
+  return (
+    <Icon {...props}>
+      <path d="M12 2.5 2 7.5l10 5 10-5-10-5z" />
+      <path d="M2 12l10 5 10-5-2.1-1.05L12 14.9 4.1 10.95 2 12z" />
+      <path d="M2 16.5l10 5 10-5-2.1-1.05L12 19.4 4.1 15.45 2 16.5z" />
+    </Icon>
+  )
+}

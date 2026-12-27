@@ -1,5 +1,6 @@
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { TabBar } from '../../../shared/ui/TabBar'
+import { RenderProfiler } from '../../apm/components/RenderProfiler'
 import { LoadError, Loading } from '../components/LoadNotice'
 import { useAdminAccess } from '../hooks/useAdminAccess'
 import { ADMIN_PANEL_ID, adminTabId, adminTabPath, findAdminTab } from '../lib/adminRoute'
@@ -75,7 +76,9 @@ export function AdminPanel(): React.JSX.Element {
         className="focus-ring-inset flex-1 overflow-y-auto p-4"
       >
         <div className="mx-auto flex max-w-6xl flex-col gap-6">
-          <tab.Component />
+          <RenderProfiler id="AdminPanel">
+            <tab.Component />
+          </RenderProfiler>
         </div>
       </main>
     </div>

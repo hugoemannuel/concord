@@ -1,0 +1,33 @@
+/* Paleta semântica do painel Desempenho (estilo Skylight.io). */
+.apm-chart {
+  --apm-problem: #c87ca6;
+  --apm-problem-fill: rgba(200, 124, 166, 0.24);
+  --apm-typical: #3eb8c9;
+  --apm-typical-fill: rgba(62, 184, 201, 0.28);
+  --apm-requests: #7a8090;
+  --apm-requests-fill: rgba(122, 128, 144, 0.22);
+  --apm-app: #2db4cb;
+  --apm-app-soft: rgba(45, 180, 203, 0.28);
+  --apm-db: #6eb35f;
+  --apm-render: #a384c8;
+  --apm-other: #828894;
+  --apm-hist: #5d738b;
+  --apm-hist-muted: rgba(130, 136, 148, 0.25);
+}
+
+[data-theme='claro'] .apm-chart,
+[data-scheme='light'] .apm-chart {
+  --apm-problem: #a85e88;
+  --apm-problem-fill: rgba(186, 118, 158, 0.26);
+  --apm-typical: #1d9cb0;
+  --apm-typical-fill: rgba(54, 185, 205, 0.24);
+  --apm-requests: #8a909b;
+  --apm-requests-fill: rgba(138, 144, 155, 0.18);
+  --apm-app: #199eb4;
+  --apm-app-soft: rgba(25, 158, 180, 0.22);
+  --apm-db: #5c9e4e;
+  --apm-render: #8b68b3;
+  --apm-other: #6d737f;
+  --apm-hist: #647b94;
+  --apm-hist-muted: rgba(100, 123, 148, 0.22);
+}
