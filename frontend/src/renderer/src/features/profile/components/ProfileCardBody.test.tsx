@@ -102,6 +102,16 @@ describe('ProfileCardBody', () => {
     expect(html).toContain('Adicionar uma nota')
   })
 
+  it('o próprio perfil com quickNote: nota preenchida vira botão de edição rápida', () => {
+    const html = render({
+      isMe: true,
+      profile: { ...base, status_text: 'rápida' },
+      quickNote: { scope: { kind: 'global' }, onSave: async () => true }
+    })
+    expect(html).toContain('aria-label="Editar nota"')
+    expect(html).toContain('rápida')
+  })
+
   it('prévia do editor: cada parte vira um botão, sem (você)', () => {
     const html = render({
       isMe: true,

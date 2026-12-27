@@ -54,7 +54,7 @@ export function useProfileCardPlacement(
       if (!keepsCardOpen(e.target as Node, ref.current, target.anchorEl)) close()
     }
     const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') close()
+      if (!e.defaultPrevented && e.key === 'Escape') close()
     }
     const onResize = (): void => {
       const card = ref.current
