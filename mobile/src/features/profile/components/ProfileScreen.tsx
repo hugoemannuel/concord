@@ -7,8 +7,7 @@ import { IconButton } from '../../../shared/ui/IconButton'
 import { useAuthStore } from '../../auth/store/authStore'
 import { BotCardExtras } from '../../bots/components/card/BotCardExtras'
 import { CardProfileNotice } from '../../memberProfiles/components/CardProfileNotice'
-import { useServerProfiles } from '../../memberProfiles/hooks/useServerProfiles'
-import { overlayProfile } from '../../memberProfiles/lib/memberProfile'
+import { useCardServerProfile } from '../../memberProfiles/hooks/useCardServerProfile'
 import { PersonalNotes } from '../../personalNotes/components/PersonalNotes'
 import { useCardPresence } from '../hooks/useCardPresence'
 import { useMutuals } from '../hooks/useMutuals'
@@ -46,8 +45,7 @@ export function ProfileScreen({
   const { profile, status, reload } = useProfileCard(userId)
   const presence = useCardPresence(userId)
   const mutuals = useMutuals(userId)
-  const own = useServerProfiles(serverId)[userId]
-  const [showGlobal, setShowGlobal] = useState(false)
+  const card = useCardServerProfile(userId, serverId)
   const [requestedTab, setRequestedTab] = useState<ProfileTab>('about')
   const tabs = profileTabs({
     isMe,
@@ -64,13 +62,13 @@ export function ProfileScreen({
       </View>
       {profile ? (
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          {own ? <CardProfileNotice showingGlobal={showGlobal} onToggle={() => setShowGlobal((g) => !g)} /> : null}
+          {card.own ? <CardProfileNotice showingGlobal={card.showingGlobal} onToggle={card.toggle} /> : null}
           <ProfileCard
-            profile={showGlobal ? profile : overlayProfile(profile, own)}
+            profile={card.look(profile)}
             status={presence}
             onOpenLink={onOpenLink}
-            serverId={own && showGlobal ? undefined : serverId}
-            noteScope={isMe ? noteScopeFromCard({ serverId, own, showingGlobal: showGlobal }) : undefined}
+            serverId={card.cardServerId}
+            noteScope={isMe ? noteScopeFromCard({ serverId, own: card.own, showingGlobal: card.showingGlobal }) : undefined}
           />
           <ProfileTabStrip tabs={tabs} active={activeTab} onSelect={setRequestedTab} />
           {activeTab === 'about' ? (
@@ -80,6 +78,7 @@ export function ProfileScreen({
               <ProfileActions
                 profile={profile}
                 serverId={serverId}
+                shownServerId={card.shownServerId}
                 onOpenConversation={onOpenConversation}
                 onCalling={onCalling}
               />

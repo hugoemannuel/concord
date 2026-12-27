@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"gin-quickstart/backend/internal/serverlevel"
+	"gin-quickstart/backend/internal/serverprofile"
 )
 
 // cacheTTL: o XP de servidor muda devagar (call grava por minuto), então uma
@@ -22,20 +23,26 @@ type rankingStore interface {
 	MembersAmong(ctx context.Context, userID string, serverIDs []string) (map[string]bool, error)
 }
 
+// bannerSource lê o banner do perfil de cada servidor (internal/serverprofile).
+type bannerSource interface {
+	Banners(ctx context.Context, serverIDs []string) (map[string]serverprofile.ServerBanner, error)
+}
+
 // Service monta o rank de servidores com um cache curto do top; a censura de
-// quem pede vem depois do cache, sobre uma cópia.
+// quem pede e os banners vêm depois do cache, sobre uma cópia.
 type Service struct {
-	store rankingStore
-	ttl   time.Duration
-	now   func() time.Time
+	store   rankingStore
+	banners bannerSource
+	ttl     time.Duration
+	now     func() time.Time
 
 	mu       sync.Mutex
 	cached   []Entry
 	cachedAt time.Time
 }
 
-func NewService(store rankingStore) *Service {
-	return &Service{store: store, ttl: cacheTTL, now: time.Now}
+func NewService(store rankingStore, banners bannerSource) *Service {
+	return &Service{store: store, banners: banners, ttl: cacheTTL, now: time.Now}
 }
 
 func clampLimit(limit int) int {
@@ -52,7 +59,12 @@ func (s *Service) Get(ctx context.Context, userID string, limit int) (Ranking, e
 		return Ranking{}, err
 	}
 	page := top[:min(clampLimit(limit), len(top))]
-	members, err := s.store.MembersAmong(ctx, userID, serverIDs(page))
+	ids := serverIDs(page)
+	members, err := s.store.MembersAmong(ctx, userID, ids)
+	if err != nil {
+		return Ranking{}, err
+	}
+	banners, err := s.banners.Banners(ctx, ids)
 	if err != nil {
 		return Ranking{}, err
 	}
@@ -60,7 +72,7 @@ func (s *Service) Get(ctx context.Context, userID string, limit int) (Ranking, e
 	if err != nil {
 		return Ranking{}, err
 	}
-	return Ranking{Entries: forViewer(page, members), Mine: mine}, nil
+	return Ranking{Entries: forViewer(page, members, banners), Mine: mine}, nil
 }
 
 // Listed diz se o servidor aparece com nome no rank (está no top e não é

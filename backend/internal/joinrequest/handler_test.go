@@ -3,6 +3,7 @@ package joinrequest
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -84,6 +85,23 @@ func TestHandlerRecusasDoPedido(t *testing.T) {
 			c.arrume(f)
 			wantCode(t, do(t, f, fakePerms{}, http.MethodPost, mine), c.status, c.code)
 		})
+	}
+}
+
+// Não há limite de pedidos por pessoa: dá para pedir em quantos servidores quiser.
+func TestHandlerPedeEmQuantosServidoresQuiser(t *testing.T) {
+	f := setup()
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	Routes(r.Group("/api"), NewHandler(f.svc, fakePerms{}), func(c *gin.Context) { c.Set("userID", "ana") }, func(*gin.Context) {})
+	for i := range 50 {
+		id := fmt.Sprintf("6f1c1b7e-8a5e-4a51-9f2a-%012d", i)
+		f.listing.listed[id] = true
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest(http.MethodPost, "/api/servers/"+id+"/join-request", nil))
+		if w.Code != http.StatusCreated {
+			t.Fatalf("pedido %d: status = %d (body %s)", i+1, w.Code, w.Body.String())
+		}
 	}
 }
 

@@ -1,8 +1,6 @@
-import { useOfficialPluginStore } from '../../plugins/store/officialPluginStore'
 import { useSettingsStore } from '../../settings/store/settingsStore'
 
-/** Abre Configurações → Plugins já com o passo a passo de ligar a IA à mostra. */
+/** Abre Configurações → IA (MCP). */
 export function openMcpSetup(): void {
-  useOfficialPluginStore.setState({ openId: 'mcp' })
-  useSettingsStore.getState().openSettings('plugins')
+  useSettingsStore.getState().openSettings('ia')
 }

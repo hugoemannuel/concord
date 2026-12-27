@@ -63,7 +63,7 @@ export default function ProposalForm({
         onToggle={onToggle}
       />
       <p className="text-ds-sm text-muted">
-        Dá para desligar quando quiser em Configurações &gt; Plugins &gt; MCP da Salinha.
+        Dá para desligar quando quiser em Configurações &gt; IA (MCP).
       </p>
       {notice && (
         <p role="alert" className="text-ds-sm text-danger">

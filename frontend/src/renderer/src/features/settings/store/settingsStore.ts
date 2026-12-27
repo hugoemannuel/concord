@@ -7,6 +7,8 @@ import type { SettingsSectionId } from '../lib/settingsNav'
 interface SettingsState {
   open: boolean
   section: SettingsSectionId
+  /** Aberta por um atalho da seção: no celular, começa nela e não na lista. */
+  direct: boolean
   /** O editor de perfil tem alterações não salvas. */
   dirty: boolean
   /** Sobe a cada tentativa de sair com alterações: a barra treme. */
@@ -30,11 +32,13 @@ export const useSettingsStore = create<SettingsState>()((set, get) => {
   return {
     open: false,
     section: 'account',
+    direct: false,
     dirty: false,
     blockedAt: 0,
-    openSettings: (section = 'account') => {
+    openSettings: (asked) => {
+      const section = asked ?? 'account'
       if (get().open && get().section !== section && blocked()) return
-      set({ open: true, section })
+      set({ open: true, section, direct: asked !== undefined })
     },
     goTo: (section) => {
       if (section === get().section || blocked()) return

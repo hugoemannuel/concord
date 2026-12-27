@@ -19,7 +19,6 @@ vi.mock('../../../shared/ui/Modal', () => ({
   )
 }))
 
-import { PuzzleIcon } from '../../../shared/ui/icons'
 import { testHosted, testPlugin } from '../lib/pluginFixture'
 import { PluginLinkView } from '../pages/PluginLinkPage'
 import PluginReviewPage from '../pages/PluginReviewPage'
@@ -31,7 +30,6 @@ import ConsentModal from './ConsentModal'
 import { TargetsView } from './InstallPlugin'
 import ReportPluginModal from './ReportPluginModal'
 import SendConfirmModal from './SendConfirmModal'
-import OfficialPluginsList from './settings/OfficialPluginsList'
 import PluginsUserSection from './settings/PluginsUserSection'
 import ShowcaseTab from './settings/ShowcaseTab'
 
@@ -95,8 +93,8 @@ describe('Configurações → Plugins', () => {
     for (const text of ['Criar com IA', 'Copiar e abrir o Claude', 'Copiar e abrir o ChatGPT', 'Enquete rápida', 'Cronômetro do grupo', 'Sorteio', 'Abrir o editor vazio']) {
       expect(out).toContain(text)
     }
-    // O MCP da Salinha é embutido: aparece mesmo para quem não tem plugin.
-    expect(out).toContain('MCP da Salinha')
+    // Ligar uma IA à conta tem aba própria: IA (MCP).
+    expect(out).not.toContain('MCP')
   })
 
   it('com plugins: a lista, o recado do time e o que dá para fazer em cada um', () => {
@@ -178,15 +176,6 @@ describe('instalar', () => {
     expect(html(<PluginLinkView plugin={null} error="Este plugin não existe mais." />)).toContain('não existe mais')
     expect(html(<PluginLinkView plugin={null} error={null} />)).not.toContain('O que ele vai poder fazer')
   })
-})
-
-it('plugin oficial: um registro vira um cartão do app, sem iframe', () => {
-  const plugins = [{ id: 'mcp', name: 'MCP', description: 'Ligue sua IA', icon: PuzzleIcon, Content: () => <p>oi</p> }]
-  const out = html(<OfficialPluginsList plugins={plugins} />)
-  expect(out).toContain('Feitos pela Salinha')
-  expect(out).toContain('Ligue sua IA')
-  expect(out).not.toContain('<iframe')
-  expect(html(<OfficialPluginsList plugins={[]} />)).toBe('')
 })
 
 describe('revisão do time', () => {

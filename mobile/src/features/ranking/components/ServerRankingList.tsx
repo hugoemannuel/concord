@@ -1,14 +1,16 @@
 import { Ionicons } from '@expo/vector-icons'
 import type { ReactNode } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
-import { legible } from '../../../shared/theme/legible'
 import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { LevelPill } from '../../levels/components/LevelBadge'
+import { ArtPlate } from '../../serverprofile/components/ArtPlate'
 import type { MyServerRank, ServerRanking, ServerRankingEntry } from '../api/serverRanking'
 import { formatXp, positionLabel } from '../lib/ranking'
-import { canAskToJoin, HIDDEN_SERVER_NAME, membersText, mineText, podiumOrder, serverEntryKey, splitServerRanking, type ServerPodiumSlot } from '../lib/serverRanking'
+import { bannerOf, canAskToJoin, HIDDEN_SERVER_NAME, membersText, mineText, podiumOrder, serverEntryKey, splitServerRanking, type ServerPodiumSlot } from '../lib/serverRanking'
 import { Retry } from './PeopleRankingList'
+import { PodiumStep } from './PodiumStep'
+import { RowXp } from './RowXp'
 
 const PLACE = {
   1: { icon: 72, step: 96, color: '#fcd34d' },
@@ -59,6 +61,7 @@ const placeLabel = (e: ServerRankingEntry, place: number): string => `${e.hidden
 function Podium({ slot, onOpen }: { slot: ServerPodiumSlot; onOpen: OnOpen }) {
   const { entry, place } = slot
   const look = PLACE[place]
+  const banner = bannerOf(entry)
   return (
     <Tappable entry={entry} label={placeLabel(entry, place)} onOpen={onOpen} style={styles.podiumItem}>
       <View style={styles.podiumTop}>
@@ -68,23 +71,23 @@ function Podium({ slot, onOpen }: { slot: ServerPodiumSlot; onOpen: OnOpen }) {
         <Text style={styles.xp}>{formatXp(entry.xp)}</Text>
         <Text style={styles.xp}>{membersText(entry.member_count)}</Text>
       </View>
-      <View style={[styles.step, { height: look.step }]}>
-        <Text style={[styles.stepText, { color: legible(look.color) }]}>{positionLabel(place)}</Text>
-      </View>
+      <PodiumStep place={place} height={look.step} color={look.color} plate={banner ? <ArtPlate art={banner} /> : null} />
     </Tappable>
   )
 }
 
 function Row({ entry, onOpen }: { entry: ServerRankingEntry; onOpen: OnOpen }) {
+  const banner = bannerOf(entry)
   return (
-    <Tappable entry={entry} label={placeLabel(entry, entry.position)} onOpen={onOpen} style={[styles.row, entry.is_member && styles.rowMine]}>
+    <Tappable entry={entry} label={placeLabel(entry, entry.position)} onOpen={onOpen} style={[styles.row, entry.is_member && styles.rowMine, entry.is_member && banner !== null && styles.rowMinePlate]}>
+      <ArtPlate art={banner} fade={colors.bgPrimary} />
       <Text style={styles.position}>{positionLabel(entry.position)}</Text>
       <ServerRankIcon entry={entry} size={36} />
       <View style={styles.rowTexts}>
         <ServerName entry={entry} style={styles.rowName} />
         <Text style={styles.xp}>{membersText(entry.member_count)}</Text>
       </View>
-      <Text style={styles.xp}>{formatXp(entry.xp)}</Text>
+      <RowXp xp={entry.xp} onPlate={banner !== null} />
       <View>
         <LevelPill level={entry.level} size="md" />
       </View>
@@ -163,11 +166,11 @@ const styles = StyleSheet.create({
   hiddenName: { color: colors.textSecondary, fontStyle: 'italic' },
   hiddenIcon: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bgAccent },
   xp: { color: colors.textMuted, fontSize: fontSize.xs },
-  step: { alignItems: 'center', justifyContent: 'center', borderTopLeftRadius: 8, borderTopRightRadius: 8, backgroundColor: veil(0.05) },
-  stepText: { fontSize: fontSize.xl, fontWeight: '900' },
-  row: { minHeight: MIN_TOUCH + 4, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.md, borderRadius: radius.md },
+  row: { minHeight: MIN_TOUCH + 4, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.md, borderRadius: radius.md, overflow: 'hidden' },
   pressed: { opacity: 0.7 },
   rowMine: { backgroundColor: 'rgba(139,92,246,0.1)' },
+  // O banner cobre o fundo da linha dos meus servidores: o contorno mantém o destaque.
+  rowMinePlate: { borderWidth: 1, borderColor: colors.brand },
   position: { width: 40, textAlign: 'right', color: colors.textMuted, fontSize: fontSize.sm, fontWeight: '700' },
   rowTexts: { flex: 1, minWidth: 0 },
   rowName: { fontSize: fontSize.sm, fontWeight: '600' },

@@ -10,10 +10,8 @@ import { useVoiceRoster } from '../../call/hooks/useVoiceRoster'
 import { useWelcomeLoad } from '../../boasvindas/hooks/useWelcomeLoad'
 import { afterRules } from '../../boasvindas/lib/afterRules'
 import { DirectMessages, type OpenConversationArgs } from '../../chat/components/DirectMessages'
-import { railDmsOf, totalUnread } from '../../chat/lib/unreadCounts'
+import { totalUnread } from '../../chat/lib/unreadCounts'
 import { useConversationsStore } from '../../chat/store/conversationsStore'
-import { useFriendNicknameStore } from '../../personalNotes/store/friendNicknameStore'
-import { useAuthStore } from '../../auth/store/authStore'
 import { useUnreadStore } from '../../chat/store/unreadStore'
 import { UserPanel } from '../../profile/components/UserPanel'
 import type { Channel } from '../api/channels'
@@ -25,6 +23,7 @@ import { CreateServerSheet } from './CreateServerSheet'
 import { ServerMenuSheet } from './menu/ServerMenuSheet'
 import { ChannelEditorHost } from './editor/ChannelEditorHost'
 import { useChannelEditorStore } from '../store/channelEditorStore'
+import { useRailDms } from '../hooks/useRailDms'
 import { useServerSettingsAccess } from '../hooks/useServerSettingsAccess'
 import { Perm } from '../lib/permissions'
 
@@ -55,10 +54,8 @@ export function HomeScreen({ onOpenChannel, onOpenConversation, onOpenFriends, o
   const loadChannels = useServersStore((s) => s.loadChannels)
   const serverId = useSelectedServerStore((s) => s.serverId)
   const select = useSelectedServerStore((s) => s.select)
-  const conversations = useConversationsStore((s) => s.conversations)
-  const nicknames = useFriendNicknameStore((s) => s.nicknames)
-  const dmUnread = totalUnread(conversations)
-  const myId = useAuthStore((s) => s.user?.id)
+  const dmUnread = useConversationsStore((s) => totalUnread(s.conversations))
+  const railDms = useRailDms()
   const unreadServers = useUnreadStore((s) => s.byServer)
   const unreadChannels = useUnreadStore((s) => s.byChannel)
   const ensureSelection = useSelectedServerStore((s) => s.ensureSelection)
@@ -94,8 +91,8 @@ export function HomeScreen({ onOpenChannel, onOpenConversation, onOpenFriends, o
           dmUnread={dmUnread}
           unreadServers={unreadServers}
           onOpenHub={onOpenHub}
-          unreadDms={railDmsOf(conversations, myId, nicknames)}
-          onOpenDm={(dm) => onOpenConversation({ id: dm.id, title: dm.title, type: dm.type })}
+          dms={railDms}
+          onOpenDm={(dm) => (dm.inCall ? onOpenCall() : onOpenConversation({ id: dm.id, title: dm.title, type: dm.type }))}
           onAddServer={() => setDialog('create')}
         />
         <View style={styles.main}>

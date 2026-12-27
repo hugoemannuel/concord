@@ -28,7 +28,7 @@ function ServerList({ ranking }: { ranking: ServerRanking }): React.JSX.Element 
         ))}
       </ol>
       {rest.length > 0 && (
-        <ol aria-label="Classificação" className="flex flex-col">
+        <ol aria-label="Classificação" className="flex flex-col gap-0.5">
           {rest.map((entry) => (
             <ServerRankRow key={serverEntryKey(entry)} entry={entry} />
           ))}

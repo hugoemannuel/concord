@@ -34,7 +34,7 @@ func (e memberProfileEvents) PublishMemberProfile(ctx context.Context, serverID,
 // wireMemberProfiles: perfil por servidor (issue #529, ADR 0051). A mídia usa o
 // upload do perfil global e a limpeza por referência do ADR 0011: o perfil do
 // servidor entra junto dos perfis salvos em "quem ainda usa este arquivo?".
-func (a *app) wireMemberProfiles(saved *savedprofile.Repository) {
+func (a *app) wireMemberProfiles(saved *savedprofile.Repository) *memberprofile.Service {
 	repository := memberprofile.NewRepository(a.db)
 	a.profileHandler.SetMediaKeeper(user.MediaKeepers{saved, repository, report.NewRepository(a.db)})
 	events := memberProfileEvents{members: server.ServerRepository(a.db), publisher: a.hub}
@@ -45,4 +45,5 @@ func (a *app) wireMemberProfiles(saved *savedprofile.Repository) {
 	a.route(func(_ *gin.Engine, api *gin.RouterGroup) {
 		memberprofile.Routes(api, handler, a.authMiddleware)
 	})
+	return service
 }

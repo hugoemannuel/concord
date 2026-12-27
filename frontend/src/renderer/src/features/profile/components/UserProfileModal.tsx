@@ -8,6 +8,7 @@ import { MAESTRO_USER_ID } from '../../music/lib/music'
 import maestroBanner from '../../../assets/maestro-banner.gif'
 import LevelBadge from '../../levels/components/LevelBadge'
 import BadgeRow from '../../levels/components/BadgeRow'
+import { shownServerId } from '../../memberProfiles/hooks/useCardMemberProfile'
 import CardMemberProfileNotice from '../../memberProfiles/components/CardMemberProfileNotice'
 import ProfileScope from '../../memberProfiles/components/ProfileScope'
 import { useProfileViewModel } from '../hooks/useProfileViewModel'
@@ -116,6 +117,7 @@ function ProfileModalSidebar({
         <CardFooter
           view={view}
           userId={target.userId}
+          serverId={shownServerId(memberProfile)}
           close={close}
           onEditProfile={model.editProfile}
           onEditNickname={model.editNickname}

@@ -61,7 +61,7 @@ describe('pedido de um programa', () => {
     expect(html.match(/type="checkbox"[^>]*checked/g)).toHaveLength(2)
     expect(html).toContain('Autorizar')
     expect(html).toContain('Recusar')
-    expect(html).toContain('Configurações &gt; Plugins')
+    expect(html).toContain('Configurações &gt; IA (MCP)')
   })
 
   it('sem domínio conferido avisa que ninguém garante quem é', () => {

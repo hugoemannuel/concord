@@ -66,6 +66,15 @@ func (s *Service) memberSnapshot(ctx context.Context, serverID, userID string) (
 	return snap, nil
 }
 
+// Seen é o perfil de userID no servidor, para outro membro dele (zero = a
+// pessoa usa o perfil global lá).
+func (s *Service) Seen(ctx context.Context, serverID, viewerID, userID string) (Overrides, error) {
+	if err := s.RequireMember(ctx, serverID, viewerID); err != nil {
+		return Overrides{}, err
+	}
+	return s.store.Find(ctx, serverID, userID)
+}
+
 // View monta o que o editor mostra do servidor.
 func (s *Service) View(ctx context.Context, serverID, userID string) (View, error) {
 	snap, err := s.memberSnapshot(ctx, serverID, userID)

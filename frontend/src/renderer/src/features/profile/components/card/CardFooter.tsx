@@ -11,9 +11,10 @@ import type { ProfileCardView } from '../../lib/profileCardView'
 import { CARD_BG } from '../../lib/profileTheme'
 import { changeMyStatus } from '../../store/meActions'
 import CardActions from './CardActions'
+import CopyProfileButton from './CopyProfileButton'
 
 // O pé do cartão de perfil: no meu, editar perfil, apelido e status; no dos
-// outros, mensagem, amizade, apelido no servidor e denúncia.
+// outros, mensagem, amizade, copiar o perfil, apelido no servidor e denúncia.
 
 /** Altura aproximada do submenu de status (4 opções, duas com descrição). */
 const STATUS_MENU_HEIGHT = 230
@@ -119,6 +120,8 @@ function NicknameButton({ onClick }: { onClick: () => void }): React.JSX.Element
 interface FooterProps {
   view: ProfileCardView
   userId: string
+  /** O servidor de onde vem o perfil mostrado (sem ele, o perfil global). */
+  serverId?: string
   close: () => void
   onEditProfile: () => void
   onEditNickname: () => void
@@ -163,7 +166,7 @@ function NicknameRow({ view, onEditNickname }: FooterProps): React.JSX.Element |
 }
 
 export default function CardFooter(props: FooterProps): React.JSX.Element {
-  const { view, userId, close } = props
+  const { view, userId, serverId, close } = props
   if (view.isMe) return <MeMenu {...props} />
   // Maestro e Salinha Bot: ninguém fala com eles nem os denuncia.
   const systemBot = isBotUser(userId)
@@ -180,6 +183,9 @@ export default function CardFooter(props: FooterProps): React.JSX.Element {
           relationship={view.link}
           onClose={close}
         />
+      )}
+      {!view.isBot && (
+        <CopyProfileButton target={{ userId, name: view.actionName, serverId }} onOpen={close} />
       )}
       <NicknameRow {...props} />
       <ReportProfileButton

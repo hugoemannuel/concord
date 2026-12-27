@@ -58,6 +58,7 @@ var routeFeatures = map[string]string{
 	"PUT /api/users/me/nameplate-mode":            "plaquinha",
 	"POST /api/users/me/saved-profiles":           "perfis_salvos",
 	"POST /api/users/me/saved-profiles/:id/apply": "perfis_salvos",
+	"POST /api/users/me/profile/copy":             "copiar_perfil",
 	"PUT /api/users/me/server-tag":                "etiqueta_do_servidor",
 	"PUT /api/users/me/app-sounds":                "sons_do_app",
 	"POST /api/users/me/app-sounds/:event":        "sons_do_app",

@@ -165,3 +165,4 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0137. Medir o uso do app em casa: o banco, as rotas e um lote pequeno do app, só com totais no painel](0137-uso-do-app.md)
 - [0138. Quando o app relê as listas que o WebSocket mantém em dia](0138-releitura-das-listas.md)
 - [0139. A imagem da live volta sozinha quando o decodificador para](0139-imagem-da-live-volta-sozinha.md)
+- [0140. Copiar perfil: a personalização vai por referência à mesma imagem](0140-copiar-perfil.md)

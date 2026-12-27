@@ -3,7 +3,6 @@ import { TabBar, type TabBarItem } from '../../../../shared/ui/TabBar'
 import { TOUCH_BUTTONS } from '../../lib/touchButtons'
 import { usePluginEditorStore } from '../../store/pluginEditorStore'
 import MyPluginsTab from './MyPluginsTab'
-import OfficialPluginsList from './OfficialPluginsList'
 import PluginEditor from './PluginEditor'
 import ShowcaseTab from './ShowcaseTab'
 
@@ -31,7 +30,6 @@ export default function PluginsUserSection(): React.JSX.Element {
         Plugins são painéis que abrem dentro de um canal: uma enquete, um placar, um joguinho. Qualquer pessoa pode
         criar o seu, com ou sem saber programar.
       </p>
-      <OfficialPluginsList />
       <div>
         <TabBar tabs={TABS} active={tab} onSelect={setTab} panelId={PANEL_ID} tabId={tabId} label="Plugins" />
         <div id={PANEL_ID} role="tabpanel" aria-labelledby={tabId(tab)} className="pt-5">

@@ -1,12 +1,12 @@
-import { Image, StyleSheet, View } from 'react-native'
-import { nameplateFade } from '../lib/cosmetics'
+import { Image, StyleSheet } from 'react-native'
 import { mediaSrc } from '../lib/mediaUrl'
+import { PlateLayer } from './PlateLayer'
 
 interface NameplateProps {
   /** Faixa efetiva (`nameplate_url` do payload); sem ela, nada. */
   url: string | null | undefined
-  /** Cor do fundo da lista, de onde sai o degradê. */
-  fade: string
+  /** Cor do fundo da lista, de onde sai o degradê; sem ela, a imagem aparece inteira (degrau do pódio). */
+  fade?: string
 }
 
 /**
@@ -18,9 +18,8 @@ export function Nameplate({ url, fade }: NameplateProps) {
   const src = mediaSrc(url, { animate: false })
   if (!src) return null
   return (
-    <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>
+    <PlateLayer fade={fade}>
       <Image testID="nameplate-image" source={{ uri: src }} resizeMode="cover" style={StyleSheet.absoluteFill} />
-      <View testID="nameplate-fade" style={[StyleSheet.absoluteFill, { backgroundImage: nameplateFade(fade) }]} />
-    </View>
+    </PlateLayer>
   )
 }

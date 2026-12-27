@@ -41,6 +41,11 @@ export function cardMemberProfile(input: {
   }
 }
 
+/** O servidor cujo perfil o cartão mostra agora (undefined = o global). */
+export function shownServerId(card: CardMemberProfile): string | undefined {
+  return card.profile && card.scopeId ? card.scopeId : undefined
+}
+
 /** Cartão de perfil: o perfil do servidor aberto e o "ver o global", como no Discord. */
 export function useCardMemberProfile(
   userId: string,

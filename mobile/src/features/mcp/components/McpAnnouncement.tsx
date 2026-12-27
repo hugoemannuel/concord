@@ -18,7 +18,7 @@ export function McpAnnouncement({ onClose }: AnnouncementContentProps) {
       <Text style={styles.body}>
         Fale para a sua IA, como o Claude ou o ChatGPT, se conectar na Salinha e comece a pedir: criar servidores, canais e cargos, e deixar tudo do seu jeito.
       </Text>
-      <ComputerNote>Conectar é pelo computador ou pela web, em Configurações, Plugins:</ComputerNote>
+      <ComputerNote>Conectar é pelo computador ou pela web, em Configurações, IA (MCP):</ComputerNote>
       <Button title="Entendi" variant="contrast" onPress={onClose} />
     </ModalSheet>
   )

@@ -58,7 +58,7 @@ func (k *handlerKit) do(t *testing.T, method, path, body string) *httptest.Respo
 	if k.audit == nil {
 		k.audit = &fakeAudit{}
 	}
-	h := NewHandler(NewService(k.store), NewVisibility(k.vis, k.audit), k.perms)
+	h := NewHandler(NewService(k.store, k.store), NewVisibility(k.vis, k.audit), k.perms)
 	r := gin.New()
 	Routes(r.Group("/api"), h, func(c *gin.Context) { c.Set("userID", "ana") })
 	w := httptest.NewRecorder()
@@ -154,7 +154,7 @@ func TestSetVisibilityEsqueceOCacheDoRank(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	id := "11111111-1111-1111-1111-111111111111"
 	store := &fakeStore{top: []Entry{{ServerID: id, Name: "Salinha", XP: 10, show: true}}}
-	h := NewHandler(NewService(store), NewVisibility(&fakeVisStore{show: true}, &fakeAudit{}), fakePerms{})
+	h := NewHandler(NewService(store, store), NewVisibility(&fakeVisStore{show: true}, &fakeAudit{}), fakePerms{})
 	r := gin.New()
 	Routes(r.Group("/api"), h, func(c *gin.Context) { c.Set("userID", "ana") })
 	get := func() string {
