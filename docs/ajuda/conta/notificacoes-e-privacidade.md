@@ -39,13 +39,13 @@ Acesse **Configurações de usuário** → **Privacidade e segurança** para con
 Escolha uma das quatro opções:
 
 - **Todos:** qualquer pessoa que souber seu nome de usuário.
-- **Amigos de amigos e membros de servidores:** quem tem pelo menos um amigo ou servidor em comum com você.
+- **Amigos de amigos e membros de servidores:** quem tem pelo menos um amigo ou servidor em comum com você. O servidor oficial da Salinha não conta.
 - **Amigos de amigos:** apenas quem já tem um amigo em comum com você.
 - **Ninguém:** bloqueia completamente novos pedidos de amizade.
 
 ### Mensagens diretas
 
-A opção **Permitir DMs de membros de servidores** define se pessoas que não são suas amigas, mas dividem um servidor com você, podem iniciar uma mensagem direta. Seus amigos sempre podem te enviar mensagens.
+A opção **Permitir DMs de membros de servidores** define se pessoas que não são suas amigas, mas dividem um servidor com você, podem iniciar uma mensagem direta. O servidor oficial da Salinha não conta: por ele, só dá para pedir amizade. Seus amigos sempre podem te enviar mensagens.
 
 ### Ranks, canais 18+ e histórico
 
