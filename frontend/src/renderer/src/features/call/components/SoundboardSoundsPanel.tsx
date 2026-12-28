@@ -17,9 +17,10 @@ import ExpressionPicker, {
   type PickerPreview,
   type PickerRailEntry
 } from '../../emojis/components/ExpressionPicker'
-import ServerIcon from '../../../shared/ui/ServerIcon'
 import type { PickerServer } from '../../emojis/lib/pickerSections'
+import { DEFAULT_SOUNDS_SERVER } from '../lib/defaultSounds'
 import { soundPreview } from './soundPreview'
+import SoundOriginIcon from './SoundOriginIcon'
 import SoundboardUploadModal from './SoundboardUploadModal'
 import SoundboardHeader from './SoundboardHeader'
 import SoundPad from './SoundPad'
@@ -40,7 +41,7 @@ const EAGER_SECTIONS = 3
 const sectionId = (serverId: string): string => `sound:${serverId}`
 const sectionHeight = (count: number): number => HEADER_PX + Math.max(Math.ceil(count / 2), 1) * ROW_PX
 
-/** Os sons de todos os servidores da pessoa e os favoritos, em seções. */
+/** Os sons padrão, os de todos os servidores da pessoa e os favoritos, em seções. */
 function useSoundboardData(serverId: string, query: string) {
   const soundsByServer = useSoundboardStore((s) => s.soundsByServer)
   const loading = useSoundboardStore((s) => Boolean(s.loadingByServer[serverId]))
@@ -90,7 +91,7 @@ function useSoundboardRights(serverId: string, visiting: boolean) {
   }
 }
 
-/** Mesa de áudio: favoritos e os sons de cada servidor da pessoa, com o trilho para pular entre eles. */
+/** Mesa de áudio: favoritos, sons padrão e os de cada servidor da pessoa, com o trilho para pular entre eles. */
 function SoundboardSoundsPanel({
   serverId,
   onBusyChange
@@ -123,7 +124,8 @@ function SoundboardSoundsPanel({
     () => new Map<string, PadSound>([...data.sections.flatMap((s) => s.items), ...data.favorites].map((s) => [s.id, s])),
     [data.sections, data.favorites]
   )
-  const serverOf = (id: string): PickerServer | undefined => data.sections.find((s) => s.server.id === id)?.server ?? data.servers.find((s) => s.id === id)
+  const serverOf = (id: string): PickerServer | undefined =>
+    [...data.sections.map((s) => s.server), DEFAULT_SOUNDS_SERVER, ...data.servers].find((s) => s.id === id)
 
   const handleToggleFavorite = (sound: SoundboardItem): void => {
     toggleFavorite(sound.id).catch((err) => {
@@ -159,14 +161,15 @@ function SoundboardSoundsPanel({
     />
   )
 
+  const shown = data.sections.filter((s) => s.items.length > 0)
   const rail: PickerRailEntry[] = [
     ...(data.favorites.length > 0
       ? [{ sectionId: FAVORITES_ID, label: 'Favoritos', icon: <FavoriteStarIcon size={20} filled className="text-warning" /> }]
       : []),
-    ...data.sections.map((s) => ({
+    ...shown.map((s) => ({
       sectionId: sectionId(s.server.id),
       label: s.server.name,
-      icon: <ServerIcon name={s.server.name} iconUrl={s.server.icon_url} lazy />
+      icon: <SoundOriginIcon server={s.server} place="rail" />
     }))
   ]
 
@@ -175,7 +178,7 @@ function SoundboardSoundsPanel({
     return soundPreview(sound, sound && serverOf(sound.server_id))
   }
 
-  const nothingShown = data.favorites.length === 0 && data.sections.every((s) => s.items.length === 0)
+  const nothingShown = data.favorites.length === 0 && shown.length === 0
 
   return (
     <>
@@ -202,20 +205,18 @@ function SoundboardSoundsPanel({
                 <div className={GRID}>{data.favorites.map((s) => renderPad(s, true))}</div>
               </PickerSection>
             )}
-            {data.sections
-              .filter((s) => s.items.length > 0)
-              .map((section, i) => (
-                <PickerSection
-                  key={section.server.id}
-                  id={sectionId(section.server.id)}
-                  title={section.server.name}
-                  icon={<ServerIcon name={section.server.name} iconUrl={section.server.icon_url} size="xs" lazy />}
-                  eager={query.trim() !== '' || i < EAGER_SECTIONS}
-                  estimatedHeight={sectionHeight(section.items.length)}
-                >
-                  <div className={GRID}>{section.items.map((s) => renderPad(s))}</div>
-                </PickerSection>
-              ))}
+            {shown.map((section, i) => (
+              <PickerSection
+                key={section.server.id}
+                id={sectionId(section.server.id)}
+                title={section.server.name}
+                icon={<SoundOriginIcon server={section.server} place="title" />}
+                eager={query.trim() !== '' || i < EAGER_SECTIONS}
+                estimatedHeight={sectionHeight(section.items.length)}
+              >
+                <div className={GRID}>{section.items.map((s) => renderPad(s))}</div>
+              </PickerSection>
+            ))}
           </>
         )}
       </ExpressionPicker>

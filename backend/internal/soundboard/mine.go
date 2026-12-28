@@ -8,8 +8,8 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// ListMine: os sons de todos os servidores de quem pede, agrupados por
-// servidor (uma consulta), para a mesa mostrar todos, como as figurinhas.
+// ListMine: os sons padrão da Salinha e os de todos os servidores de quem pede,
+// agrupados por servidor (uma consulta), para a mesa mostrar todos.
 func (h *Handler) ListMine(c *gin.Context) {
 	userID, ok := authctx.UserID(c)
 	if !ok {
@@ -20,5 +20,5 @@ func (h *Handler) ListMine(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to list sounds"})
 		return
 	}
-	c.JSON(http.StatusOK, groups)
+	c.JSON(http.StatusOK, append([]ServerSounds{defaults.group()}, groups...))
 }

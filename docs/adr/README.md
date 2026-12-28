@@ -169,3 +169,4 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0141. Apagar o #avisos e o #musica](0141-apagar-avisos-e-musica.md)
 - [0142. Permissões acima de 32 bits (inteiro seguro de 53 bits) e permissão de trancar sala de voz](0142-permissoes-acima-de-32-bits-e-trancar-sala.md)
 - [0143. Observabilidade de queries e render no painel do time com pgx.QueryTracer e React.Profiler](0143-observabilidade-de-queries-e-render.md)
+- [0146. Sons padrão da Salinha na mesa de áudio, na mesma tabela dos sons de servidor](0146-sons-padrao-na-mesa.md)

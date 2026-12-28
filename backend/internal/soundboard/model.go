@@ -50,6 +50,9 @@ type Sound struct {
 	CreatedAt    time.Time `json:"created_at"`
 }
 
+// IsDefault: som padrão da Salinha (de nenhum servidor).
+func (s *Sound) IsDefault() bool { return s.ServerID == DefaultServerID }
+
 // ServerSounds: os sons de um servidor de que a pessoa é membro, com o que a
 // mesa mostra no trilho e no título da seção (nome e ícone do servidor).
 type ServerSounds struct {

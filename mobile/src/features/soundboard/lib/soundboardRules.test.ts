@@ -53,6 +53,12 @@ describe('soundboardLayout', () => {
     expect(layout.sections[1].sounds.map((s) => s.id)).toEqual(['a'])
   })
 
+  it('os sons padrão da Salinha (primeiros na lista do servidor) ficam logo depois do servidor da chamada', () => {
+    const withDefaults = [{ server_id: 'salinha', server_name: 'Salinha', sounds: [sound('g', 'Grilo', 'salinha')] }, ...groups]
+    const layout = soundboardLayout({ groups: withDefaults, favorites: [], callServerId: 's2', search: '' })
+    expect(layout.sections.map((s) => s.serverName)).toEqual(['Dois', 'Salinha', 'Um'])
+  })
+
   it('busca filtra favoritos e seções e some com a seção vazia', () => {
     const layout = soundboardLayout({ groups, favorites: [sound('b', 'Buzina')], callServerId: 's1', search: 'córn' })
     expect(layout.favorites).toEqual([])

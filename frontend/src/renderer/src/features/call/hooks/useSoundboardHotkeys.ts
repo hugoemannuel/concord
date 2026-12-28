@@ -30,16 +30,20 @@ export function soundForKeyEvent(e: KeyboardEvent, serverId: string): { id: stri
   return findSoundForCandidates(candidates, keybinds, sounds)
 }
 
+/** Tudo o que pode ter atalho: o da chamada, o dos outros servidores, os padrões da Salinha e os favoritos. */
+export function loadHotkeySounds(serverId: string): void {
+  const { loadServerSounds, loadMine } = useSoundboardStore.getState()
+  void loadServerSounds(serverId)
+  void loadMine()
+  void useSoundFavoritesStore.getState().load()
+}
+
 export function useSoundboardHotkeys(): void {
   const serverId = useCallStore((s) => channelCallServer(s.status, s.type, s.serverId))
-  const loadServerSounds = useSoundboardStore((s) => s.loadServerSounds)
-  const loadFavorites = useSoundFavoritesStore((s) => s.load)
 
   useEffect(() => {
-    if (!serverId) return
-    void loadServerSounds(serverId)
-    void loadFavorites()
-  }, [serverId, loadServerSounds, loadFavorites])
+    if (serverId) loadHotkeySounds(serverId)
+  }, [serverId])
 
   useEffect(() => {
     if (!serverId) return

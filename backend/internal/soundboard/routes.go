@@ -2,7 +2,7 @@ package soundboard
 
 import "github.com/gin-gonic/gin"
 
-func Routes(router *gin.RouterGroup, h *Handler, authMiddleware gin.HandlerFunc) {
+func Routes(router *gin.RouterGroup, h *Handler, files *FileHandler, authMiddleware gin.HandlerFunc) {
 	servers := router.Group("/servers/:id/soundboard")
 	servers.Use(authMiddleware)
 	{
@@ -20,5 +20,5 @@ func Routes(router *gin.RouterGroup, h *Handler, authMiddleware gin.HandlerFunc)
 	mine.GET("", h.ListMine)
 
 	// Sem Bearer: o elemento <audio> envia o media token em ?token=.
-	router.GET("/soundboard/:soundId/file", h.ServeFile)
+	router.GET("/soundboard/:soundId/file", files.ServeFile)
 }

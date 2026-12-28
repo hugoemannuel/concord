@@ -12,7 +12,7 @@ import (
 func (r *Repository) ListFavorites(ctx context.Context, userID string) ([]FavoriteSound, error) {
 	rows, err := r.db.Query(
 		ctx,
-		`SELECT `+soundColumns+`, COALESCE(sv.name, '')
+		`SELECT `+soundColumns+`, COALESCE(sv.name, '`+defaultServerName+`')
 		FROM soundboard_favorites f
 		JOIN soundboard_sounds s ON s.id = f.sound_id
 		LEFT JOIN users u ON u.id = s.uploader_id

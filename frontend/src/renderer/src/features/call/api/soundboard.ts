@@ -35,7 +35,7 @@ export interface ServerSounds {
   sounds: SoundboardItem[]
 }
 
-/** Os sons de todos os servidores da pessoa, numa consulta só (como as figurinhas). */
+/** Os sons padrão da Salinha e os de todos os servidores da pessoa, numa consulta só. */
 export function listMySounds(): Promise<ServerSounds[]> {
   return request<ServerSounds[]>('/soundboard')
 }
