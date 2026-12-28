@@ -46,17 +46,3 @@ func (r *Repository) Reopen(ctx context.Context, id string) error {
 	}
 	return nil
 }
-
-// MediaInUse: a imagem é prova de uma denúncia de perfil (user.MediaKeeper).
-// Trocar o avatar depois do aviso não pode apagar a evidência.
-func (r *Repository) MediaInUse(ctx context.Context, url string) (bool, error) {
-	var used bool
-	err := r.db.QueryRow(ctx, `
-		SELECT EXISTS (
-			SELECT 1 FROM reports WHERE target_type = 'profile' AND $1 IN (
-				evidence_snapshot->'profile'->>'avatar_url',
-				evidence_snapshot->'profile'->>'banner_url',
-				evidence_snapshot->'profile'->'server_profile'->>'avatar_url',
-				evidence_snapshot->'profile'->'server_profile'->>'banner_url'))`, url).Scan(&used)
-	return used, err
-}

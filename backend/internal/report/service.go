@@ -19,28 +19,6 @@ type store interface {
 	Reopen(ctx context.Context, id string) error
 }
 
-type MessageLookup interface {
-	FindByID(ctx context.Context, id string) (*MessageData, error)
-}
-
-type ChannelLookup interface {
-	FindChannelInfo(ctx context.Context, channelID string) (serverID, name string, err error)
-}
-
-type ConversationLookup interface {
-	IsMember(ctx context.Context, conversationID, userID string) (bool, error)
-}
-
-type UserLookup interface {
-	FindActivePublic(ctx context.Context, userID string) (*UserData, error)
-}
-
-type MemberProfileLookup interface {
-	IsMember(ctx context.Context, serverID, userID string) (bool, error)
-	ServerName(ctx context.Context, serverID string) (string, error)
-	FindMemberSnapshot(ctx context.Context, serverID, userID string) (*MemberSnapshotData, error)
-}
-
 type PermissionChecker interface {
 	CanInChannel(ctx context.Context, serverID, channelID, userID string, want int64) (bool, error)
 	// AgeBlocked: o canal é 18+ e userID não confirmou a idade.
@@ -58,18 +36,14 @@ type Publisher interface {
 }
 
 type Service struct {
-	store          store
-	messages       MessageLookup
-	channels       ChannelLookup
-	conversations  ConversationLookup
-	users          UserLookup
-	memberProfiles MemberProfileLookup
-	perms          PermissionChecker
-	audit          AuditRecorder
-	pub            Publisher
-	tech           map[string]bool
-	techIDs        []string
-	onResolved     func(ctx context.Context, rep *Report)
+	store      store
+	evidence   evidence
+	perms      PermissionChecker
+	audit      AuditRecorder
+	pub        Publisher
+	tech       map[string]bool
+	techIDs    []string
+	onResolved func(ctx context.Context, rep *Report)
 }
 
 func NewService(
@@ -95,17 +69,20 @@ func NewService(
 		cleaned = append(cleaned, id)
 	}
 	return &Service{
-		store:          store,
-		messages:       messages,
-		channels:       channels,
-		conversations:  conversations,
-		users:          users,
-		memberProfiles: memberProfiles,
-		perms:          perms,
-		audit:          audit,
-		pub:            pub,
-		tech:           tech,
-		techIDs:        cleaned,
+		store: store,
+		evidence: evidence{
+			messages:       messages,
+			channels:       channels,
+			conversations:  conversations,
+			users:          users,
+			memberProfiles: memberProfiles,
+			perms:          perms,
+		},
+		perms:   perms,
+		audit:   audit,
+		pub:     pub,
+		tech:    tech,
+		techIDs: cleaned,
 	}
 }
 
@@ -114,13 +91,7 @@ func (s *Service) Create(ctx context.Context, reporterID string, in CreateInput)
 	if err := in.Validate(); err != nil {
 		return nil, err
 	}
-	var rec Report
-	var err error
-	if in.TargetType == TargetMessage {
-		rec, err = s.prepareMessageReport(ctx, reporterID, in)
-	} else {
-		rec, err = s.prepareProfileReport(ctx, reporterID, in)
-	}
+	rec, err := s.evidence.prepare(ctx, reporterID, in)
 	if err != nil {
 		return nil, err
 	}
@@ -129,7 +100,7 @@ func (s *Service) Create(ctx context.Context, reporterID string, in CreateInput)
 		return nil, err
 	}
 	s.notifyCreated(created)
-	return created, nil
+	return forReporter(created), nil
 }
 
 // ListServer lista denúncias do servidor para quem tem permission.Administrator.

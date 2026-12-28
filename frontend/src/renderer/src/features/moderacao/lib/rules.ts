@@ -1,15 +1,11 @@
-import type { ReportItem } from '../../reports/api/reports'
+import type { ReportItem, ReportTargetType } from '../../reports/api/reports'
 import type { ProfileItem, RuleId } from '../api/moderacao'
 
 export const MAX_TEXT = 500
 export const MAX_REASON = 200
 
-interface Rule {
-  label: string
-  /** A mensagem pronta para denúncia de perfil e de mensagem; '' = o time escreve. */
-  profile: string
-  message: string
-}
+/** A mensagem pronta de cada tipo de denúncia; '' = o time escreve. {servidor}: o nome dele. */
+type Rule = { label: string } & Record<ReportTargetType, string>
 
 export const RULES: Record<RuleId, Rule> = {
   violencia: {
@@ -17,35 +13,40 @@ export const RULES: Record<RuleId, Rule> = {
     profile:
       'Seu perfil tem elementos que fazem alusão a assassinos, e isso não é permitido na Salinha. Ajuste os itens marcados ou explique o contexto dentro do prazo.',
     message:
-      'Sua mensagem faz alusão a assassinos ou a violência, e isso não é permitido na Salinha. Explique o contexto dentro do prazo.'
+      'Sua mensagem faz alusão a assassinos ou a violência, e isso não é permitido na Salinha. Explique o contexto dentro do prazo.',
+    server:
+      'O seu servidor “{servidor}” tem elementos que fazem alusão a assassinos ou a violência, e isso não é permitido na Salinha. Ajuste o servidor ou explique o contexto dentro do prazo.'
   },
   odio: {
     label: 'Discurso de ódio',
     profile:
       'Seu perfil tem conteúdo que ataca ou diminui um grupo de pessoas, e isso não é permitido na Salinha. Ajuste os itens marcados ou explique o contexto dentro do prazo.',
     message:
-      'Sua mensagem ataca ou diminui um grupo de pessoas, e isso não é permitido na Salinha. Explique o contexto dentro do prazo.'
+      'Sua mensagem ataca ou diminui um grupo de pessoas, e isso não é permitido na Salinha. Explique o contexto dentro do prazo.',
+    server:
+      'O seu servidor “{servidor}” tem conteúdo que ataca ou diminui um grupo de pessoas, e isso não é permitido na Salinha. Ajuste o servidor ou explique o contexto dentro do prazo.'
   },
   explicito: {
     label: 'Imagem explícita ou gore',
     profile:
       'Seu perfil tem uma imagem explícita ou violenta demais para a Salinha. Troque os itens marcados ou explique o contexto dentro do prazo.',
     message:
-      'Sua mensagem tem uma imagem explícita ou violenta demais para a Salinha. Explique o contexto dentro do prazo.'
+      'Sua mensagem tem uma imagem explícita ou violenta demais para a Salinha. Explique o contexto dentro do prazo.',
+    server:
+      'O seu servidor “{servidor}” tem uma imagem explícita ou violenta demais para a Salinha. Troque a imagem ou explique o contexto dentro do prazo.'
   },
-  outro: { label: 'Outro motivo', profile: '', message: '' }
+  outro: { label: 'Outro motivo', profile: '', message: '', server: '' }
 }
 
 export const RULE_IDS = Object.keys(RULES) as RuleId[]
 
-export type ReportKind = 'profile' | 'message'
-
-export const readyText = (rule: RuleId, kind: ReportKind): string => RULES[rule][kind]
+export const readyText = (rule: RuleId, kind: ReportTargetType, serverName = ''): string =>
+  RULES[rule][kind].replace('{servidor}', () => serverName)
 
 /** Trocar o motivo troca a mensagem, mas nunca apaga o que o time escreveu. */
-export function textAfterRule(text: string, from: RuleId, to: RuleId, kind: ReportKind): string {
-  const untouched = text.trim() === '' || text === readyText(from, kind)
-  return untouched ? readyText(to, kind) : text
+export function textAfterRule(text: string, from: RuleId, to: RuleId, kind: ReportTargetType, serverName = ''): string {
+  const untouched = text.trim() === '' || text === readyText(from, kind, serverName)
+  return untouched ? readyText(to, kind, serverName) : text
 }
 
 export const ITEMS: Record<ProfileItem, string> = {

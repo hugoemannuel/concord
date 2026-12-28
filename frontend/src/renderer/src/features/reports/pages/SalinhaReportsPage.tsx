@@ -20,7 +20,8 @@ const STATUS_TABS: { id: ReportStatusFilter; label: string }[] = [
 const TYPE_TABS: { id: ReportTargetType | 'all'; label: string }[] = [
   { id: 'all', label: 'Todas' },
   { id: 'message', label: 'Mensagens' },
-  { id: 'profile', label: 'Perfis' }
+  { id: 'profile', label: 'Perfis' },
+  { id: 'server', label: 'Servidores' }
 ]
 
 export function SalinhaReportsView(): React.JSX.Element {

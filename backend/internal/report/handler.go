@@ -186,7 +186,7 @@ func parseTargetQuery(t string) (TargetType, bool) {
 		return "", true
 	}
 	tt := TargetType(t)
-	return tt, tt == TargetMessage || tt == TargetProfile
+	return tt, tt == TargetMessage || tt == TargetProfile || tt == TargetServer
 }
 
 func parseLimitQuery(l string) (int, bool) {
@@ -208,6 +208,7 @@ var errorStatus = []struct {
 	{ErrInvalidDestination, http.StatusBadRequest, "invalid_destination"},
 	{ErrCannotReportSelf, http.StatusBadRequest, "cannot_report_self"},
 	{ErrCannotReportTarget, http.StatusBadRequest, "cannot_report_target"},
+	{ErrOwnServer, http.StatusBadRequest, "own_server"},
 	{ErrAlreadyReported, http.StatusConflict, "already_reported"},
 	{ErrAlreadyResolved, http.StatusConflict, "already_resolved"},
 }

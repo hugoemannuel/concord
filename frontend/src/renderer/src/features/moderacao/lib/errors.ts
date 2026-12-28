@@ -6,7 +6,7 @@ const MESSAGES: Record<string, string> = {
   protected_account: 'Conta do time ou de bot não pode ser punida por aqui.',
   invalid_servers: 'Os servidores da pessoa mudaram. Confira as escolhas de novo.',
   confirm_delete: 'Confirme que quer apagar o servidor de vez.',
-  already_reported: 'Já existe outra denúncia aberta sobre a mesma conta.',
+  already_reported: 'Já existe outra denúncia aberta sobre a mesma conta ou servidor.',
   not_punished: 'Esta conta já foi reativada.',
   already_answered: 'Você já enviou sua explicação.',
   invalid_input: 'Confira os campos e tente de novo.'

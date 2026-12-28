@@ -5,6 +5,7 @@ import { colors } from '../../../../shared/theme/tokens'
 import { ConfirmSheet } from '../../../../shared/ui/ConfirmSheet'
 import { ModalSheet } from '../../../../shared/ui/ModalSheet'
 import { COMING_BACK } from '../../../oficial/lib/officialCopy'
+import { ReportServerSheet } from '../../../reports/components/ReportServerSheet'
 import { ServerLevelDetails } from '../../../serverlevel/components/ServerLevelDetails'
 import { deleteServer, leaveServer, type Server } from '../../api/servers'
 import { useServerSettingsAccess } from '../../hooks/useServerSettingsAccess'
@@ -17,7 +18,7 @@ import { useServersStore } from '../../store/serversStore'
 import { InviteSheet } from '../invite/InviteSheet'
 import { ServerMenuItems } from './ServerMenuItems'
 
-export type Panel = 'menu' | 'level' | 'invite' | 'leave' | 'delete' | 'nickname'
+export type Panel = 'menu' | 'level' | 'invite' | 'leave' | 'delete' | 'nickname' | 'report'
 
 const errorText = (err: unknown, fallback: string): string => (err instanceof Error && err.message ? err.message : fallback)
 
@@ -32,7 +33,7 @@ async function removeAfter(action: Promise<void>, server: Server, fallback: stri
   }
 }
 
-/** O menu do nome do servidor (o ServerHeaderMenu do desktop): convidar, notificações, sair ou deletar. */
+/** O menu do nome do servidor (o ServerHeaderMenu do desktop): convidar, notificações, denunciar, sair ou deletar. */
 export function ServerMenuSheet({ server, onClose }: { server: Server; onClose: () => void }) {
   const [panel, setPanel] = useState<Panel>('menu')
   const access = useServerSettingsAccess(server.id)
@@ -44,6 +45,7 @@ export function ServerMenuSheet({ server, onClose }: { server: Server; onClose: 
     return <NicknameSheet target={{ serverId: server.id, userId: me.user_id, name, ...nicknameNames(me, name), self: true }} onClose={onClose} />
   }
   if (panel === 'invite') return <InviteSheet serverId={server.id} serverName={server.name} onClose={onClose} />
+  if (panel === 'report') return <ReportServerSheet server={server} onClose={onClose} />
   if (panel === 'level') {
     return (
       <ModalSheet title="Nível do servidor" onClose={onClose}>

@@ -64,7 +64,7 @@ describe('menu do ícone: itens por permissão (servidor aberto)', () => {
     for (const label of [
       'Marcar como lido', 'Convidar pessoas', 'Silenciar servidor', 'Notificações do servidor',
       'Nível do servidor', 'Perfil do servidor', 'Alterar apelido', 'Editar perfil do servidor',
-      'Eventos', 'Mover para…', 'Sair do servidor'
+      'Eventos', 'Mover para…', 'Denunciar servidor', 'Sair do servidor'
     ]) {
       expect(html).toContain(label)
     }
@@ -97,6 +97,7 @@ describe('menu do ícone: itens por permissão (servidor aberto)', () => {
     const html = render('aberto')
     expect(html).toContain('Deletar servidor')
     expect(html).not.toContain('Sair do servidor')
+    expect(html).not.toContain('Denunciar servidor')
     expect(html).toContain('Configurações do servidor')
   })
 })

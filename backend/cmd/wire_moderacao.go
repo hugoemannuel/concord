@@ -83,7 +83,7 @@ func (r moderacaoReports) Find(ctx context.Context, id string) (moderacao.Report
 	if err != nil {
 		return moderacao.ReportInfo{}, moderacaoErr(err)
 	}
-	info := moderacao.ReportInfo{ID: rep.ID, Open: rep.Status == report.StatusOpen}
+	info := moderacao.ReportInfo{ID: rep.ID, Open: rep.Status == report.StatusOpen, OfServer: rep.TargetType == report.TargetServer}
 	if rep.ReportedUserID != nil {
 		info.TargetID = *rep.ReportedUserID
 	}

@@ -1,56 +1,15 @@
 import { useState } from 'react'
-import { API_BASE_URL } from '../../../shared/lib/config'
 import { showToast } from '../../../shared/store/toastStore'
 import Button from '../../../shared/ui/Button'
 import { CheckIcon, CopyIcon, FlagIcon, TrashIcon } from '../../../shared/ui/icons'
-import { profileMediaSrc } from '../../profile/lib/profileMedia'
 import type {
   MessageSnapshot,
   ProfileSnapshot,
   ReportItem
 } from '../api/reports'
 import { categoryLabel, isSensitiveCategory, REPORT_MAX_DETAILS, reportBadge } from '../lib/reportMeta'
-
-function SensitiveImage({
-  url,
-  label,
-  sensitive
-}: {
-  url?: string | null
-  label: string
-  sensitive: boolean
-}): React.JSX.Element | null {
-  const [revealed, setRevealed] = useState(!sensitive)
-  const src = profileMediaSrc(url, API_BASE_URL)
-  if (!src) return null
-
-  return (
-    <div className="flex flex-col gap-2 rounded-md border border-subtle bg-tertiary p-2">
-      <div className="relative overflow-hidden rounded bg-input">
-        <img
-          src={src}
-          alt={label}
-          className={`max-h-40 w-full object-contain transition ${revealed ? '' : 'scale-105 blur-md'}`}
-        />
-        {!revealed && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/50 p-2 text-center">
-            <span className="text-ds-xs font-medium text-white">Conteúdo sensível ocultado</span>
-            <Button size="sm" variant="secondary" onClick={() => setRevealed(true)}>
-              Mostrar imagem
-            </Button>
-          </div>
-        )}
-      </div>
-      {sensitive && revealed && (
-        <div className="flex justify-end">
-          <Button size="sm" variant="ghost" onClick={() => setRevealed(false)}>
-            Ocultar imagem
-          </Button>
-        </div>
-      )}
-    </div>
-  )
-}
+import SensitiveImage from './SensitiveImage'
+import ServerEvidence from './ServerEvidence'
 
 function SafeLinksList({ links }: { links?: string[] }): React.JSX.Element | null {
   if (!links?.length) return null
@@ -151,6 +110,19 @@ function ProfileEvidence({
   )
 }
 
+/** O retrato do que foi denunciado, conforme o alvo. */
+function Evidence({ report }: { report: ReportItem }): React.JSX.Element {
+  const { message, profile, server } = report.evidence_snapshot
+  const sensitive = isSensitiveCategory(report.category)
+  return (
+    <>
+      {message && <MessageEvidence msg={message} sensitive={sensitive} />}
+      {profile && <ProfileEvidence profile={profile} sensitive={sensitive} />}
+      {server && <ServerEvidence server={server} sensitive={sensitive} exists={Boolean(report.server_id)} />}
+    </>
+  )
+}
+
 function ResolveControls({
   busy,
   resolveLabel,
@@ -210,7 +182,6 @@ function ReportEvidenceCard({
   resolveLabel = 'Resolver',
   children
 }: ReportEvidenceCardProps): React.JSX.Element {
-  const sensitive = isSensitiveCategory(report.category)
   const st = reportBadge(report)
   const when = new Date(report.created_at).toLocaleString('pt-BR', {
     dateStyle: 'short',
@@ -241,12 +212,7 @@ function ReportEvidenceCard({
         </p>
       )}
 
-      {report.evidence_snapshot.message && (
-        <MessageEvidence msg={report.evidence_snapshot.message} sensitive={sensitive} />
-      )}
-      {report.evidence_snapshot.profile && (
-        <ProfileEvidence profile={report.evidence_snapshot.profile} sensitive={sensitive} />
-      )}
+      <Evidence report={report} />
 
       {(onJumpToMessage || onDeleteMessage) && (
         <div className="flex flex-wrap gap-2">

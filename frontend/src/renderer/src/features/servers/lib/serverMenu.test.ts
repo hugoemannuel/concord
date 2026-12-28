@@ -36,6 +36,7 @@ describe('serverMenuItems (menu de dentro)', () => {
       'memberProfile',
       'events',
       'notifications',
+      'report',
       'leave'
     ])
   })
@@ -88,7 +89,7 @@ describe('railMenuGroups (menu do ícone)', () => {
       ['level', 'profile', 'nickname', 'memberProfile'],
       ['events'],
       ['moveTo'],
-      ['leave']
+      ['report', 'leave']
     ])
   })
 

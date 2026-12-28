@@ -1,6 +1,6 @@
 import { request } from '../../../shared/api/client'
 
-export type ReportTargetType = 'message' | 'profile'
+export type ReportTargetType = 'message' | 'profile' | 'server'
 export type ReportDestination = 'server' | 'salinha'
 export type ReportStatus = 'open' | 'resolved' | 'dismissed'
 /** Os filtros da fila: "waiting" é a aberta em que a pessoa foi avisada e ainda tem prazo. */
@@ -62,9 +62,29 @@ export interface ProfileSnapshot {
   server_profile?: ServerProfileSnapshot
 }
 
+/** O servidor como quem denunciou o via na hora (ADR 0147). */
+export interface ServerSnapshot {
+  server_id: string
+  name: string
+  icon_url?: string | null
+  banner_url?: string | null
+  /** A faixa e o fundo: só quando quem denunciou é membro. */
+  strip_url?: string | null
+  theme_url?: string | null
+  description?: string
+  tag?: string
+  traits?: string[]
+  games?: string[]
+  member_count?: number
+  created_at?: string | null
+  /** Perfil privado visto pelo rank: só o nome e a imagem estavam à vista. */
+  limited?: boolean
+}
+
 export interface ReportSnapshot {
   message?: MessageSnapshot
   profile?: ProfileSnapshot
+  server?: ServerSnapshot
 }
 
 export interface ReportItem {

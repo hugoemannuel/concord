@@ -50,6 +50,23 @@ describe('submitReportForm', () => {
     expect(h.close).toHaveBeenCalled()
   })
 
+  it('denúncia de servidor leva só o id do servidor (nada do que está na tela)', async () => {
+    h.createReport.mockResolvedValue({ id: 'r1' })
+    const res = await submitReportForm(
+      { kind: 'server', focus: 'look', serverId: 's1', name: 'Clube', iconUrl: '/i.png' },
+      { destination: 'salinha', category: 'server_name', details: '' },
+      h.close
+    )
+    expect(res).toBeNull()
+    expect(h.createReport).toHaveBeenCalledWith({
+      target_type: 'server',
+      destination: 'salinha',
+      category: 'server_name',
+      details: '',
+      server_id: 's1'
+    })
+  })
+
   it('traduz erro de denúncia duplicada', async () => {
     h.createReport.mockRejectedValue(new ApiError(409, 'dup', 'already_reported'))
     const res = await submitReportForm(

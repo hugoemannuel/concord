@@ -38,6 +38,15 @@ func TestValidateCreate(t *testing.T) {
 		}
 	})
 
+	t.Run("servidor aceita motivos de conduta e de aparência", func(t *testing.T) {
+		for _, category := range []string{"harassment", "illegal_danger", "server_icon", "server_banner", "server_name"} {
+			in := CreateInput{TargetType: TargetServer, Destination: DestSalinha, Category: category, ServerID: &userID}
+			if err := in.Validate(); err != nil {
+				t.Errorf("%s: %v", category, err)
+			}
+		}
+	})
+
 	cases := []struct {
 		name string
 		in   CreateInput
@@ -45,7 +54,32 @@ func TestValidateCreate(t *testing.T) {
 	}{
 		{
 			name: "alvo desconhecido",
-			in:   CreateInput{TargetType: "server", Destination: DestSalinha, Category: "other", Details: "x"},
+			in:   CreateInput{TargetType: "canal", Destination: DestSalinha, Category: "other", Details: "x"},
+			want: ErrInvalidInput,
+		},
+		{
+			name: "servidor sem server_id",
+			in:   CreateInput{TargetType: TargetServer, Destination: DestSalinha, Category: "harassment"},
+			want: ErrInvalidInput,
+		},
+		{
+			name: "servidor com motivo de perfil",
+			in:   CreateInput{TargetType: TargetServer, Destination: DestSalinha, Category: "explicit_avatar", ServerID: &userID},
+			want: ErrInvalidInput,
+		},
+		{
+			name: "servidor não vai para a administração dele",
+			in:   CreateInput{TargetType: TargetServer, Destination: DestServer, Category: "harassment", ServerID: &userID},
+			want: ErrInvalidDestination,
+		},
+		{
+			name: "servidor: other exige detalhes",
+			in:   CreateInput{TargetType: TargetServer, Destination: DestSalinha, Category: "other", ServerID: &userID},
+			want: ErrInvalidInput,
+		},
+		{
+			name: "mensagem com motivo de servidor",
+			in:   CreateInput{TargetType: TargetMessage, Destination: DestSalinha, Category: "server_name", MessageID: &msgID},
 			want: ErrInvalidInput,
 		},
 		{
