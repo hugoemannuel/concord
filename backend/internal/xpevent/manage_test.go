@@ -38,8 +38,18 @@ func TestScheduleValidacoesEConflitos(t *testing.T) {
 	if _, err := s.Schedule(ctx, "tech", ScheduleInput{Kind: KindFeriado, Duration: time.Hour}); !errors.Is(err, ErrInvalid) {
 		t.Errorf("feriado = %v, quero ErrInvalid", err)
 	}
-	if _, err := s.Schedule(ctx, "tech", ScheduleInput{Kind: KindSurpresa, Duration: 25 * time.Hour}); !errors.Is(err, ErrInvalid) {
-		t.Errorf("duração > 24h = %v, quero ErrInvalid", err)
+	if _, err := s.Schedule(ctx, "tech", ScheduleInput{Kind: KindSurpresa, Duration: 7*24*time.Hour + time.Minute}); !errors.Is(err, ErrInvalid) {
+		t.Errorf("duração > 7d = %v, quero ErrInvalid", err)
+	}
+	if _, err := s.Schedule(ctx, "tech", ScheduleInput{Kind: KindSurpresa, Percent: 250, Duration: time.Hour}); !errors.Is(err, ErrInvalid) {
+		t.Errorf("multiplicador inválido = %v, quero ErrInvalid", err)
+	}
+	longTitle := "123456789012345678901234567890123456789012345678901234567890123456789012345678901"
+	if _, err := s.Schedule(ctx, "tech", ScheduleInput{Kind: KindSurpresa, Title: longTitle, Duration: time.Hour}); !errors.Is(err, ErrInvalid) {
+		t.Errorf("título > 80 chars = %v, quero ErrInvalid", err)
+	}
+	if _, err := s.Schedule(ctx, "tech", ScheduleInput{Kind: KindSurpresa, Title: "Ruim\nQuebra", Duration: time.Hour}); !errors.Is(err, ErrInvalid) {
+		t.Errorf("título com controle = %v, quero ErrInvalid", err)
 	}
 
 	holidayStart := time.Date(2026, 10, 12, 10, 0, 0, 0, loc)
@@ -65,6 +75,91 @@ func TestScheduleValidacoesEConflitos(t *testing.T) {
 	}
 	if len(pub.sent) != 1 || pub.sent[0].Next == nil || !pub.sent[0].Next.StartsAt.Equal(future) {
 		t.Errorf("ws next = %+v", pub.sent)
+	}
+}
+
+func TestScheduleERescheduleComTituloMultiplicadorEDias(t *testing.T) {
+	loc := saoPaulo()
+	now := time.Date(2026, 12, 28, 10, 0, 0, 0, loc)
+	s, st, pub := newTestService(&now)
+	audit := &fakeAudit{}
+	s.WithAudit(audit)
+	ctx := context.Background()
+
+	// Evita colidir com o sorteado inicial jogando o sorteado para longe.
+	far := time.Date(2027, 1, 15, 19, 0, 0, 0, loc)
+	drawn, _ := st.Insert(ctx, newEvent(KindHappyHour, far, far.Add(3*time.Hour)))
+	s.tick(ctx)
+
+	// Disparo imediato de 2 dias com título customizado e 3x XP.
+	ev, err := s.Schedule(ctx, "tech", ScheduleInput{
+		Kind:     KindMaratona,
+		Title:    "  Lançamento do Salinha Oficial  ",
+		Percent:  300,
+		Duration: 48 * time.Hour,
+	})
+	if err != nil {
+		t.Fatalf("schedule 48h 3x: %v", err)
+	}
+	if ev.Title != "Lançamento do Salinha Oficial" || ev.Percent != 300 || !ev.EndsAt.Equal(now.Add(48*time.Hour)) {
+		t.Errorf("ev = %+v", ev)
+	}
+	if got := s.Multiplier(now); got != 300 {
+		t.Errorf("multiplier = %d, quero 300", got)
+	}
+	if active := s.Active().Active; active == nil || active.Title != "Lançamento do Salinha Oficial" || active.Percent != 300 {
+		t.Errorf("active = %+v", active)
+	}
+
+	// Agendar manual futuro de 7 dias com 5x XP e depois alterar título/multiplicador (emite WS).
+	futureStart := time.Date(2027, 1, 3, 12, 0, 0, 0, loc)
+	fut, err := s.Schedule(ctx, "tech", ScheduleInput{
+		Kind:     KindSurpresa,
+		Title:    "Semana Especial",
+		Percent:  500,
+		StartsAt: &futureStart,
+		Duration: 7 * 24 * time.Hour,
+	})
+	if err != nil {
+		t.Fatalf("schedule 7d 5x: %v", err)
+	}
+	// Avança para depois do ativo de 48h e do Ano Novo (01/01) para que fut seja o Next.
+	now = time.Date(2027, 1, 2, 12, 0, 0, 0, loc)
+	s.tick(ctx)
+	sentBefore := len(pub.sent)
+
+	resch, err := s.Reschedule(ctx, "tech", fut.ID, RescheduleInput{
+		Kind:     KindSurpresa,
+		Title:    "Semana Turbo",
+		Percent:  400,
+		StartsAt: futureStart,
+		Duration: 7 * 24 * time.Hour,
+	})
+	if err != nil {
+		t.Fatalf("reschedule manual title/percent: %v", err)
+	}
+	if resch.Title != "Semana Turbo" || resch.Percent != 400 {
+		t.Errorf("resch = %+v", resch)
+	}
+	if len(pub.sent) != sentBefore+1 || pub.sent[len(pub.sent)-1].Next == nil || pub.sent[len(pub.sent)-1].Next.Title != "Semana Turbo" {
+		t.Errorf("esperava WS ao mudar título/percent: sent=%d -> %d (%+v)", sentBefore, len(pub.sent), pub.sent)
+	}
+
+	// Sorteado continua não aceitando título nem multiplicador fora de 2x nem > 24h (exceto weekend 48h).
+	if _, err := s.Reschedule(ctx, "tech", drawn.ID, RescheduleInput{
+		Kind: KindHappyHour, Title: "Custom", StartsAt: far, Duration: 2 * time.Hour,
+	}); !errors.Is(err, ErrInvalid) {
+		t.Errorf("sorteado com título = %v, quero ErrInvalid", err)
+	}
+	if _, err := s.Reschedule(ctx, "tech", drawn.ID, RescheduleInput{
+		Kind: KindHappyHour, Percent: 300, StartsAt: far, Duration: 2 * time.Hour,
+	}); !errors.Is(err, ErrInvalid) {
+		t.Errorf("sorteado com 3x = %v, quero ErrInvalid", err)
+	}
+	if _, err := s.Reschedule(ctx, "tech", drawn.ID, RescheduleInput{
+		Kind: KindMaratona, StartsAt: far, Duration: 48 * time.Hour,
+	}); !errors.Is(err, ErrInvalid) {
+		t.Errorf("sorteado maratona 48h = %v, quero ErrInvalid", err)
 	}
 }
 

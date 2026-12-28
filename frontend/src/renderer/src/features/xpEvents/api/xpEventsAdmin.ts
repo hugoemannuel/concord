@@ -8,12 +8,16 @@ import {
 
 export interface CreateAdminXpEventPayload {
   kind: RandomXpEventKind
+  title?: string
+  percent?: number
   starts_at?: string
   minutes: number
 }
 
 export interface UpdateAdminXpEventPayload {
   kind: RandomXpEventKind
+  title?: string
+  percent?: number
   starts_at: string
   minutes: number
 }

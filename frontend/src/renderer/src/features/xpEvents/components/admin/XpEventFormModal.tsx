@@ -3,12 +3,14 @@ import Button from '../../../../shared/ui/Button'
 import Input from '../../../../shared/ui/Input'
 import Modal from '../../../../shared/ui/Modal'
 import {
+  MAX_XP_TITLE_LENGTH,
   defaultDraft,
   draftFromEvent,
   durationPresets,
   formatMinutes,
   kindOptions,
   maxDurationMinutes,
+  percentOptions,
   validateDraft,
   type AdminXpEvent,
   type RandomXpEventKind,
@@ -27,6 +29,50 @@ interface FormProps {
 function submitLabel(editing: AdminXpEvent | null, mode: XpEventDraft['mode']): string {
   if (editing) return 'Salvar alteração'
   return mode === 'now' ? 'Disparar agora' : 'Agendar evento'
+}
+
+function ManualFields({
+  title,
+  percent,
+  onTitleChange,
+  onPercentChange
+}: {
+  title: string
+  percent: number
+  onTitleChange: (title: string) => void
+  onPercentChange: (percent: number) => void
+}): React.JSX.Element {
+  return (
+    <>
+      <Input
+        label="Título (opcional)"
+        name="title"
+        autoComplete="off"
+        maxLength={MAX_XP_TITLE_LENGTH}
+        placeholder="Ex.: Lançamento do Salinha Oficial"
+        value={title}
+        onChange={(e) => onTitleChange(e.target.value)}
+      />
+
+      <div className="flex flex-col gap-1.5">
+        <span className="text-ds-sm font-medium text-normal">Multiplicador</span>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Multiplicador">
+          {percentOptions().map((opt) => (
+            <Button
+              key={opt.percent}
+              type="button"
+              size="md"
+              variant={percent === opt.percent ? 'primary' : 'ghost'}
+              aria-pressed={percent === opt.percent}
+              onClick={() => onPercentChange(opt.percent)}
+            >
+              {opt.label}
+            </Button>
+          ))}
+        </div>
+      </div>
+    </>
+  )
 }
 
 export function XpEventFormModal({
@@ -131,6 +177,21 @@ export function XpEventFormModal({
           </select>
         </div>
 
+        {editingManual && (
+          <ManualFields
+            title={draft.title}
+            percent={draft.percent}
+            onTitleChange={(title) => {
+              setDraft((prev) => ({ ...prev, title }))
+              setLocalError(null)
+            }}
+            onPercentChange={(percent) => {
+              setDraft((prev) => ({ ...prev, percent }))
+              setLocalError(null)
+            }}
+          />
+        )}
+
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {draft.mode === 'schedule' && (
             <Input
@@ -181,7 +242,7 @@ export function XpEventFormModal({
         </div>
 
         <p className="text-ds-xs text-muted">
-          Feriados e sobreposições com outros eventos são bloqueados automaticamente. Multiplicador fixo em 2x.
+          Feriados e sobreposições com outros eventos são bloqueados automaticamente.
         </p>
 
         {error && (
