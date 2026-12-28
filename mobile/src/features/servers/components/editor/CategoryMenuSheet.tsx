@@ -5,7 +5,7 @@ import type { ChannelCategory } from '../../api/channels'
 import { useCollapsedCategories } from '../../hooks/useCollapsedCategories'
 import { useChannelEditorStore } from '../../store/channelEditorStore'
 import { useServersStore } from '../../store/serversStore'
-import { CategoryMoveItems } from './MoveItems'
+import { CategoryMoveItems, OrganizeItem } from './MoveItems'
 
 interface CategoryMenuSheetProps {
   serverId: string
@@ -43,6 +43,7 @@ function ManageItems({ serverId, category, canManageRoles }: Omit<CategoryMenuSh
     <>
       <MenuItem icon="add" label="Criar canal" onPress={() => open({ kind: 'create-channel', serverId, categoryId: category.id })} />
       <CategoryMoveItems serverId={serverId} categoryId={category.id} />
+      <OrganizeItem serverId={serverId} />
       <MenuItem icon="pencil-outline" label="Editar categoria" onPress={() => open({ kind: 'edit-category', serverId, category })} />
       {canManageRoles ? <MenuItem icon="lock-closed-outline" label="Permissões da categoria" onPress={openPermissions} /> : null}
       <MenuItem icon="trash-outline" label="Excluir categoria" tone="danger" onPress={() => open({ kind: 'delete-category', serverId, category })} />

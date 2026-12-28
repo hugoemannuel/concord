@@ -2,6 +2,7 @@ import type { Channel, ChannelCategory } from '../api/channels'
 import { groupChannelsByCategory } from '../lib/categoryGroups'
 import { categoryMenuMove, channelsWithPlacement } from '../lib/categoryLayout'
 import { applyTreeToLayout, buildLayoutTree, categoryStepBefore, moveCategoryInTree, moveChannelInTree, type LayoutTree } from '../lib/channelLayoutTree'
+import { reorderRows, type ReorderRow, type RowDrop } from '../lib/reorderRows'
 import { saveChannelLayout } from '../lib/saveChannelLayout'
 import { useServersStore } from '../store/serversStore'
 
@@ -18,6 +19,10 @@ export interface ChannelMoves {
   setCategory: (channelId: string, categoryId: string | null) => void
   canMoveCategory: (categoryId: string, direction: MoveDirection) => boolean
   moveCategory: (categoryId: string, direction: MoveDirection) => void
+  /** A lista toda numa coluna, para arrastar. */
+  rows: ReorderRow[]
+  /** Grava onde a linha arrastada foi solta. */
+  drop: (landed: RowDrop) => void
 }
 
 const NONE: Channel[] = []
@@ -52,6 +57,8 @@ export function useChannelMoves(serverId: string): ChannelMoves | null {
     moveCategory: (categoryId, direction) => {
       const target = categoryStepBefore(tree, categoryId, direction)
       if (target.ok) save(moveCategoryInTree(tree, categoryId, target.before))
-    }
+    },
+    rows: reorderRows(layout.categories, placed),
+    drop: (landed) => save(landed.kind === 'category' ? moveCategoryInTree(tree, landed.id, landed.before) : moveChannelInTree(tree, landed.id, landed.category, landed.before))
   }
 }

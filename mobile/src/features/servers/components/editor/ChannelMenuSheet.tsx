@@ -12,7 +12,7 @@ import { makePrimary, syncWithCategory } from '../../lib/channelActions'
 import { channelMenuItems, hasChannelMenu, type ChannelMenuItem } from '../../lib/channelMenu'
 import { channelTitle } from '../../lib/channelNames'
 import { useChannelEditorStore } from '../../store/channelEditorStore'
-import { ChannelCategoryField, ChannelMoveItems } from './MoveItems'
+import { ChannelCategoryField, ChannelMoveItems, OrganizeItem } from './MoveItems'
 
 const LOOK = {
   invite: { icon: 'person-add-outline', label: 'Convidar pessoas' },
@@ -83,6 +83,7 @@ export function ChannelMenuSheet({ serverId, channel }: { serverId: string; chan
       <MenuList>
         {draw(items.filter((item) => BEFORE_MOVES.includes(item)))}
         {context.canManageChannels ? <ChannelMoveItems serverId={serverId} channelId={channel.id} /> : null}
+        {context.canManageChannels ? <OrganizeItem serverId={serverId} /> : null}
         {draw(items.filter((item) => !BEFORE_MOVES.includes(item)))}
       </MenuList>
       {context.canManageChannels ? <SyncItem serverId={serverId} channel={channel} canSync={context.canManageRolesHere} /> : null}
