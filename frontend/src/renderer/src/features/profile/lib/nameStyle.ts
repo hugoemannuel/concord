@@ -94,6 +94,8 @@ export interface NameStyleCss {
   copy?: boolean
   /** O efeito anima letra por letra (cada uma num span). */
   letters?: boolean
+  /** O nome vai sendo descoberto (uma janela por cima do texto), um passo por letra. */
+  typed?: boolean
 }
 
 /** Letras de verdade (emoji com tom de pele e acento combinado contam como uma). */
@@ -131,22 +133,24 @@ const EFFECT_CSS: Record<string, (a: string, b: string) => EffectCss> = {
     }
   }),
   pop: (a) => ({ style: { color: '#fff', textShadow: `2px 2px 0 ${a}` } }),
-  rainbow: () => ({ className: 'name-rainbow' }),
+  rainbow: () => ({ className: 'name-rainbow', copy: true }),
   pulse: (a) => ({ className: 'name-pulse', style: tinted(a) }),
   flow: (a, b) => ({
     className: 'name-flow',
+    copy: true,
     style: gradientText(`linear-gradient(90deg, ${a}, ${b}, ${a})`)
   }),
   glow: (a) => ({ className: 'name-glow', copy: true, style: { color: '#fff', '--name-c1': a } }),
   glitch: (a) => ({ className: 'name-glitch', copy: true, style: tinted(a) }),
-  fire: () => ({ className: 'name-fire' }),
+  fire: () => ({ className: 'name-fire', copy: true }),
   wave: (a) => ({ className: 'name-wave', letters: true, style: tinted(a) }),
   shimmer: (a = SHIMMER_BASE) => ({
     className: 'name-shimmer',
+    copy: true,
     style: gradientText(`linear-gradient(110deg, ${a} 35%, #ffffff 50%, ${a} 65%)`)
   }),
   sparkle: (a) => ({ className: 'name-sparkle', style: tinted(a) }),
-  typewriter: (a) => ({ className: 'name-typewriter', style: tinted(a) }),
+  typewriter: (a) => ({ className: 'name-typewriter', typed: true, style: tinted(a) }),
   chrome: () => ({ className: 'name-chrome' }),
   shadow3d: (a, b) => ({
     style: { color: a, textShadow: [1, 2, 3].map((n) => `${n}px ${n}px 0 ${b}`).join(', ') }
