@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { SalinhaMarkIcon } from '../../../shared/ui/icons'
 import { soundPreview } from './soundPreview'
 
 const sound = (over: Record<string, unknown> = {}) =>
@@ -31,6 +32,12 @@ describe('prévia de um som no rodapé da mesa', () => {
     expect(p?.detail).toBe('de Favorito de fora')
     expect(html(p?.media)).toContain('<svg')
     expect(p?.aside).toBeFalsy()
+  })
+
+  it('som padrão: "da Salinha", com a marca do app', () => {
+    const p = soundPreview(sound({ server_id: 'salinha', name: 'Grilo' }), { id: 'salinha', name: 'Salinha' })
+    expect(p).toMatchObject({ title: 'Grilo', detail: 'da Salinha' })
+    expect(html(p?.aside)).toBe(html(<SalinhaMarkIcon size={24} className="shrink-0 text-muted" />))
   })
 
   it('som desconhecido não tem prévia', () => {

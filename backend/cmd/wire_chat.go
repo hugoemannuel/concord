@@ -69,9 +69,14 @@ func (a *app) wireChat() {
 	// Mesa de áudio (Soundboard) compartilhada por servidor
 	soundboardUploads := mustStore(filepath.Join(a.uploadsDir, "soundboard"), "soundboard uploads dir")
 	a.soundboardRepository = soundboard.NewRepository(a.db)
-	soundboardHandler := soundboard.NewHandler(a.soundboardRepository, soundboardUploads, a.uploadSpace, a.permissionService, a.permissionService, a.authService, a.hub)
+	soundboardHandler := soundboard.NewHandler(a.soundboardRepository, soundboardUploads, a.uploadSpace, a.permissionService, a.permissionService, a.hub)
 	soundboardHandler.SetAudit(a.audit)
 	soundboardHandler.SetVisitors(appVisitors{a})
+	soundboardFiles := soundboard.NewFileHandler(a.soundboardRepository, soundboardUploads, a.authService)
+	// Sem as linhas só os sons padrão falham: não vale derrubar o servidor.
+	if err := a.soundboardRepository.SeedDefaults(a.ctx); err != nil {
+		log.Printf("[soundboard] %v", err)
+	}
 
 	a.wireExpressions(a.wireStickers())
 
@@ -116,7 +121,7 @@ func (a *app) wireChat() {
 		message.SearchRoutes(api, searchHandler, a.authMiddleware)
 		message.SuppressEmbedsRoutes(api, suppressHandler, a.authMiddleware)
 		message.FavoriteRoutes(api, favoriteHandler, a.authMiddleware)
-		soundboard.Routes(api, soundboardHandler, a.authMiddleware)
+		soundboard.Routes(api, soundboardHandler, soundboardFiles, a.authMiddleware)
 		soundboard.FavoriteRoutes(api, soundboard.NewFavoritesHandler(a.soundboardRepository, a.soundboardRepository, a.permissionService), a.authMiddleware)
 		gifs.Routes(api, gifsHandler, a.authMiddleware)
 		gifs.FavoriteRoutes(api, gifs.NewFavoritesHandler(gifs.NewFavoriteRepository(a.db)), a.authMiddleware)

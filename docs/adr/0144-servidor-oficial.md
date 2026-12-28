@@ -26,7 +26,7 @@ jogar, ajuda e novidades desde o primeiro minuto. Ele tem de aceitar a volta de 
 Opção 1. No máximo um servidor tem a marca (índice único parcial). Num servidor próprio da Salinha não há nenhum, e nada muda.
 
 - **Entrada** (`internal/oficial`): o cadastro põe a pessoa no servidor antes de abrir a sessão, sem mensagem no canal de
-  avisos, sem contar aos bots e avisando só menções. Se falhar, o cadastro segue. As contas que já existiam entram pela migration 000306, do mesmo
+  avisos, sem contar aos bots e avisando só menções. Se falhar, o cadastro segue. As contas que já existiam entram pela migration 000310, do mesmo
   jeito.
 - **Primeira abertura**: uma janela pergunta se a pessoa continua ou sai. Continuar anuncia a chegada, como numa entrada
   comum. Quem já estava nele ou entrou por convite não vê a janela. A resposta fica por conta (`official_server_intros`): sair e voltar não pergunta de novo.

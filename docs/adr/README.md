@@ -171,3 +171,4 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0143. Observabilidade de queries e render no painel do time com pgx.QueryTracer e React.Profiler](0143-observabilidade-de-queries-e-render.md)
 - [0144. Servidor oficial: toda conta nasce nele, e ele não conta como servidor em comum](0144-servidor-oficial.md)
 - [0145. E-mail não confirmado não bloqueia nada, só não conta para o badge dos outros](0145-email-nao-confirmado-nao-bloqueia.md)
+- [0146. Sons padrão da Salinha na mesa de áudio, na mesma tabela dos sons de servidor](0146-sons-padrao-na-mesa.md)

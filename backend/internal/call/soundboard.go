@@ -25,11 +25,13 @@ type SoundInfo struct {
 	Name       string  `json:"name"`
 	Emoji      *string `json:"emoji,omitempty"`
 	DurationMs int     `json:"duration_ms"`
+	// Default: som padrão da Salinha, que toca em qualquer servidor.
+	Default bool `json:"-"`
 }
 
-// SoundLookup: de onde vêm os sons. Toca na chamada o som do servidor dela, um
-// favorito de quem toca ou um som de servidor de que quem toca é membro
-// (docs/adr/0058-sons-de-outros-servidores-na-mesa.md).
+// SoundLookup: de onde vêm os sons. Toca na chamada o som padrão da Salinha, o do
+// servidor dela, um favorito de quem toca ou um som de servidor de que quem toca
+// é membro (docs/adr/0058-sons-de-outros-servidores-na-mesa.md e 0146).
 type SoundLookup interface {
 	FindSound(ctx context.Context, soundID string) (SoundInfo, error)
 	IsFavorite(ctx context.Context, userID, soundID string) (bool, error)
@@ -144,14 +146,14 @@ func (s *Service) soundboardAllowed(ctx context.Context, t soundboardTarget, use
 	return permission.Has(got, permission.UseSoundboard)
 }
 
-// playable: o som existe e é do servidor da chamada, favorito de quem toca ou
-// de um servidor de que quem toca é membro.
+// playable: o som existe e é padrão da Salinha, do servidor da chamada, favorito
+// de quem toca ou de um servidor de que quem toca é membro.
 func (t soundboardTarget) playable(ctx context.Context, userID, soundID string) (SoundInfo, error) {
 	sound, err := t.lookup.FindSound(ctx, soundID)
 	if err != nil {
 		return SoundInfo{}, ErrSoundNotFound
 	}
-	if sound.ServerID == t.serverID || t.reachable(ctx, userID, sound) {
+	if sound.Default || sound.ServerID == t.serverID || t.reachable(ctx, userID, sound) {
 		return sound, nil
 	}
 	return SoundInfo{}, ErrSoundNotFound

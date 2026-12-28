@@ -40,7 +40,7 @@ func TestListMineGroupsSoundsByServer(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &groups); err != nil {
 		t.Fatal(err)
 	}
-	if len(groups) != 2 || groups[0].ServerID != "srv-a" || groups[1].Sounds[0].Name != "Apito" {
+	if len(groups) != 3 || groups[1].ServerID != "srv-a" || groups[2].Sounds[0].Name != "Apito" {
 		t.Fatalf("groups = %+v", groups)
 	}
 }

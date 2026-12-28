@@ -44,5 +44,6 @@ func (l *CallLookup) FindSound(ctx context.Context, soundID string) (call.SoundI
 		Name:       s.Name,
 		Emoji:      s.Emoji,
 		DurationMs: s.DurationMs,
+		Default:    s.IsDefault(),
 	}, nil
 }

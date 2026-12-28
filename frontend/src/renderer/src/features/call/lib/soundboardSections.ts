@@ -8,11 +8,12 @@ import {
   type PickerServer,
   type ServerSection
 } from '../../emojis/lib/pickerSections'
+import { DEFAULT_SOUNDS_SERVER } from './defaultSounds'
 
 /**
  * Como a mesa de áudio se monta, igual ao seletor de figurinhas: os favoritos
- * da pessoa e uma seção por servidor dela (o da chamada primeiro), sem repetir
- * nas seções o que já está nos favoritos.
+ * da pessoa e uma seção por servidor dela (o da chamada primeiro e, logo depois,
+ * os sons padrão da Salinha), sem repetir nas seções o que já está nos favoritos.
  */
 interface NamedSound {
   id: string
@@ -45,7 +46,7 @@ export function soundboardLayout<S extends NamedSound, F extends NamedSound>({
   return {
     favorites: query ? favorites.filter((f) => normalizeSearch(f.name).includes(query)) : favorites,
     sections: serverSections({
-      servers: withItemServers(servers, extraServers),
+      servers: withItemServers([DEFAULT_SOUNDS_SERVER, ...servers], extraServers),
       itemsOf: (id) => (soundsByServer[id] ?? []).filter((s) => !favoriteIds.has(s.id)),
       nameOf: (s: S) => s.name,
       currentId,
