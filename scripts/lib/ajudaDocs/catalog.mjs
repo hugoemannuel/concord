@@ -24,6 +24,7 @@ export const CATEGORIES = [
       { slug: 'aparencia-e-temas', title: 'Aparência e temas' },
       { slug: 'voz-video-e-atalhos', title: 'Voz, vídeo e atalhos' },
       { slug: 'notificacoes-e-privacidade', title: 'Notificações e privacidade' },
+      { slug: 'pontos-e-presentes', title: 'Pontos, recarga e presentes' },
       { slug: 'aplicativo-desktop', title: 'Aplicativo no desktop' }
     ]
   },
@@ -47,7 +48,8 @@ export const CATEGORIES = [
       { slug: 'niveis-xp-e-conquistas', title: 'Níveis, XP e conquistas' },
       { slug: 'rank-global', title: 'Rank global' },
       { slug: 'musica-na-call', title: 'Música na call com o Maestro' },
-      { slug: 'salinhas-em-jogo', title: 'Salinhas em Jogo' }
+      { slug: 'salinhas-em-jogo', title: 'Salinhas em Jogo' },
+      { slug: 'palpites-nas-lives', title: 'Palpites nas lives' }
     ]
   }
 ]
