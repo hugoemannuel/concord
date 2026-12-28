@@ -16,7 +16,7 @@ const msg = (extra: Partial<Message> = {}): Message => ({ id: 'm1', author_id: '
 beforeEach(() => {
   useLinkPreviewStore.getState().reset()
   jest.mocked(getLinkPreview).mockReset()
-  jest.restoreAllMocks()
+  jest.mocked(Linking.openURL).mockClear()
 })
 
 describe('MessageEmbeds', () => {
