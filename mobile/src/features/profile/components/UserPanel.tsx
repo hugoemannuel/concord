@@ -4,6 +4,8 @@ import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/th
 import { Avatar } from '../../../shared/ui/Avatar'
 import { IconButton } from '../../../shared/ui/IconButton'
 import { useAuthStore } from '../../auth/store/authStore'
+import { PresenceDot } from '../../friends/components/PresenceDot'
+import { CHOSEN_STATUS_META, presenceOfMe } from '../../friends/lib/presenceStatus'
 import { VoiceControls } from '../../voice/components/VoiceControls'
 
 interface UserPanelProps {
@@ -18,8 +20,13 @@ export function UserPanel({ onOpenSettings, onOpenProfile }: UserPanelProps) {
   return (
     <View style={styles.panel}>
       {user ? (
-        <Who name={user.display_name} onPress={onOpenProfile ? () => onOpenProfile(user.id) : undefined}>
-          <Avatar name={user.display_name} uri={user.avatar_url} size={36} animated decorationUrl={user.avatar_decoration_url} />
+        <Who label={`${user.display_name}, ${CHOSEN_STATUS_META[user.status ?? 'online'].label}`} onPress={onOpenProfile ? () => onOpenProfile(user.id) : undefined}>
+          <View>
+            <Avatar name={user.display_name} uri={user.avatar_url} size={36} animated decorationUrl={user.avatar_decoration_url} />
+            <View style={styles.dot}>
+              <PresenceDot status={presenceOfMe(user.status)} cutout={colors.bgSurface} />
+            </View>
+          </View>
           <View style={styles.names}>
             <Text style={styles.name} numberOfLines={1}>
               {user.display_name}
@@ -39,17 +46,19 @@ export function UserPanel({ onOpenSettings, onOpenProfile }: UserPanelProps) {
 }
 
 /** A área da foto e do nome: botão (alvo de 44 dp) quando há o que abrir. */
-function Who({ name, onPress, children }: { name: string; onPress?: () => void; children: ReactNode }) {
+function Who({ label, onPress, children }: { label: string; onPress?: () => void; children: ReactNode }) {
   if (!onPress) return <View style={styles.who}>{children}</View>
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={name} onPress={onPress} style={styles.who}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.who, pressed && styles.pressed]}>
       {children}
     </Pressable>
   )
 }
 
 const styles = StyleSheet.create({
-  who: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: MIN_TOUCH },
+  who: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: MIN_TOUCH, borderRadius: radius.md },
+  pressed: { backgroundColor: colors.bgAccent },
+  dot: { position: 'absolute', right: -4, bottom: -4 },
   panel: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm, backgroundColor: colors.bgSurface, borderRadius: radius.lg, margin: spacing.sm },
   names: { flex: 1 },
   name: { color: colors.textStrong, fontSize: fontSize.md, fontWeight: '700' },

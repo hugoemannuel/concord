@@ -82,7 +82,7 @@ describe('HomeScreen', () => {
         onOpenProfile={onOpenProfile}
       />
     )
-    await fireEvent.press(screen.getByRole('button', { name: 'Ana' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Ana, Online' }))
     expect(onOpenProfile).toHaveBeenCalledWith('u1')
   })
 
