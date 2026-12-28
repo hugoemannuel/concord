@@ -11,6 +11,8 @@ export interface ChannelMoves {
   categories: ChannelCategory[]
   /** A categoria do canal (null = solto). */
   categoryOf: (channelId: string) => string | null
+  /** Está numa categoria, mas com permissões próprias. */
+  isUnsynced: (channelId: string) => boolean
   canMoveChannel: (channelId: string, direction: MoveDirection) => boolean
   moveChannel: (channelId: string, direction: MoveDirection) => void
   setCategory: (channelId: string, categoryId: string | null) => void
@@ -39,6 +41,7 @@ export function useChannelMoves(serverId: string): ChannelMoves | null {
   return {
     categories: layout.categories,
     categoryOf: (channelId) => groups.find((g) => g.channels.some((c) => c.id === channelId))?.category.id ?? null,
+    isUnsynced: (channelId) => groups.some((g) => g.channels.some((c) => c.id === channelId && !c.synced)),
     canMoveChannel: (channelId, direction) => step(channelId, direction) !== null,
     moveChannel: (channelId, direction) => {
       const move = step(channelId, direction)

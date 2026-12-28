@@ -2,8 +2,10 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { useAuthStore } from '../../../auth/store/authStore'
 import { useNotifySettingsStore } from '../../../notifications/store/notifySettingsStore'
 import { useToastStore } from '../../../../shared/store/toastStore'
-import { deleteCategory } from '../../api/categories'
+import { deleteCategory, syncChannelWithCategory } from '../../api/categories'
 import { deleteChannel } from '../../api/channels'
+import { getInviteCode, setPrimaryChannel } from '../../api/servers'
+import { Perm } from '../../lib/permissions'
 import { useChannelEditorStore } from '../../store/channelEditorStore'
 import { useServerMembersStore } from '../../store/serverMembersStore'
 import { useServerRolesStore } from '../../store/serverRolesStore'
@@ -15,7 +17,10 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 jest.mock('../../api/members', () => ({ getServerDetail: jest.fn(() => new Promise(() => {})) }))
 jest.mock('../../api/roles', () => ({ listServerRoles: jest.fn(() => new Promise(() => {})) }))
-jest.mock('../../api/categories', () => ({ deleteCategory: jest.fn().mockResolvedValue(undefined) }))
+jest.mock('../../api/categories', () => ({ deleteCategory: jest.fn().mockResolvedValue(undefined), syncChannelWithCategory: jest.fn().mockResolvedValue(undefined) }))
+jest.mock('../../api/servers', () => ({ getInviteCode: jest.fn().mockResolvedValue({ code: 'K7P2QX9M' }), setPrimaryChannel: jest.fn() }))
+jest.mock('../../../friends/api/friends', () => ({ listFriends: jest.fn().mockResolvedValue([]), listPending: jest.fn().mockResolvedValue([]), listBlocked: jest.fn().mockResolvedValue([]) }))
+jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn().mockResolvedValue(true) }))
 jest.mock('../../api/channels', () => ({ deleteChannel: jest.fn().mockResolvedValue(undefined), listChannels: jest.fn().mockResolvedValue([]), getChannelLayout: jest.fn().mockResolvedValue(null) }))
 
 const geral = { id: 'c1', server_id: 's1', name: 'geral', type: 'text' as const, created_by: 'x', created_at: '', updated_at: '' }
@@ -33,6 +38,49 @@ beforeEach(() => {
 })
 
 describe('ChannelEditorHost', () => {
+  it('membro sem nada a fazer no canal de voz: segurar não abre folha vazia', async () => {
+    asUser('ana')
+    const voz = { ...geral, id: 'v1', name: 'sala-1', type: 'voice' as const }
+    useChannelEditorStore.getState().open({ kind: 'channel-menu', serverId: 's1', channel: voz })
+    await render(<ChannelEditorHost />)
+    expect(screen.queryByText('sala-1')).toBeNull()
+    expect(useChannelEditorStore.getState().dialog).toBeNull()
+  })
+
+  it('quem pode convidar abre o convite pelo canal, também no de voz', async () => {
+    asUser('ana')
+    useServerRolesStore.setState({ byServer: { s1: [{ id: 'e', position: 0, permissions: Perm.VIEW_CHANNEL | Perm.CREATE_INVITE, is_default: true }] } })
+    useChannelEditorStore.getState().open({ kind: 'channel-menu', serverId: 's1', channel: { ...geral, type: 'voice' } })
+    await render(<ChannelEditorHost />)
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Convidar pessoas' }))
+    await waitFor(() => expect(getInviteCode).toHaveBeenCalledWith('s1'))
+  })
+
+  it('dono: Definir como principal muda o canal dos avisos; o que já é não oferece', async () => {
+    asUser('dono')
+    const memes = { ...geral, id: 'c2', name: 'memes' }
+    useServersStore.setState({ channelsByServer: { s1: [geral, memes] } })
+    jest.mocked(setPrimaryChannel).mockResolvedValue({ id: 's1', name: 'Sala', owner_id: 'dono', primary_channel_id: 'c2' })
+    useChannelEditorStore.getState().open({ kind: 'channel-menu', serverId: 's1', channel: memes })
+    await render(<ChannelEditorHost />)
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Definir como principal' }))
+    await waitFor(() => expect(useToastStore.getState().current?.text).toBe('#memes agora é o canal principal.'))
+    await act(async () => useChannelEditorStore.getState().open({ kind: 'channel-menu', serverId: 's1', channel: memes }))
+    expect(screen.queryByRole('menuitem', { name: 'Definir como principal' })).toBeNull()
+  })
+
+  it('canal que não segue a categoria: avisa e sincroniza', async () => {
+    asUser('dono')
+    const placement = { channel_id: 'c1', category_id: 'k1', position: 0, synced: false }
+    useServersStore.setState({ layoutByServer: { s1: { categories: [{ id: 'k1', name: 'Jogos', position: 0 }], channels: [placement] } } })
+    useChannelEditorStore.getState().open({ kind: 'channel-menu', serverId: 's1', channel: geral })
+    await render(<ChannelEditorHost />)
+    expect(screen.getByText('Permissões próprias: este canal não segue a categoria.')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Sincronizar com a categoria' }))
+    await waitFor(() => expect(syncChannelWithCategory).toHaveBeenCalledWith('s1', 'c1'))
+    useServersStore.setState({ layoutByServer: {} })
+  })
+
   it('membro comum: o menu do canal só tem Notificações', async () => {
     asUser('ana')
     useChannelEditorStore.getState().open({ kind: 'channel-menu', serverId: 's1', channel: geral })
