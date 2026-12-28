@@ -24,17 +24,18 @@ export interface CropView {
   offset: Point
 }
 
-export type CropKind = 'avatar' | 'banner' | 'nameplate'
+export type CropKind = 'avatar' | 'banner' | 'nameplate' | 'event'
 
 export const MIN_ZOOM = 1
 export const MAX_ZOOM = 3
 export const WHOLE_VIEW: CropView = { zoom: MIN_ZOOM, offset: { x: 0, y: 0 } }
 
-/** Saídas do desktop: avatar 512×512, banner 680×240 (17:6) e faixa atrás do nome 600×100 (6:1). */
+/** Saídas do desktop: avatar 512×512, banner 680×240 (17:6) e faixa atrás do nome 600×100 (6:1). O banner de evento é 16:9. */
 export const CROP_OUTPUT: Record<CropKind, Size> = {
   avatar: { width: 512, height: 512 },
   banner: { width: 680, height: 240 },
-  nameplate: { width: 600, height: 100 }
+  nameplate: { width: 600, height: 100 },
+  event: { width: 1280, height: 720 }
 }
 
 /** O avatar não passa disto: sobra tela para a régua e os botões. */
