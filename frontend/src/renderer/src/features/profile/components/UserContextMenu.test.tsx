@@ -47,8 +47,15 @@ const mockState = vi.hoisted(() => ({
       }
     >
   },
-  server: { id: 's1', owner_id: 'dono' },
-  member: { user_id: 'u1', username: 'alvo', role_ids: [] as string[] },
+  server: { id: 's1', owner_id: 'dono' } as { id: string; owner_id: string; official?: boolean },
+  member: { user_id: 'u1', username: 'alvo', role_ids: [] as string[] } as {
+    user_id: string
+    username: string
+    role_ids: string[]
+    is_bot?: boolean
+  },
+  relationship: 'none',
+  link: undefined as string | undefined,
   canChangeNick: false,
   isOwner: false,
   canActOnMember: false,
@@ -90,12 +97,20 @@ vi.mock('../../call/store/callStore', () => ({
 }))
 
 vi.mock('../../friends/store/friendStore', () => ({
-  useRelationship: () => 'none',
+  useRelationship: () => mockState.relationship,
   useFriendStore: (selector: (s: unknown) => unknown) =>
     selector({
       sendRequest: vi.fn(),
       accept: vi.fn(),
       unblock: vi.fn()
+    })
+}))
+
+vi.mock('../store/profileStore', () => ({
+  useProfileStore: (selector: (s: unknown) => unknown) =>
+    selector({
+      profiles: mockState.link ? { u1: { relationship: mockState.link } } : {},
+      fetchProfile: vi.fn()
     })
 }))
 
@@ -349,5 +364,38 @@ describe('UserContextMenu', () => {
     mockState.target = { userId: 'u1', name: 'Alvo', x: 10, y: 10 }
     const html = renderToStaticMarkup(<UserContextMenu />)
     expect(html).toContain('Denunciar perfil')
+  })
+
+  describe('no servidor oficial', () => {
+    const menu = (over: Partial<typeof mockState>): string => {
+      Object.assign(mockState, {
+        target: { userId: 'u1', name: 'Alvo', x: 10, y: 10 },
+        member: { user_id: 'u1', username: 'alvo', role_ids: [] },
+        server: { id: 's1', owner_id: 'dono', official: true },
+        relationship: 'none',
+        link: 'official_server',
+        ...over
+      })
+      return renderToStaticMarkup(<UserContextMenu />)
+    }
+
+    it('oferece o pedido de amizade e não a mensagem, mesmo antes de o perfil chegar', () => {
+      for (const link of ['official_server', undefined]) {
+        const html = menu({ link })
+        expect(html).toContain('Adicionar amigo')
+        expect(html).not.toContain('Mensagem')
+      }
+    })
+
+    it('com amizade, outro servidor em comum, conversa aberta ou bot, a mensagem fica', () => {
+      expect(menu({ relationship: 'friend' })).toContain('Mensagem')
+      expect(menu({ link: 'shared_server' })).toContain('Mensagem')
+      expect(
+        menu({ target: { userId: 'u1', name: 'Alvo', x: 10, y: 10, conversationId: 'c1' } })
+      ).toContain('Mensagem')
+      expect(
+        menu({ link: undefined, member: { user_id: 'u1', username: 'alvo', role_ids: [], is_bot: true } })
+      ).toContain('Mensagem')
+    })
   })
 })

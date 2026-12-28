@@ -14,9 +14,10 @@ type linkResolver interface {
 
 // forViewer marca o vínculo no perfil e, sem vínculo (amizade ou servidor em
 // comum), tira o @: o nome de exibição e a customização continuam, mas o
-// cartão aberto pelo ranking não vira atalho para DM ou pedido de amizade.
+// cartão aberto pelo ranking não vira atalho para DM ou pedido de amizade. Quem
+// só divide o servidor oficial vê o @, para poder pedir amizade.
 func forViewer(p PublicProfile, k relationship.Kind) PublicProfile {
-	if !k.Linked() {
+	if !k.ShowsUsername() {
 		k = relationship.None
 		p.Username = ""
 	}

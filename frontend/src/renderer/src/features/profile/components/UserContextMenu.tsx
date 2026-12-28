@@ -36,6 +36,7 @@ import { UserMemberSubmenus } from './UserContextMenuSubmenus'
 import SelfRolesSubmenu from './SelfRolesSubmenu'
 import SelfVoiceModeration from './SelfVoiceModeration'
 import { useStandardUserMenuActions } from '../hooks/useStandardUserMenuActions'
+import { useMenuCanMessage } from '../hooks/useMenuCanMessage'
 import { useStandardUserMenuModel } from '../hooks/useStandardUserMenuModel'
 import CastigoMenuItems from '../../castigo/components/CastigoMenuItems'
 import ReportUserMenuItem from '../../reports/components/ReportUserMenuItem'
@@ -83,6 +84,7 @@ function StandardUserMenu({
     canNick,
     modPerms
   } = useStandardUserMenuModel(target, meId)
+  const messageable = useMenuCanMessage(target, server, member)
   const { saving, moveTo, moderate, toggleRole } = useStandardUserMenuActions(
     target,
     server?.id,
@@ -111,10 +113,14 @@ function StandardUserMenu({
           close()
           openUserProfile({ ...target, username })
         }}
-        onSendMessage={() => {
-          close()
-          sendDirectMessage(target.userId)
-        }}
+        onSendMessage={
+          messageable
+            ? () => {
+                close()
+                sendDirectMessage(target.userId)
+              }
+            : undefined
+        }
         onCloseDm={() => {
           close()
           void closeDirectMessage(

@@ -62,6 +62,20 @@ func TestRankingSemVinculoNaoMostraUsername(t *testing.T) {
 	}
 }
 
+// Só o servidor oficial em comum não mostra o @ no rank (ADR 0144).
+func TestRankingSoComOficialEmComumEscondeUsername(t *testing.T) {
+	s, _ := newRankingTest(&fakeRankingStore{top: privacyTop()})
+	s.links = &fakeLinks{kinds: map[string]map[string]relationship.Kind{"eu": {"ana": relationship.OfficialServer}}}
+
+	got, err := s.Get(context.Background(), "eu", 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ana := byID(got.Entries)["ana"]; ana.Username != "" || ana.Relationship != relationship.None {
+		t.Errorf("só o oficial em comum = %+v, quer sem @ e none", ana)
+	}
+}
+
 // O top é um cache só para todos: o filtro de quem pede não pode vazar nem
 // apagar o @ para o próximo.
 func TestRankingFiltroDepoisDoCache(t *testing.T) {

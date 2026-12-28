@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 vi.mock('../../../../app/router', () => ({ default: { navigate: vi.fn() } }))
 
 const { default: CardActions } = await import('./CardActions')
+const { useFriendStore } = await import('../../../friends/store/friendStore')
 
 const render = (over: Partial<Parameters<typeof CardActions>[0]> = {}): string =>
   renderToStaticMarkup(
@@ -23,6 +24,22 @@ describe('CardActions', () => {
     expect(html).toContain('Enviar mensagem')
     expect(html).toContain('Adicionar amigo')
     expect(html).toContain('aria-label="Mais"')
+  })
+
+  it('só o servidor oficial em comum: pede amizade, mas não manda mensagem', () => {
+    const html = render({ relationship: 'official_server' })
+    expect(html).toContain('Adicionar amigo')
+    expect(html).toContain('aria-label="Mais"')
+    expect(html).not.toContain('Enviar mensagem')
+  })
+
+  it('amizade feita com o cartão aberto: a mensagem aparece', () => {
+    // O render estático lê o estado inicial do store.
+    Object.assign(useFriendStore.getInitialState(), { friends: [{ id: 'u1' }] })
+    const html = render({ relationship: 'official_server' })
+    Object.assign(useFriendStore.getInitialState(), { friends: [] })
+    expect(html).toContain('Enviar mensagem')
+    expect(html).not.toContain('Adicionar amigo')
   })
 
   it('sem vínculo (aberto pelo ranking): nenhum atalho para DM ou amizade', () => {

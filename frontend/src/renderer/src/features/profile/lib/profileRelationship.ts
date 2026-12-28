@@ -1,7 +1,8 @@
+import type { RelationshipType } from '../../friends/api/friends'
 import type { PublicProfile } from '../api/users'
 
 /** Vínculo de quem vê com a pessoa (backend: internal/relationship). */
-export type ProfileRelationship = 'self' | 'friend' | 'shared_server' | 'none'
+export type ProfileRelationship = 'self' | 'friend' | 'shared_server' | 'official_server' | 'none'
 
 /**
  * Sem vínculo (nem amizade nem servidor em comum): o cartão não mostra o @
@@ -13,6 +14,17 @@ export function isStranger(
   fromTarget?: ProfileRelationship
 ): boolean {
   return (loaded ?? fromTarget) === 'none'
+}
+
+/**
+ * Dá para mandar mensagem direta. Quem só divide o servidor oficial comigo
+ * pode receber o pedido de amizade, mas a mensagem só depois do aceite.
+ */
+export function canMessage(
+  link: ProfileRelationship | undefined,
+  relationship: RelationshipType
+): boolean {
+  return relationship === 'friend' || (link !== 'official_server' && link !== 'none')
 }
 
 /**
