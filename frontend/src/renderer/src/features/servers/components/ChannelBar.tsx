@@ -40,8 +40,8 @@ function ChannelBar({
         pinsOpen={pinsOpen}
         onTogglePins={() => setPinsOpen((v) => !v)}
         onClosePins={() => setPinsOpen(false)}
-        canInvite={canInvite}
-        onInvite={openInviteModal}
+        invite={canInvite ? { kind: 'server' } : { kind: 'none' }}
+        onInviteServer={openInviteModal}
         canModerate={canModerate}
       />
       <MembersDrawerButton />
