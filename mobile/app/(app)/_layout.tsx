@@ -13,6 +13,7 @@ import { OfficialIntroHost } from '../../src/features/oficial/components/Officia
 import { RetrospectivaHost } from '../../src/features/retrospectiva/components/RetrospectivaHost'
 import { PublishMatchHost } from '../../src/features/salinhasEmJogo/components/PublishMatchHost'
 import { ReportsSync } from '../../src/features/reports/components/ReportsSync'
+import { IncomingCallBanner } from '../../src/features/call/components/IncomingCallBanner'
 import { EmailVerifyBanner } from '../../src/features/auth/components/EmailVerifyBanner'
 import { BadgeUnlockToast } from '../../src/features/levels/components/BadgeUnlockToast'
 import { BadgesModal } from '../../src/features/levels/components/BadgesModal'
@@ -33,6 +34,8 @@ export default function AppLayout() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bgApp, paddingTop: insets.top, paddingBottom: insets.bottom }}>
       <OfflineBanner />
+      {/* Chamada tocando com a tela de atender fechada. */}
+      <IncomingCallBanner />
       <AppUpdateBanner />
       <EmailVerifyBanner />
       <XpEventBanner />
