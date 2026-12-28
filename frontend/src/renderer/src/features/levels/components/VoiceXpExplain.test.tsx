@@ -38,6 +38,7 @@ describe('VoiceXpExplain', () => {
     for (const title of ['Como ganhar', 'O que aumenta agora', 'O que faz parar'])
       expect(html).toContain(title)
     expect(html).toContain('10 XP a cada minuto completo de call')
+    expect(html).toContain('No chat: 5 XP por mensagem ao conversar com outra pessoa')
     expect(html).toContain('Ficar 10 minutos sem falar')
   })
 

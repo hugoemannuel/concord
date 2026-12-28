@@ -20,6 +20,7 @@ import (
 	"gin-quickstart/backend/internal/friendship"
 	"gin-quickstart/backend/internal/guest"
 	"gin-quickstart/backend/internal/interaction"
+	"gin-quickstart/backend/internal/level"
 	"gin-quickstart/backend/internal/message"
 	"gin-quickstart/backend/internal/moderacao"
 	"gin-quickstart/backend/internal/music"
@@ -107,6 +108,8 @@ type app struct {
 	friendAccepted *friendship.AcceptHook
 	// pushTap liga os publicadores ao notificador de push (wirePush) depois que ele existe.
 	pushTap *push.Tap
+	// chatXPTap observa mensagens criadas para o XP de chat (ligado em wireEngagement).
+	chatXPTap *level.ChatTap
 	// typingLive: o "digitando" personalizado em memória (wireTypingStyle).
 	typingLive    *typingstyle.Live
 	typingService *typingstyle.Service

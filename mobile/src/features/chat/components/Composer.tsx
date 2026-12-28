@@ -20,6 +20,7 @@ import { VoiceRecordSlot } from './VoiceRecordSlot'
 import { useScheduleDraft } from '../../agenda/hooks/useScheduleDraft'
 import { useVoiceSend } from '../hooks/useVoiceSend'
 import { useViewOnceDraft } from '../../viewOnce/hooks/useViewOnceDraft'
+import { ChatXpPulse } from '../../levels/components/ChatXpPulse'
 import type { CreatePollInput } from '../api/messages'
 
 interface ComposerProps {
@@ -155,6 +156,7 @@ export function Composer({ label, room, onSend, serverId, forbiddenNotice, conte
 
   return (
     <View style={styles.container}>
+      <ChatXpPulse room={room} />
       {[notice, ...errors].filter(Boolean).map((e) => (
         <Text key={e} accessibilityRole="alert" style={styles.notice}>
           {e}
