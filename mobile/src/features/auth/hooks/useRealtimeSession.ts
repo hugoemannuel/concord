@@ -5,7 +5,7 @@ import { realtime } from '../../../shared/api/realtime'
 import { bindRealtimeLifecycle } from '../../../shared/api/realtimeLifecycle'
 import { useNetworkStore } from '../../../shared/store/networkStore'
 import { useCallSessionStore } from '../../call/store/callSessionStore'
-import { useAuthStore } from '../store/authStore'
+import { hasSession, useAuthStore } from '../store/authStore'
 
 /**
  * Com a sessão ativa, mantém o WebSocket conectado (e reconecta ao voltar do
@@ -13,7 +13,7 @@ import { useAuthStore } from '../store/authStore'
  * conexão para o servidor ver o app offline e mandar push; no logout, desconecta.
  */
 export function useRealtimeSession(): void {
-  const signedIn = useAuthStore((s) => s.status === 'signedIn')
+  const signedIn = useAuthStore(hasSession)
 
   useEffect(() => {
     if (!signedIn) return

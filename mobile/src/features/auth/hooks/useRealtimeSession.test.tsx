@@ -40,6 +40,12 @@ describe('useRealtimeSession', () => {
     expect(realtime.disconnect).toHaveBeenCalled()
   })
 
+  it('visitante sem conta numa call: conecta também', async () => {
+    useAuthStore.setState({ status: 'guest' })
+    await renderHook(() => useRealtimeSession())
+    expect(realtime.connect).toHaveBeenCalledTimes(1)
+  })
+
   it('deslogado: não conecta', async () => {
     await renderHook(() => useRealtimeSession())
     expect(realtime.connect).not.toHaveBeenCalled()

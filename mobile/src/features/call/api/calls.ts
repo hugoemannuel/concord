@@ -18,6 +18,8 @@ export interface CallParticipantInfo extends Partial<CallUser> {
   deafened?: boolean
   server_muted?: boolean
   server_deafened?: boolean
+  /** Visitante deste servidor (entrou por link de convite de visitante). */
+  guest_of?: string
 }
 
 export interface CallStateResponse {

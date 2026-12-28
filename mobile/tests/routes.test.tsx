@@ -11,6 +11,7 @@ import { listConversations } from '../src/features/chat/api/conversations'
 import { useActiveRoomStore } from '../src/features/chat/store/activeRoomStore'
 import { createPost, listPosts } from '../src/features/forum/api/forum'
 import { postFixture } from '../src/features/forum/lib/postFixture'
+import { useGuestSessionStore } from '../src/features/guests/store/guestSessionStore'
 import { usePendingLinkStore } from '../src/features/links/store/pendingLinkStore'
 import { useAuthorizationStore } from '../src/features/oauth/store/authorizationStore'
 import { redirectSystemPath } from '../app/+native-intent'
@@ -69,11 +70,20 @@ jest.mock('../src/features/profile/api/users', () => ({
 jest.mock('../src/features/call/api/calls', () => ({
   listGroupCalls: jest.fn().mockResolvedValue([]),
   listServerCalls: jest.fn().mockResolvedValue([]),
-  getCallState: jest.fn(),
+  getCallState: jest.fn().mockResolvedValue({ call: null, participants: [] }),
   startCall: jest.fn().mockResolvedValue({ id: 'cl1', status: 'ringing' })
 }))
 // O pedido do microfone é a janela nativa do Android (vem antes de começar a chamada).
 jest.mock('../src/features/call/lib/micPermission', () => ({ ensureMicPermission: jest.fn().mockResolvedValue(true) }))
+jest.mock('../src/features/guests/api/guestInvites', () => {
+  const pass = { server_id: 's9', server_name: 'BH RX', channel_id: 'v9', channel_name: 'Sala', expires_at: '2099-01-01T00:00:00Z', can_speak: true, can_stream: false }
+  return {
+    getGuestPreview: jest.fn().mockResolvedValue({ ...pass, inviter_name: 'Caio' }),
+    getGuestPasses: jest.fn().mockResolvedValue([]),
+    joinWithAccount: jest.fn().mockResolvedValue({ pass }),
+    joinAsGuest: jest.fn().mockResolvedValue({ token: 'visita', user: { id: 'g1', username: 'visitante-1', display_name: 'Ana' }, pass })
+  }
+})
 jest.mock('../src/features/bots/api/bots', () => ({ getBot: jest.fn().mockRejectedValue(new Error('fora')) }))
 jest.mock('@react-native-community/netinfo', () => ({
   __esModule: true,
@@ -105,6 +115,7 @@ describe('rotas do app', () => {
     useAuthStore.setState(useAuthStore.getInitialState(), true)
     useCallSessionStore.getState().reset()
     useIncomingCallStore.getState().clear()
+    useGuestSessionStore.getState().clear()
     jest.mocked(listConversations).mockResolvedValue([])
   })
 
@@ -166,6 +177,27 @@ describe('rotas do app', () => {
     await renderRouter('./app', fromLink('https://app-salinha.bhrx.com.br/verify-email'))
     expect(await screen.findByText('Este link é inválido ou expirou. Peça um novo.')).toBeOnTheScreen()
     expect(screen).toHavePathname('/confirmar-email')
+  })
+
+  it('link de visitante sem conta: entra com o nome, fica só na call e, ao sair, pode criar a conta', async () => {
+    await renderRouter('./app', fromLink(`https://app-salinha.bhrx.com.br/visitante/${'t'.repeat(43)}`))
+    await fireEvent.changeText(await screen.findByLabelText('Seu nome na call'), 'Ana')
+    await fireEvent.press(screen.getByRole('button', { name: 'Entrar na call' }))
+    expect(await screen.findByLabelText('Sair da call de visitante')).toBeOnTheScreen()
+    expect(useAuthStore.getState().status).toBe('guest')
+    // Aqui não há mídia: a entrada falha e a tela oferece voltar ou sair.
+    await fireEvent.press(await screen.findByRole('button', { name: 'Sair' }))
+    await waitFor(() => expect(useAuthStore.getState().status).toBe('signedOut'))
+    await fireEvent.press(await screen.findByRole('button', { name: 'Criar conta na Salinha' }))
+    await waitFor(() => expect(screen).toHavePathname('/cadastro'))
+  })
+
+  it('link de visitante com conta: confirma e abre a visita dentro do app', async () => {
+    jest.mocked(loadTokens).mockResolvedValueOnce({ accessToken: 'a', refreshToken: 'r' })
+    await renderRouter('./app', fromLink(`https://app-salinha.bhrx.com.br/visitante/${'t'.repeat(43)}`))
+    await fireEvent.press(await screen.findByRole('button', { name: 'Entrar na call' }))
+    await waitFor(() => expect(screen).toHavePathname('/visitas/s9'))
+    expect(await screen.findByLabelText('Voltar')).toBeOnTheScreen()
   })
 
   it('o tópico abre por cima do canal e o Voltar cai no canal', async () => {
