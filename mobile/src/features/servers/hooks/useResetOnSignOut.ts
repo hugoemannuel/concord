@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useAgeGateStore } from '../../agegate/store/ageGateStore'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useBoasVindasStore } from '../../boasvindas/store/boasVindasStore'
+import { useConductRecordsStore } from '../../conduta/store/conductRecordsStore'
 import { useActiveRoomStore } from '../../chat/store/activeRoomStore'
 import { useConversationsStore } from '../../chat/store/conversationsStore'
 import { useUnreadStore } from '../../chat/store/unreadStore'
@@ -48,6 +49,7 @@ export function useResetOnSignOut(): void {
     resetEventAccessStore()
     useServerRolesStore.getState().reset()
     useServerMembersStore.getState().reset()
+    useConductRecordsStore.getState().reset()
     useBoasVindasStore.getState().reset()
     useOfficialServerStore.getState().reset()
     useMessageFavoritesStore.getState().reset()

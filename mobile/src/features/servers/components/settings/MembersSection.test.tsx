@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { useAuthStore } from '../../../auth/store/authStore'
 import { useToastStore } from '../../../../shared/store/toastStore'
+import * as ImagePicker from 'expo-image-picker'
+import { reportConduct } from '../../../conduta/api/conduta'
 import { banMember, kickMember, setMemberNickname } from '../../api/servers'
 import { Perm } from '../../lib/permissions'
 import { serverAccess } from '../../lib/serverAccess'
@@ -9,6 +11,8 @@ import { useServersStore } from '../../store/serversStore'
 import { memberMatches, MembersSection } from './MembersSection'
 
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
+jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }))
+jest.mock('../../../conduta/api/conduta', () => ({ reportConduct: jest.fn().mockResolvedValue({ id: 'r1' }) }))
 jest.mock('../../api/servers', () => ({
   kickMember: jest.fn().mockResolvedValue(undefined),
   banMember: jest.fn().mockResolvedValue(undefined),
@@ -43,21 +47,43 @@ describe('MembersSection', () => {
     expect(screen.queryByRole('button', { name: 'Banir Mod' })).toBeNull()
   })
 
-  it('expulsar confirma e tira da lista', async () => {
+  it('expulsar pede o motivo, e só então tira da lista', async () => {
     await render(<MembersSection serverId="s1" access={accessFor('mod')} />)
     await fireEvent.press(screen.getByRole('button', { name: 'Expulsar Ana' }))
+    expect(screen.getByRole('button', { name: 'Expulsar' })).toBeDisabled()
+    await fireEvent.press(screen.getByRole('radio', { name: 'Outro motivo' }))
+    expect(screen.queryByLabelText('Motivo (opcional)')).toBeNull()
     await fireEvent.press(screen.getByRole('button', { name: 'Expulsar' }))
     await waitFor(() => expect(kickMember).toHaveBeenCalledWith('s1', 'ana'))
-    expect(useServerMembersStore.getState().byServer.s1.map((m) => m.user_id)).toEqual(['dono', 'mod'])
+    await waitFor(() => expect(useServerMembersStore.getState().byServer.s1.map((m) => m.user_id)).toEqual(['dono', 'mod']))
     expect(useToastStore.getState().current?.text).toBe('Ana foi expulso(a) do servidor.')
   })
 
   it('banir manda o motivo', async () => {
     await render(<MembersSection serverId="s1" access={accessFor('mod')} />)
     await fireEvent.press(screen.getByRole('button', { name: 'Banir Ana' }))
+    await fireEvent.press(screen.getByRole('radio', { name: 'Outro motivo' }))
     await fireEvent.changeText(screen.getByLabelText('Motivo (opcional)'), ' spam ')
     await fireEvent.press(screen.getByRole('button', { name: 'Banir' }))
     await waitFor(() => expect(banMember).toHaveBeenCalledWith('s1', 'ana', 'spam'))
+  })
+
+  it('banir por má conduta exige o motivo e uma prova, e vira registro', async () => {
+    jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValue({ canceled: false, assets: [{ uri: 'file:///p.png', fileName: 'p.png', mimeType: 'image/png', fileSize: 10 }] } as never)
+    await render(<MembersSection serverId="s1" access={accessFor('mod')} />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Banir Ana' }))
+    await fireEvent.press(screen.getByRole('radio', { name: 'Má conduta' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Banir' }))
+    expect(screen.getByText('Escreva o motivo.')).toBeOnTheScreen()
+    await fireEvent.changeText(screen.getByLabelText('O que aconteceu'), ' ofendeu ')
+    await fireEvent.press(screen.getByRole('button', { name: 'Banir' }))
+    expect(screen.getByText('Anexe pelo menos uma imagem de prova.')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('button', { name: 'Adicionar prova' }))
+    expect(await screen.findByText('1/4 imagens · até 5 MB cada')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('button', { name: 'Banir' }))
+    await waitFor(() => expect(reportConduct).toHaveBeenCalledWith('s1', 'ban', 'ana', 'ofendeu', [expect.objectContaining({ uri: 'file:///p.png' })]))
+    expect(banMember).not.toHaveBeenCalled()
+    await waitFor(() => expect(useServerMembersStore.getState().byServer.s1.some((m) => m.user_id === 'ana')).toBe(false))
   })
 
   it('apelido salva e atualiza o nome na lista', async () => {
