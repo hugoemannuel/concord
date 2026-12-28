@@ -17,3 +17,21 @@ export function videoSyncAction(currentSec: number, targetSec: number): VideoSyn
   if (Math.abs(drift) < 1) return { kind: 'rate', rate: drift > 0 ? 1.05 : 0.95 }
   return { kind: 'seek', to: targetSec }
 }
+
+/** O pouco que o alinhamento usa do player (o VideoPlayer do expo-video cumpre). */
+export interface SyncedPlayer {
+  status: string
+  playing: boolean
+  currentTime: number
+  playbackRate: number
+  play: () => void
+}
+
+/** Põe o vídeo onde o Maestro está; ainda carregando, espera. */
+export function alignVideo(player: SyncedPlayer, targetSec: number): void {
+  if (player.status !== 'readyToPlay') return
+  const action = videoSyncAction(player.currentTime, targetSec)
+  player.playbackRate = action.kind === 'rate' ? action.rate : 1
+  if (action.kind === 'seek' && action.to >= 0) player.currentTime = action.to
+  if (!player.playing) player.play()
+}

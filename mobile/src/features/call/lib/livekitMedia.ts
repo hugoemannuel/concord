@@ -19,7 +19,7 @@ import { mediaOwner } from './screenIdentity'
 import { DEFAULT_SCREEN_QUALITY, tuneScreenTrack } from './screenQuality'
 import { createScreenTracks } from './screenTracks'
 import { disableVideoStartBitrate } from './startBitrate'
-import type { RemoteVolumes } from './userVolume'
+import { peerVolumes, type RemoteVolumes } from './userVolume'
 
 // Os arquivos do app que falam com o SDK do LiveKit (ADR 0023): este, livekitScreen.tsx (que só desenha a
 // transmissão) e livekitScreenAudio.ts (o som da minha tela). Este fica fora da cobertura do Jest (módulo nativo): a
@@ -32,10 +32,10 @@ let volumes: RemoteVolumes = { master: 1, music: 1, voice: {}, stream: {} }
 /** Volume 0 silencia quem chega (voz e transmissão) sem sair da sala: é o "fone" do painel do usuário. Com fone, vale o de cada pessoa. */
 const setRemoteVolume = (room: Room, listening: boolean): void => {
   room.remoteParticipants.forEach((p) => {
-    const master = listening ? volumes.master : 0
     const id = mediaOwner(p.identity)
-    p.setVolume(master * (volumes.voice[id] ?? 1) * (isMaestroIdentity(id) ? volumes.music : 1))
-    p.setVolume(master * (volumes.stream[id] ?? 1), Track.Source.ScreenShareAudio)
+    const { voice, stream } = peerVolumes(volumes, { id, maestro: isMaestroIdentity(id) }, listening)
+    p.setVolume(voice)
+    p.setVolume(stream, Track.Source.ScreenShareAudio)
   })
 }
 
@@ -72,6 +72,11 @@ async function closeRoom(current: Room | null): Promise<void> {
   await stopScreenShare(current)
   await stopCamera(current)
   if (current.state !== ConnectionState.Disconnected) await current.disconnect()
+}
+
+/** Antes de publicar vídeo: sem isso a segunda faixa de vídeo derruba a transmissão (startBitrate.ts). */
+function dropStartBitrate(current: Room): void {
+  if (!disableVideoStartBitrate(current as never)) console.warn('[call] livekit-client mudou: start bitrate não desligado')
 }
 
 /** Saída pedida pelo servidor ou por mim, não queda de rede (a telemetria não conta como "caiu", ADR 0070). */
@@ -144,6 +149,21 @@ export function createLiveKitMedia(): CallMedia {
     void tuneScreenTrack(track, screenQuality).catch(() => {})
   }
 
+  /** Publiquei a tela (também quando a reconexão publica de novo): ajusta a qualidade. A câmera entra no desenho. */
+  function localPublished(current: Room, source: Track.Source, track: VideoTrack | undefined): void {
+    if (source === Track.Source.ScreenShare) tuneScreen(current)
+    if (source === Track.Source.Camera) cameraChanged(current, current.localParticipant.identity, track)
+  }
+
+  /** O retrato da sala logo depois de entrar, com quem já transmitia antes de mim. */
+  function emitAll(current: Room): void {
+    current.remoteParticipants.forEach((p) => p.trackPublications.forEach((pub) => screens.published(p, pub)))
+    emitScreens(current)
+    emitPeers(current)
+    emitCameras(current)
+    emitPermissions(current)
+  }
+
   function watch(next: Room): void {
     /** A sala que está fechando ainda avisa, e isso não pode valer para a chamada seguinte. */
     const stale = (): boolean => room !== next
@@ -186,9 +206,7 @@ export function createLiveKitMedia(): CallMedia {
     next.on(RoomEvent.LocalTrackPublished, (pub) => {
       emitScreens(next)
       if (isNativeSource(pub.source)) native.keep(pub.track?.mediaStreamTrack)
-      // Também quando a reconexão publica a tela de novo.
-      if (pub.source === Track.Source.ScreenShare) tuneScreen(next)
-      if (pub.source === Track.Source.Camera) cameraChanged(next, next.localParticipant.identity, pub.track as VideoTrack)
+      localPublished(next, pub.source, pub.track as VideoTrack | undefined)
     })
     next.on(RoomEvent.LocalTrackUnpublished, (pub) => {
       emitScreens(next)
@@ -220,15 +238,9 @@ export function createLiveKitMedia(): CallMedia {
       room = next
       await next.connect(url, token)
       if (mine !== session) return void (await next.disconnect())
-      // Antes de publicar vídeo: sem isso a segunda faixa de vídeo derruba a transmissão (startBitrate.ts).
-      if (!disableVideoStartBitrate(next as never)) console.warn('[call] livekit-client mudou: start bitrate não desligado')
+      dropStartBitrate(next)
       setRemoteVolume(next, listening)
-      // Quem já transmitia antes de eu entrar.
-      next.remoteParticipants.forEach((p) => p.trackPublications.forEach((pub) => screens.published(p, pub)))
-      emitScreens(next)
-      emitPeers(next)
-      emitCameras(next)
-      emitPermissions(next)
+      emitAll(next)
       setActiveCallStats((stats = createLiveKitStats(next)))
     },
     async disconnect() {

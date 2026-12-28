@@ -6,7 +6,7 @@ import { IconButton } from '../../../shared/ui/IconButton'
 import { ensureMediaToken } from '../../chat/store/mediaToken'
 import { musicVideoUrl, setVideoWatching, type MusicItem } from '../api/music'
 import { T20 } from '../lib/music'
-import { videoSyncAction, videoTargetSec } from '../lib/musicVideo'
+import { alignVideo, videoTargetSec } from '../lib/musicVideo'
 import { useMusicPrefsStore } from '../store/musicPrefsStore'
 import { useMusicStore } from '../store/musicStore'
 
@@ -26,13 +26,7 @@ function SyncedVideo({ src, title, startedAt }: { src: string; title: string; st
     p.play()
   })
   useEffect(() => {
-    const sync = (): void => {
-      if (player.status !== 'readyToPlay') return
-      const action = videoSyncAction(player.currentTime, videoTargetSec(startedAt, useMusicStore.getState().serverOffsetMs))
-      player.playbackRate = action.kind === 'rate' ? action.rate : 1
-      if (action.kind === 'seek' && action.to >= 0) player.currentTime = action.to
-      if (!player.playing) player.play()
-    }
+    const sync = (): void => alignVideo(player, videoTargetSec(startedAt, useMusicStore.getState().serverOffsetMs))
     const timer = setInterval(sync, CHECK_MS)
     const ready = player.addListener('statusChange', sync)
     return () => {

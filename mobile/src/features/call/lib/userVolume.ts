@@ -62,3 +62,10 @@ export function remoteVolumes({ settings, master, music, sharers, soloId }: Volu
   if (soloId !== null) for (const id of sharers) if (id !== soloId) stream[id] = 0
   return { master, music, voice, stream }
 }
+
+/** O volume que sai de quem está na sala: a voz (no Maestro, a música) e a transmissão. Com o fone desligado, nada. */
+export function peerVolumes(volumes: RemoteVolumes, peer: { id: string; maestro: boolean }, listening: boolean): { voice: number; stream: number } {
+  const master = listening ? volumes.master : 0
+  const music = peer.maestro ? volumes.music : 1
+  return { voice: master * (volumes.voice[peer.id] ?? 1) * music, stream: master * (volumes.stream[peer.id] ?? 1) }
+}
