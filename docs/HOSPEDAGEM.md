@@ -2007,6 +2007,12 @@ Todas opcionais; os padrões e comentários estão no `backend/.env.example`.
 | `MUSIC_TEST_SOURCE=1` | só para testes/e2e: tons do ffmpeg no lugar do YouTube |
 | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | app do Spotify for Developers: o "Ouvir no Spotify" da atividade abre a faixa em vez da busca ([ADR 0033](adr/0033-links-diretos-do-ouvir-tambem.md)) |
 
+### Quando o YouTube recusa o servidor
+
+O YouTube às vezes recusa o endereço de uma VPS ("Sign in to confirm you're not a bot" no
+log). Aí o Maestro procura a mesma música no SoundCloud e só toca se nome, versão e duração
+baterem; sem uma gravação igual, avisa que não deu. Não precisa configurar nada.
+
 ### Cookies do YouTube Premium (opcional, 256 kbps)
 
 Com uma conta Premium o yt-dlp pega o formato 774 (~256 kbps) em vez de ~160 kbps.

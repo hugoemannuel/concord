@@ -21,7 +21,7 @@ func (p *Player) ensurePreparingLocked() {
 	ctx, cancel := context.WithTimeout(p.ctx, downloadTimeout)
 	p.preparing[head.ID] = cancel
 	go func(it *Item) {
-		path, err := p.deps.Source.DownloadAudio(ctx, it.Track.VideoID, p.deps.CacheDir)
+		path, err := fetchAudio(ctx, p.deps.Source, it.Track, p.deps.CacheDir)
 		var r io.ReadCloser
 		if err == nil {
 			r, err = p.deps.Prepare(p.ctx, path, it.ResumeAt)
