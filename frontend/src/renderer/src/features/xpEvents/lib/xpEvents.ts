@@ -39,6 +39,15 @@ export function isLive(event: XpEvent | null, now: number): boolean {
   return now >= Date.parse(event.starts_at) && now < Date.parse(event.ends_at)
 }
 
+/** O evento valendo agora; o próximo que já começou vale antes de o servidor confirmar. */
+export function liveXpEvent(
+  active: XpEvent | null,
+  next: XpEvent | null,
+  now: number
+): XpEvent | null {
+  return [active, next].find((e) => isLive(e, now)) ?? null
+}
+
 const pad = (n: number): string => String(n).padStart(2, '0')
 
 /** Tempo até o fim: "12:04" abaixo de 1 h, "2 h 05 min" abaixo de 1 dia, "1 d 23 h". */
