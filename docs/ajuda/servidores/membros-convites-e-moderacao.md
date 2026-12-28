@@ -12,6 +12,8 @@ Por lá, conforme suas permissões e sua posição na hierarquia, você pode:
 - **Alterar apelidos** de membros com cargo igual ou menor que o seu (com **Gerenciar apelidos**).
 - **Expulsar** ou **banir** membros abaixo do seu cargo mais alto.
 
+![Lista de Membros nas configurações do servidor com cargos e ações de moderação](/ajuda/imagens/servidor-membros.webp)
+
 Todo membro pode personalizar o próprio perfil por servidor (avatar, banner, cor, estilo do nome, pronomes, sobre mim, links, tema, faixa e moldura) sem precisar de permissão. Apenas a troca do próprio apelido depende da permissão **Alterar o próprio apelido** — e um apelido definido pela moderação não some se a pessoa apagar o perfil do servidor.
 
 ## Convites, Boas-vindas e Pedidos de entrada

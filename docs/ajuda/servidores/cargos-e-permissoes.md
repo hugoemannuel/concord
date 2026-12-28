@@ -30,6 +30,8 @@ Na aba **Exibição** de cada cargo (exceto `@everyone`), quem tem **Gerenciar c
 - **Ícone do cargo**: envie uma imagem quadrada (`PNG`, `JPEG` ou `WEBP`, até 256 KB, sem animação) ou escolha um emoji comum. O ícone aparece ao lado do nome no chat e na lista de membros, valendo o do cargo mais alto que possuir ícone.
 - **Permitir que qualquer pessoa mencione este cargo**: quando ligado, qualquer membro pode marcar o cargo com `@nome-do-cargo`, mesmo sem a permissão **Mencionar @all, @here e cargos**.
 
+![Editor de Cargos com hierarquia, cor, ícone e opções de exibição](/ajuda/imagens/servidor-cargos.webp)
+
 ### Como funciona a menção de cargo
 
 Ao digitar `@` no chat, os cargos aparecem com a bolinha colorida e a etiqueta **Cargo**. O texto usa o handle do cargo em minúsculas e com hífens no lugar de espaços (por exemplo, "Equipe de Suporte" vira `@equipe-de-suporte`).

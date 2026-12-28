@@ -29,6 +29,8 @@ Durante datas comemorativas, temas sazonais (como **Natal**) também podem ficar
 
 > **Nota:** a escolha do tema ativo vale apenas para o computador ou navegador atual, para que você possa usar temas diferentes em cada aparelho se preferir.
 
+![Configurações de Aparência com temas prontos, fundo dos servidores e ícone do app](/ajuda/imagens/config-aparencia.webp)
+
 ## Seus temas (temas personalizados)
 
 Na seção **Seus temas**, você pode criar paletas com as suas próprias cores:

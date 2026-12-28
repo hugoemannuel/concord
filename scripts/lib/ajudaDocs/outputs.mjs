@@ -18,7 +18,7 @@ export function extractSummary(md) {
   const blocks = afterTitle.split(/\n{2,}/)
   for (const block of blocks) {
     const trimmed = block.trim()
-    if (!trimmed || /^(?:#|```|>|\||[-*] |\d+\. |:::)/.test(trimmed)) continue
+    if (!trimmed || /^(?:#|```|>|\||[-*] |\d+\. |:::|!\[)/.test(trimmed)) continue
     const text = plainText(trimmed).replace(/\s+/g, ' ').trim()
     if (text) return text.length > 220 ? `${text.slice(0, 217).trimEnd()}…` : text
   }

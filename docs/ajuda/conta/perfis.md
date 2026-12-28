@@ -8,6 +8,8 @@ Acesse **Configurações de usuário** → **Perfis** (ou use o atalho do cartã
 
 O editor mostra os blocos de personalização de um lado e uma prévia ao vivo do seu cartão de perfil do outro, exatamente como os outros usuários veem. Cada vez que você clicar em **Aplicar**, a mudança já é salva na hora.
 
+![Editor de Perfis com opções de personalização e prévia ao vivo do cartão](/ajuda/imagens/config-perfis.webp)
+
 ## Perfil global e perfil por servidor
 
 Se você participa de servidores, o topo da tela exibe o seletor **Qual perfil editar**:

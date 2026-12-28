@@ -14,6 +14,8 @@ Clique no ícone da Salinha no topo da barra lateral esquerda para abrir sua ár
 
 Use a barra **Buscar** dentro da tela de Amigos para filtrar rapidamente por nome ou `@usuario`.
 
+![Tela de Amigos com abas, lista de contatos e barra de busca](/ajuda/imagens/amigos.webp)
+
 ## Como adicionar um amigo
 
 1. Acesse a aba **Adicionar amigo** na tela de Amigos.

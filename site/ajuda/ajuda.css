@@ -117,6 +117,9 @@ code{font:.88em/1.5 ui-monospace,Consolas,Menlo,monospace;background:var(--soft)
 .codigo:not(:has(.arquivo)) .copiar{order:1;margin-top:8px}
 .copiar:hover{background:#3a2389}
 .aviso{margin:18px 0;padding:2px 18px;border:1px solid var(--note-line);border-radius:14px;background:var(--note)}
+.print{margin:22px 0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card);box-shadow:0 8px 24px var(--shadow)}
+.print img{display:block;width:100%;height:auto}
+.print figcaption{padding:10px 14px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
 .tabela{overflow-x:auto;margin:16px 0;border:1px solid var(--line);border-radius:14px;background:var(--card)}
 table{width:100%;border-collapse:collapse;font-size:16px}
 th,td{text-align:left;vertical-align:top;padding:10px 14px;border-top:1px solid var(--line)}

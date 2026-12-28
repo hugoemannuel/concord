@@ -23,6 +23,8 @@ Quem tem **Gerenciar canais** pode:
 - **Reordenar** canais e categorias arrastando-os diretamente na barra lateral.
 - **Apagar** canais que não são mais necessários.
 
+![Modal Criar canal com escolha entre Texto, Voz e Fórum, categoria e canal privado](/ajuda/imagens/criar-canal.webp)
+
 ## Tópicos e fórum
 
 **Tópicos** (dentro de canais de texto) e **posts** (dentro de canais de fórum) herdam as permissões do canal pai:

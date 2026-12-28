@@ -8,6 +8,8 @@ Abra as configurações clicando no ícone de engrenagem (ou apertando `Ctrl+,`)
 
 No topo da página aparece um cartão com o seu banner, avatar e um botão de atalho para ir direto à seção **Perfis** quando você quiser mudar sua aparência pública.
 
+![Tela Minha conta nas Configurações de usuário](/ajuda/imagens/config-minha-conta.webp)
+
 ## Dados da conta
 
 Logo abaixo do cartão, você encontra as informações principais da sua conta. Cada item editável tem um botão **Editar** à direita que salva a alteração na hora:
