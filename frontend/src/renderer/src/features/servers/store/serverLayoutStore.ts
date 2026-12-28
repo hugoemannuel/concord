@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type { WsEvent } from '../../../shared/api/ws'
 import { sessionGuard } from '../../auth/lib/sessionGuard'
 import { getServerLayout, saveServerLayout } from '../api/serverLayout'
+import { createRailLayoutQueue } from '../lib/railLayoutQueue'
 import type { RailLayoutItem } from '../lib/serverRailLayout'
 
 const COLLAPSED_STORAGE_KEY = 'concord-rail-collapsed-folders'
@@ -50,7 +51,8 @@ export interface ServerLayoutState {
   reset: () => void
 }
 
-let saveGeneration = 0
+let lastConfirmed: RailLayoutItem[] = []
+const layoutQueue = createRailLayoutQueue(saveServerLayout)
 
 export const useServerLayoutStore = create<ServerLayoutState>()((set, get) => ({
   items: [],
@@ -63,6 +65,11 @@ export const useServerLayoutStore = create<ServerLayoutState>()((set, get) => ({
     try {
       const items = await getServerLayout()
       if (!sameSession()) return
+      if (layoutQueue.isBusy()) {
+        set({ loaded: true })
+        return
+      }
+      lastConfirmed = items
       set({ items, loaded: true })
     } catch {
       if (sameSession()) set({ loaded: true })
@@ -70,14 +77,15 @@ export const useServerLayoutStore = create<ServerLayoutState>()((set, get) => ({
   },
 
   saveLayout: async (nextItems) => {
-    const previous = get().items
-    const gen = ++saveGeneration
+    if (!layoutQueue.isBusy()) lastConfirmed = get().items
     set({ items: nextItems })
     try {
-      const saved = await saveServerLayout(nextItems)
-      if (gen === saveGeneration) set({ items: saved })
+      const saved = await layoutQueue.enqueue(nextItems)
+      if (saved === null) return
+      lastConfirmed = saved
+      if (!layoutQueue.isBusy()) set({ items: saved })
     } catch (err) {
-      if (gen === saveGeneration) set({ items: previous })
+      if (!layoutQueue.isBusy()) set({ items: lastConfirmed })
       throw err
     }
   },
@@ -100,13 +108,14 @@ export const useServerLayoutStore = create<ServerLayoutState>()((set, get) => ({
   handleWsEvent: (event) => {
     if (event.type !== 'server:layout') return
     const payload = (event.payload ?? {}) as { items?: RailLayoutItem[] }
-    if (Array.isArray(payload.items)) {
-      set({ items: payload.items, loaded: true })
-    }
+    if (!Array.isArray(payload.items) || layoutQueue.isBusy()) return
+    lastConfirmed = payload.items
+    set({ items: payload.items, loaded: true })
   },
 
   reset: () => {
-    saveGeneration++
+    layoutQueue.reset()
+    lastConfirmed = []
     set({ items: [], loaded: false, collapsedFolders: {}, folderModal: null })
   }
 }))
