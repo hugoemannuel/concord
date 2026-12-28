@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { View, type StyleProp, type ViewStyle } from 'react-native'
 import { useKeyboardOverlap } from '../hooks/useKeyboardOverlap'
+import { FootHost } from './PinnedFoot'
 import { useScreenInFront } from './sheet/sheetHost'
 
 /** Tela inteira que encolhe com o teclado: o campo com o cursor não fica atrás dele, com ou sem faixa no topo. */
@@ -9,7 +10,7 @@ export function KeyboardScreen({ style, children }: { style: StyleProp<ViewStyle
   const { ref, overlap, onLayout } = useKeyboardOverlap(useScreenInFront())
   return (
     <View ref={ref} onLayout={onLayout} style={[style, overlap > 0 && { paddingBottom: overlap }]}>
-      {children}
+      <FootHost>{children}</FootHost>
     </View>
   )
 }

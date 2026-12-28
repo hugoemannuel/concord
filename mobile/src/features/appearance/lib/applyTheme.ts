@@ -1,7 +1,9 @@
 import { reloadAppAsync } from 'expo'
+import { setBackgroundColorAsync } from 'expo-system-ui'
 import { Appearance } from 'react-native'
 import { NATAL_THEME_ID, natalInUse, natalSeasonOpen, writeNatalPrefs } from '../../../shared/theme/natalSeason'
 import { readSavedTheme, writeSavedTheme, type SavedTheme } from '../../../shared/theme/savedTheme'
+import { colors } from '../../../shared/theme/tokens'
 import type { CustomTheme } from './customThemes'
 import { savedThemeFor } from './themeColors'
 import { DEFAULT_THEME } from './themes'
@@ -18,7 +20,11 @@ export function paintNative(saved: SavedTheme | null): void {
 }
 
 /** O que é do Android, ao abrir o app (o Natal é escuro, como o padrão). */
-export const paintNativeNow = (): void => paintNative(natalInUse() ? null : readSavedTheme())
+export function paintNativeNow(): void {
+  paintNative(natalInUse() ? null : readSavedTheme())
+  // O que aparece enquanto o app reinicia ou o teclado sobe: sem isto, um clarão branco no tema escuro.
+  void setBackgroundColorAsync(colors.bgApp).catch(() => {})
+}
 
 /** Liga o Natal ou volta para o tema de antes, que continua guardado. Reinicia o app. */
 export async function switchNatal(on: boolean): Promise<void> {

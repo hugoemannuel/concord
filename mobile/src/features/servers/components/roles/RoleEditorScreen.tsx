@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { showToast } from '../../../../shared/store/toastStore'
 import { colors, fontSize, radius, spacing, veil } from '../../../../shared/theme/tokens'
 import { Button } from '../../../../shared/ui/Button'
@@ -61,10 +60,9 @@ function Notices({ role, manageable }: { role: Role; manageable: boolean }) {
 }
 
 function UnsavedBar({ saving, canSave, onSave, onReset }: { saving: boolean; canSave: boolean; onSave: () => void; onReset: () => void }) {
-  const insets = useSafeAreaInsets()
   useUnsavedMark()
   return (
-    <View style={[styles.unsaved, { paddingBottom: spacing.md + insets.bottom }]}>
+    <View style={styles.unsaved}>
       <Text style={styles.unsavedText}>Cuidado: você tem alterações não salvas.</Text>
       <View style={styles.unsavedActions}>
         <Button title="Redefinir" variant="secondary" onPress={onReset} disabled={saving} />
@@ -174,7 +172,7 @@ const styles = StyleSheet.create({
   tabOn: { borderBottomColor: colors.brand },
   tabText: { color: colors.textMuted, fontSize: fontSize.sm, fontWeight: '600' },
   tabTextOn: { color: colors.textStrong },
-  unsaved: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderSubtle, backgroundColor: colors.bgFloating },
+  unsaved: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderSubtle, backgroundColor: colors.bgFloating },
   unsavedText: { color: colors.textSecondary, fontSize: fontSize.sm },
   unsavedActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm },
   empty: { color: colors.textMuted, fontSize: fontSize.md, padding: spacing.lg }
