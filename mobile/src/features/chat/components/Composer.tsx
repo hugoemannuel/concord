@@ -11,6 +11,7 @@ import { ComposerField } from './composer/ComposerField'
 import { ComposerNotice } from './composer/ComposerNotice'
 import { SendButton } from './composer/SendButton'
 import { SlowmodeBar } from './composer/SlowmodeBar'
+import { TokenSuggestions } from './composer/TokenSuggestions'
 import { ComposerAttachments } from './ComposerAttachments'
 import { ComposerContextBar, type ComposerContext } from './ComposerContextBar'
 import { ComposerSheets } from './ComposerSheets'
@@ -72,6 +73,7 @@ function ComposerForm(props: ComposerProps) {
       <Notices texts={[c.notice, ...attachments.errors]} />
       <CommandMenu items={c.commands.items} onPick={c.commands.pick} />
       <MentionSuggestions items={field.suggestions} onPick={(item) => input.moveCaret(field.pick(item))} />
+      <TokenSuggestions items={c.tokens} onPick={(item) => input.moveCaret(field.complete(item.value))} />
       {context && onCancelContext ? <ComposerContextBar context={context} onCancel={onCancelContext} /> : null}
       <ComposerAttachments drafts={attachments.drafts} onRemove={attachments.remove} onRetry={attachments.retry} viewOnce={c.viewOnce} />
       <SlowmodeBar text={c.slowmode.text} />

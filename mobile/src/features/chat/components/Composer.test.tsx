@@ -2,9 +2,11 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { useNetworkStore } from '../../../shared/store/networkStore'
 import type { SendOutcome } from '../hooks/useRoomMessages'
 import { uploadAttachment } from '../api/upload'
+import { hasCopiedImage, pasteImage } from '../lib/pasteImage'
 import { pickDocuments, pickFromCamera, pickFromGallery } from '../lib/pickFiles'
 import { useToastStore } from '../../../shared/store/toastStore'
 import { createScheduled } from '../../agenda/api/agenda'
+import { useRecentExpressions } from '../../emojis/store/recentExpressions'
 import { OPEN_ACCESS } from '../lib/writeAccess'
 import { textDrafts } from '../store/drafts'
 import { slowmodeUntil } from '../store/slowmodeStore'
@@ -15,15 +17,15 @@ jest.mock('../../agenda/api/agenda', () => ({ createScheduled: jest.fn(), listSc
 jest.mock('../hooks/useGifSearch', () => ({
   useGifSearch: () => ({ gifs: [{ id: 'g1', title: 'gatinho', url: 'https://g/u.gif', preview_url: 'https://g/p.gif', width: 200, height: 100 }], loading: false })
 }))
-jest.mock('../hooks/useServerStickers', () => ({
-  useServerStickers: (serverId: string | null | undefined) => ({
-    stickers: serverId ? [{ id: 's1', server_id: serverId, uploader_id: 'u', name: 'oi', content_type: 'image/png', size_bytes: 1, created_at: '' }] : [],
-    loading: false
-  })
+jest.mock('../api/stickers', () => ({
+  fetchStickerPacks: () => Promise.resolve([]),
+  fetchMyStickers: () =>
+    Promise.resolve([{ server_id: 'srv', server_name: 'Salinha', stickers: [{ id: 's1', server_id: 'srv', uploader_id: 'u', name: 'oi', content_type: 'image/png', size_bytes: 1, created_at: '' }] }])
 }))
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 jest.mock('../api/upload', () => ({ uploadAttachment: jest.fn() }))
 jest.mock('../lib/textFile', () => ({ messageTextFile: (text: string) => ({ uri: 'file:///message.txt', name: 'message.txt', mimeType: 'text/plain', size: text.length }) }))
+jest.mock('../lib/pasteImage', () => ({ hasCopiedImage: jest.fn().mockResolvedValue(false), pasteImage: jest.fn() }))
 jest.mock('../lib/pickFiles', () => ({ pickDocuments: jest.fn(), pickFromGallery: jest.fn(), pickFromCamera: jest.fn() }))
 jest.mock('../store/mediaToken', () => ({ ensureMediaToken: jest.fn().mockResolvedValue('tk'), invalidateMediaToken: jest.fn() }))
 
@@ -39,6 +41,7 @@ describe('Composer', () => {
     useToastStore.setState({ current: null })
     textDrafts.store.getState().clear()
     slowmodeUntil.store.getState().clear()
+    useRecentExpressions.setState({ emoji: {}, sticker: {} })
   })
 
   it('modo lento: avisa quanto falta e o texto fica no campo', async () => {
@@ -112,6 +115,24 @@ describe('Composer', () => {
     expect(screen.getByRole('button', { name: 'Enviar' })).toBeEnabled()
   })
 
+  it('com uma imagem copiada, dá para colar como anexo', async () => {
+    jest.mocked(hasCopiedImage).mockResolvedValueOnce(true)
+    jest.mocked(pasteImage).mockResolvedValue([{ ...picked, name: 'imagem.png' }])
+    jest.mocked(uploadAttachment).mockResolvedValue(uploaded as never)
+    await setup(jest.fn())
+    await attach('Colar imagem')
+    expect(await screen.findByText('imagem.png')).toBeOnTheScreen()
+  })
+
+  it('":fog" sugere o emoji e o toque escreve no lugar, com o cursor depois', async () => {
+    await setup(jest.fn())
+    await type('que :fog')
+    await fireEvent(screen.getByLabelText('Mensagem para #geral'), 'selectionChange', { nativeEvent: { selection: { start: 8, end: 8 } } })
+    await fireEvent.press(screen.getByRole('button', { name: 'Fogo' }))
+    expect(screen.getByLabelText('Mensagem para #geral').props.value).toBe('que 🔥 ')
+    expect(screen.queryByLabelText('Sugestões de emoji')).toBeNull()
+  })
+
   it('anexo grande demais mostra o motivo; câmera cancelada não anexa nada', async () => {
     jest.mocked(pickDocuments).mockResolvedValue([{ ...picked, name: 'x.zip', size: 30 * 1024 * 1024 }])
     await setup(jest.fn())
@@ -170,11 +191,12 @@ describe('Composer', () => {
     await waitFor(() => expect(onSend).toHaveBeenCalledWith('', { stickerId: 's1' }))
   })
 
-  it('seletor na DM: avisa que figurinhas são dos servidores', async () => {
-    await setup(jest.fn())
+  it('seletor na DM: as figurinhas dos meus servidores também valem', async () => {
+    const onSend = jest.fn().mockResolvedValue('ok')
+    await setup(onSend)
     await openPicker()
     await fireEvent.press(await screen.findByRole('tab', { name: /Figurinhas/ }))
-    expect(screen.getByText('Figurinhas ficam disponíveis em canais de servidores.')).toBeOnTheScreen()
+    expect(await screen.findByRole('button', { name: 'oi' })).toBeOnTheScreen()
   })
 
   it('seletor: falha ao enviar o GIF mostra o aviso e o texto continua no campo', async () => {

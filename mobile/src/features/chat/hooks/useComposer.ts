@@ -15,6 +15,7 @@ import { useAttachmentDraft } from './useAttachmentDraft'
 import { useComposerSend } from './useComposerSend'
 import { useComposerText } from './useComposerText'
 import { useSlowmode } from './useSlowmode'
+import { useTokenSuggestions } from './useTokenSuggestions'
 import { useVoiceSend } from './useVoiceSend'
 
 /** O campo e o cursor: escolher um emoji ou uma menção põe o cursor logo depois; responder e editar abrem o teclado. */
@@ -33,11 +34,12 @@ function useFieldInput(context: ComposerContext | null | undefined) {
 
 /** Tudo que o campo de mensagem do chat usa: texto e sugestões, anexos, comandos, modo lento, envio e as folhas. */
 export function useComposer(props: ComposerProps) {
-  const { room, serverId, onSend, forbiddenNotice, context, onCancelContext, editing = null, onSubmitEdit, mentions, access = OPEN_ACCESS, viewOnceAllowed = false } = props
+  const { room, serverId, onSend, forbiddenNotice, context, onCancelContext, editing = null, onSubmitEdit, mentions, access = OPEN_ACCESS, allowExternalEmojis = true, viewOnceAllowed = false } = props
   const online = useNetworkStore((s) => s.online)
   const input = useFieldInput(context)
   const field = useComposerText({ room, directory: mentions?.directory, canMentionEveryone: mentions?.canMentionEveryone, editing })
   const { text } = field
+  const tokens = useTokenSuggestions(field.token, serverId, allowExternalEmojis)
   const isEditing = Boolean(editing)
   const commands = useCommandMenu({ room, text, inServer: Boolean(serverId), canSendTTS: access.canSendTTS, off: isEditing, setText: field.replace })
   const attachments = useAttachmentDraft(room)
@@ -76,6 +78,7 @@ export function useComposer(props: ComposerProps) {
   return {
     input,
     field,
+    tokens,
     commands,
     attachments,
     slowmode,
@@ -100,6 +103,10 @@ export function useComposer(props: ComposerProps) {
     sendMedia: (media: Parameters<typeof send.sendMedia>[0]): void => {
       if (online && !send.busy && !slowmode.blocked) void send.sendMedia(media)
     },
-    sendVoice: (file: Parameters<typeof voice.sendVoice>[0]): void => void voice.sendVoice(file).then(send.setNotice)
+    sendVoice: async (file: Parameters<typeof voice.sendVoice>[0]): Promise<boolean> => {
+      const notice = await voice.sendVoice(file)
+      send.setNotice(notice)
+      return notice === null
+    }
   }
 }
