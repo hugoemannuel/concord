@@ -42,6 +42,10 @@ Para mostrar um jogo, filme ou janela de trabalho:
 3. Ajuste a resolução, a taxa de quadros e marque a opção de **áudio** se quiser que os amigos ouçam o som do aplicativo.
 4. Clique para iniciar a transmissão.
 
+### Trocar a tela ou janela sem encerrar
+
+Durante a transmissão, abra **Opções da transmissão** e clique em **Trocar tela ou janela**. Quem está assistindo continua na transmissão e passa a ver a nova tela, às vezes depois de uma pausa rápida. Se você desistir da escolha, nada muda. Para encerrar, use **Parar transmissão**.
+
 ### Live nativa e multilives
 
 - **Live nativa no Windows**: o app desktop da Salinha usa captura nativa no Windows para transmitir jogos e janelas com baixa latência e captura de áudio dedicada da janela escolhida.
