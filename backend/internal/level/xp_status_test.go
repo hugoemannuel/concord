@@ -143,6 +143,30 @@ func TestXPStatusReasonsAndRecovery(t *testing.T) {
 	}
 }
 
+func TestXPStatusIgnoresRaceWhenVoiceInSnapshot(t *testing.T) {
+	s, _, _, voice := newTestService("ana", "bia")
+	pub := newStatusPublisher()
+	s.publisher = pub
+	// Simula race entre ActiveVoiceUsers() e CallSnapshots(): bia entrou/desmutou
+	// entre os dois locks, então ficou fora de voice.active, mas já está em snap.Voice.
+	serverID := "server-1"
+	voice.active = []call.VoiceActivity{
+		{UserID: "ana", CallID: "call-1", ServerID: &serverID},
+	}
+	calls := &mutableCalls{snaps: []call.CallSnapshot{{
+		CallID:       "call-1",
+		Participants: []string{"ana", "bia"},
+		Listeners:    []string{"ana", "bia"},
+		Voice:        []string{"ana", "bia"},
+	}}}
+	s.WithRealListeners(calls, fakeRealCache{real: map[string]bool{"ana": true, "bia": true}})
+
+	run(s, t0, 1)
+	if len(pub.events["bia"]) != 0 {
+		t.Fatalf("bia elegível no snapshot não deveria receber pausa por race: %+v", pub.events["bia"])
+	}
+}
+
 func TestXPStatusWithoutRealListenersDisabled(t *testing.T) {
 	s, _, pub, _ := newTestService("ana")
 	run(s, t0, 1)

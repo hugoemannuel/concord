@@ -39,8 +39,9 @@ func xpStatuses(snaps []call.CallSnapshot, active []call.VoiceActivity, real map
 	for _, snap := range snaps {
 		listeners := idSet(snap.Listeners)
 		away := idSet(snap.Away)
+		voice := idSet(snap.Voice)
 		for _, userID := range snap.Participants {
-			if earning[userID] {
+			if earning[userID] || (voice[userID] && hasRealListener(snap.Listeners, userID, real)) {
 				statuses[userID] = XPStatusEvent{CallID: snap.CallID, Earning: true}
 				continue
 			}

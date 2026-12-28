@@ -95,10 +95,15 @@ function ApiCharts({ series }: { series: ServerReport['api']['series'] }): React
 function RoutesTable({ routes }: { routes: ServerReport['api']['routes'] }): React.JSX.Element {
   if (!routes.length) return <Empty>Nenhuma rota chamada no período.</Empty>
   return (
-    <ScrollTable head={['Rota', 'Pedidos', '5xx', '4xx', 'Média', 'p95', 'Máx', 'Tempo total']}>
+    <ScrollTable
+      label="Rotas da API"
+      head={['Rota', 'Pedidos', '5xx', '4xx', 'Média', 'p95', 'Máx', 'Tempo total']}
+    >
       {routes.map((r) => (
         <tr key={r.route}>
-          <td className="font-mono">{r.route}</td>
+          <td className="max-w-sm truncate font-mono" title={r.route}>
+            {r.route}
+          </td>
           <td>{r.requests}</td>
           <td className={r.status_5xx > 0 ? 'text-danger' : undefined}>{r.status_5xx}</td>
           <td>{r.status_4xx}</td>

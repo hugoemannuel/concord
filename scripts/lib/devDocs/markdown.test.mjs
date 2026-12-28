@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { headings, inline, slugify, toHtml } from './markdown.mjs'
+import { headings, inline, plainText, slugify, toHtml } from './markdown.mjs'
 
 test('na linha: negrito, link e código, com o que é de fora escapado', () => {
   assert.equal(inline('**Oi** <b> [aqui](/dev/bots/) `a < **b**`'), '<strong>Oi</strong> &lt;b&gt; <a href="/dev/bots/">aqui</a> <code>a &lt; **b**</code>')
@@ -38,4 +38,11 @@ test('tabela, aviso e cartões', () => {
 
 test('o índice ignora o que está dentro de código e de cartões', () => {
   assert.deepEqual(headings('## Um\n```\n## não\n```\n::: c\n### [x](/)\n:::\n### `Dois`'), [{ level: 2, text: 'Um', id: 'um' }, { level: 3, text: 'Dois', id: 'dois' }])
+})
+
+test('imagem em linha própria vira figure com figcaption e sai do plainText', () => {
+  const html = toHtml('![Tela "inicial" da Salinha](/ajuda/imagens/home.webp)\n\n![](/ajuda/imagens/sem-alt.webp)')
+  assert.match(html, /<figure class="print"><img src="\/ajuda\/imagens\/home\.webp" alt="Tela &quot;inicial&quot; da Salinha" loading="lazy" decoding="async"><figcaption>Tela &quot;inicial&quot; da Salinha<\/figcaption><\/figure>/)
+  assert.match(html, /<figure class="print"><img src="\/ajuda\/imagens\/sem-alt\.webp" alt="" loading="lazy" decoding="async"><\/figure>/)
+  assert.equal(plainText('Antes ![Tela inicial](/ajuda/imagens/home.webp) depois').trim(), 'Antes  depois')
 })

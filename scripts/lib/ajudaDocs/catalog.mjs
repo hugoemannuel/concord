@@ -1,0 +1,54 @@
+// Catálogo da Central de Ajuda (/ajuda): categorias, artigos e destaques.
+export const SITE = 'https://salinha.bhrx.com.br'
+
+export const CATEGORIES = [
+  {
+    id: 'basico',
+    title: 'O básico do Salinha',
+    description: 'Primeiros passos, chat, voz, vídeo, amigos e convites.',
+    articles: [
+      { slug: 'primeiros-passos', title: 'Primeiros passos' },
+      { slug: 'chat-e-mensagens', title: 'Chat e mensagens' },
+      { slug: 'voz-video-e-tela', title: 'Voz, vídeo e transmissão de tela' },
+      { slug: 'amigos-e-dms', title: 'Amigos e mensagens diretas' },
+      { slug: 'convites', title: 'Convites' }
+    ]
+  },
+  {
+    id: 'conta',
+    title: 'Configurações de conta',
+    description: 'Conta, perfis, aparência, áudio, notificações e app desktop.',
+    articles: [
+      { slug: 'minha-conta-e-seguranca', title: 'Minha conta e segurança' },
+      { slug: 'perfis', title: 'Perfis' },
+      { slug: 'aparencia-e-temas', title: 'Aparência e temas' },
+      { slug: 'voz-video-e-atalhos', title: 'Voz, vídeo e atalhos' },
+      { slug: 'notificacoes-e-privacidade', title: 'Notificações e privacidade' },
+      { slug: 'aplicativo-desktop', title: 'Aplicativo no desktop' }
+    ]
+  },
+  {
+    id: 'servidores',
+    title: 'Configurações de servidores',
+    description: 'Personalização, canais, cargos, moderação, eventos e bots.',
+    articles: [
+      { slug: 'visao-geral-e-expressoes', title: 'Visão geral, aparência e expressões' },
+      { slug: 'canais-e-categorias', title: 'Canais e categorias' },
+      { slug: 'cargos-e-permissoes', title: 'Cargos e permissões' },
+      { slug: 'membros-convites-e-moderacao', title: 'Membros, convites e moderação' },
+      { slug: 'eventos-bots-e-plugins', title: 'Eventos, bots, webhooks e plugins' }
+    ]
+  }
+]
+
+export const FEATURED = [
+  'basico/primeiros-passos',
+  'basico/voz-video-e-tela',
+  'conta/perfis',
+  'servidores/cargos-e-permissoes',
+  'servidores/canais-e-categorias'
+]
+
+export const categoryUrl = (catId) => `/ajuda/${catId}/`
+export const articleUrl = (catId, slug) => `/ajuda/${catId}/${slug}/`
+export const articleKey = (catId, slug) => `${catId}/${slug}`

@@ -1,0 +1,75 @@
+# Membros, convites e moderação
+
+Gerencie a entrada de novas pessoas, configure boas-vindas e pedidos de entrada, organize membros e apelidos e use ferramentas de moderação como castigo em call, banimentos, denúncias e registro de auditoria.
+
+## Membros e apelidos
+
+A seção **Membros** (disponível para quem tem **Gerenciar cargos**, **Expulsar membros**, **Banir membros** ou **Gerenciar apelidos**) concentra a lista completa de pessoas no servidor.
+
+Por lá, conforme suas permissões e sua posição na hierarquia, você pode:
+
+- **Adicionar ou remover cargos** abaixo do seu cargo mais alto.
+- **Alterar apelidos** de membros com cargo igual ou menor que o seu (com **Gerenciar apelidos**).
+- **Expulsar** ou **banir** membros abaixo do seu cargo mais alto.
+
+![Lista de Membros nas configurações do servidor com cargos e ações de moderação](/ajuda/imagens/servidor-membros.webp)
+
+Todo membro pode personalizar o próprio perfil por servidor (avatar, banner, cor, estilo do nome, pronomes, sobre mim, links, tema, faixa e moldura) sem precisar de permissão. Apenas a troca do próprio apelido depende da permissão **Alterar o próprio apelido** — e um apelido definido pela moderação não some se a pessoa apagar o perfil do servidor.
+
+## Convites, Boas-vindas e Pedidos de entrada
+
+### Convites
+
+- Qualquer pessoa com **Criar convite** pode convidar amigos, copiar o código do servidor e ver convites pendentes.
+- Em **Configurações do servidor → Convites** (exige **Gerenciar servidor**), você gerencia o link próprio do servidor, cria convites com prazo de validade e pode redefinir o código de convite quando quiser invalidar o link antigo.
+
+### Boas-vindas
+
+Em **Boas-vindas** (exige **Gerenciar servidor**), você monta a tela de apresentação para quem acaba de chegar ao servidor, incluindo mensagem de boas-vindas, regras da comunidade e perguntas iniciais.
+
+### Pedidos de entrada
+
+Quando o servidor aparece no rank global e recebe solicitações de pessoas interessadas em participar, elas chegam na seção **Pedidos de entrada** (exige **Gerenciar servidor**). Ali você pode revisar e aprovar ou recusar cada pedido.
+
+### Visitantes em chamadas de voz
+
+Se você quiser chamar alguém de fora apenas para uma call, sem torná-lo membro do servidor, use **Convidar visitantes** dentro do canal de voz (essa permissão vem desligada no `@everyone` por padrão).
+
+- Você escolhe a validade do link (`2 h`, `6 h`, `12 h` ou `1 dia`) e define se o visitante pode **Falar** e usar **Câmera e tela** (ouvir e assistir vêm liberados).
+- O visitante entra somente naquela chamada e não vê canais de texto, lista de membros nem outros servidores.
+- Quem tem **Convidar visitantes** ou **Desconectar membros** no canal pode listar e revogar links ou expulsar visitantes antes do prazo.
+
+## Expulsão e Banimentos
+
+- **Expulsar**: remove o membro imediatamente do servidor. Se receber outro convite válido, ele pode voltar.
+- **Banir**: remove o membro e bloqueia o retorno dele por qualquer convite ou link de visitante.
+
+Todos os usuários banidos ficam listados em **Configurações do servidor → Banimentos** (exige **Banir membros**), onde é possível consultar a lista e **desbanir** alguém quando necessário.
+
+## Moderação em chamadas de voz e Castigo
+
+Em chamadas de voz, moderadores com as permissões **Silenciar**, **Ensurdecer**, **Mover** ou **Desconectar membros** podem agir sobre participantes com cargo igual ou menor que o seu.
+
+### Castigo na call
+
+O **castigo** restringe temporariamente um membro em todos os canais de voz do servidor, removendo uma ou mais ações: **falar**, **escutar** ou **entrar na call** (quem estiver na call sai na hora). Os prazos disponíveis são `1 min`, `5 min`, `10 min`, `30 min` e `1 h`.
+
+Existem duas formas de aplicar castigo:
+
+1. **Castigo direto**: exige a permissão de moderação de voz correspondente a cada efeito (falar pede **Silenciar membros**, escutar pede **Ensurdecer membros** e entrar pede **Desconectar membros**) e só vale para quem tem cargo mais alto **menor** que o seu. Quem tem a permissão também pode retirar o castigo antes do prazo.
+2. **Votação na call**: qualquer membro na chamada com cargo mais alto **maior** que o do alvo (ou o dono) pode abrir uma votação contra outro membro da mesma call.
+   - Precisa de pelo menos **3 pessoas na call** (no mínimo 2 votantes, pois o alvo não vota nem entra na conta).
+   - Votam apenas os membros do servidor que já estavam na chamada quando a votação começou (visitantes não abrem nem votam).
+   - A votação dura `60 s` e passa com **mais da metade** dos votos. Quem abre já vota sim e aguarda `30 s` antes de abrir outra.
+
+> **Importante:** O dono nunca pode receber castigo e ninguém pode castigar a si mesmo. O castigo termina automaticamente ao fim do prazo e fica registrado no **Registro de auditoria**.
+
+## Denúncias e Registro de auditoria
+
+### Denúncias
+
+A seção **Denúncias** é visível para quem tem a permissão **Administrador** (e para o dono). Ela centraliza as denúncias enviadas por membros aos administradores do servidor para análise e providências.
+
+### Registro de auditoria
+
+A seção **Registro de auditoria** (exige **Ver registro de auditoria**, que vem desligada no `@everyone`) mantém o histórico dos **últimos 90 dias** de ações administrativas e de moderação — como alterações de cargos e canais, expulsões, banimentos, castigos e mudanças no servidor — permitindo filtrar por autor e tipo de ação.

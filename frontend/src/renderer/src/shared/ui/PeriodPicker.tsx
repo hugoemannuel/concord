@@ -9,14 +9,14 @@ export function PeriodPicker({
   onChange: (days: number) => void
 }): React.JSX.Element {
   return (
-    <div role="group" aria-label="Período" className="flex gap-1">
+    <div role="group" aria-label="Período" className="flex flex-wrap gap-1">
       {periods.map((d) => (
         <button
           key={d}
           type="button"
           aria-pressed={d === days}
           onClick={() => onChange(d)}
-          className={`focus-ring min-h-10 cursor-pointer rounded-md px-3 text-ds-sm font-medium transition-colors ${
+          className={`focus-ring min-h-10 cursor-pointer whitespace-nowrap rounded-md px-3 text-ds-sm font-medium transition-colors ${
             d === days ? 'bg-brand text-white' : 'bg-fg/10 text-normal hover:bg-fg/15'
           }`}
         >

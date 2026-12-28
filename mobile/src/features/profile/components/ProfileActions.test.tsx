@@ -70,6 +70,16 @@ describe('ProfileActions', () => {
     expect(screen.queryByRole('button', { name: 'Denunciar perfil' })).toBeNull()
   })
 
+  it('só o servidor oficial em comum: pede amizade, mas não manda mensagem nem liga', async () => {
+    await render(<ProfileActions profile={{ ...bia, relationship: 'official_server' }} {...props} />)
+    expect(screen.queryByRole('button', { name: 'Enviar mensagem' })).toBeNull()
+    await fireEvent.press(screen.getByRole('button', { name: 'Adicionar amigo' }))
+    await waitFor(() => expect(sendFriendRequest).toHaveBeenCalledWith('bia'))
+    await fireEvent.press(screen.getByRole('button', { name: 'Mais' }))
+    expect(screen.queryByRole('menuitem', { name: 'Ligar' })).toBeNull()
+    expect(screen.getByRole('menuitem', { name: 'Bloquear' })).toBeOnTheScreen()
+  })
+
   it('bot da comunidade: mensagem e mais, sem amizade', async () => {
     await render(<ProfileActions profile={{ ...bia, is_bot: true }} {...props} />)
     expect(screen.getByRole('button', { name: 'Enviar mensagem' })).toBeOnTheScreen()

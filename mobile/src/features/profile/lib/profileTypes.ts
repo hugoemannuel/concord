@@ -31,5 +31,5 @@ export interface ProfileData extends ProfileAppearance {
   /** Quando criou a conta (o "Membro desde · na Salinha" do cartão). */
   created_at?: string
   /** Vínculo de quem vê com a pessoa (só no /users/:id/profile; sem vínculo, sem o @). */
-  relationship?: 'self' | 'friend' | 'shared_server' | 'none'
+  relationship?: 'self' | 'friend' | 'shared_server' | 'official_server' | 'none'
 }

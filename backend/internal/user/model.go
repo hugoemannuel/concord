@@ -135,7 +135,7 @@ type PublicProfile struct {
 	// IsBot: aparece com o selo BOT.
 	IsBot     bool            `json:"is_bot"`
 	NameStyle namestyle.Style `json:"name_style"`
-	// Relationship: vínculo de quem pediu o cartão com a pessoa (sem vínculo,
+	// Relationship: vínculo de quem pediu o cartão com a pessoa (em "none",
 	// Username vem vazio). Fica de fora no evento user:update.
 	Relationship relationship.Kind  `json:"relationship,omitempty"`
 	ProfileTheme profiletheme.Theme `json:"profile_theme"`

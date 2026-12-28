@@ -11,8 +11,8 @@ import {
 } from '../lib/errorPanelFormat'
 import { NewInVersionBadge } from './NewInVersionBadge'
 
-// Colunas no largo (lg+); no estreito cada grupo é um cartão.
-const COLS = 'lg:grid-cols-[minmax(0,1fr)_7rem_6rem_6rem_6rem_6rem]'
+// Colunas no largo (xl+); no estreito cada grupo é um cartão.
+const COLS = 'xl:grid-cols-[minmax(0,1fr)_7rem_6rem_6rem_6rem_6rem]'
 const HEAD = ['Erro', 'Origem', 'Vezes', 'Pessoas', 'Primeira vez', 'Última vez']
 
 /** Um dado do cartão: com rótulo no estreito, só o valor na coluna do largo. */
@@ -25,7 +25,7 @@ function Cell({
 }): React.JSX.Element {
   return (
     <span className="flex min-w-0 gap-1 text-ds-sm text-normal tabular-nums">
-      <span className="text-muted lg:sr-only">{label}</span>
+      <span className="text-muted xl:sr-only">{label}</span>
       {children}
     </span>
   )
@@ -49,12 +49,12 @@ function GroupRow({
   onOpen: (fingerprint: string) => void
 }): React.JSX.Element {
   return (
-    <li className="lg:border-t lg:border-subtle">
+    <li className="xl:border-t xl:border-subtle">
       <button
         id={groupElementId(g.fingerprint)}
         type="button"
         onClick={() => onOpen(g.fingerprint)}
-        className={`focus-ring-inset grid w-full cursor-pointer gap-2 rounded-lg bg-surface p-3 text-left transition-colors hover:bg-hover lg:items-center lg:rounded-none lg:bg-transparent lg:px-3 lg:py-2 ${COLS}`}
+        className={`focus-ring-inset grid w-full cursor-pointer gap-2 rounded-lg bg-surface p-3 text-left transition-colors hover:bg-hover xl:items-center xl:rounded-none xl:bg-transparent xl:px-3 xl:py-2 ${COLS}`}
       >
         <span className="flex min-w-0 flex-col gap-1">
           <span className="flex min-w-0 flex-wrap items-center gap-2">
@@ -70,7 +70,7 @@ function GroupRow({
             {shortList(g.versions)} · {shortList(g.systems)}
           </span>
         </span>
-        <span className="grid grid-cols-2 gap-x-3 gap-y-1 sm:grid-cols-3 lg:contents">
+        <span className="grid grid-cols-2 gap-x-3 gap-y-1 sm:grid-cols-3 xl:contents">
           <Cell label="Origem">{sourceLabel(g.source)}</Cell>
           <Cell label="Vezes">{timesLabel(g.count)}</Cell>
           <Cell label="Pessoas">{peopleLabel(g.users)}</Cell>
@@ -106,16 +106,16 @@ export function ErrorGroupList({
     )
   }
   return (
-    <div className="lg:overflow-hidden lg:rounded-lg lg:bg-surface">
+    <div className="xl:overflow-hidden xl:rounded-lg xl:bg-surface">
       <div
         aria-hidden="true"
-        className={`hidden px-3 py-2 text-ds-sm font-medium text-muted lg:grid lg:gap-2 ${COLS}`}
+        className={`hidden px-3 py-2 text-ds-sm font-medium text-muted xl:grid xl:gap-2 ${COLS}`}
       >
         {HEAD.map((h) => (
           <span key={h}>{h}</span>
         ))}
       </div>
-      <ul aria-label="Erros" className="flex flex-col gap-2 lg:gap-0">
+      <ul aria-label="Erros" className="flex flex-col gap-2 xl:gap-0">
         {groups.map((g) => (
           <GroupRow key={g.fingerprint} group={g} now={now} onOpen={onOpen} />
         ))}

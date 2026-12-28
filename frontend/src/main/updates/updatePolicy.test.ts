@@ -4,7 +4,8 @@ import {
   backgroundDownloadDelayMs,
   DOWNLOAD_JITTER_MAX_MS,
   isRefusedRelease,
-  retryDelayMs
+  retryDelayMs,
+  shouldAutoInstallReady
 } from './updatePolicy'
 
 describe('backgroundDownloadDelayMs', () => {
@@ -134,5 +135,41 @@ describe('autoUpdateUnavailable', () => {
         selfUpdating: false
       })
     ).toBe(false)
+  })
+})
+
+describe('shouldAutoInstallReady', () => {
+  const base = {
+    installRequested: false,
+    canAutoInstall: true,
+    startupReady: false,
+    autoUpdateEnabled: false
+  }
+
+  it('instala quando o usuário clicou em Atualizar, mesmo se canAutoInstall for false', () => {
+    expect(
+      shouldAutoInstallReady({ ...base, installRequested: true, canAutoInstall: false })
+    ).toBe(true)
+  })
+
+  it('instala na abertura (janelinha) quando pode instalar sozinho', () => {
+    expect(shouldAutoInstallReady({ ...base, startupReady: true })).toBe(true)
+  })
+
+  it('instala em segundo plano quando a atualização automática está ligada', () => {
+    expect(shouldAutoInstallReady({ ...base, autoUpdateEnabled: true })).toBe(true)
+  })
+
+  it('não instala sozinho se o backend recusar (ex.: migração no Linux ou versão com rollback)', () => {
+    expect(
+      shouldAutoInstallReady({ ...base, canAutoInstall: false, autoUpdateEnabled: true })
+    ).toBe(false)
+    expect(shouldAutoInstallReady({ ...base, canAutoInstall: false, startupReady: true })).toBe(
+      false
+    )
+  })
+
+  it('com tudo desligado: só avisa na barra', () => {
+    expect(shouldAutoInstallReady(base)).toBe(false)
   })
 })

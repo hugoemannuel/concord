@@ -34,11 +34,15 @@ Opção 1. No máximo um servidor tem a marca (índice único parcial). Num serv
   de entradas por hora, porque cada uma avisa o servidor.
 - **E-mail**: não é preciso confirmar para participar dele nem de servidor nenhum (ADR 0145).
 - **Status**: quem está nele vê quem está online, como em qualquer servidor (decisão do dono).
-- **Não conta como servidor em comum** para jogo e música, DM, cartão de perfil e aniversários. A exceção são os bots dele,
-  que trocam DM com qualquer um.
-- **O @ aparece na lista de membros**, como em qualquer servidor, porque é por ele que se menciona alguém. No cartão de perfil
-  e no rank, continua escondido de quem só tem o oficial em comum. Como a lista entrega centenas de @ de uma vez, os pedidos
-  de amizade passaram a ter limite por hora.
+- **Não conta como servidor em comum** para jogo e música, DM, servidores em comum do cartão e aniversários. A exceção são os
+  bots dele, que trocam DM com qualquer um.
+- **Dá para pedir amizade, mas não mandar DM** (mudança de 28/12/2026, a pedido do dono). Quem só tem o oficial em comum é um
+  vínculo próprio, `official_server`: o cartão mostra o @ e "Adicionar amigo", sem "Enviar mensagem" nem "Ligar", que só
+  aparecem depois do aceite. A opção "Amigos de amigos e membros de servidores" de quem recebe continua sem contar o oficial;
+  se contasse, seria igual a "Todos".
+- **O @ aparece na lista de membros**, como em qualquer servidor, porque é por ele que se menciona alguém, e no cartão de
+  perfil. Na lista do rank, continua escondido de quem só tem o oficial em comum. Como a lista de membros entrega centenas de
+  @ de uma vez, os pedidos de amizade passaram a ter limite por hora.
 - **Rank**: fica fora das duas listas, mas ganha XP e nível como qualquer um.
 
 ## Consequências
@@ -48,6 +52,7 @@ Opção 1. No máximo um servidor tem a marca (índice único parcial). Num serv
 - Cada mudança de status avisa todo mundo que está online no servidor oficial, ou seja, quase todo mundo que está no app.
 - É o primeiro servidor com centenas de pessoas: a busca de presença passou a ser dividida em pedidos de 150 ids, porque a URL
   com todos passava do limite de alguns proxies.
+- Um app anterior ao vínculo `official_server` mostra também "Enviar mensagem" no cartão; o servidor recusa.
 - Um app antigo pede a presença de todos de uma vez e, sem resposta, mostra a lista inteira offline até ser atualizado.
 - Quem se cadastra com o banco fora do ar pode ficar fora do servidor; entra depois pelo rank.
 - A lista de membros ainda desenha todos. Com milhares de pessoas ela vai precisar carregar por partes.

@@ -327,7 +327,8 @@ interface DMSectionProps {
   callIdle: boolean
   itemClass: string
   onOpenProfile: () => void
-  onSendMessage: () => void
+  /** Sem ela, o menu não oferece "Mensagem". */
+  onSendMessage?: () => void
   onCloseDm: () => void
   onCall: () => void
   onAddFriend: () => void
@@ -358,9 +359,11 @@ export function StandardUserDMSection({
       <button role="menuitem" onClick={onOpenProfile} className={itemClass}>
         Perfil
       </button>
-      <button role="menuitem" onClick={onSendMessage} className={itemClass}>
-        Mensagem
-      </button>
+      {onSendMessage && (
+        <button role="menuitem" onClick={onSendMessage} className={itemClass}>
+          Mensagem
+        </button>
+      )}
       {target.conversationId && (
         <button role="menuitem" onClick={onCloseDm} className={itemClass}>
           Fechar DM

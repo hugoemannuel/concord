@@ -4,7 +4,7 @@ const listMyServerRoles = vi.fn()
 vi.mock('../api/channels', () => ({}))
 vi.mock('../api/servers', () => ({}))
 vi.mock('../api/invites', () => ({}))
-vi.mock('../api/serverLayout', () => ({}))
+vi.mock('../api/serverLayout', () => ({ getServerLayout: vi.fn(), saveServerLayout: vi.fn() }))
 vi.mock('../api/roles', () => ({ listMyServerRoles: () => listMyServerRoles() }))
 
 const auth = { user: { id: 'eu' } as { id: string } | null, sessionEpoch: 1 }
