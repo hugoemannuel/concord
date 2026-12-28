@@ -29,6 +29,7 @@ Na aba **Exibição** de cada cargo (exceto `@everyone`), quem tem **Gerenciar c
 - **Cor**: escolha entre cor **lisa**, **degradê** (duas cores) ou **holográfica** (três cores). O membro recebe a cor do cargo mais alto dele que tiver cor definida. O estilo de nome escolhido pela própria pessoa no perfil continua tendo prioridade sobre a cor do cargo.
 - **Ícone do cargo**: envie uma imagem quadrada (`PNG`, `JPEG` ou `WEBP`, até 256 KB, sem animação) ou escolha um emoji comum. O ícone aparece ao lado do nome no chat e na lista de membros, valendo o do cargo mais alto que possuir ícone.
 - **Permitir que qualquer pessoa mencione este cargo**: quando ligado, qualquer membro pode marcar o cargo com `@nome-do-cargo`, mesmo sem a permissão **Mencionar @all, @here e cargos**.
+- **Atribuir automaticamente a novos membros**: quando ligado, todo novo membro recebe este cargo automaticamente ao entrar no servidor (não afeta quem já está no servidor, e bots não recebem). Vários cargos podem ter a opção ligada ao mesmo tempo. Por segurança, apenas o **dono** ou membros com **Administrador** podem alterar essa opção (respeitando a hierarquia), e cargos com permissão de **Administrador** (assim como `@everyone`, `Bots` e cargos próprios de bots) não podem ser automáticos.
 
 ![Editor de Cargos com hierarquia, cor, ícone e opções de exibição](/ajuda/imagens/servidor-cargos.webp)
 
