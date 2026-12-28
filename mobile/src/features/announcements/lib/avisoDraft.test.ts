@@ -20,7 +20,15 @@ describe('rascunho do aviso', () => {
   it('o pedido leva o destino certo, e sem destino o texto do botão fica de fora', () => {
     expect(avisoInput({ ...draft, destination: 'link', link: ' https://x.com ', buttonLabel: 'Abrir' })).toMatchObject({ button_target: 'https://x.com', button_label: 'Abrir' })
     expect(avisoInput({ ...draft, destination: 'app:ranking', buttonLabel: 'Ver' })).toMatchObject({ button_target: 'app:ranking', button_label: 'Ver' })
-    expect(avisoInput({ ...draft, buttonLabel: 'sobrou' })).toEqual({ title: 'Oi', text: 'Tudo certo?', days: 7, button_target: '', button_label: '' })
+    expect(avisoInput({ ...draft, buttonLabel: 'sobrou' })).toEqual({ title: 'Oi', text: 'Tudo certo?', days: 7, button_target: '', button_label: '', target_type: 'todos', target_id: '' })
+  })
+
+  it('só para alguém: exige a escolha e o pedido leva quem é', () => {
+    expect(draftProblem({ ...draft, target: { type: 'usuario', id: '', label: '' } })).toBe('Escolha um usuário.')
+    expect(draftProblem({ ...draft, target: { type: 'servidor', id: '', label: '' } })).toBe('Escolha um servidor.')
+    const chosen = { ...draft, target: { type: 'usuario', id: 'u1', label: '@ana' } as const }
+    expect(draftProblem(chosen)).toBeNull()
+    expect(avisoInput(chosen)).toMatchObject({ target_type: 'usuario', target_id: 'u1' })
   })
 })
 
