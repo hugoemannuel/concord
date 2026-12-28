@@ -1,18 +1,13 @@
 import { useEffect } from 'react'
-import { ActivityIndicator, Linking } from 'react-native'
+import { ActivityIndicator } from 'react-native'
 import { useNow } from '../../../shared/hooks/useNow'
-import { openWeb } from '../../../shared/lib/openWeb'
 import { colors } from '../../../shared/theme/tokens'
 import { LoadFailed } from '../../../shared/ui/LoadFailed'
 import { SettingsBlock } from '../../../shared/ui/SettingsBlock'
-import { TextLink } from '../../../shared/ui/TextLink'
-import { DOWNLOAD_URL } from '../../servers/lib/inviteLink'
+import { DevDocsLink } from '../../bots/components/DevDocsLink'
 import { useTokensStore } from '../store/tokensStore'
 import { CreateToken } from './CreateToken'
 import { TokenList } from './TokenList'
-
-/** A página da documentação da API (site/dev). */
-const API_DOCS_URL = `${DOWNLOAD_URL}/dev/api/`
 
 function Tokens() {
   const { status, tokens, load, remove } = useTokensStore()
@@ -32,7 +27,7 @@ export function PersonalTokensSection() {
   useEffect(() => void useTokensStore.getState().load(), [])
   return (
     <SettingsBlock title="Tokens pessoais" hint="Um token deixa um programa seu usar a Salinha pela sua conta, só com as permissões que você marcar.">
-      <TextLink title="Ver a referência da API" onPress={() => openWeb(API_DOCS_URL)} />
+      <DevDocsLink page="api" title="Ver a referência da API" />
       <Tokens />
     </SettingsBlock>
   )

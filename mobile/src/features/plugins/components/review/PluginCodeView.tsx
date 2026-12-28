@@ -7,7 +7,7 @@ import { ScrollPane } from '../../../team/components/kit/ScrollPane'
 import { useLoad } from '../../../team/hooks/useLoad'
 import { fetchPluginCode, type PluginCode } from '../../api/review'
 import { codeChunks } from '../../lib/codeChunks'
-import { PermissionList } from './PermissionList'
+import { PermissionList } from '../PermissionList'
 
 const load = (key: string): Promise<PluginCode> => fetchPluginCode(...(JSON.parse(key) as [string, number]))
 

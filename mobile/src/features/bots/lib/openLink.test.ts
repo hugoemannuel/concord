@@ -18,7 +18,8 @@ describe('link tocado numa mensagem', () => {
     ['convite', '/convite/turma-da-bia', '/convite/TURMADABIA'],
     ['servidor', `/servers/${SERVER}`, `/servidor/${SERVER}`],
     ['visitante', `/visitante/${TOKEN}`, `/visitante/${TOKEN}`],
-    ['bot', `/bots/${SERVER}/adicionar`, `/bots/${SERVER}/adicionar`]
+    ['bot', `/bots/${SERVER}/adicionar`, `/bots/${SERVER}/adicionar`],
+    ['plugin', `/plugins/${SERVER}`, `/plugins/${SERVER}`]
   ])('%s nosso abre no app', (_name, link, path) => {
     openLink(WEB + link)
     expect(mockPush).toHaveBeenCalledWith(path)

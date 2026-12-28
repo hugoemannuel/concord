@@ -1,3 +1,4 @@
+// Cópia do desktop (frontend/src/renderer/src/shared/lib/serverErrorText.ts): mantenha os dois iguais.
 import { ApiError } from '../api/client'
 
 /** O que o cliente escreve quando o servidor não mandou frase nenhuma. */

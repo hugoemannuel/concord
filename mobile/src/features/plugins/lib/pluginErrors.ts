@@ -1,4 +1,4 @@
-// Cópia do desktop (frontend/src/renderer/src/features/plugins/lib/pluginErrors.ts): mantenha os dois iguais.
+// Cópia adaptada do desktop (frontend/src/renderer/src/features/plugins/lib/pluginErrors.ts): só o aviso na tela muda.
 import { showToast } from '../../../shared/store/toastStore'
 import { permissionError } from '../../servers/lib/permissions'
 

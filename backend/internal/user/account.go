@@ -3,6 +3,7 @@ package user
 import (
 	"context"
 	"errors"
+	"regexp"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -62,6 +63,8 @@ type accountRepo interface {
 	EmailTakenByOther(ctx context.Context, id, email string) (bool, error)
 	SetUsername(ctx context.Context, id, username string, cutoff time.Time) (*User, error)
 	SetEmail(ctx context.Context, id, email string, keepVerified bool) (*User, error)
+	SetUsernameAdmin(ctx context.Context, id, username string) (*User, error)
+	SetEmailAdmin(ctx context.Context, id, email string, verified bool) (*User, error)
 }
 
 // accountEvents avisa os outros clientes do @ novo (o hub implementa).
@@ -84,9 +87,19 @@ func NewAccountService(repo accountRepo, events accountEvents) *AccountService {
 // NormalizeUsername aplica as regras do cadastro: sem espaços nas pontas, de
 // 3 a 32 letras, números ou _, e nada de nome reservado.
 func NormalizeUsername(raw string) (string, error) {
+	return normalizeUsernameWith(raw, usernamePattern, ErrInvalidUsername)
+}
+
+// NormalizeAdminUsername aplica as regras da troca pelo painel do time: sem
+// mínimo de 3 caracteres (1 a 32 letras, números ou _) e nada de nome reservado.
+func NormalizeAdminUsername(raw string) (string, error) {
+	return normalizeUsernameWith(raw, adminUsernamePattern, ErrInvalidAdminUsername)
+}
+
+func normalizeUsernameWith(raw string, pattern *regexp.Regexp, invalidErr error) (string, error) {
 	username := strings.TrimSpace(raw)
-	if !usernamePattern.MatchString(username) {
-		return "", ErrInvalidUsername
+	if !pattern.MatchString(username) {
+		return "", invalidErr
 	}
 	if IsReservedUsername(username) {
 		return "", ErrUsernameReserved
@@ -187,4 +200,66 @@ func (s *AccountService) ChangeEmail(ctx context.Context, userID, raw string) (u
 		return nil, false, uniqueAs(notFound(err), ErrEmailTaken)
 	}
 	return u, !sameAddress, nil
+}
+
+// ForceChangeUsername troca o @ pelo painel do time, ignorando o prazo de 7
+// dias (sem mexer em username_changed_at) e sem exigir o mínimo de 3
+// caracteres (aceita de 1 a 32 letras, números ou _). Mantém reservados,
+// unicidade e publicação em tempo real.
+func (s *AccountService) ForceChangeUsername(ctx context.Context, userID, raw string) (u *User, before string, changed bool, err error) {
+	username, err := NormalizeAdminUsername(raw)
+	if err != nil {
+		return nil, "", false, err
+	}
+	current, err := s.repo.FindByID(ctx, userID)
+	if err != nil {
+		return nil, "", false, notFound(err)
+	}
+	if current.Username == username {
+		return current, current.Username, false, nil
+	}
+	isTaken, err := s.repo.UsernameTakenByOther(ctx, userID, username)
+	if err := taken(isTaken, err, ErrUsernameTaken); err != nil {
+		return nil, "", false, err
+	}
+	u, err = s.repo.SetUsernameAdmin(ctx, userID, username)
+	if err != nil {
+		return nil, "", false, uniqueAs(notFound(err), ErrUsernameTaken)
+	}
+	s.events.PublishUserUpdate(u.Public(s.events.EffectiveStatus(u.ID)))
+	return u, current.Username, true, nil
+}
+
+// ForceChangeEmail troca o e-mail pelo painel do time. Com verified=true já
+// marca o novo endereço como confirmado; com verified=false envia link de
+// confirmação quando o endereço mudou de verdade (ignorando caixa).
+func (s *AccountService) ForceChangeEmail(ctx context.Context, userID, raw string, verified bool) (u *User, before string, changed, sendVerify bool, err error) {
+	email, err := NormalizeEmail(raw)
+	if err != nil {
+		return nil, "", false, false, err
+	}
+	current, err := s.repo.FindByID(ctx, userID)
+	if err != nil {
+		return nil, "", false, false, notFound(err)
+	}
+	if emailUnchanged(current, email, verified) {
+		return current, current.Email, false, false, nil
+	}
+	isTaken, err := s.repo.EmailTakenByOther(ctx, userID, email)
+	if err := taken(isTaken, err, ErrEmailTaken); err != nil {
+		return nil, "", false, false, err
+	}
+	u, err = s.repo.SetEmailAdmin(ctx, userID, email, verified)
+	if err != nil {
+		return nil, "", false, false, uniqueAs(notFound(err), ErrEmailTaken)
+	}
+	sendVerify = !verified && !strings.EqualFold(current.Email, email)
+	return u, current.Email, true, sendVerify, nil
+}
+
+func emailUnchanged(current *User, email string, verified bool) bool {
+	if current.Email != email {
+		return false
+	}
+	return !verified || current.EmailVerifiedAt != nil
 }

@@ -11,6 +11,8 @@ import type { SearchScope } from '../../search/api/search'
 import { useConversationTop } from '../hooks/useConversationTop'
 import { ChannelHeader } from './ChannelHeader'
 import { ChannelOptionsSheet } from './ChannelOptionsSheet'
+import { PluginsOption } from '../../plugins/components/channel/PluginsOption'
+import { PluginsSheet } from '../../plugins/components/channel/PluginsSheet'
 import { useNotifySettingsStore } from '../../notifications/store/notifySettingsStore'
 
 interface ChatTopProps {
@@ -45,7 +47,7 @@ export interface TopicTop {
 /** Abrir outro canal do servidor; `parentId`: é um tópico desse canal. */
 export type OpenChannel = (channelId: string, name: string, parentId?: string | null) => void
 
-type Panel = 'search' | 'pins' | 'members' | 'options' | null
+type Panel = 'search' | 'pins' | 'members' | 'options' | 'plugins' | null
 
 /** Onde a lupa busca: o servidor do canal ou a conversa (canal sem servidor não busca). */
 export function searchScopeOf(kind: 'channel' | 'conversation', id: string, serverId?: string): SearchScope | null {
@@ -68,6 +70,50 @@ function HeaderTools({ clock, tools, canSearch, optionsLabel, open }: { clock: R
       {canSearch ? <IconButton icon="search" label="Buscar mensagens" onPress={() => open('search')} /> : null}
       {optionsLabel ? <IconButton icon="ellipsis-vertical" label={optionsLabel} onPress={() => open('options')} /> : null}
     </>
+  )
+}
+
+interface ServerPanelsProps {
+  place: { serverId: string; channelId: string; channelName: string }
+  panel: Panel
+  open: (panel: Panel) => void
+  prefix: string
+  pinCount: number
+  topic?: TopicTop
+  onOpenProfile?: (userId: string) => void
+}
+
+/** As folhas que só existem num canal de servidor: mais opções, plugins e membros. */
+function ServerPanels({ place, panel, open, prefix, pinCount, topic, onOpenProfile }: ServerPanelsProps) {
+  const close = () => open(null)
+  if (panel === 'plugins') return <PluginsSheet place={place} onClose={close} />
+  if (panel === 'members') {
+    return (
+      <MembersSheet
+        serverId={place.serverId}
+        onClose={close}
+        onOpenProfile={(userId) => {
+          close()
+          onOpenProfile?.(userId)
+        }}
+      />
+    )
+  }
+  if (panel !== 'options') return null
+  return (
+    <ChannelOptionsSheet
+      title={`${prefix}${place.channelName}`}
+      pinCount={pinCount}
+      onClose={close}
+      onOpenPins={() => open('pins')}
+      onOpenNotifications={() => {
+        close()
+        useNotifySettingsStore.getState().openModal({ serverId: place.serverId, channelId: place.channelId, name: place.channelName, kind: topic ? 'topic' : undefined })
+      }}
+    >
+      <PluginsOption serverId={place.serverId} onPress={() => open('plugins')} />
+      {topic?.options(close)}
+    </ChannelOptionsSheet>
   )
 }
 
@@ -102,30 +148,9 @@ export function ChatTop({ kind, id, title, prefix, serverId, onBack, onPressName
       {panel === 'search' && scope ? (
         <SearchSheet scope={scope} name={serverName ?? title} room={`${kind}:${id}`} onClose={close} onOpenChannel={(...target) => onOpenChannel?.(...target)} />
       ) : null}
-      {panel === 'options' && channelServer ? (
-        <ChannelOptionsSheet
-          title={`${prefix}${title}`}
-          pinCount={pins.length}
-          onClose={close}
-          onOpenPins={() => setPanel('pins')}
-          onOpenNotifications={() => {
-            close()
-            useNotifySettingsStore.getState().openModal({ serverId: channelServer, channelId: id, name: title, kind: topic ? 'topic' : undefined })
-          }}
-        >
-          {topic?.options(close)}
-        </ChannelOptionsSheet>
-      ) : null}
       {panel === 'pins' ? <PinnedMessagesSheet pins={pins} nicknames={nicknames} loaded={loaded} canUnpin={canPin} onJump={jump} onUnpin={(messageId) => void unpin(messageId)} onClose={close} /> : null}
-      {panel === 'members' && channelServer ? (
-        <MembersSheet
-          serverId={channelServer}
-          onClose={close}
-          onOpenProfile={(userId) => {
-            close()
-            onOpenProfile?.(userId)
-          }}
-        />
+      {channelServer ? (
+        <ServerPanels place={{ serverId: channelServer, channelId: id, channelName: title }} panel={panel} open={setPanel} prefix={prefix} pinCount={pins.length} topic={topic} onOpenProfile={onOpenProfile} />
       ) : null}
     </>
   )

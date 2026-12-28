@@ -15,6 +15,7 @@ var ErrUserNotFound = errors.New("user not found")
 type profileRepo interface {
 	FindByID(ctx context.Context, id string) (*User, error)
 	UpdateProfile(ctx context.Context, id string, in ProfileInput) (*User, error)
+	UpdateDisplayName(ctx context.Context, id, name string) (*User, error)
 	SetAvatar(ctx context.Context, id string, url *string) (*User, *string, error)
 	SetBanner(ctx context.Context, id string, url *string) (*User, *string, error)
 	SetEntranceSound(ctx context.Context, id string, url *string) (*User, *string, error)
@@ -168,6 +169,27 @@ func (s *ProfileService) SetStatusText(ctx context.Context, userID, statusText s
 	}
 	s.publish(u)
 	return u, nil
+}
+
+// SetDisplayName atualiza apenas o nome de exibição e avisa os outros clientes.
+func (s *ProfileService) SetDisplayName(ctx context.Context, userID, raw string) (u *User, before string, changed bool, err error) {
+	name, err := NormalizeName(raw, MaxDisplayName)
+	if err != nil {
+		return nil, "", false, err
+	}
+	current, err := s.repo.FindByID(ctx, userID)
+	if err != nil {
+		return nil, "", false, notFound(err)
+	}
+	if current.DisplayName == name {
+		return current, current.DisplayName, false, nil
+	}
+	u, err = s.repo.UpdateDisplayName(ctx, userID, name)
+	if err != nil {
+		return nil, "", false, notFound(err)
+	}
+	s.publish(u)
+	return u, current.DisplayName, true, nil
 }
 
 func (s *ProfileService) publish(u *User) {

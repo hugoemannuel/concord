@@ -1,7 +1,8 @@
-import type { Plugin } from '../api/plugins'
+// Cópia do desktop (frontend/src/renderer/src/features/plugins/lib/pluginFixture.ts): mantenha os dois iguais.
+import type { ServerPlugin } from '../api/plugins'
 
 /** Ficha completa para os testes; passe só o que importa para cada um. */
-export function testPlugin(over: Partial<Plugin> = {}): Plugin {
+export function testPlugin(over: Partial<ServerPlugin> = {}): ServerPlugin {
   return {
     id: 'a',
     name: 'Placar',
@@ -18,11 +19,20 @@ export function testPlugin(over: Partial<Plugin> = {}): Plugin {
     review_note: null,
     permissions: [],
     link_enabled: false,
+    enabled: true,
+    granted: [],
     ...over
   }
 }
 
 /** A mesma ficha com a página guardada na Salinha, ainda sem aprovação. */
-export function testHosted(over: Partial<Plugin> = {}): Plugin {
-  return testPlugin({ source: 'hosted', status: 'draft', version: 1, live_version: 1, panel_url: '/api/plugin-pages/a?v=1', ...over })
+export function testHosted(over: Partial<ServerPlugin> = {}): ServerPlugin {
+  return testPlugin({
+    source: 'hosted',
+    status: 'draft',
+    version: 1,
+    live_version: 1,
+    panel_url: '/api/plugin-pages/a?v=1',
+    ...over
+  })
 }

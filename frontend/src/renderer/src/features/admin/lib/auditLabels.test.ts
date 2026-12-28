@@ -26,6 +26,10 @@ describe('actionLabel', () => {
     expect(actionLabel('usuario.confirmar_email')).toBe('confirmou o e-mail')
     expect(actionLabel('usuario.encerrar_sessoes')).toBe('encerrou as sessões')
     expect(actionLabel('usuario.resetar_senha')).toBe('resetou a senha')
+    expect(actionLabel('usuario.alterar_username')).toBe('alterou o @')
+    expect(actionLabel('usuario.alterar_nome')).toBe('alterou o nome de exibição')
+    expect(actionLabel('usuario.alterar_email')).toBe('alterou o e-mail')
+    expect(actionLabel('usuario.limpar_perfil')).toBe('limpou itens do perfil')
     expect(actionLabel('usuario.suspender')).toBe('suspendeu')
     expect(actionLabel('usuario.reativar')).toBe('reativou')
     expect(actionLabel('usuario.fundador_dar')).toBe('deu o Fundador')
@@ -75,6 +79,23 @@ describe('auditDetailParts', () => {
     expect(auditDetailParts(null)).toEqual([])
     expect(auditDetailParts('texto')).toEqual([])
     expect(auditDetailParts({ motivo: '  ', alvo_do_time: false })).toEqual([])
+  })
+  it('antes/depois, e-mail mascarado e itens limpos', () => {
+    expect(auditDetailParts({ antes: '@velho', depois: '@novo', motivo: 'suporte' })).toEqual([
+      'De @velho para @novo',
+      'Motivo: suporte'
+    ])
+    expect(auditDetailParts({ antes: '', depois: 'Bruno' })).toEqual(['Para Bruno'])
+    expect(
+      auditDetailParts({
+        antes_mascarado: 'a***@x.com',
+        depois_mascarado: 'b***@y.com'
+      })
+    ).toEqual(['De a***@x.com para b***@y.com'])
+    expect(auditDetailParts({ itens: ['avatar', 'digitando', 'outro'] })).toEqual([
+      'Itens: Avatar, Frase do "digitando", outro'
+    ])
+    expect(auditDetailParts({ itens: [] })).toEqual([])
   })
 })
 

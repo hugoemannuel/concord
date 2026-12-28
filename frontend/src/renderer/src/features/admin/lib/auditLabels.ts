@@ -1,4 +1,5 @@
-import type { AuditEntry, Person } from '../api/admin'
+import type { AuditEntry, Person, ProfileCleanItem } from '../api/admin'
+import { PROFILE_ITEM_LABELS } from './userModeration'
 
 // Rótulos da aba Auditoria. Ação ou tipo de alvo que o app ainda não conhece
 // (outra área gravou) aparece com o texto cru, sem sumir.
@@ -7,6 +8,10 @@ const ACTIONS: Record<string, string> = {
   'usuario.confirmar_email': 'confirmou o e-mail',
   'usuario.encerrar_sessoes': 'encerrou as sessões',
   'usuario.resetar_senha': 'resetou a senha',
+  'usuario.alterar_username': 'alterou o @',
+  'usuario.alterar_nome': 'alterou o nome de exibição',
+  'usuario.alterar_email': 'alterou o e-mail',
+  'usuario.limpar_perfil': 'limpou itens do perfil',
   'usuario.limpar_digitando': 'limpou a frase do digitando',
   'usuario.suspender': 'suspendeu',
   'usuario.reativar': 'reativou',
@@ -57,12 +62,37 @@ export function auditTarget(entry: AuditEntry): string {
   return entry.target_label || entry.target_id
 }
 
-/** O que vale mostrar do detalhe: o motivo e se o alvo era do time. */
+function nonEmptyString(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+function changePart(d: Record<string, unknown>): string | null {
+  const before = nonEmptyString(d.antes) || nonEmptyString(d.antes_mascarado)
+  const after = nonEmptyString(d.depois) || nonEmptyString(d.depois_mascarado)
+  if (!after) return null
+  return before ? `De ${before} para ${after}` : `Para ${after}`
+}
+
+function itemsPart(d: Record<string, unknown>): string | null {
+  if (!Array.isArray(d.itens)) return null
+  const labels = d.itens
+    .map(nonEmptyString)
+    .filter(Boolean)
+    .map((item) => PROFILE_ITEM_LABELS[item as ProfileCleanItem] ?? item)
+  return labels.length > 0 ? `Itens: ${labels.join(', ')}` : null
+}
+
+/** O que vale mostrar do detalhe: mudança, itens limpos, motivo e se o alvo era do time. */
 export function auditDetailParts(detail: unknown): string[] {
   if (!detail || typeof detail !== 'object') return []
-  const { motivo, alvo_do_time: teamTarget } = detail as Record<string, unknown>
+  const d = detail as Record<string, unknown>
   const parts: string[] = []
-  if (typeof motivo === 'string' && motivo.trim()) parts.push(`Motivo: ${motivo.trim()}`)
-  if (teamTarget === true) parts.push('alvo do time')
+  const change = changePart(d)
+  if (change) parts.push(change)
+  const items = itemsPart(d)
+  if (items) parts.push(items)
+  const reason = nonEmptyString(d.motivo)
+  if (reason) parts.push(`Motivo: ${reason}`)
+  if (d.alvo_do_time === true) parts.push('alvo do time')
   return parts
 }

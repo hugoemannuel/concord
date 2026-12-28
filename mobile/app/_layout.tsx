@@ -42,6 +42,7 @@ import { useTopicsLive } from '../src/features/topics/hooks/useTopicsLive'
 import { useFriendsLive } from '../src/features/friends/hooks/useFriendsLive'
 import { useUserUpdates } from '../src/features/profile/hooks/useUserUpdates'
 import { useServersLive } from '../src/features/servers/hooks/useServersLive'
+import { usePluginsEvents } from '../src/features/plugins/hooks/usePluginsEvents'
 import { useSalinhasEvents } from '../src/features/salinhasEmJogo/hooks/useSalinhasEvents'
 import { useProposalsLive } from '../src/features/proposals/hooks/useProposalsLive'
 import { useResetOnSignOut } from '../src/features/servers/hooks/useResetOnSignOut'
@@ -97,6 +98,7 @@ function Gate() {
   useServersLive()
   useSalinhasEvents()
   useProposalsLive()
+  usePluginsEvents()
   useFriendsLive()
   useUserUpdates()
   usePersonalNotesLive()

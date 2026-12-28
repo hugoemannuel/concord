@@ -8,10 +8,12 @@ interface TabStripProps<T extends string> {
   tabs: readonly { id: T; label: string }[]
   active: T
   onSelect: (id: T) => void
+  /** Dentro de um conteúdo com margem: a faixa vai até a borda da tela, e a primeira aba fica alinhada com o texto. */
+  bleed?: boolean
 }
 
 /** Abas numa faixa que rola para o lado; a escolhida sempre fica à vista. */
-export function TabStrip<T extends string>({ label, tabs, active, onSelect }: TabStripProps<T>) {
+export function TabStrip<T extends string>({ label, tabs, active, onSelect, bleed = false }: TabStripProps<T>) {
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null)
   const places = useRef<Partial<Record<T, number>>>({})
   const show = (id: T): void => {
@@ -27,7 +29,7 @@ export function TabStrip<T extends string>({ label, tabs, active, onSelect }: Ta
       showsHorizontalScrollIndicator={false}
       accessibilityRole="tablist"
       accessibilityLabel={label}
-      style={styles.strip}
+      style={[styles.strip, bleed && styles.bleed]}
       contentContainerStyle={styles.tabs}
       keyboardShouldPersistTaps="handled"
     >
@@ -56,6 +58,7 @@ export function TabStrip<T extends string>({ label, tabs, active, onSelect }: Ta
 
 const styles = StyleSheet.create({
   strip: { flexGrow: 0 },
+  bleed: { marginHorizontal: -spacing.lg },
   tabs: { gap: spacing.xs, paddingHorizontal: spacing.lg, paddingVertical: spacing.xs },
   tab: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.pill },
   tabOn: { backgroundColor: colors.bgAccent },

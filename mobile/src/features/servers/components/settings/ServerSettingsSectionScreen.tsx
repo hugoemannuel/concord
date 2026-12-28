@@ -17,7 +17,7 @@ import { JoinRequestsSection } from '../../../joinrequests/components/JoinReques
 import { ServerReportsSection } from '../../../reports/components/ServerReportsSection'
 import { AuditLogSection } from '../../../auditlog/components/AuditLogSection'
 import { ServerBotsSection } from '../../../bots/components/server/ServerBotsSection'
-import { ServerPluginsNote } from '../../../plugins/components/PluginNotes'
+import { ServerPluginsSection } from '../../../plugins/components/settings/ServerPluginsSection'
 import { ServerWebhooksSection } from '../../../webhooks/components/ServerWebhooksSection'
 import { ExpressionManager } from '../../../expressions/components/ExpressionManager'
 import { RankingVisibilitySection } from '../../../serverranking/components/RankingVisibilitySection'
@@ -63,7 +63,7 @@ const CONTENT: Partial<Record<ServerSettingsSectionId, (props: SectionProps) => 
   audit: ({ serverId }) => <AuditLogSection serverId={serverId} />,
   bots: ({ serverId, access }) => <ServerBotsSection serverId={serverId} perms={access.perms} />,
   webhooks: ({ serverId }) => <ServerWebhooksSection serverId={serverId} />,
-  plugins: () => <ServerPluginsNote />,
+  plugins: ({ serverId }) => <ServerPluginsSection serverId={serverId} />,
   ranking: ({ serverId }) => <RankingSection serverId={serverId} />,
   'salinhas-em-jogo': ({ serverId }) => <SalinhasEmJogoSection serverId={serverId} />
 }

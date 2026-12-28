@@ -4,6 +4,7 @@ import { useAuthStore } from '../../auth/store/authStore'
 import { useBoasVindasStore } from '../../boasvindas/store/boasVindasStore'
 import { useVoiceChannelsStore } from '../../call/store/voiceChannelsStore'
 import { resetCreditos } from '../../creditos/store/creditosLive'
+import { useConductRecordsStore } from '../../conduta/store/conductRecordsStore'
 import { useActiveRoomStore } from '../../chat/store/activeRoomStore'
 import { useConversationsStore } from '../../chat/store/conversationsStore'
 import { useSeenUntilStore } from '../../chat/store/seenUntilStore'
@@ -22,6 +23,7 @@ import { useMessageFavoritesStore } from '../../messageFavorites/store/messageFa
 import { useNotifySettingsStore } from '../../notifications/store/notifySettingsStore'
 import { useInvitePreviewCache } from '../store/invitePreviewCacheStore'
 import { useOfficialServerStore } from '../../oficial/store/officialServerStore'
+import { resetPlugins } from '../../plugins/store/resetPlugins'
 import { useProfileCardStore } from '../../profile/store/profileCardStore'
 import { useNameStyleStore } from '../../profile/store/nameStyleStore'
 import { resetProposals } from '../../proposals/store/resetProposals'
@@ -60,6 +62,7 @@ export function useResetOnSignOut(): void {
     resetEventAccessStore()
     useServerRolesStore.getState().reset()
     useServerMembersStore.getState().reset()
+    useConductRecordsStore.getState().reset()
     useBoasVindasStore.getState().reset()
     useOfficialServerStore.getState().reset()
     useMessageFavoritesStore.getState().reset()
@@ -68,6 +71,7 @@ export function useResetOnSignOut(): void {
     usePresenceStore.getState().reset()
     useFriendsStore.getState().reset()
     useUnreadStore.getState().reset()
+    resetPlugins()
     useVoiceChannelsStore.getState().reset()
     useSeenUntilStore.getState().reset()
     useProfileCardStore.getState().reset()

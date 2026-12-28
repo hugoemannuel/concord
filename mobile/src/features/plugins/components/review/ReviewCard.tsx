@@ -13,8 +13,9 @@ import { pluginErrorText } from '../../lib/pluginErrors'
 import { reviewActions, type ReviewAction } from '../../lib/reviewActions'
 import { versionText, versionToSee } from '../../lib/versionText'
 import { usePluginReviewStore } from '../../store/pluginReviewStore'
-import { PermissionList } from './PermissionList'
-import { PluginHeading } from './PluginHeading'
+import { PermissionList } from '../PermissionList'
+import { StatusBadge } from '../PluginBadges'
+import { PluginHeading } from '../PluginHeading'
 
 const NOTE = { label: 'Motivo (o autor vai ler)', max: 500 }
 const VARIANT = { approve: 'primary', restore: 'primary', reject: 'secondary', remove: 'danger' } as const
@@ -55,7 +56,9 @@ export function ReviewCard({ plugin, onDecided }: { plugin: Plugin; onDecided?: 
   const [asking, setAsking] = useState<ReviewAction | null>(null)
   return (
     <Card>
-      <PluginHeading plugin={plugin} />
+      <PluginHeading plugin={plugin}>
+        <StatusBadge plugin={plugin} />
+      </PluginHeading>
       <Text selectable style={styles.text}>
         {versionText(plugin)}
       </Text>

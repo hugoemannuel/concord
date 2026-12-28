@@ -2,6 +2,8 @@
 
 const ID = '([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})'
 
+const PROPOSAL = new RegExp(`^${ID}$`, 'i')
+
 type Build = (ids: string[], query: URLSearchParams) => string
 
 const only = (path: string): Build => () => path
@@ -16,6 +18,8 @@ const SCREENS: [path: string, build: Build][] = [
   [`dm/c/${ID}`, ([id]) => `/dm/${id}`],
   [`dm/${ID}`, ([id]) => `/perfil/${id}`],
   [`(?:melhorias/salinhas-em-jogo|salinhas)/${ID}`, ([id]) => `/salinhas/${id}`],
+  [`plugins/${ID}`, ([id]) => `/plugins/${id}`],
+  ['proposals', (_, query) => (PROPOSAL.test(query.get('proposal') ?? '') ? `/propostas/${query.get('proposal')}` : '/propostas')],
   ['friends', only('/amigos')],
   ['ranking', (_, query) => (query.get('aba') === 'servidores' ? '/ranking?aba=servidores' : '/ranking')],
   ['changelog', only('/novidades')],

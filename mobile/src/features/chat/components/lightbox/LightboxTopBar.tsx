@@ -11,10 +11,20 @@ const ACTIONS: { action: FileAction; icon: 'copy-outline' | 'download-outline' |
   { action: 'share', icon: 'share-social-outline', label: 'Compartilhar imagem' }
 ]
 
+interface LightboxTopBarProps {
+  file: ChatFile
+  position: number
+  total: number
+  /** false: só o fechar. */
+  fileActions?: boolean
+  top: number
+  onClose: () => void
+}
+
 /** Em cima da imagem: em qual está ("2 de 5"), copiar, salvar, compartilhar e fechar. */
-export function LightboxTopBar({ file, position, total, top, onClose }: { file: ChatFile; position: number; total: number; top: number; onClose: () => void }) {
+export function LightboxTopBar({ file, position, total, fileActions = true, top, onClose }: LightboxTopBarProps) {
   const { busy, run } = useFileActions(file)
-  const actions = ACTIONS.filter((a) => a.action !== 'copy' || canCopyImage(file.mimeType))
+  const actions = fileActions ? ACTIONS.filter((a) => a.action !== 'copy' || canCopyImage(file.mimeType)) : []
   return (
     <View style={[styles.bar, { top }]}>
       {total > 1 ? <Text style={styles.count}>{`${position} de ${total}`}</Text> : null}
