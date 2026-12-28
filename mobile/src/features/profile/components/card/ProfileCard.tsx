@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native'
 import { radius, spacing } from '../../../../shared/theme/tokens'
 import type { PresenceStatus } from '../../../friends/lib/presenceStatus'
@@ -11,7 +11,7 @@ import { CardAvatar } from './CardAvatar'
 import { BANNER_HEIGHT, CardBanner } from './CardBanner'
 import { CardBio } from './CardBio'
 import { CardLinks, openExternal } from './CardLinks'
-import { CardInfoBox } from './CardInfoBox'
+import { CardInfoBox, type CardVoiceInfo } from './CardInfoBox'
 import { CardNames } from './CardNames'
 import { CardNote } from './CardNote'
 import { CardNoteEditor } from './CardNoteEditor'
@@ -42,6 +42,10 @@ interface ProfileCardProps {
   preview?: boolean
   /** Escopo da edição rápida da nota (só no próprio cartão fora da prévia). */
   noteScope?: NoteScope
+  /** "Em call": o canal de voz do servidor em que a pessoa está. */
+  voice?: CardVoiceInfo | null
+  /** A prévia da transmissão dela, acima do resto. */
+  live?: ReactNode
 }
 
 const NO_SIZE = { width: 0, height: 0 }
@@ -65,11 +69,13 @@ interface CardDetailsProps {
   look: CardLook
   serverId?: string
   preview: boolean
+  voice?: CardVoiceInfo | null
+  live?: ReactNode
   onOpenLink: (url: string) => void
 }
 
 /** Abaixo do nome: o que a pessoa está jogando e ouvindo, Sobre mim, links e "membro desde". */
-function CardDetails({ profile, look, serverId, preview, onOpenLink }: CardDetailsProps) {
+function CardDetails({ profile, look, serverId, preview, voice, live, onOpenLink }: CardDetailsProps) {
   const known = useCardInfo(profile.id, serverId, profile.created_at)
   // Bot não ganha XP: sem nível no cartão.
   const info = profile.is_bot ? { ...known, level: null, tier: null } : known
@@ -77,16 +83,17 @@ function CardDetails({ profile, look, serverId, preview, onOpenLink }: CardDetai
   const links = profile.links ?? []
   return (
     <>
+      {live}
       <ProfileActivities userId={preview ? undefined : profile.id} />
       {bio ? <CardBio text={bio} look={look} onOpen={onOpenLink} /> : null}
       {links.length > 0 ? <CardLinks links={links} look={look} onOpen={onOpenLink} /> : null}
-      {hasCardInfo(info) ? <CardInfoBox info={info} look={look} /> : null}
+      {hasCardInfo(info) || voice ? <CardInfoBox info={info} look={look} voice={voice} /> : null}
     </>
   )
 }
 
 /** O cartão do perfil como os outros o veem, com o fundo, a borda e o efeito animado do tema. */
-export function ProfileCard({ profile, status, onOpenLink = openExternal, serverId, preview = false, noteScope }: ProfileCardProps) {
+export function ProfileCard({ profile, status, onOpenLink = openExternal, serverId, preview = false, noteScope, voice, live }: ProfileCardProps) {
   const isMe = useAuthStore((s) => s.user?.id === profile.id)
   const nickname = useServerMembersStore((s) => (serverId ? s.byServer[serverId]?.find((m) => m.user_id === profile.id)?.nickname : undefined))
   const friendNickname = useFriendNickname(preview ? undefined : profile.id)
@@ -147,7 +154,7 @@ export function ProfileCard({ profile, status, onOpenLink = openExternal, server
           tag={<UserServerTag userId={profile.is_bot ? undefined : profile.id} />}
           look={look}
         />
-        <CardDetails profile={profile} look={look} serverId={serverId} preview={preview} onOpenLink={onOpenLink} />
+        <CardDetails profile={profile} look={look} serverId={serverId} preview={preview} voice={voice} live={live} onOpenLink={onOpenLink} />
       </View>
       {framed ? <CardFrame look={look} layer="border" width={size.width} height={size.height} /> : null}
       {measured && look.effect ? <EffectCanvas fx={look.effect} width={size.width} height={size.height} bannerHeight={BANNER_HEIGHT} /> : null}

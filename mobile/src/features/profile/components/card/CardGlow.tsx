@@ -34,5 +34,5 @@ export function CardGlow({ glow }: { glow: BorderGlow }) {
 }
 
 const styles = StyleSheet.create({
-  glow: { ...StyleSheet.absoluteFillObject, borderRadius: radius.lg }
+  glow: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: radius.lg }
 })

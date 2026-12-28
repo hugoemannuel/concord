@@ -4,9 +4,10 @@ import { useState } from 'react'
 import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native'
 import { legible } from '../../../shared/theme/legible'
 import { colors, fontSize, radius, spacing, veil } from '../../../shared/theme/tokens'
-import type { Badge } from '../api/badges'
+import type { Badge, BadgeStreak as Streak } from '../api/badges'
 import { formatThreshold, formatUnlockDate, progressPercent, publicStatText, rarityMeta, remainingText, statText } from '../lib/badges'
 import { BadgeIcon } from './BadgeIcon'
+import { BadgeStreak } from './BadgeStreak'
 import { CoracaoWinnersLink } from './CoracaoWinnersLink'
 
 // O detalhe do badge como no desktop (BadgesModal): arte grande com brilho, tier em destaque,
@@ -85,7 +86,7 @@ function Progress({ badge, color }: { badge: Badge; color: string }) {
 }
 
 /** O badge escolhido: arte, tier, "Desbloqueado em", raridade, descrição e os tiers (com o progresso, no meu). */
-export function BadgeDetail({ badge, self, ownerName }: { badge: Badge; self: boolean; ownerName: string }) {
+export function BadgeDetail({ badge, self, ownerName, streak }: { badge: Badge; self: boolean; ownerName: string; streak?: Streak }) {
   const meta = rarityMeta(badge.rarity)
   const mythic = badge.rarity === 'mitico'
   const title = badge.tier_name ?? badge.name
@@ -107,6 +108,7 @@ export function BadgeDetail({ badge, self, ownerName }: { badge: Badge; self: bo
         <RarityChip badge={badge} />
       </View>
       <View style={styles.box}>
+        {badge.category === 'sequencia' ? <BadgeStreak streak={streak} self={self} /> : null}
         {self ? <Progress badge={badge} color={meta.color} /> : null}
         <Text style={styles.description}>{badge.description}</Text>
         <CoracaoWinnersLink category={badge.category} />

@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { useAuthStore } from '../../auth/store/authStore'
 import type { Badge } from '../api/badges'
 import { useBadgeStore } from '../store/badgeStore'
 import { useLevelStore } from '../store/levelStore'
@@ -8,6 +9,7 @@ import { BadgesModal } from './BadgesModal'
 import { LevelBadge, LevelPill } from './LevelBadge'
 
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
+jest.mock('expo-secure-store')
 jest.mock('../api/levels', () => ({ fetchLevels: jest.fn().mockResolvedValue({}), fetchMyLevel: jest.fn() }))
 jest.mock('../api/badges', () => ({ fetchBadges: jest.fn().mockResolvedValue({ badges: [] }) }))
 
@@ -96,8 +98,13 @@ describe('BadgeRow', () => {
   })
 })
 
+const signIn = (id: string) => useAuthStore.setState({ user: { id, username: 'eu', display_name: 'Eu', email: 'e@x.co' } })
+
 describe('BadgesModal', () => {
-  beforeEach(() => useBadgeStore.getState().reset())
+  beforeEach(() => {
+    useBadgeStore.getState().reset()
+    useAuthStore.setState(useAuthStore.getInitialState(), true)
+  })
 
   it('fechado, não renderiza nada', async () => {
     await render(<BadgesModal />)
@@ -120,7 +127,30 @@ describe('BadgesModal', () => {
     expect(screen.getByText('INICIANTE')).toBeOnTheScreen()
   })
 
+  it('de outra pessoa, "Ver seus badges" troca para os meus', async () => {
+    signIn('me')
+    seed([badge('tempo')])
+    useBadgeStore.getState().openModal({ userId: 'u1', name: 'Ana' })
+    await render(<BadgesModal />)
+    expect(screen.getByText('Explore os badges de Ana ou veja os seus.')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver seus badges' }))
+    expect(screen.getByText('Seus badges')).toBeOnTheScreen()
+    expect(screen.queryByRole('button', { name: 'Ver seus badges' })).toBeNull()
+  })
+
+  it('badge Sequência: dias seguidos, recorde e o aviso de hoje só para mim', async () => {
+    signIn('u1')
+    const streak = { current: 5, longest: 9, at_risk: true }
+    useBadgeStore.setState({ byUser: { u1: { badges: [badge('sequencia')], hiddenRemaining: 0, streak, loadedAt: Date.now() } } })
+    useBadgeStore.getState().openModal({ userId: 'u1', name: 'Eu' })
+    await render(<BadgesModal />)
+    expect(screen.getByText('5 dias seguidos')).toBeOnTheScreen()
+    expect(screen.getByText('Recorde: 9 dias')).toBeOnTheScreen()
+    expect(screen.getByText('Use a Salinha hoje para manter a sequência')).toBeOnTheScreen()
+  })
+
   it('meu perfil: mostra o progresso e o que falta; fechar limpa o modal', async () => {
+    signIn('u1')
     seed([badge('tempo', { value: 5000, progress: 0.4, next_threshold: 36000, next_tier_name: 'Locutor' })])
     useBadgeStore.getState().openModal({ userId: 'u1', name: 'Eu' })
     await render(<BadgesModal />)

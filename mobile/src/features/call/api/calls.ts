@@ -10,6 +10,8 @@ export interface CallInfo {
   server_id?: string | null
   initiator_id: string
   status: 'ringing' | 'active' | 'ended'
+  /** Sala trancada: só entra quem já está nela ou for liberado. */
+  locked?: boolean
 }
 
 export interface CallParticipantInfo extends Partial<CallUser> {
@@ -23,6 +25,8 @@ export interface CallParticipantInfo extends Partial<CallUser> {
 export interface CallStateResponse {
   call: CallInfo | null
   participants: CallParticipantInfo[]
+  /** Quem está transmitindo a tela. */
+  screen_sharing?: string[]
   /** Se quem consultou pode trancar/destrancar e responder pedidos nesta call. */
   can_lock?: boolean
 }

@@ -23,6 +23,7 @@ export default function ProfileRoute() {
           router.push({ pathname: '/dm/[conversationId]', params: { conversationId, name: title, type: 'dm' } })
         }
         onCalling={() => router.push('/chamada')}
+        onEditProfile={(serverId) => router.push({ pathname: '/configuracoes/[secao]', params: { secao: 'profiles', ...(serverId ? { servidor: serverId } : {}) } })}
       />
     </EffectsFocusProvider>
   )

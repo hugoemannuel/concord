@@ -32,7 +32,7 @@ export interface ChipOption {
   label: string
   /** O rótulo já mostra a opção (o nome da fonte escrito nela, o do efeito com ele). */
   nameStyle?: Partial<NameStyle>
-  icon?: IconName
+  icon?: IconName | null
   /** Graus que o ícone gira (as setas de direção são a mesma, girada). */
   turn?: number
   /** Só o ícone aparece; o rótulo fica para o leitor de tela. */

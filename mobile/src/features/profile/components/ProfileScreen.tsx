@@ -9,6 +9,7 @@ import { BotCardExtras } from '../../bots/components/card/BotCardExtras'
 import { CardProfileNotice } from '../../memberProfiles/components/CardProfileNotice'
 import { useCardServerProfile } from '../../memberProfiles/hooks/useCardServerProfile'
 import { PersonalNotes } from '../../personalNotes/components/PersonalNotes'
+import { useCardLive } from '../hooks/useCardLive'
 import { useCardPresence } from '../hooks/useCardPresence'
 import { useMutuals } from '../hooks/useMutuals'
 import { useProfileCard } from '../hooks/useProfileCard'
@@ -16,6 +17,7 @@ import { isCommunityBot } from '../lib/profileKind'
 import { noteScopeFromCard } from '../lib/noteEditor'
 import { profileTabs, resolveProfileTab, type ProfileTab } from '../lib/profileTabs'
 import { ProfileCard } from './card/ProfileCard'
+import { LivePreview } from './live/LivePreview'
 import { ProfileActions, type ProfileNavigation } from './ProfileActions'
 import { MutualFriendsList, MutualServersList, ProfileTabStrip } from './ProfileMutualTabs'
 
@@ -38,7 +40,8 @@ export function ProfileScreen({
   onOpenServer,
   serverId,
   onOpenConversation,
-  onCalling
+  onCalling,
+  onEditProfile
 }: ProfileScreenProps) {
   const meId = useAuthStore((s) => s.user?.id)
   const isMe = Boolean(meId && meId === userId)
@@ -46,6 +49,7 @@ export function ProfileScreen({
   const presence = useCardPresence(userId)
   const mutuals = useMutuals(userId)
   const card = useCardServerProfile(userId, serverId)
+  const live = useCardLive(userId, serverId)
   const [requestedTab, setRequestedTab] = useState<ProfileTab>('about')
   const tabs = profileTabs({
     isMe,
@@ -68,6 +72,10 @@ export function ProfileScreen({
             status={presence}
             onOpenLink={onOpenLink}
             serverId={card.cardServerId}
+            voice={live.voice}
+            live={
+              live.stream ? <LivePreview key={live.stream.callId} userId={userId} name={profile.display_name} target={live.stream} channel={{ name: live.channelName, serverId: serverId ?? '' }} onOpenCall={onCalling} /> : undefined
+            }
             noteScope={isMe ? noteScopeFromCard({ serverId, own: card.own, showingGlobal: card.showingGlobal }) : undefined}
           />
           <ProfileTabStrip tabs={tabs} active={activeTab} onSelect={setRequestedTab} />
@@ -78,7 +86,9 @@ export function ProfileScreen({
               <ProfileActions
                 profile={profile}
                 serverId={serverId}
-                shownServerId={card.shownServerId}
+                shownServerId={isMe ? card.cardServerId : card.shownServerId}
+                ownProfileServerId={card.own ? card.shownServerId : undefined}
+                onEditProfile={onEditProfile}
                 onOpenConversation={onOpenConversation}
                 onCalling={onCalling}
               />

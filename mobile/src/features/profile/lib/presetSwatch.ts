@@ -1,4 +1,5 @@
 import type { ViewStyle } from 'react-native'
+import { veil } from '../../../shared/theme/tokens'
 import { cardLook, type CardBackground } from './cardLook'
 import { prideStops } from './cardGradient'
 import type { ProfileTheme } from './profileTheme'
@@ -18,8 +19,6 @@ function fill(background: CardBackground, fallback: string): ViewStyle {
 export function presetSwatch(theme: ProfileTheme): { outer: ViewStyle; inner: ViewStyle } {
   const look = cardLook(theme)
   const { border } = look
-  const outer: ViewStyle = { padding: Math.max(RING, border.width) }
-  if (border.colors.length > 1) Object.assign(outer, { backgroundImage: `linear-gradient(135deg, ${border.colors.join(', ')})` })
-  else outer.backgroundColor = border.colors[0] ?? 'rgba(255, 255, 255, 0.1)'
-  return { outer, inner: fill(look.background, look.backgroundColor) }
+  const ring = border.colors.length > 1 ? { backgroundImage: `linear-gradient(135deg, ${border.colors.join(', ')})` } : { backgroundColor: border.colors[0] ?? veil(0.1) }
+  return { outer: { padding: Math.max(RING, border.width), ...ring } as ViewStyle, inner: fill(look.background, look.backgroundColor) }
 }
