@@ -59,7 +59,7 @@ export function CommentComposer({ proposalId, replyingTo, onCancelReply, onSent 
       <ComposerAttachments drafts={attachments.drafts} onRemove={attachments.remove} />
       <View style={styles.row}>
         <IconButton icon="add-circle-outline" label="Anexar arquivo" onPress={() => setAttaching(true)} />
-        <VoiceRecordSlot showMic={empty} disabled={!online || sending} onRecorded={(file) => void composer.sendVoice(file)}>
+        <VoiceRecordSlot showMic={empty} disabled={!online || sending} onRecorded={composer.sendVoice}>
           <TextInput
             ref={input}
             accessibilityLabel="Escrever comentário"

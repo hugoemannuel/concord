@@ -71,13 +71,16 @@ export function useCommentComposer(proposalId: string, replyingTo: ProposalComme
     return pick(item)
   }
 
-  const run = async (action: () => Promise<void>, errorText: (err: unknown) => string): Promise<void> => {
+  /** true = saiu; false = não saiu, e o aviso já apareceu. */
+  const run = async (action: () => Promise<void>, errorText: (err: unknown) => string): Promise<boolean> => {
     setSending(true)
     try {
       await action()
       onSent()
+      return true
     } catch (err) {
       showToast(errorText(err), 'error')
+      return false
     } finally {
       setSending(false)
     }
@@ -86,17 +89,18 @@ export function useCommentComposer(proposalId: string, replyingTo: ProposalComme
   const send = async (): Promise<void> => {
     const body = text.trim()
     if (sending || !canSubmit(text, attachments.drafts)) return
-    const { readyIds } = draftStatus(attachments.drafts)
+    const sent = attachments.drafts
+    const { readyIds } = draftStatus(sent)
     await run(async () => {
       await useCommentStore.getState().add(proposalId, { body, mentions: mentionIdsIn(body, picked.current), replyToId, attachmentIds: readyIds })
       composer.sent()
       picked.current.clear()
-      attachments.clear()
+      sent.forEach((d) => attachments.remove(d.localId))
     }, commentError)
   }
 
   /** Gravação de voz: sobe e comenta na hora, como no chat. */
-  const sendVoice = (file: PickedFile): Promise<void> =>
+  const sendVoice = (file: PickedFile): Promise<boolean> =>
     run(async () => {
       const attachment = await uploadCommentAttachment(file)
       await useCommentStore.getState().add(proposalId, { body: '', mentions: [], replyToId, attachmentIds: [attachment.id] })
