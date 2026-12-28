@@ -44,11 +44,16 @@ func (s *Service) recordAudit(ctx context.Context, actorID, action string, id in
 }
 
 func eventSnapshot(e Event) map[string]any {
-	return map[string]any{
+	snap := map[string]any{
 		"kind":      e.Kind,
+		"percent":   e.Percent,
 		"starts_at": e.StartsAt,
 		"ends_at":   e.EndsAt,
 	}
+	if e.Title != "" {
+		snap["title"] = e.Title
+	}
+	return snap
 }
 
 func (s *Service) auditScheduled(ctx context.Context, actorID string, e Event, immediate bool) {

@@ -33,6 +33,8 @@ func TestRepositoryDB(t *testing.T) {
 		t.Fatalf("insert = %+v, %v", drawn, err)
 	}
 	manual := newEvent(KindSurpresa, base.Add(48*time.Hour), base.Add(49*time.Hour))
+	manual.Title = "Lançamento"
+	manual.Percent = 300
 	manual.Manual = true
 	if manual, err = repo.Insert(ctx, manual); err != nil {
 		t.Fatal(err)
@@ -47,13 +49,15 @@ func TestRepositoryDB(t *testing.T) {
 		t.Fatalf("latest started = %+v, %v", started, err)
 	}
 	found, err := repo.FindByID(ctx, manual.ID)
-	if err != nil || found == nil || found.ID != manual.ID || !found.Manual {
+	if err != nil || found == nil || found.ID != manual.ID || !found.Manual || found.Title != "Lançamento" || found.Percent != 300 {
 		t.Fatalf("find by id = %+v, %v", found, err)
 	}
 	manual.Kind = KindHappyHour
+	manual.Title = "Lançamento Editado"
+	manual.Percent = 400
 	manual.EndsAt = manual.StartsAt.Add(3 * time.Hour)
 	updated, err := repo.Update(ctx, manual)
-	if err != nil || updated.Kind != KindHappyHour || !updated.EndsAt.Equal(manual.EndsAt) {
+	if err != nil || updated.Kind != KindHappyHour || updated.Title != "Lançamento Editado" || updated.Percent != 400 || !updated.EndsAt.Equal(manual.EndsAt) {
 		t.Fatalf("update = %+v, %v", updated, err)
 	}
 	pending, err := repo.Pending(ctx, base)

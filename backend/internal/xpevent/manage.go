@@ -30,7 +30,7 @@ func (s *Service) Schedule(ctx context.Context, actorID string, in ScheduleInput
 	defer s.tickMu.Unlock()
 
 	now := s.now()
-	start, immediate, err := resolveScheduleStart(in, now)
+	ev, immediate, err := buildScheduledEvent(in, now)
 	if err != nil {
 		return AdminEvent{}, err
 	}
@@ -38,8 +38,6 @@ func (s *Service) Schedule(ctx context.Context, actorID string, in ScheduleInput
 	if err != nil {
 		return AdminEvent{}, fmt.Errorf("agendados: %w", err)
 	}
-	ev := newEvent(in.Kind, start, start.Add(in.Duration))
-	ev.Manual = true
 	if err := validateNoConflict(ev, pending, 0, s.loc); err != nil {
 		return AdminEvent{}, err
 	}
@@ -50,6 +48,26 @@ func (s *Service) Schedule(ctx context.Context, actorID string, in ScheduleInput
 	s.auditScheduled(ctx, actorID, saved, immediate)
 	s.refreshAndAnnounceLocked(ctx)
 	return toAdminEvent(saved, now), nil
+}
+
+func buildScheduledEvent(in ScheduleInput, now time.Time) (Event, bool, error) {
+	start, immediate, err := resolveScheduleStart(in, now)
+	if err != nil {
+		return Event{}, false, err
+	}
+	title, okTitle := cleanTitle(in.Title)
+	percent, okPercent := resolvePercent(in.Percent, in.Kind, true)
+	if !okTitle || !okPercent {
+		return Event{}, false, ErrInvalid
+	}
+	return Event{
+		Kind:     in.Kind,
+		Title:    title,
+		Percent:  percent,
+		StartsAt: start,
+		EndsAt:   start.Add(in.Duration),
+		Manual:   true,
+	}, immediate, nil
 }
 
 func resolveScheduleStart(in ScheduleInput, now time.Time) (time.Time, bool, error) {
@@ -65,8 +83,8 @@ func resolveScheduleStart(in ScheduleInput, now time.Time) (time.Time, bool, err
 	return *in.StartsAt, false, nil
 }
 
-// Reschedule altera tipo, início e duração de um evento futuro (manual ou
-// sorteado), sem exigir o minGap de 10 dias em relação ao sorteado anterior.
+// Reschedule altera tipo, título, multiplicador, início e duração de um evento
+// futuro (manual ou sorteado), sem exigir o minGap de 10 dias em relação ao anterior.
 func (s *Service) Reschedule(ctx context.Context, actorID string, id int64, in RescheduleInput) (AdminEvent, error) {
 	s.tickMu.Lock()
 	defer s.tickMu.Unlock()
@@ -76,15 +94,10 @@ func (s *Service) Reschedule(ctx context.Context, actorID string, id int64, in R
 	if err != nil {
 		return AdminEvent{}, err
 	}
-	if !validReschedule(in, cur.Manual, now) {
-		return AdminEvent{}, ErrInvalid
+	next, err := applyReschedule(*cur, in, now)
+	if err != nil {
+		return AdminEvent{}, err
 	}
-	next := *cur
-	next.Kind = in.Kind
-	next.Percent = in.Kind.percent()
-	next.StartsAt = in.StartsAt
-	next.EndsAt = in.StartsAt.Add(in.Duration)
-
 	pending, err := s.store.Pending(ctx, now)
 	if err != nil {
 		return AdminEvent{}, fmt.Errorf("agendados: %w", err)
@@ -99,6 +112,23 @@ func (s *Service) Reschedule(ctx context.Context, actorID string, id int64, in R
 	s.auditUpdated(ctx, actorID, *cur, updated)
 	s.refreshAndAnnounceLocked(ctx)
 	return toAdminEvent(updated, now), nil
+}
+
+func applyReschedule(cur Event, in RescheduleInput, now time.Time) (Event, error) {
+	if !validReschedule(in, cur.Manual, now) {
+		return Event{}, ErrInvalid
+	}
+	title, okTitle := cleanTitle(in.Title)
+	percent, okPercent := resolvePercent(in.Percent, in.Kind, cur.Manual)
+	if !okTitle || !okPercent || (!cur.Manual && title != "") {
+		return Event{}, ErrInvalid
+	}
+	cur.Kind = in.Kind
+	cur.Title = title
+	cur.Percent = percent
+	cur.StartsAt = in.StartsAt
+	cur.EndsAt = in.StartsAt.Add(in.Duration)
+	return cur, nil
 }
 
 func validReschedule(in RescheduleInput, manual bool, now time.Time) bool {

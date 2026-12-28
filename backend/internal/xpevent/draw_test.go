@@ -162,14 +162,14 @@ func TestMaxDuration(t *testing.T) {
 	if got := maxDuration(KindWeekend, false); got != 48*time.Hour {
 		t.Errorf("weekend sorteado = %s, quero 48h", got)
 	}
-	if got := maxDuration(KindWeekend, true); got != 24*time.Hour {
-		t.Errorf("weekend manual = %s, quero 24h", got)
+	if got := maxDuration(KindWeekend, true); got != 7*24*time.Hour {
+		t.Errorf("weekend manual = %s, quero 7d", got)
 	}
 	if got := maxDuration(KindMaratona, false); got != 24*time.Hour {
 		t.Errorf("maratona sorteada = %s, quero 24h", got)
 	}
-	if got := maxDuration(KindHappyHour, true); got != 24*time.Hour {
-		t.Errorf("happy_hour manual = %s, quero 24h", got)
+	if got := maxDuration(KindHappyHour, true); got != 7*24*time.Hour {
+		t.Errorf("happy_hour manual = %s, quero 7d", got)
 	}
 }
 

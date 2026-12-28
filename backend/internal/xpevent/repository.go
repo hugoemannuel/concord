@@ -15,11 +15,11 @@ type Repository struct {
 
 func NewRepository(db *pgxpool.Pool) *Repository { return &Repository{db: db} }
 
-const eventColumns = `id, kind, percent, starts_at, ends_at, manual, cancelled_at`
+const eventColumns = `id, kind, title, percent, starts_at, ends_at, manual, cancelled_at`
 
 func scanEvent(row pgx.Row) (Event, error) {
 	var e Event
-	err := row.Scan(&e.ID, &e.Kind, &e.Percent, &e.StartsAt, &e.EndsAt, &e.Manual, &e.CancelledAt)
+	err := row.Scan(&e.ID, &e.Kind, &e.Title, &e.Percent, &e.StartsAt, &e.EndsAt, &e.Manual, &e.CancelledAt)
 	return e, err
 }
 
@@ -76,18 +76,18 @@ func (r *Repository) History(ctx context.Context, now time.Time, limit int) ([]E
 
 func (r *Repository) Insert(ctx context.Context, e Event) (Event, error) {
 	err := r.db.QueryRow(ctx,
-		`INSERT INTO xp_events (kind, percent, starts_at, ends_at, manual)
-		VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-		e.Kind, e.Percent, e.StartsAt, e.EndsAt, e.Manual).Scan(&e.ID)
+		`INSERT INTO xp_events (kind, title, percent, starts_at, ends_at, manual)
+		VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+		e.Kind, e.Title, e.Percent, e.StartsAt, e.EndsAt, e.Manual).Scan(&e.ID)
 	return e, err
 }
 
-// Update atualiza tipo, multiplicador e janela de um evento não cancelado.
+// Update atualiza tipo, título, multiplicador e janela de um evento não cancelado.
 func (r *Repository) Update(ctx context.Context, e Event) (Event, error) {
 	updated, err := scanEvent(r.db.QueryRow(ctx,
-		`UPDATE xp_events SET kind = $2, percent = $3, starts_at = $4, ends_at = $5
+		`UPDATE xp_events SET kind = $2, title = $3, percent = $4, starts_at = $5, ends_at = $6
 		WHERE id = $1 AND cancelled_at IS NULL RETURNING `+eventColumns,
-		e.ID, e.Kind, e.Percent, e.StartsAt, e.EndsAt))
+		e.ID, e.Kind, e.Title, e.Percent, e.StartsAt, e.EndsAt))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Event{}, ErrNotFound
 	}

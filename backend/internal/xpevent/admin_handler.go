@@ -38,6 +38,8 @@ func (h *AdminHandler) Overview(c *gin.Context) {
 func (h *AdminHandler) Create(c *gin.Context) {
 	var in struct {
 		Kind     Kind    `json:"kind"`
+		Title    string  `json:"title"`
+		Percent  int     `json:"percent"`
 		StartsAt *string `json:"starts_at"`
 		Minutes  int     `json:"minutes"`
 	}
@@ -57,6 +59,8 @@ func (h *AdminHandler) Create(c *gin.Context) {
 	}
 	ev, err := h.service.Schedule(c.Request.Context(), c.GetString("userID"), ScheduleInput{
 		Kind:     in.Kind,
+		Title:    in.Title,
+		Percent:  in.Percent,
 		StartsAt: startsAt,
 		Duration: duration,
 	})
@@ -75,6 +79,8 @@ func (h *AdminHandler) Update(c *gin.Context) {
 	}
 	var in struct {
 		Kind     Kind   `json:"kind"`
+		Title    string `json:"title"`
+		Percent  int    `json:"percent"`
 		StartsAt string `json:"starts_at"`
 		Minutes  int    `json:"minutes"`
 	}
@@ -94,6 +100,8 @@ func (h *AdminHandler) Update(c *gin.Context) {
 	}
 	ev, err := h.service.Reschedule(c.Request.Context(), c.GetString("userID"), id, RescheduleInput{
 		Kind:     in.Kind,
+		Title:    in.Title,
+		Percent:  in.Percent,
 		StartsAt: startsAt,
 		Duration: duration,
 	})
@@ -138,7 +146,7 @@ func parseOptionalTime(raw *string) (*time.Time, error) {
 
 // minutesDuration valida o inteiro antes da multiplicação para evitar overflow de int64.
 func minutesDuration(minutes int) (time.Duration, error) {
-	if minutes <= 0 || minutes > int(maxWeekendDuration/time.Minute) {
+	if minutes <= 0 || minutes > int(maxManual/time.Minute) {
 		return 0, ErrInvalid
 	}
 	return time.Duration(minutes) * time.Minute, nil

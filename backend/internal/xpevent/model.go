@@ -3,7 +3,13 @@
 // (Draw) e gravados antes, para sobreviver a reinício.
 package xpevent
 
-import "time"
+import (
+	"slices"
+	"strings"
+	"time"
+	"unicode"
+	"unicode/utf8"
+)
 
 // Kind é o tipo do evento; o cliente traduz em nome e ícone.
 type Kind string
@@ -19,6 +25,12 @@ const (
 
 // randomKinds: os tipos que o sorteio escolhe (o feriado é fixo).
 var randomKinds = []Kind{KindWeekend, KindHappyHour, KindMadrugada, KindSurpresa, KindMaratona}
+
+// manualPercents: multiplicadores permitidos em eventos manuais (2x a 5x).
+var manualPercents = []int{200, 300, 400, 500}
+
+// MaxTitleRunes: tamanho máximo do título opcional de um evento manual.
+const MaxTitleRunes = 80
 
 // percent é o multiplicador do tipo em % (200 = 2x).
 func (k Kind) percent() int {
@@ -43,6 +55,7 @@ type Event struct {
 	// ID 0 = feriado (calculado, não gravado).
 	ID       int64     `json:"id"`
 	Kind     Kind      `json:"kind"`
+	Title    string    `json:"title,omitempty"`
 	Percent  int       `json:"percent"`
 	StartsAt time.Time `json:"starts_at"`
 	EndsAt   time.Time `json:"ends_at"`
@@ -54,14 +67,40 @@ type Event struct {
 	CancelledAt *time.Time `json:"-"`
 }
 
-const maxWeekendDuration = 48 * time.Hour
+const (
+	maxDrawnDuration   = 24 * time.Hour
+	maxWeekendDuration = 48 * time.Hour
+)
 
-// maxDuration: 48 h para fim de semana sorteado; 24 h nos demais casos.
+// maxDuration: 7 dias para evento manual; nos sorteados, 48 h para weekend e 24 h nos demais.
 func maxDuration(kind Kind, manual bool) time.Duration {
-	if !manual && kind == KindWeekend {
+	if manual {
+		return maxManual
+	}
+	if kind == KindWeekend {
 		return maxWeekendDuration
 	}
-	return maxManual
+	return maxDrawnDuration
+}
+
+// cleanTitle limpa as pontas e barra símbolos de controle ou texto acima do limite.
+func cleanTitle(raw string) (string, bool) {
+	s := strings.TrimSpace(raw)
+	if utf8.RuneCountInString(s) > MaxTitleRunes || strings.ContainsFunc(s, unicode.IsControl) {
+		return "", false
+	}
+	return s, true
+}
+
+// resolvePercent devolve o multiplicador final (0 assume o padrão do tipo).
+func resolvePercent(percent int, kind Kind, manual bool) (int, bool) {
+	if percent == 0 {
+		return kind.percent(), true
+	}
+	if !manual {
+		return percent, percent == kind.percent()
+	}
+	return percent, slices.Contains(manualPercents, percent)
 }
 
 // overlaps: as duas janelas [StartsAt, EndsAt) compartilham algum instante.
@@ -74,6 +113,7 @@ func overlaps(a, b Event) bool {
 type AdminEvent struct {
 	ID          int64      `json:"id"`
 	Kind        Kind       `json:"kind"`
+	Title       string     `json:"title,omitempty"`
 	Percent     int        `json:"percent"`
 	StartsAt    time.Time  `json:"starts_at"`
 	EndsAt      time.Time  `json:"ends_at"`
@@ -94,6 +134,8 @@ type AdminOverview struct {
 // ScheduleInput: dados para disparar agora (StartsAt nil) ou agendar evento manual.
 type ScheduleInput struct {
 	Kind     Kind
+	Title    string
+	Percent  int
 	StartsAt *time.Time
 	Duration time.Duration
 }
@@ -101,6 +143,8 @@ type ScheduleInput struct {
 // RescheduleInput: novos dados de um evento futuro (manual ou sorteado).
 type RescheduleInput struct {
 	Kind     Kind
+	Title    string
+	Percent  int
 	StartsAt time.Time
 	Duration time.Duration
 }
@@ -114,6 +158,7 @@ func toAdminEvent(e Event, now time.Time) AdminEvent {
 	return AdminEvent{
 		ID:          e.ID,
 		Kind:        e.Kind,
+		Title:       e.Title,
 		Percent:     e.Percent,
 		StartsAt:    e.StartsAt,
 		EndsAt:      e.EndsAt,
