@@ -4,6 +4,7 @@ import Animated, { SlideOutDown } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useKeyboardOverlap } from '../../hooks/useKeyboardOverlap'
 import { colors } from '../../theme/tokens'
+import { ErrorBoundary } from '../ErrorBoundary'
 import { SheetPortal } from './sheetHost'
 import { SHEET_OUT, useSheetMotion } from './useSheetMotion'
 
@@ -26,7 +27,9 @@ function FullFrame({ children }: { children: ReactNode }) {
 export function FullSheet({ onClose, children }: { onClose?: () => void; children: ReactNode }) {
   return (
     <SheetPortal onBack={onClose}>
-      <FullFrame>{children}</FullFrame>
+      <FullFrame>
+        <ErrorBoundary onBack={onClose}>{children}</ErrorBoundary>
+      </FullFrame>
     </SheetPortal>
   )
 }

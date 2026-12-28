@@ -24,19 +24,19 @@ import { ServerProfileHost } from '../../src/features/serverprofile/components/S
 import { XpEventBanner } from '../../src/features/xpEvents/components/XpEventBanner'
 import { colors } from '../../src/shared/theme/tokens'
 import { OfflineBanner } from '../../src/shared/ui/OfflineBanner'
-import { ScreenShell } from '../../src/shared/ui/ScreenShell'
+import { screenShell } from '../../src/shared/ui/ScreenShell'
 
 // Coluna única como o app web/desktop (ADR 0007): a lista é a tela principal e o canal abre por cima.
 export default function AppLayout() {
   useXpStatusEvents()
   const insets = useSafeAreaInsets()
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bgApp, paddingTop: insets.top, paddingBottom: insets.bottom }}>
+    <View style={{ flex: 1, backgroundColor: colors.bgApp, paddingTop: insets.top, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }}>
       <OfflineBanner />
       <AppUpdateBanner />
       <EmailVerifyBanner />
       <XpEventBanner />
-      <Stack screenLayout={({ children }) => <ScreenShell>{children}</ScreenShell>} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bgPrimary } }} />
+      <Stack screenLayout={screenShell} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bgPrimary } }} />
       <LevelSceneOverlay />
       <LevelUpBanner />
       <BadgeUnlockToast />

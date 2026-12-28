@@ -4,6 +4,7 @@ import Animated, { FadeOut, SlideOutDown } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useKeyboardOverlap } from '../../hooks/useKeyboardOverlap'
 import { colors, spacing } from '../../theme/tokens'
+import { ErrorBoundary } from '../ErrorBoundary'
 import { SheetDragArea } from './SheetDragArea'
 import { SheetPortal } from './sheetHost'
 import { SHEET_OUT, useSheetMotion } from './useSheetMotion'
@@ -44,7 +45,7 @@ function SheetFrame({ closeLabel, onClose, header, height, maxHeight = '90%', st
           <SheetDragArea motion={motion} onClose={onClose}>
             {header}
           </SheetDragArea>
-          {children}
+          <ErrorBoundary>{children}</ErrorBoundary>
         </Animated.View>
       </Animated.View>
     </View>
