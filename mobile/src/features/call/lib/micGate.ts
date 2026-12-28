@@ -10,7 +10,13 @@ import type { CallMedia } from './callMedia'
 export function gateMic(media: CallMedia): CallMedia {
   let wanted = false
   const open = (): boolean => usePushToTalkStore.getState().mode !== 'push' || useTalkButtonStore.getState().open
-  const apply = (): Promise<void> => media.setMicEnabled(wanted && open())
+  // Uma ordem por vez, com o estado da hora: soltar enquanto o microfone ainda abre (rede lenta) fecha logo depois.
+  let queue: Promise<void> = Promise.resolve()
+  const apply = (): Promise<void> => {
+    const next = queue.then(() => media.setMicEnabled(wanted && open()))
+    queue = next.catch(() => undefined)
+    return next
+  }
   let last = open()
   const onChange = (): void => {
     if (open() === last) return
