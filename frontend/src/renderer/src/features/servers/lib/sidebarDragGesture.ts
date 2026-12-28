@@ -21,6 +21,8 @@ export interface GestureEnv {
   autoScroll: (y: number) => boolean
   /** O arrasto terminou: `drop` = soltou (e não cancelou). */
   finish: (drop: boolean) => void
+  /** Toque longo que soltou sem mover o dedo (ex.: abrir menu de contexto). */
+  onHoldTap?: () => void
 }
 
 export interface PressInfo {
@@ -40,12 +42,24 @@ function swallowNextClick(events: EventTarget): void {
   setTimeout(() => events.removeEventListener('click', swallow, { capture: true }), 0)
 }
 
+/** Evita que o contextmenu tardio do Android feche ou reabra o menu aberto pelo onHoldTap. */
+function swallowNextContextMenu(events: EventTarget): void {
+  const swallow = (event: Event): void => {
+    event.preventDefault()
+    event.stopPropagation()
+  }
+  events.addEventListener('contextmenu', swallow, { capture: true, once: true })
+  setTimeout(() => events.removeEventListener('contextmenu', swallow, { capture: true }), 400)
+}
+
 /** Acompanha um toque/clique na linha até virar arrasto ou desistir. Devolve o cancelar. */
 export function startDragGesture(env: GestureEnv, press: PressInfo): () => void {
   const touch = press.pointerType !== 'mouse'
   const slop = touch ? TOUCH_SLOP : MOUSE_SLOP
   let active = false
   let last = { x: press.x, y: press.y }
+  let activatePoint = { x: press.x, y: press.y }
+  let movedAfterActivate = false
   let frame: number | null = null
   let hold: ReturnType<typeof setTimeout> | null = null
 
@@ -55,6 +69,8 @@ export function startDragGesture(env: GestureEnv, press: PressInfo): () => void 
   }
   const activate = (): void => {
     active = true
+    activatePoint = { ...last }
+    movedAfterActivate = false
     env.activate()
     env.move(last.x, last.y)
     frame = env.requestFrame(tick)
@@ -68,14 +84,21 @@ export function startDragGesture(env: GestureEnv, press: PressInfo): () => void 
     stop()
     if (!active) return
     swallowNextClick(env.events)
+    if (drop && touch && !movedAfterActivate && env.onHoldTap) {
+      swallowNextContextMenu(env.events)
+      env.finish(false)
+      env.onHoldTap()
+      return
+    }
     env.finish(drop)
   }
   const whileActive = (event: Event): void => {
     if (active) event.preventDefault()
   }
-  const movedFarEnough = (x: number, y: number): boolean => Math.hypot(x - press.x, y - press.y) >= slop
+  const movedFrom = (origin: { x: number; y: number }, x: number, y: number): boolean =>
+    Math.hypot(x - origin.x, y - origin.y) >= slop
   const beforeActive = (x: number, y: number): void => {
-    if (!movedFarEnough(x, y)) return
+    if (!movedFrom(press, x, y)) return
     if (touch) stop()
     else activate()
   }
@@ -83,8 +106,14 @@ export function startDragGesture(env: GestureEnv, press: PressInfo): () => void 
     const { pointerId, clientX, clientY } = event as PointerEvent
     if (pointerId !== press.pointerId) return
     last = { x: clientX, y: clientY }
-    if (active) env.move(clientX, clientY)
-    else beforeActive(clientX, clientY)
+    if (!active) {
+      beforeActive(clientX, clientY)
+      return
+    }
+    if (touch && !movedAfterActivate && movedFrom(activatePoint, clientX, clientY)) {
+      movedAfterActivate = true
+    }
+    env.move(clientX, clientY)
   }
   const samePointer = (event: Event): boolean => (event as PointerEvent).pointerId === press.pointerId
   const listeners: [string, EventListener, AddEventListenerOptions?][] = [

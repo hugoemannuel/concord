@@ -147,6 +147,59 @@ describe('gesto com toque', () => {
     events.dispatchEvent(menu)
     expect(menu.defaultPrevented).toBe(true)
   })
+  it('toque longo que solta parado com onHoldTap chama finish(false), onHoldTap e engole o clique', () => {
+    const events = new EventTarget()
+    const onHoldTap = vi.fn()
+    const env: GestureEnv = {
+      events,
+      requestFrame: () => 1,
+      cancelFrame: vi.fn(),
+      activate: vi.fn(),
+      move: vi.fn(),
+      autoScroll: () => false,
+      finish: vi.fn(),
+      onHoldTap
+    }
+    startDragGesture(env, { pointerId: 1, pointerType: 'touch', x: 100, y: 100 })
+    vi.advanceTimersByTime(HOLD_MS)
+    expect(env.activate).toHaveBeenCalledTimes(1)
+    events.dispatchEvent(pointer('pointermove', { clientX: 104, clientY: 103 }))
+    events.dispatchEvent(pointer('pointerup', { clientX: 104, clientY: 103 }))
+    expect(env.finish).toHaveBeenCalledWith(false)
+    expect(onHoldTap).toHaveBeenCalledTimes(1)
+    const click = new Event('click', { cancelable: true })
+    events.dispatchEvent(click)
+    expect(click.defaultPrevented).toBe(true)
+    const lateCtx = new Event('contextmenu', { cancelable: true })
+    events.dispatchEvent(lateCtx)
+    expect(lateCtx.defaultPrevented).toBe(true)
+  })
+  it('toque longo que move depois de ativar chama finish(true) e não chama onHoldTap', () => {
+    const events = new EventTarget()
+    const onHoldTap = vi.fn()
+    const env: GestureEnv = {
+      events,
+      requestFrame: () => 1,
+      cancelFrame: vi.fn(),
+      activate: vi.fn(),
+      move: vi.fn(),
+      autoScroll: () => false,
+      finish: vi.fn(),
+      onHoldTap
+    }
+    startDragGesture(env, { pointerId: 1, pointerType: 'touch', x: 100, y: 100 })
+    vi.advanceTimersByTime(HOLD_MS)
+    events.dispatchEvent(pointer('pointermove', { clientX: 100, clientY: 120 }))
+    events.dispatchEvent(pointer('pointerup', { clientX: 100, clientY: 120 }))
+    expect(env.finish).toHaveBeenCalledWith(true)
+    expect(onHoldTap).not.toHaveBeenCalled()
+  })
+  it('toque longo sem onHoldTap continua concluindo o arrasto com finish(true)', () => {
+    const { events, env } = setup('touch')
+    vi.advanceTimersByTime(HOLD_MS)
+    events.dispatchEvent(pointer('pointerup', { clientX: 100, clientY: 100 }))
+    expect(env.finish).toHaveBeenCalledWith(true)
+  })
 })
 
 describe('abrir categoria recolhida', () => {
