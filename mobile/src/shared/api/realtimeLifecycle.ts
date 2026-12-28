@@ -9,6 +9,8 @@ interface Retryable {
   retryNow(): void
   suspend(): void
   resume(): void
+  /** Confere se a conexão aberta ainda responde; se não, reconecta. */
+  probe(): void
 }
 
 interface AppStateSource {
@@ -16,7 +18,7 @@ interface AppStateSource {
 }
 
 interface NetInfoSource {
-  addEventListener(handler: (state: { isConnected: boolean | null }) => void): () => void
+  addEventListener(handler: (state: { isConnected: boolean | null; type?: string }) => void): () => void
 }
 
 interface KeepAlive {
@@ -36,6 +38,7 @@ export function bindRealtimeLifecycle(
   { keepAlive, onKeepAliveChange }: KeepAlive = NEVER
 ): () => void {
   let background = false
+  let network: string | undefined
   /** Em segundo plano e sem motivo para ficar online (chamada): fecha a conexão. */
   const evaluate = (): void => {
     if (background && !keepAlive()) client.suspend()
@@ -44,13 +47,19 @@ export function bindRealtimeLifecycle(
     if (state === 'active') {
       background = false
       client.resume()
+      // Em chamada a conexão não foi fechada, mas o sistema pode tê-la derrubado sem avisar.
+      client.probe()
     } else if (state === 'background') {
       background = true
       evaluate()
     }
   })
   const net = netInfo.addEventListener((state) => {
-    if (state.isConnected === true) client.retryNow()
+    if (state.isConnected !== true) return
+    client.retryNow()
+    // Wi-Fi para 4G (ou o contrário) sem cair: a conexão ficou na rede antiga e pode estar meio aberta.
+    if (network !== undefined && state.type !== network) client.probe()
+    network = state.type
   })
   const offKeepAlive = onKeepAliveChange(evaluate)
   return () => {

@@ -4,11 +4,16 @@ import type { Message } from '../../chat/api/messages'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useActiveRoomStore } from '../../chat/store/activeRoomStore'
 import { friendNicknames } from '../../personalNotes/store/friendNicknameStore'
+import type { ChosenStatus } from '../../friends/lib/presenceStatus'
 import { presentInApp } from '../lib/expoPush'
 import { inAppNotificationFor } from '../lib/inAppNotification'
 import { channelDecision } from '../lib/channelDecision'
+import { useNotificationPrefsStore } from '../store/notificationPrefsStore'
 import { topicOfMessage } from '../../topics/lib/topicArrival'
 import { roleIdsOf, useMyRolesStore, type MemberRolesPayload } from '../../servers/store/myRolesStore'
+
+/** "Não perturbe" e os avisos desligados neste aparelho calam tudo, como o push. */
+const canAlert = (status: ChosenStatus | undefined): boolean => status !== 'dnd' && useNotificationPrefsStore.getState().enabled
 
 /** Com o app aberto o servidor não manda push: este hook avisa de DM e de menção que chegam fora da conversa aberta. */
 export function useInAppNotifications(): void {
@@ -32,6 +37,7 @@ export function useInAppNotifications(): void {
       }
       // Mensagem de tópico que não está aberto chega como topic:message, a quem participa ou foi marcado.
       if (event.type !== 'message:create' && event.type !== 'topic:message') return
+      if (!canAlert(me.status)) return
       const payload = event.payload as { message?: Message; server_id?: string; age_restricted?: boolean }
       const myRoleIds = roleIdsOf(useMyRolesStore.getState(), me.id, payload.server_id)
       const topic = payload.message && topicOfMessage(payload.message)

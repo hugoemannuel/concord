@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, radius, spacing } from '../../../../shared/theme/tokens'
@@ -73,6 +74,11 @@ function AccountModals({ user, modal, birthday, onClose, onSaved }: AccountModal
   return null
 }
 
+function EditProfileButton() {
+  const router = useRouter()
+  return <Button title="Editar perfil de usuário" onPress={() => router.push('/configuracoes/profiles')} />
+}
+
 /**
  * Configurações → Minha conta, como no Discord: o cartão do perfil e os dados da conta. Cada linha que dá
  * para mudar tem um "Editar" que abre o modal dela e salva na hora (o @ e o e-mail pedem a senha atual).
@@ -90,6 +96,7 @@ export function MyAccountSection() {
   return (
     <View style={styles.section}>
       <ProfileCard profile={user} status={presence} />
+      <EditProfileButton />
       {saved ? (
         <Text accessibilityRole="alert" style={styles.saved}>
           {saved}

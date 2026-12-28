@@ -7,6 +7,7 @@ import { useNotifySettingsStore } from '../../../notifications/store/notifySetti
 import type { Channel, ChannelCategory } from '../../api/channels'
 import { isDeletableChannel } from '../../lib/channelDeletion'
 import { channelTitle } from '../../lib/channelNames'
+import { MarkChannelReadItem } from '../menu/MarkReadItems'
 import { CategoryMoveItems, ChannelCategoryField, ChannelMoveItems } from './MoveItems'
 import { useChannelEditorStore } from '../../store/channelEditorStore'
 
@@ -33,6 +34,7 @@ export function ChannelMenuSheet({ serverId, channel, canManage, canManageRoles 
   return (
     <ModalSheet title={channelTitle(channel)} onClose={close}>
       <View accessibilityRole="menu" style={styles.list}>
+        <MarkChannelReadItem channelId={channel.id} serverId={serverId} onDone={close} />
         {channel.type !== 'voice' ? (
           <Item
             icon="notifications-outline"

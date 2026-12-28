@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native'
-import { colors, spacing } from '../../../shared/theme/tokens'
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native'
+import { colors, MAX_CONTENT_WIDTH, spacing } from '../../../shared/theme/tokens'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { IconButton } from '../../../shared/ui/IconButton'
+import { KeyboardScreen } from '../../../shared/ui/KeyboardScreen'
 import { useAuthStore } from '../../auth/store/authStore'
 import { BotCardExtras } from '../../bots/components/card/BotCardExtras'
 import { CardProfileNotice } from '../../memberProfiles/components/CardProfileNotice'
@@ -60,7 +61,7 @@ export function ProfileScreen({
   const activeTab = resolveProfileTab(requestedTab, tabs)
 
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+    <KeyboardScreen style={styles.screen}>
       <View style={styles.header}>
         <IconButton icon="arrow-back" label="Voltar" onPress={onBack} />
       </View>
@@ -109,13 +110,13 @@ export function ProfileScreen({
           <ActivityIndicator testID="profile-loading" color={colors.brand} />
         </View>
       )}
-    </KeyboardAvoidingView>
+    </KeyboardScreen>
   )
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bgPrimary },
   header: { paddingHorizontal: spacing.sm },
-  scroll: { padding: spacing.lg, gap: spacing.lg },
+  scroll: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', padding: spacing.lg, gap: spacing.lg },
   center: { flex: 1, justifyContent: 'center', gap: spacing.lg, padding: spacing.xl }
 })

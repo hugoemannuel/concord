@@ -55,6 +55,12 @@ describe('applyMessageEvent', () => {
     expect(unpinned?.[0].pinned_at).toBeNull()
   })
 
+  // Regressão: editar uma antiga não carregada a punha sozinha no fim do histórico, e a rolagem pulava tudo no meio.
+  it('edição de mensagem que não está carregada não entra na lista', () => {
+    const list = [msg('m5')]
+    expect(applyMessageEvent(list, { type: 'message:update', payload: { message: msg('m1') } }, channel)).toBe(list)
+  })
+
   it('evento que não é de mensagem: null', () => {
     expect(applyMessageEvent([msg('m1')], { type: 'presence:update', payload: {} }, channel)).toBeNull()
   })
@@ -92,5 +98,19 @@ describe('applyMessageEvent', () => {
     it('tópico de outro canal não mexe nesta lista', () => {
       expect(applyMessageEvent([msg('m1')], { type: 'topic:create', payload: { parent_id: 'c2', topic } }, channel)).toBeNull()
     })
+  })
+
+  it('limpeza das minhas mensagens: saem as minhas do período, só nas salas do alcance', () => {
+    const now = Date.parse('2026-12-01T10:30:00Z')
+    const old = msg('m0', { created_at: '2026-12-01T08:00:00Z' })
+    const list = [msg('m3', { author_id: 'u2', reply_to_id: 'm1', reply_to: { id: 'm1', author_id: 'u1', content: 'm1' } }), msg('m1'), old]
+    const purge = { scope: { where: 'server', targetId: 's1', since: '1h' }, me: 'u1', now, channelIds: ['c1'], systemChannelIds: [] as string[] }
+    const run = (over: object) => applyMessageEvent(list, { type: 'local:messages:purged', payload: { purge: { ...purge, ...over } } }, channel)
+    expect(run({})?.map((m) => m.id)).toEqual(['m3', 'm0'])
+    expect(run({})?.[0].reply_to).toBeNull()
+    expect(run({ scope: { where: 'all', since: 'all' } })?.map((m) => m.id)).toEqual(['m3'])
+    expect(run({ channelIds: ['c2'] })).toBeNull()
+    expect(run({ systemChannelIds: ['c1'] })).toBeNull()
+    expect(run({ scope: { where: 'dms', since: 'all' } })).toBeNull()
   })
 })

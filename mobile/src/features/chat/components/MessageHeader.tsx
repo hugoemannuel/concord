@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons'
 import { StyleSheet, Text, View } from 'react-native'
 import { legible } from '../../../shared/theme/legible'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
@@ -16,6 +17,17 @@ import { useMessageTextInfo } from './markdown/messageTextContext'
 /** De quem é o perfil que o nome e a foto abrem: webhook não tem perfil. */
 export const personIdOf = (message: Message): string | undefined => (message.webhook_id ? undefined : message.author_id)
 
+/** O alfinete amarelo da mensagem fixada: ao lado da hora ou, na continuação de um bloco, em cima do texto. */
+export function PinnedBadge({ message }: { message: Message }) {
+  if (!message.pinned_at) return null
+  return (
+    <View accessible accessibilityLabel="Mensagem fixada" style={styles.pinned}>
+      <Ionicons name="pin" size={12} color={colors.textWarning} />
+      <Text style={styles.pinnedText}>fixada</Text>
+    </View>
+  )
+}
+
 interface MessageHeaderProps {
   message: Message
   name: string
@@ -27,7 +39,7 @@ interface MessageHeaderProps {
 export function MessageHeader({ message, name, timeZone, onOpenProfile }: MessageHeaderProps) {
   const personId = personIdOf(message)
   const info = useMessageTextInfo()
-  const look = personId ? info?.looks?.get(personId) : undefined
+  const look = info?.looks?.get(personId ?? '')
   const nameStyle = personId ? authorNameStyle(message.author, name, info?.profiles?.[personId]) : undefined
   return (
     <View style={styles.head}>
@@ -41,6 +53,7 @@ export function MessageHeader({ message, name, timeZone, onOpenProfile }: Messag
       <RoleIcon role={look?.iconRole} />
       <Text style={styles.time}>{timeLabel(message.created_at, new Date(), timeZone)}</Text>
       <ExpiryMark expiresAt={message.expires_at} />
+      <PinnedBadge message={message} />
     </View>
   )
 }
@@ -48,6 +61,8 @@ export function MessageHeader({ message, name, timeZone, onOpenProfile }: Messag
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   name: { flexShrink: 1 },
-  author: { color: colors.textStrong, fontSize: fontSize.md, fontWeight: '700' },
-  time: { color: colors.textFaint, fontSize: fontSize.xs }
+  author: { fontSize: fontSize.md, fontWeight: '700' },
+  time: { color: colors.textFaint, fontSize: fontSize.xs },
+  pinned: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  pinnedText: { color: colors.textWarning, fontSize: fontSize.xs, fontWeight: '500' }
 })

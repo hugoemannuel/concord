@@ -7,9 +7,10 @@ import {
   fetchAdminXpEvents,
   updateAdminXpEvent
 } from '../api/xpEventsAdmin'
-import type { XpEvent } from '../lib/xpEvents'
 import {
   adminXpErrorMessage,
+  cleanDraftTitle,
+  eventSignature,
   type AdminXpEvent,
   type AdminXpOverview,
   type XpEventDraft
@@ -17,10 +18,6 @@ import {
 import { useXpEventStore } from '../store/xpEventStore'
 
 export type LoadStatus = 'loading' | 'ok' | 'error'
-
-function eventSig(ev: XpEvent | null): string {
-  return ev ? `${ev.kind}@${ev.starts_at}@${ev.ends_at}` : ''
-}
 
 function buildStartIso(draft: XpEventDraft): string | undefined {
   if (draft.mode === 'now') return undefined
@@ -34,7 +31,7 @@ export function useXpEventsAdmin() {
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
 
-  const liveKey = useXpEventStore((s) => `${eventSig(s.active)}|${eventSig(s.next)}`)
+  const liveKey = useXpEventStore((s) => `${eventSignature(s.active)}|${eventSignature(s.next)}`)
   const prevLiveKey = useRef(liveKey)
 
   const load = useCallback(async (silent = false) => {
@@ -64,6 +61,8 @@ export function useXpEventsAdmin() {
       try {
         await createAdminXpEvent({
           kind: draft.kind,
+          title: cleanDraftTitle(draft.title),
+          percent: draft.percent,
           starts_at: buildStartIso(draft),
           minutes: draft.minutes
         })
@@ -90,7 +89,13 @@ export function useXpEventsAdmin() {
       setSaving(true)
       setFormError(null)
       try {
-        await updateAdminXpEvent(id, { kind: draft.kind, starts_at: startsAt, minutes: draft.minutes })
+        await updateAdminXpEvent(id, {
+          kind: draft.kind,
+          title: cleanDraftTitle(draft.title),
+          percent: draft.percent,
+          starts_at: startsAt,
+          minutes: draft.minutes
+        })
         showToast.success('Evento atualizado.')
         await load(true)
         return true

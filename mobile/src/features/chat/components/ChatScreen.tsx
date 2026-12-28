@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react'
-import { KeyboardAvoidingView, Platform, StyleSheet } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useMemo, type ReactNode } from 'react'
+import { StyleSheet } from 'react-native'
+import { useScreenSeen } from '../../../shared/hooks/useScreenSeen'
 import { colors } from '../../../shared/theme/tokens'
+import { KeyboardScreen } from '../../../shared/ui/KeyboardScreen'
 import { useActiveRoom } from '../hooks/useActiveRoom'
 import { useChatActions } from '../hooks/useChatActions'
 import { useRoomMessages, type ChatTarget } from '../hooks/useRoomMessages'
@@ -66,39 +67,34 @@ const PRESENTATION: Record<ChatVariant, { prefix: string; label: (title: string)
 
 /** Chat em tela cheia de um canal de texto, de um tópico, de uma DM ou de um grupo: cabeçalho, histórico e campo de envio. */
 export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile, onCall, onOpenChannel, onBack, headerTools, banner, topic }: ChatScreenProps) {
-  const { prefix, label, target } = PRESENTATION[variant]
+  const { prefix, label, target: kind } = PRESENTATION[variant]
+  const target = useMemo<ChatTarget>(() => ({ kind, id }), [kind, id])
 
-  useActiveRoom(target, id, serverId)
-  const { messages, status, hasMore, loadMore, send, retry, patchMessage, dropMessage } = useRoomMessages({ kind: target, id })
-  const { meId, permissions, actions, listRef, rowActions, textInfo, typing, composer } = useChatActions({ target: { kind: target, id }, serverId, messages, send, patchMessage, dropMessage })
-  useSuperBursts({ kind: target, id }, messages)
-  // O layout do app tem paddingTop (área segura): o KeyboardAvoidingView mede a posição relativa ao pai
-  // e não a conta, então sem este deslocamento o campo de envio ficava atrás do teclado.
-  const { top } = useSafeAreaInsets()
-  const room = `${target}:${id}`
-  const viewOnceAllowed = useViewOnceAllowed(room, serverId)
-  const disappearing = useRoomDisappearing(room, serverId)
+  const seen = useScreenSeen()
+  useActiveRoom(kind, id, serverId, seen)
+  const { messages, status, send, retry, patchMessage, dropMessage, showAround, ...history } = useRoomMessages(target, seen)
   // O servidor apaga as vencidas no próximo ciclo; aqui elas somem na hora.
   const visibleMessages = useHideExpired(messages)
+  const { meId, permissions, actions, listRef, rowActions, textInfo, typing, composer } = useChatActions({ target, serverId, messages: visibleMessages, send, patchMessage, dropMessage, showAround })
+  useSuperBursts(target, messages)
+  const room = `${kind}:${id}`
+  const viewOnceAllowed = useViewOnceAllowed(room, serverId)
+  const disappearing = useRoomDisappearing(room, serverId)
   // Resultado da busca que pediu esta sala: pula até a mensagem quando ela carrega.
   useSearchJump(room, status === 'ready', rowActions.jumpTo)
-  const clock = target === 'conversation' ? <DisappearingButton conversationId={id} current={disappearing} /> : <ChannelDisappearingMark seconds={disappearing} />
+  const clock = kind === 'conversation' ? <DisappearingButton conversationId={id} current={disappearing} /> : <ChannelDisappearingMark seconds={disappearing} />
   return (
-    <KeyboardAvoidingView
-      style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={top}
-    >
+    <KeyboardScreen style={styles.screen}>
       <ServerBackdrop serverId={serverId} />
       <ChatTop
-        kind={target}
+        kind={kind}
         id={id}
         title={title}
         prefix={prefix}
         serverId={serverId}
         onBack={onBack}
         onPressName={peerId && onOpenProfile ? () => onOpenProfile(peerId) : undefined}
-        onCall={target === 'conversation' ? onCall : undefined}
+        onCall={kind === 'conversation' ? onCall : undefined}
         onOpenProfile={onOpenProfile}
         onOpenChannel={onOpenChannel}
         clock={clock}
@@ -113,9 +109,15 @@ export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile
           <MessageList
             listRef={listRef}
             messages={visibleMessages}
+            meId={meId}
             status={status}
-            hasMore={hasMore}
-            onLoadMore={() => void loadMore()}
+            hasMore={history.hasMore}
+            onLoadMore={() => void history.loadMore()}
+            detached={history.detached}
+            missed={history.missed}
+            onLoadNewer={() => void history.loadNewer()}
+            onReturnToPresent={() => void retry()}
+            atEnd={history.atEnd}
             onRetry={() => void retry()}
             onOpenProfile={onOpenProfile}
             tail={{ room, serverId: serverId ?? null }}
@@ -133,8 +135,8 @@ export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile
         )}
       </RulesGate>
       <SuperReactionBursts />
-      <MessageActionsLayer actions={actions} meId={meId} permissions={permissions} serverId={target === 'channel' ? serverId : undefined} />
-    </KeyboardAvoidingView>
+      <MessageActionsLayer actions={actions} meId={meId} permissions={permissions} serverId={kind === 'channel' ? serverId : undefined} />
+    </KeyboardScreen>
   )
 }
 

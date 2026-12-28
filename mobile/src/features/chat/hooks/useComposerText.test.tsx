@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react-native'
 import { realtime } from '../../../shared/api/realtime'
 import { useAuthStore } from '../../auth/store/authStore'
 import type { MentionDirectory } from '../lib/mentionDirectory'
+import { mentionPicks, textDrafts } from '../store/drafts'
 import { useComposerText } from './useComposerText'
 
 jest.mock('../../../shared/api/realtime', () => ({ realtime: { sendEvent: jest.fn() } }))
@@ -28,6 +29,8 @@ async function type(hook: Awaited<ReturnType<typeof setup>>, text: string) {
 
 beforeEach(() => {
   jest.clearAllMocks()
+  textDrafts.store.getState().clear()
+  mentionPicks.store.getState().clear()
   useAuthStore.setState({ user: { id: 'eu', username: 'hugo' } as never })
 })
 
@@ -75,5 +78,44 @@ describe('useComposerText', () => {
     await act(async () => hook.result.current.replace('/play'))
     expect(hook.result.current.text).toBe('/play')
     expect(realtime.sendEvent).not.toHaveBeenCalled()
+  })
+
+  it('sair da sala e voltar: o rascunho continua, e o de uma sala não passa para a outra', async () => {
+    const first = await setup()
+    await type(first, 'ainda escrevendo')
+    await first.unmount()
+    const again = await setup()
+    expect(again.result.current.text).toBe('ainda escrevendo')
+    const other = await renderHook(() => useComposerText({ room: 'channel:c2' }))
+    expect(other.result.current.text).toBe('')
+  })
+
+  it('emoji entra onde está o cursor, e o seguinte vem logo depois', async () => {
+    const hook = await setup()
+    await type(hook, 'oi gente')
+    await act(async () => hook.result.current.select(2))
+    let caret = 0
+    await act(async () => {
+      caret = hook.result.current.insert('👍')
+    })
+    expect(hook.result.current.text).toBe('oi👍 gente')
+    expect(caret).toBe(4)
+    await act(async () => void hook.result.current.insert('🔥'))
+    expect(hook.result.current.text).toBe('oi👍🔥 gente')
+  })
+
+  it('editando: o campo mostra a mensagem e o rascunho volta no fim, sem o que foi editado', async () => {
+    type Props = { editing: { id: string; content: string } | null }
+    const hook = await renderHook((p: Props) => useComposerText({ room: 'channel:c1', editing: p.editing }), { initialProps: { editing: null } as Props })
+    await act(async () => hook.result.current.change('rascunho'))
+    await hook.rerender({ editing: { id: 'm1', content: 'texto antigo' } })
+    expect(hook.result.current.text).toBe('texto antigo')
+    await act(async () => hook.result.current.change('texto novo'))
+    expect(hook.result.current.text).toBe('texto novo')
+    expect(textDrafts.get('channel:c1')).toBe('rascunho')
+    await hook.rerender({ editing: null })
+    expect(hook.result.current.text).toBe('rascunho')
+    await hook.rerender({ editing: { id: 'm1', content: 'texto antigo' } })
+    expect(hook.result.current.text).toBe('texto antigo')
   })
 })

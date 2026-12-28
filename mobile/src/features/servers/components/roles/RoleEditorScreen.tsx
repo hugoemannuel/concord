@@ -11,6 +11,7 @@ import { useServerSettingsAccess } from '../../hooks/useServerSettingsAccess'
 import { actionErrorMessage } from '../../lib/permissionErrors'
 import { canGrant, Perm, type Role } from '../../lib/permissions'
 import { deleteServerRole } from '../../lib/roleActions'
+import { adminPermBlockedReason } from '../../lib/roleAutoAssign'
 import { isManagedRole } from '../../lib/roleList'
 import type { ServerAccess } from '../../lib/serverAccess'
 import { useServerRolesStore } from '../../store/serverRolesStore'
@@ -94,8 +95,9 @@ interface TabBodyProps {
 }
 
 function TabBody({ tab, serverId, role, access, manageable, edits }: TabBodyProps) {
-  if (tab === 'display') return <RoleDisplayTab serverId={serverId} role={role} draft={edits.draft} onChange={edits.change} disabled={!manageable} />
-  if (tab === 'permissions') return <PermissionList value={edits.draft.permissions} onChange={(v) => edits.change('permissions', v)} canToggle={(bit) => manageable && canGrant(access.perms, bit)} />
+  const canAdmin = access.isOwner || access.can(Perm.ADMINISTRATOR)
+  if (tab === 'display') return <RoleDisplayTab serverId={serverId} role={role} draft={edits.draft} onChange={edits.change} disabled={!manageable} canAdmin={canAdmin} />
+  if (tab === 'permissions') return <PermissionList value={edits.draft.permissions} onChange={(v) => edits.change('permissions', v)} canToggle={(bit) => manageable && canGrant(access.perms, bit)} adminBlockedReason={adminPermBlockedReason(edits.draft.autoAssign)} />
   return <RoleMembers serverId={serverId} role={role} manageable={manageable} access={access} />
 }
 

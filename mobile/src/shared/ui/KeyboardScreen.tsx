@@ -1,14 +1,15 @@
 import type { ReactNode } from 'react'
-import { KeyboardAvoidingView, Platform, type StyleProp, type ViewStyle } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { View, type StyleProp, type ViewStyle } from 'react-native'
+import { useKeyboardOverlap } from '../hooks/useKeyboardOverlap'
+import { useScreenInFront } from './sheet/sheetHost'
 
-/** Tela inteira que encolhe com o teclado: o campo com o cursor não fica atrás dele. */
+/** Tela inteira que encolhe com o teclado: o campo com o cursor não fica atrás dele, com ou sem faixa no topo. */
 export function KeyboardScreen({ style, children }: { style: StyleProp<ViewStyle>; children: ReactNode }) {
-  // O layout do app já desceu a tela pela área segura, e o KeyboardAvoidingView mede a posição relativa ao pai.
-  const { top } = useSafeAreaInsets()
+  // Com uma folha ou outra tela por cima, o teclado é dela: esta não se mexe.
+  const { ref, overlap, onLayout } = useKeyboardOverlap(useScreenInFront())
   return (
-    <KeyboardAvoidingView style={style} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={top}>
+    <View ref={ref} onLayout={onLayout} style={[style, overlap > 0 && { paddingBottom: overlap }]}>
       {children}
-    </KeyboardAvoidingView>
+    </View>
   )
 }

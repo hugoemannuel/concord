@@ -4,11 +4,13 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { showToast } from '../../../../shared/store/toastStore'
 import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../../shared/theme/tokens'
 import { Button } from '../../../../shared/ui/Button'
+import { LoadFailed } from '../../../../shared/ui/LoadFailed'
 import { SwitchRow } from '../../../../shared/ui/SwitchRow'
 import { useFriendsStore } from '../../../friends/store/friendsStore'
 import { LegalFooter } from '../../../legal/components/LegalLinks'
 import { RankVisibilityToggle } from '../../../rankprivacy/components/RankVisibilityToggle'
 import { HistorySection } from '../../../messagepurge/components/HistorySection'
+import { TelemetryPrivacyNote } from '../../../observability/components/TelemetryPrivacyNote'
 import { UsagePrivacyNote } from '../../../usage/components/UsagePrivacyNote'
 import { AgeGateSettings } from '../../../agegate/components/AgeGateSettings'
 import { getPrivacy, updatePrivacy, type FriendRequestPolicy, type Privacy } from '../../../profile/api/users'
@@ -28,18 +30,24 @@ export function blockedLabel(count: number): string {
 const errorText = (err: unknown): string => (err instanceof Error && err.message ? err.message : 'Não foi possível salvar.')
 
 /** Carrega e salva na hora (otimista; volta ao anterior se o servidor recusar), como no desktop. */
-function usePrivacy(): { privacy: Privacy | null; saving: boolean; save: (next: Privacy) => void } {
+function usePrivacy(): { privacy: Privacy | null; failed: boolean; saving: boolean; retry: () => void; save: (next: Privacy) => void } {
   const [privacy, setPrivacy] = useState<Privacy | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const [saving, setSaving] = useState(false)
   useEffect(() => {
     let cancelled = false
     getPrivacy()
       .then((p) => !cancelled && setPrivacy(p))
-      .catch(() => showToast('Não foi possível carregar a privacidade.', 'error'))
+      .catch(() => !cancelled && setFailed(true))
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [attempt])
+  const retry = (): void => {
+    setFailed(false)
+    setAttempt((n) => n + 1)
+  }
   const save = (next: Privacy): void => {
     const previous = privacy
     setPrivacy(next)
@@ -52,7 +60,7 @@ function usePrivacy(): { privacy: Privacy | null; saving: boolean; save: (next: 
       })
       .finally(() => setSaving(false))
   }
-  return { privacy, saving, save }
+  return { privacy, failed, saving, retry, save }
 }
 
 function PolicyOption({ policy, checked, disabled, onPress }: { policy: (typeof POLICIES)[number]; checked: boolean; disabled: boolean; onPress: () => void }) {
@@ -69,11 +77,12 @@ function PolicyOption({ policy, checked, disabled, onPress }: { policy: (typeof 
 
 /** Configurações → Privacidade e segurança: pedido de amizade, DMs de membros, bloqueados e os documentos. */
 export function PrivacySection() {
-  const { privacy, saving, save } = usePrivacy()
+  const { privacy, failed, saving, retry, save } = usePrivacy()
   const blocked = useFriendsStore((s) => s.blocked.length)
   useEffect(() => {
     if (useFriendsStore.getState().status === 'idle') void useFriendsStore.getState().load()
   }, [])
+  if (failed) return <LoadFailed text="Não foi possível carregar a privacidade." onRetry={retry} />
   if (!privacy) return <ActivityIndicator color={colors.textMuted} />
   return (
     <View style={styles.body}>
@@ -101,6 +110,7 @@ export function PrivacySection() {
         <AgeGateSettings />
       </View>
       <HistorySection />
+      <TelemetryPrivacyNote />
       <UsagePrivacyNote />
       <View style={styles.section}>
         <Text style={styles.heading}>Usuários bloqueados</Text>

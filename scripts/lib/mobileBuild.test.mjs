@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { ANDROID_RELEASE_APK_URL, apkInfo, buildDir, buildPlan, cmakeDirProperty, ninjaSupportsLongPaths, syncArgs, updateManifest, versionCodeFrom } from './mobileBuild.mjs'
+import { ANDROID_RELEASE_APK_URL, apkInfo, buildDir, buildPlan, cmakeDirProperty, minVersionFor, ninjaSupportsLongPaths, syncArgs, updateManifest, versionCodeFrom } from './mobileBuild.mjs'
 
 const SIGNING = {
   SALINHA_KEYSTORE_PATH: 'C:/chaves/salinha.jks',
@@ -160,5 +160,13 @@ test('versionCode vem da contagem de commits; sem número válido, 1', () => {
 
 test('android.json leva a versão e o endereço do APK', () => {
   assert.deepEqual(updateManifest(7, ANDROID_RELEASE_APK_URL), { versionCode: 7, apk: ANDROID_RELEASE_APK_URL })
+  assert.deepEqual(updateManifest(7, 'https://x/a.apk', 5), { versionCode: 7, apk: 'https://x/a.apk', minVersionCode: 5 })
   assert.equal(ANDROID_RELEASE_APK_URL, 'https://github.com/hugoemannuel/concord/releases/download/android/salinha.apk')
+})
+
+test('versão mínima: --obrigatoria sobe para a publicada; sem ela, continua a que já valia', () => {
+  assert.equal(minVersionFor({ required: true, versionCode: 9, previous: { minVersionCode: 5 } }), 9)
+  assert.equal(minVersionFor({ required: false, versionCode: 9, previous: { minVersionCode: 5 } }), 5)
+  assert.equal(minVersionFor({ required: false, versionCode: 9, previous: null }), 0)
+  assert.equal(minVersionFor({ required: false, versionCode: 9, previous: { minVersionCode: 12 } }), 9)
 })

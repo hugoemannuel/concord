@@ -24,6 +24,19 @@ export function splitCustomEmojis(text: string): EmojiPart[] {
   return parts
 }
 
+/** Mais que isso numa mensagem só de emojis e eles voltam ao tamanho normal. */
+const MAX_JUMBO = 27
+
+/** Mensagem só com emojis personalizados (e espaços): mostra grandes, como no desktop. */
+export function isEmojiOnly(parts: { text: string; emoji?: unknown }[]): boolean {
+  let count = 0
+  for (const part of parts) {
+    if (part.emoji) count++
+    else if (part.text.trim()) return false
+  }
+  return count > 0 && count <= MAX_JUMBO
+}
+
 export function emojiFileUrl(apiBaseUrl: string, emojiId: string, token: string): string {
   return `${apiBaseUrl}/emojis/${encodeURIComponent(emojiId)}/file?token=${encodeURIComponent(token)}`
 }

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../shared/theme/tokens'
 import { Button } from '../../../shared/ui/Button'
-import { IconButton } from '../../../shared/ui/IconButton'
+import { Sheet } from '../../../shared/ui/sheet/Sheet'
+import { SheetHeader } from '../../../shared/ui/sheet/SheetHeader'
 import { useAuthStore } from '../../auth/store/authStore'
 import type { Badge } from '../api/badges'
 import { badgeLabel, selectedBadge, visibleBadges } from '../lib/badges'
@@ -34,7 +34,7 @@ function EarnedGrid({ badges, loading, self, selected, onSelect }: { badges: Bad
   )
 }
 
-function ModalBody({ target, onClose }: { target: BadgesModalTarget; onClose: () => void }) {
+function ModalBody({ target }: { target: BadgesModalTarget }) {
   const entry = useBadgeStore((s) => s.byUser[target.userId])
   const [picked, setPicked] = useState<{ target: BadgesModalTarget; category: string } | null>(null)
   const visible = visibleBadges(entry?.badges)
@@ -56,11 +56,7 @@ function ModalBody({ target, onClose }: { target: BadgesModalTarget; onClose: ()
   }
   return (
     <>
-      <View style={styles.header}>
-        <Text accessibilityRole="header" style={styles.heading}>{self ? 'Seus badges' : `Badges de ${target.name}`}</Text>
-        <IconButton icon="close" label="Fechar" onPress={onClose} />
-      </View>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         <Text style={styles.empty}>{self ? 'Os badges aparecem conforme você usa a Salinha.' : `Explore os badges de ${target.name} ou veja os seus.`}</Text>
         <EarnedGrid badges={visible} loading={!entry && !settled} self={self} selected={current?.category} onSelect={(category) => setPicked({ target, category })} />
         {current ? <BadgeDetail badge={current} self={self} ownerName={target.name} streak={entry?.streak} /> : null}
@@ -85,23 +81,17 @@ function ModalBody({ target, onClose }: { target: BadgesModalTarget; onClose: ()
 export function BadgesModal() {
   const target = useBadgeStore((s) => s.modal)
   const close = useBadgeStore((s) => s.closeModal)
-  const { bottom } = useSafeAreaInsets()
+  const self = useAuthStore((s) => s.user?.id === target?.userId)
   if (!target) return null
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={close} statusBarTranslucent>
-      <Pressable style={styles.backdrop} onPress={close} accessibilityLabel="Fechar badges" />
-      <View style={[styles.sheet, { paddingBottom: Math.max(spacing.md, bottom) }]}>
-        <ModalBody target={target} onClose={close} />
-      </View>
-    </Modal>
+    <Sheet closeLabel="Fechar badges" onClose={close} header={<SheetHeader title={self ? 'Seus badges' : `Badges de ${target.name}`} onClose={close} />}>
+      <ModalBody target={target} />
+    </Sheet>
   )
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' },
-  sheet: { maxHeight: '85%', backgroundColor: colors.bgFloating, borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: spacing.lg },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  heading: { flex: 1, color: colors.textStrong, fontSize: fontSize.md, fontWeight: '700' },
+  scroll: { flexGrow: 0, flexShrink: 1 },
   content: { gap: spacing.lg, paddingBottom: spacing.md },
   empty: { color: colors.textMuted, fontSize: fontSize.sm },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },

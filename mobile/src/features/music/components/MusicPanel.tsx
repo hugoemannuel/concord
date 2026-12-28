@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../shared/theme/tokens'
 import { IconButton } from '../../../shared/ui/IconButton'
+import { Sheet } from '../../../shared/ui/sheet/Sheet'
+import { SheetHeader } from '../../../shared/ui/sheet/SheetHeader'
 import { useAuthStore } from '../../auth/store/authStore'
 import { removeQueueItem, skipMusic, type MusicItem, type MusicState } from '../api/music'
 import { formatDuration, QUEUE_PREVIEW, T17, T20 } from '../lib/music'
@@ -95,30 +96,20 @@ export function MusicPanel({ serverId }: { serverId: string }) {
   const open = useMusicStore((s) => s.panelOpen)
   const close = useMusicStore((s) => s.closePanel)
   const meId = useAuthStore((s) => s.user?.id)
-  const { bottom } = useSafeAreaInsets()
   if (!state || !open) return null
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={close} statusBarTranslucent>
-      <Pressable style={styles.backdrop} onPress={close} accessibilityLabel="Fechar painel de música" />
-      <View style={[styles.sheet, { paddingBottom: Math.max(spacing.md, bottom) }]}>
-        <View style={styles.header}>
-          <Text style={styles.heading}>{T17.title}</Text>
-          <IconButton icon="close" label="Fechar" onPress={close} />
-        </View>
-        <ScrollView contentContainerStyle={styles.content}>
-          {state.now ? <NowPlaying state={state} serverId={serverId} meId={meId} /> : null}
-          <Text style={styles.heading}>{T17.next}</Text>
-          <Queue queue={state.queue} serverId={serverId} meId={meId} />
-        </ScrollView>
-      </View>
-    </Modal>
+    <Sheet closeLabel="Fechar painel de música" onClose={close} header={<SheetHeader title={T17.title} onClose={close} />}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+        {state.now ? <NowPlaying state={state} serverId={serverId} meId={meId} /> : null}
+        <Text style={styles.heading}>{T17.next}</Text>
+        <Queue queue={state.queue} serverId={serverId} meId={meId} />
+      </ScrollView>
+    </Sheet>
   )
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' },
-  sheet: { maxHeight: '80%', backgroundColor: colors.bgFloating, borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: spacing.lg },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  scroll: { flexGrow: 0, flexShrink: 1 },
   heading: { color: colors.textMuted, fontSize: fontSize.xs, fontWeight: '700', letterSpacing: 0.5, textTransform: 'uppercase' },
   content: { gap: spacing.md },
   now: { gap: spacing.sm },

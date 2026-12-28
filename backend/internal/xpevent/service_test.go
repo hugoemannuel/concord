@@ -264,7 +264,7 @@ func TestStartECancel(t *testing.T) {
 	if _, err := s.Start(ctx, KindSurpresa, 0); !errors.Is(err, ErrInvalid) {
 		t.Errorf("duração zero: err = %v", err)
 	}
-	if _, err := s.Start(ctx, KindSurpresa, 25*time.Hour); !errors.Is(err, ErrInvalid) {
+	if _, err := s.Start(ctx, KindSurpresa, 7*24*time.Hour+time.Hour); !errors.Is(err, ErrInvalid) {
 		t.Errorf("duração longa: err = %v", err)
 	}
 	if err := s.CancelActive(ctx); !errors.Is(err, ErrNoActive) {

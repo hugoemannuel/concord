@@ -8,6 +8,7 @@ import { PresenceDot } from '../../friends/components/PresenceDot'
 import { StyledName } from '../../profile/components/name/StyledName'
 import type { NameStyleSource } from '../../memberProfiles/lib/serverNameStyle'
 import type { PresenceStatus } from '../../friends/lib/presenceStatus'
+import { unreadLabel } from '../lib/unreadCounts'
 import { UnreadBadge } from './UnreadBadge'
 
 interface ConversationRowProps {
@@ -26,6 +27,8 @@ interface ConversationRowProps {
   presence?: PresenceStatus | 'none'
   /** Mensagens não lidas (selo vermelho à direita). */
   unread?: number
+  /** O que o selo conta, se não forem mensagens ("2 pedidos de amizade"). */
+  unreadText?: string
   /** Atalho (ex.: "Amigos"): mostra este ícone no lugar do avatar com a inicial. */
   icon?: keyof typeof Ionicons.glyphMap
   onPress: () => void
@@ -42,11 +45,11 @@ function Subtitle({ text }: { text?: string | null }) {
   )
 }
 
-export function ConversationRow({ title, titleStyle, subtitle, avatarUri, decorationUrl, nameplateUrl, activityUserId, presence = 'none', unread = 0, icon, onPress, onLongPress }: ConversationRowProps) {
+export function ConversationRow({ title, titleStyle, subtitle, avatarUri, decorationUrl, nameplateUrl, activityUserId, presence = 'none', unread = 0, unreadText = unreadLabel(unread), icon, onPress, onLongPress }: ConversationRowProps) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={title}
+      accessibilityLabel={unread > 0 ? `${title}, ${unreadText}` : title}
       accessibilityHint={onLongPress ? 'Toque duas vezes e segure para ver as opções' : undefined}
       onPress={onPress}
       onLongPress={onLongPress}
@@ -71,7 +74,7 @@ export function ConversationRow({ title, titleStyle, subtitle, avatarUri, decora
         <StyledName name={title} {...titleStyle} style={styles.title} />
         {activityUserId ? <ActivityLine userId={activityUserId} fallback={<Subtitle text={subtitle} />} /> : <Subtitle text={subtitle} />}
       </View>
-      <UnreadBadge count={unread} />
+      <UnreadBadge count={unread} label={unreadText} />
     </Pressable>
   )
 }

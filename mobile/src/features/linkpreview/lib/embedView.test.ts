@@ -1,4 +1,4 @@
-import { safeEmbedColor, youtubeWatchUrl } from './embedView'
+import { isPlayerUrl, safeEmbedColor, youtubeEmbedSrc } from './embedView'
 
 describe('safeEmbedColor', () => {
   it('aceita só #rgb e #rrggbb', () => {
@@ -10,14 +10,18 @@ describe('safeEmbedColor', () => {
   })
 })
 
-describe('youtubeWatchUrl', () => {
-  it('abre o vídeo no YouTube (app ou navegador)', () => {
-    expect(youtubeWatchUrl('dQw4w9WgXcQ')).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ')
+describe('player do YouTube', () => {
+  it('monta o player do youtube-nocookie tocando', () => {
+    expect(youtubeEmbedSrc('dQw4w9WgXcQ')).toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1')
+  })
+  it('só o player abre dentro da conversa', () => {
+    expect(isPlayerUrl('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1')).toBe(true)
+    expect(isPlayerUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ')).toBe(false)
   })
   it('id fora da forma do YouTube não vira player', () => {
-    expect(youtubeWatchUrl('curto')).toBeNull()
-    expect(youtubeWatchUrl('dQw4w9WgXc"/')).toBeNull()
-    expect(youtubeWatchUrl(undefined)).toBeNull()
+    expect(youtubeEmbedSrc('curto')).toBeNull()
+    expect(youtubeEmbedSrc('dQw4w9WgXc"/')).toBeNull()
+    expect(youtubeEmbedSrc(undefined)).toBeNull()
   })
 })
 

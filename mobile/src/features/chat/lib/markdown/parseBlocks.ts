@@ -1,6 +1,7 @@
 // Cópia do desktop (frontend/src/renderer/src/features/chat/lib/markdown): mantenha os dois iguais.
+// Só aqui, por enquanto: bloco de código dentro do item da lista (`MdListItem.code`), que o desktop ainda não trata.
 import { parseInline } from './parseInline'
-import type { MdBlock, MdInline, MdList } from './types'
+import type { MdBlock, MdCode, MdInline, MdList, MdListItem } from './types'
 
 // Blocos da mensagem (regras do Discord), sempre no começo da linha: bloco de
 // código, citação (> e >>>), títulos (# a ###), listas, subtexto (-#) e
@@ -10,6 +11,8 @@ const FENCE = '```'
 const HEADING = /^(#{1,3}) +(\S.*)$/
 const SUBTEXT = /^-# +(\S.*)$/
 const LIST_ITEM = /^( *)([-*]|\d{1,9}\.) +(\S.*)$/
+/** Bloco de código recuado embaixo de um item da lista. */
+const INDENTED_FENCE = /^ {2,}(```.*)$/
 /** Primeira linha do bloco de código que é a linguagem (aceita e ignorada). */
 const LANG = /^[\w+#.-]*$/
 
@@ -53,9 +56,9 @@ function splitLang(inner: string): { lang: string; text: string } {
   return { lang: inner.slice(0, nl), text: inner.slice(nl + 1).replace(/\n$/, '') }
 }
 
-/** Bloco de código a partir da linha atual; sem fechamento, null (vira texto). */
-function takeCode(c: Cursor): MdBlock | null {
-  const rest = c.lines.slice(c.i).join('\n')
+/** Bloco de código a partir da linha atual (`first`: ela sem o marcador ou o recuo); sem fechamento, null (vira texto). */
+function takeCode(c: Cursor, first = current(c)): MdCode | null {
+  const rest = [first, ...c.lines.slice(c.i + 1)].join('\n')
   const close = rest.indexOf(FENCE, FENCE.length)
   if (close < 0) return null
   const after = rest.slice(close + FENCE.length).replace(/^\n/, '')
@@ -84,24 +87,56 @@ const newList = (marker: string): MdList => {
   return { type: 'list', ordered, start: ordered ? parseInt(marker, 10) : 1, items: [] }
 }
 
-/** Itens seguidos; recuo de 2+ espaços aninha no item anterior. Trocar o tipo encerra. */
+const lastItem = (list: MdList): MdListItem | undefined => list.items[list.items.length - 1]
+
+/** A lista em que o item entra: recuo de 2+ espaços aninha no item anterior. Trocar o tipo encerra (null). */
+function listFor(list: MdList, indent: string, marker: string): MdList | null {
+  const parent = lastItem(list)
+  if (indent.length >= 2 && parent) return (parent.nested ??= newList(marker))
+  return newList(marker).ordered === list.ordered ? list : null
+}
+
+/** Código de um item: sem o recuo que todas as linhas têm em comum (nem o da linha do fechamento). */
+function dedent(code: MdCode): MdCode {
+  const lines = code.text.replace(/\n *$/, '').split('\n')
+  const indents = lines.filter((line) => line.trim()).map((line) => line.search(/\S/))
+  const common = indents.length ? Math.min(...indents) : 0
+  return { ...code, text: lines.map((line) => line.slice(common)).join('\n') }
+}
+
+/** O texto do item abre um ``` que só fecha em outra linha? (na mesma linha é código no meio da frase) */
+const opensCode = (text: string): boolean => text.startsWith(FENCE) && !text.includes(FENCE, FENCE.length)
+
+function takeItem(c: Cursor, list: MdList, [, indent, marker, text]: RegExpExecArray): boolean {
+  const target = listFor(list, indent, marker)
+  if (!target) return false
+  const code = opensCode(text) ? takeCode(c, text) : null
+  if (code) {
+    target.items.push({ children: [], nested: null, code: [dedent(code)] })
+    return true
+  }
+  target.items.push({ children: inline(c, text), nested: null })
+  c.i++
+  return true
+}
+
+/** Bloco de código recuado embaixo do último item (ou do aninhado dele): faz parte do item. */
+function takeItemCode(c: Cursor, list: MdList): boolean {
+  const fence = INDENTED_FENCE.exec(current(c))
+  const code = fence && takeCode(c, fence[1])
+  if (!code) return false
+  const parent = lastItem(list)!
+  const item = (parent.nested && lastItem(parent.nested)) ?? parent
+  item.code = [...(item.code ?? []), dedent(code)]
+  return true
+}
+
+/** Itens seguidos, com o código que houver dentro deles. */
 function takeList(c: Cursor): MdList {
   const list = newList(LIST_ITEM.exec(current(c))![2])
   while (c.i < c.lines.length) {
-    const m = LIST_ITEM.exec(current(c))
-    if (!m) break
-    const [, indent, marker, text] = m
-    const item = { children: inline(c, text), nested: null }
-    const parent = list.items[list.items.length - 1]
-    if (indent.length >= 2 && parent) {
-      parent.nested ??= newList(marker)
-      parent.nested.items.push(item)
-    } else if (newList(marker).ordered === list.ordered) {
-      list.items.push(item)
-    } else {
-      break
-    }
-    c.i++
+    const item = LIST_ITEM.exec(current(c))
+    if (!(item ? takeItem(c, list, item) : takeItemCode(c, list))) break
   }
   return list
 }

@@ -25,7 +25,7 @@ const weekendDrawn: AdminXpEvent = {
 }
 
 describe('XpEventFormModal', () => {
-  it('modo criação mostra alternador agora/agendar e botão Disparar agora', () => {
+  it('modo criação mostra título opcional, multiplicadores, presets até 7 d e botão Disparar agora', () => {
     const html = renderToStaticMarkup(
       <XpEventFormModal
         open
@@ -39,13 +39,20 @@ describe('XpEventFormModal', () => {
     expect(html).toContain('Novo evento de XP')
     expect(html).toContain('Começar agora')
     expect(html).toContain('Agendar data')
+    expect(html).toContain('Título (opcional)')
+    expect(html).toContain('Ex.: Lançamento do Salinha Oficial')
+    expect(html).toContain('Multiplicador')
+    expect(html).toContain('3x')
+    expect(html).toContain('5x')
+    expect(html).toContain('2 d')
+    expect(html).toContain('7 d')
     expect(html).toContain('Disparar agora')
     expect(html).toContain(
-      'Feriados e sobreposições com outros eventos são bloqueados automaticamente. Multiplicador fixo em 2x.'
+      'Feriados e sobreposições com outros eventos são bloqueados automaticamente.'
     )
   })
 
-  it('modo edição de weekend sorteado mostra Salvar alteração, campo de início e preset de 2 d', () => {
+  it('modo edição de weekend sorteado oculta título/multiplicador e mostra Salvar alteração e preset de 2 d', () => {
     const html = renderToStaticMarkup(
       <XpEventFormModal
         open
@@ -57,6 +64,8 @@ describe('XpEventFormModal', () => {
       />
     )
     expect(html).toContain('Alterar evento de XP')
+    expect(html).not.toContain('Título (opcional)')
+    expect(html).not.toContain('Multiplicador')
     expect(html).toContain('Início (horário local)')
     expect(html).toContain('Salvar alteração')
     expect(html).toContain('2 d')
