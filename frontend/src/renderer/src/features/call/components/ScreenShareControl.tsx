@@ -23,7 +23,7 @@ export interface ScreenShareTrigger {
 
 /** Onde o painel se alinha: ao botão, ou ao começo da fileira (o pai com `relative`). */
 const ANCHOR = {
-  button: { host: 'relative z-30', panel: 'left-1/2 -translate-x-1/2' },
+  button: { host: 'relative z-40', panel: 'left-1/2 -translate-x-1/2' },
   row: { host: '', panel: 'left-0' }
 }
 

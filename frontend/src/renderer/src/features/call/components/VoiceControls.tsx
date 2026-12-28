@@ -297,7 +297,8 @@ function VoiceControls(): React.JSX.Element {
     setActivityAnchor((open) => (open ? null : button))
 
   return (
-    <div className="flex items-center gap-1.5 rounded-full border border-subtle bg-secondary p-1.5 shadow-2xl backdrop-blur-xl">
+    // O desfoque prende os painéis da barra na camada dela: ela fica acima dos rótulos do palco.
+    <div className="relative z-40 flex items-center gap-1.5 rounded-full border border-subtle bg-secondary p-1.5 shadow-2xl backdrop-blur-xl">
       <MicButton open={deviceMenu?.kind === 'input'} onOpenMenu={openDeviceMenu('input')} />
       <AudioButton open={deviceMenu?.kind === 'output'} onOpenMenu={openDeviceMenu('output')} />
       <CameraButton
