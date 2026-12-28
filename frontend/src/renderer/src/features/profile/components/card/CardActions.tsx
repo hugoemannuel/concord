@@ -3,7 +3,7 @@ import router from '../../../../app/router'
 import { useFriendStore, useRelationship } from '../../../friends/store/friendStore'
 import { useUserMenuStore } from '../../store/userMenuStore'
 import { befriend, friendButtonOf } from '../../lib/cardFriendship'
-import { isStranger, type ProfileRelationship } from '../../lib/profileRelationship'
+import { canMessage, isStranger, type ProfileRelationship } from '../../lib/profileRelationship'
 import { showToast } from '../../../../shared/store/toastStore'
 import { DotsIcon } from '../../../../shared/ui/icons'
 import Button from '../../../../shared/ui/Button'
@@ -15,7 +15,7 @@ interface CardActionsProps {
   name: string
   displayName: string
   username?: string
-  /** Vínculo comigo; sem vínculo (none) não há atalho para DM nem amizade. */
+  /** Vínculo comigo; sem vínculo (none) não há atalho nenhum e, só com o oficial em comum, não há DM. */
   relationship?: ProfileRelationship
   onClose: () => void
 }
@@ -69,17 +69,21 @@ function CardActions({
   }
 
   if (isStranger(link)) return null
+  const messageable = canMessage(link, relationship)
 
   return (
     <div className="mt-3 flex gap-2">
-      <Button size="sm" onClick={sendMessage} className="flex-1">
-        Enviar mensagem
-      </Button>
+      {messageable && (
+        <Button size="sm" onClick={sendMessage} className="flex-1">
+          Enviar mensagem
+        </Button>
+      )}
       {friend && (
         <Button
           size="sm"
           variant={friend.incoming ? 'success' : 'secondary'}
           disabled={sending || friend.pending}
+          className={messageable ? undefined : 'flex-1'}
           onClick={() => void addFriend()}
         >
           {friend.label}

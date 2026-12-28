@@ -18,7 +18,7 @@ import { friendNicknames } from '../../personalNotes/store/friendNicknameStore'
 import { ReportSheet } from '../../reports/components/ReportSheet'
 import { changeMyStatus } from '../lib/myStatus'
 import type { ProfileData } from '../lib/profileTypes'
-import { friendButtonOf, isStranger, relationOf } from '../lib/relationship'
+import { canMessage, friendButtonOf, isStranger, relationOf } from '../lib/relationship'
 import { RetrospectivaRow } from '../../retrospectiva/components/RetrospectivaRow'
 import { CopyProfileButton } from './CopyProfileButton'
 import { PersonSheet } from './PersonSheet'
@@ -123,6 +123,7 @@ function OtherActions({ profile, serverId, onOpenConversation, onCalling }: Prof
   }, [])
   // Bot não tem amizade.
   const friend = friendButtonOf(relation, Boolean(profile.username) && !profile.is_bot)
+  const messageable = canMessage(profile.relationship, relation)
 
   const message = async (): Promise<void> => {
     const conversation = await openConversation(profile)
@@ -148,12 +149,18 @@ function OtherActions({ profile, serverId, onOpenConversation, onCalling }: Prof
 
   return (
     <View style={styles.row}>
-      <View style={styles.grow}>
-        <Button title="Enviar mensagem" onPress={() => void message()} />
-      </View>
-      {friend ? <Button title={friend.label} variant="secondary" disabled={sending || friend.pending} onPress={() => void befriend()} /> : null}
+      {messageable ? (
+        <View style={styles.grow}>
+          <Button title="Enviar mensagem" onPress={() => void message()} />
+        </View>
+      ) : null}
+      {friend ? (
+        <View style={messageable ? undefined : styles.grow}>
+          <Button title={friend.label} variant="secondary" disabled={sending || friend.pending} onPress={() => void befriend()} />
+        </View>
+      ) : null}
       <IconButton icon="ellipsis-horizontal" label="Mais" onPress={() => setMore(true)} />
-      {more ? <PersonSheet profile={profile} serverId={serverId} relation={relation} onCall={() => void call()} onClose={() => setMore(false)} /> : null}
+      {more ? <PersonSheet profile={profile} serverId={serverId} relation={relation} onCall={messageable ? () => void call() : undefined} onClose={() => setMore(false)} /> : null}
     </View>
   )
 }

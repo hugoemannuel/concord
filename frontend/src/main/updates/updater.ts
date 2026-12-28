@@ -1,19 +1,27 @@
 import { app, BrowserWindow, ipcMain, net } from 'electron'
 import { autoUpdater } from 'electron-updater'
-import { homedir } from 'os'
 import { readFile, rm } from 'fs/promises'
-import { realpathSync } from 'fs'
 import { basename } from 'path'
 import { markQuitting } from '../window/background'
-import { autoUpdateUnavailable, isRefusedRelease, type ReleaseId } from './updatePolicy'
+import {
+  autoUpdateUnavailable,
+  isRefusedRelease,
+  shouldAutoInstallReady,
+  type ReleaseId
+} from './updatePolicy'
+import { registerAutoUpdatePref } from './autoUpdatePref'
+import { clearHiddenRelaunch, saveHiddenRelaunch } from '../splash/splashMarks'
 import { createDownloadScheduler } from './downloadScheduler'
 import { createUpdateCheckGate } from './updateCheck'
 import { verifyInstaller } from './updateSignature'
 import { clearCallResume, saveCallResume, takeCallResume } from './callResume'
 import { validCallResume, type CallResume } from '../../shared/callResume'
 import { logUpdate } from './updateLog'
-import { updateBackendKind } from './linuxInstall'
-import { LinuxUpdater } from './linuxUpdater'
+import {
+  createUpdateBackend,
+  type DownloadedUpdate,
+  type UpdateBackend
+} from './updateBackend'
 import type { StartupUpdate, StartupWatcher } from './startupFlow'
 import { readRefused, saveRefused as writeRefused } from './updateMarks'
 import { registerSandboxNotice } from './sandboxNotice'
@@ -36,13 +44,6 @@ import { registerSandboxNotice } from './sandboxNotice'
 // principal é o aviso do servidor (WS app:update → update:check-now); a
 // checagem periódica é a rede de segurança.
 const CHECK_INTERVAL_MS = 60_000
-/** Linux: depois disso aberto, a versão nova "pegou" e o lançador não volta. */
-const BOOT_CONFIRM_MS = 10_000
-
-interface DownloadedUpdate {
-  version: string
-  downloadedFile: string
-}
 
 /** O que o electron-updater (UpdateInfo) e o LinuxUpdater mandam em update-available. */
 interface AvailableUpdate {
@@ -51,19 +52,6 @@ interface AvailableUpdate {
   path?: string
   sha512?: string
   files?: Array<{ url?: string; sha512?: string }>
-}
-
-/** O que o updater usa do autoUpdater (e o LinuxUpdater também oferece). */
-interface UpdateBackend {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  on(event: string, listener: (...args: any[]) => void): unknown
-  checkForUpdates(): Promise<unknown>
-  downloadUpdate(): Promise<unknown>
-  quitAndInstall(isSilent: boolean, isForceRunAfter: boolean): void
-  /** Linux: extrai e confere o pacote (os bytes já com a assinatura válida). */
-  stage?(event: DownloadedUpdate, data: Buffer): Promise<void>
-  /** Linux: false = só com clique (migração, versão que já voltou atrás). */
-  canAutoInstall?(version: string): boolean
 }
 
 let backend: UpdateBackend = autoUpdater
@@ -99,6 +87,8 @@ let feedUrl = ''
 /** Linux fora do AppImage montado: o updater próprio está ativo. */
 let linuxSelfUpdating = false
 let sendToWindow: (channel: string, value: unknown) => void = () => {}
+let autoUpdateEnabled: () => boolean = () => false
+let windowHidden: () => boolean = () => false
 /** Versão baixada e com assinatura válida — pronta para instalar. */
 let readyVersion: string | null = null
 /** A pessoa clicou em Atualizar: instala assim que terminar de baixar. */
@@ -106,7 +96,7 @@ let installRequested = false
 let callSnapshot: CallResume | null = null
 let installing = false
 
-function install(onError: (message: string) => void): void {
+function install(onError: (message: string) => void, preserveHidden = false): void {
   if (installing) return
   try {
     saveCallResume(callSnapshot)
@@ -115,6 +105,8 @@ function install(onError: (message: string) => void): void {
     onError('Não foi possível salvar a chamada antes de atualizar. Tente novamente.')
     return
   }
+  const hidden = preserveHidden && windowHidden()
+  if (hidden) saveHiddenRelaunch()
   installing = true
   markQuitting()
   // silencioso e abre o app de novo ao terminar
@@ -123,6 +115,7 @@ function install(onError: (message: string) => void): void {
   } catch (error) {
     installing = false
     markQuitting(false)
+    if (hidden) clearHiddenRelaunch()
     try {
       clearCallResume()
     } catch (cleanupError) {
@@ -231,12 +224,20 @@ function installFailed(message: string): void {
   startupWatch?.failed(message)
 }
 
-/** Baixada e verificada: instala se a pessoa pediu (ou a janelinha de abertura); senão avisa. */
+/** Baixada e verificada: instala se pedido, na abertura ou com atualização automática ligada. */
 function markReady(version: string): void {
   readyVersion = version
-  const startup = canAutoInstall(version) && !!startupWatch?.ready()
-  if (installRequested || startup) {
-    install(installFailed)
+  const allowed = canAutoInstall(version)
+  const startup = allowed && !!startupWatch?.ready()
+  if (
+    shouldAutoInstallReady({
+      installRequested,
+      canAutoInstall: allowed,
+      startupReady: startup,
+      autoUpdateEnabled: autoUpdateEnabled()
+    })
+  ) {
+    install(installFailed, !startup)
     return
   }
   startupWatch?.failed('versão pronta não instala sozinha')
@@ -272,14 +273,16 @@ export function setupUpdater(
       ? { version: availableVersion, ready: readyVersion === availableVersion }
       : null
   )
-  ipcMain.handle('update:unavailable', () =>
+  const isUnavailable = (): boolean =>
     autoUpdateUnavailable({
       platform: process.platform,
       isPackaged: app.isPackaged,
       appImage: process.env.APPIMAGE,
       selfUpdating: linuxSelfUpdating
     })
-  )
+  windowHidden = () => getWindow()?.isVisible?.() === false
+  autoUpdateEnabled = registerAutoUpdatePref(getWindow, () => !isUnavailable()).enabled
+  ipcMain.handle('update:unavailable', isUnavailable)
   // Botão Atualizar: instala na hora se já baixou e verificou; senão baixa
   // agora (fura o sorteio e a espera) e instala quando terminar.
   ipcMain.on('update:install', (event) => {
@@ -297,34 +300,9 @@ export function setupUpdater(
   // Sem endereço ou sem chave (build de desenvolvimento): não atualiza.
   if (!app.isPackaged || !config.feedUrl || !config.publicKeyPem) return null
 
-  let realExecPath = process.execPath
-  try {
-    realExecPath = realpathSync(process.execPath)
-  } catch {
-    // fica o caminho como veio
-  }
-  if (updateBackendKind(process.platform, process.env, realExecPath) === 'linux-managed') {
-    const linux = new LinuxUpdater({
-      feedUrl: config.feedUrl,
-      currentVersion: app.getVersion(),
-      execPath: process.execPath,
-      home: homedir(),
-      env: process.env,
-      argv: process.argv.slice(1),
-      fetch: (url) => net.fetch(url),
-      relaunch: (options) => app.relaunch(options),
-      quit: () => app.quit()
-    })
-    setTimeout(() => linux.confirmStartup(), BOOT_CONFIRM_MS)
-    backend = linux
-    linuxSelfUpdating = true
-  } else {
-    autoUpdater.setFeedURL({ provider: 'generic', url: config.feedUrl })
-    autoUpdater.autoDownload = false
-    // A instalação passa pela verificação da assinatura — nunca automática.
-    autoUpdater.autoInstallOnAppQuit = false
-    backend = autoUpdater
-  }
+  const resolved = createUpdateBackend(config.feedUrl)
+  backend = resolved.backend
+  linuxSelfUpdating = resolved.linuxSelfUpdating
 
   // Aviso assim que existe versão nova (antes de baixar); versão mais nova
   // substitui a que já estava pronta.

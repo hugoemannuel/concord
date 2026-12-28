@@ -5,7 +5,7 @@ vi.mock('../api/channels', () => ({}))
 vi.mock('../api/servers', () => ({}))
 vi.mock('../api/invites', () => ({}))
 vi.mock('../api/roles', () => ({}))
-vi.mock('../api/serverLayout', () => ({}))
+vi.mock('../api/serverLayout', () => ({ getServerLayout: vi.fn(), saveServerLayout: vi.fn() }))
 vi.mock('../../auth/store/authStore', () => ({
   useAuthStore: { getState: () => ({ accessToken: 't' }) }
 }))

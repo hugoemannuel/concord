@@ -226,7 +226,7 @@ func TestDBSemServidorOficialTudoSegueIgual(t *testing.T) {
 }
 
 // Duas pessoas que só têm o oficial em comum se veem online, como em qualquer
-// servidor, e no resto são estranhas uma para a outra.
+// servidor, e podem pedir amizade. No resto são estranhas uma para a outra.
 func TestDBOficialNaoContaComoServidorEmComum(t *testing.T) {
 	w := newOfficialApp(t)
 	ctx := context.Background()
@@ -246,7 +246,7 @@ func TestDBOficialNaoContaComoServidorEmComum(t *testing.T) {
 	w.app.hub.BotConnected(other)
 	t.Cleanup(func() { w.app.hub.BotDisconnected(other) })
 	profile := w.must("novata", http.MethodGet, "/users/"+other+"/profile", nil, http.StatusOK)
-	if profile.field("relationship") != "none" || profile.field("username") != "" || profile.field("status") != "online" {
+	if profile.field("relationship") != "official_server" || profile.field("username") == "" || profile.field("status") != "online" {
 		t.Errorf("perfil: %s", profile.body)
 	}
 	if shares, err := w.app.serverService.SharesServer(ctx, me, other); err != nil || shares {
@@ -274,6 +274,37 @@ func TestDBOficialNaoContaComoServidorEmComum(t *testing.T) {
 	// Com outro servidor em comum, volta a valer a regra de sempre.
 	if shares, err := w.app.serverService.SharesServer(ctx, w.ids["ana"], w.ids["bia"]); err != nil || !shares {
 		t.Errorf("ana e bia dividem a Sala: %v, %v", shares, err)
+	}
+}
+
+// No oficial dá para pedir amizade pelo cartão; a mensagem direta só abre depois do aceite.
+func TestDBAmizadePeloOficialLiberaAMensagemDireta(t *testing.T) {
+	w := newOfficialApp(t)
+	w.register("novata")
+	w.register("outra")
+	me, other := w.ids["novata"], w.ids["outra"]
+	profile := func(who, id string) reply {
+		return w.must(who, http.MethodGet, "/users/"+id+"/profile", nil, http.StatusOK)
+	}
+	openDM := func() reply { return w.call("novata", http.MethodGet, "/conversations/with/"+other, nil) }
+
+	w.must("novata", http.MethodPost, "/friends/request", map[string]any{"username": profile("novata", other).field("username")}, http.StatusCreated)
+	if r := openDM(); r.status != http.StatusForbidden {
+		t.Errorf("mensagem direta com o pedido pendente: %d %s", r.status, r.body)
+	}
+	w.must("outra", http.MethodPut, "/friends/"+profile("outra", me).field("username")+"/accept", nil, http.StatusOK)
+	if got := profile("novata", other).field("relationship"); got != "friend" {
+		t.Errorf("vínculo depois do aceite = %q", got)
+	}
+	if r := openDM(); r.status >= 300 {
+		t.Errorf("mensagem direta entre amigas: %d %s", r.status, r.body)
+	}
+
+	// Quem saiu do oficial volta a ser estranha.
+	w.register("terceira")
+	w.must("terceira", http.MethodPost, "/official-server/intro", map[string]any{"stay": false}, http.StatusOK)
+	if p := profile("novata", w.ids["terceira"]); p.field("relationship") != "none" || p.field("username") != "" {
+		t.Errorf("perfil de quem saiu: %s", p.body)
 	}
 }
 

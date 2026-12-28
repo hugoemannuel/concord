@@ -49,6 +49,10 @@ usuário final vê ou faz na Salinha.
      subseções, listas, tabelas, `**negrito**`, `` `código` `` e `>` para dicas
      ou avisos.
    - Sem frontmatter YAML e sem HTML bruto.
+   - **Imagens / prints**: salve capturas em `site/ajuda/imagens/` (preferencialmente
+     1920×1080, em WebP ou PNG, sem dados pessoais reais) e referencie em linha
+     própria como `![Descrição objetiva da tela](/ajuda/imagens/nome-do-print.webp)`.
+     O texto alternativo também vira a legenda visível abaixo da imagem.
    - Escreva em português claro e direto para o usuário final. Como é texto
      voltado ao usuário final, apresente o resumo do que mudou na doc para
      aprovação humana antes do PR.

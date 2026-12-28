@@ -72,3 +72,19 @@ export function autoUpdateUnavailable(env: {
 }): boolean {
   return env.platform === 'linux' && env.isPackaged && !env.appImage && !env.selfUpdating
 }
+
+/**
+ * Quando a versão acabou de baixar e passar na assinatura: instala já se a
+ * pessoa clicou em Atualizar, na abertura pela janelinha, ou com a opção
+ * "Atualização automática" ligada (respeitando o veto do backend no Linux).
+ */
+export function shouldAutoInstallReady(state: {
+  installRequested: boolean
+  canAutoInstall: boolean
+  startupReady: boolean
+  autoUpdateEnabled: boolean
+}): boolean {
+  if (state.installRequested) return true
+  if (!state.canAutoInstall) return false
+  return state.startupReady || state.autoUpdateEnabled
+}

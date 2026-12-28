@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PublicProfile } from '../api/users'
-import { isStranger, mergeProfile } from './profileRelationship'
+import { canMessage, isStranger, mergeProfile } from './profileRelationship'
 
 const profile = (over: Partial<PublicProfile> = {}): PublicProfile => ({
   id: 'u1',
@@ -20,6 +20,7 @@ describe('isStranger', () => {
     expect(isStranger('none')).toBe(true)
     expect(isStranger('friend')).toBe(false)
     expect(isStranger('shared_server')).toBe(false)
+    expect(isStranger('official_server')).toBe(false)
     expect(isStranger('self')).toBe(false)
     expect(isStranger(undefined)).toBe(false)
   })
@@ -27,6 +28,20 @@ describe('isStranger', () => {
   it('antes do perfil chegar vale o vínculo de onde o cartão abriu (ranking)', () => {
     expect(isStranger(undefined, 'none')).toBe(true)
     expect(isStranger('friend', 'none')).toBe(false)
+  })
+})
+
+describe('canMessage', () => {
+  it('só o servidor oficial em comum: sem mensagem direta até virar amizade', () => {
+    expect(canMessage('official_server', 'none')).toBe(false)
+    expect(canMessage('official_server', 'outgoing')).toBe(false)
+    expect(canMessage('official_server', 'friend')).toBe(true)
+  })
+
+  it('nos outros vínculos nada muda, nem antes de o perfil chegar', () => {
+    expect(canMessage('shared_server', 'none')).toBe(true)
+    expect(canMessage('friend', 'friend')).toBe(true)
+    expect(canMessage(undefined, 'none')).toBe(true)
   })
 })
 
