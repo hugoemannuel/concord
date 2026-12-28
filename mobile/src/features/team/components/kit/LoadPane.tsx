@@ -14,20 +14,28 @@ export function Notice({ children }: { children: ReactNode }) {
   return <Text style={styles.notice}>{children}</Text>
 }
 
+/** O recado de uma recusa do servidor; null quando vale tentar de novo. */
+function refusal(error: unknown, texts: Record<number, string | undefined>): string | null {
+  return error instanceof ApiError ? (texts[error.status] ?? null) : null
+}
+
 interface LoadPaneProps<T> {
   state: LoadState<T>
   onRetry: () => void
   failedText?: string
   /** O que dizer do que não existe mais (404): não adianta tentar de novo. */
   notFound?: string
+  /** O que dizer a quem não pode ver (403): também não adianta tentar de novo. */
+  forbidden?: string
   children: (data: T) => ReactNode
 }
 
 /** Carregando, falhou (com "Tentar de novo"), não existe ou o conteúdo. */
-export function LoadPane<T>({ state, onRetry, failedText = 'Não foi possível carregar.', notFound, children }: LoadPaneProps<T>) {
+export function LoadPane<T>({ state, onRetry, failedText = 'Não foi possível carregar.', notFound, forbidden, children }: LoadPaneProps<T>) {
   if (state.status === 'loading') return <Loading />
   if (state.status === 'ready') return <>{children(state.data)}</>
-  if (notFound && state.error instanceof ApiError && state.error.status === 404) return <Notice>{notFound}</Notice>
+  const reason = refusal(state.error, { 404: notFound, 403: forbidden })
+  if (reason) return <Notice>{reason}</Notice>
   return <LoadFailed text={failedText} onRetry={onRetry} />
 }
 

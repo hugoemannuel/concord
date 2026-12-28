@@ -12,3 +12,5 @@ export const adminRoute = (tab?: string): Href => (tab ? `/admin/${tab}` : '/adm
 export const accountRoute = (id: string): Href => `/admin/conta/${encodeURIComponent(id)}` as Href
 export const serverRoute = (id: string): Href => `/admin/servidor/${encodeURIComponent(id)}` as Href
 export const observabilityRoute = (tab?: string): Href => (tab ? `/observabilidade/${tab}` : '/observabilidade') as Href
+/** Um grupo de erro aberto, no período em que ele foi visto. */
+export const errorRoute = (fingerprint: string, days: number): Href => `/observabilidade/erro/${encodeURIComponent(fingerprint)}?dias=${days}` as Href
