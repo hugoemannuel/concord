@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import * as ImagePicker from 'expo-image-picker'
 import { removeServerIcon, updateServer, uploadServerIcon } from '../../api/servers'
 import { useServersStore } from '../../store/serversStore'
@@ -23,6 +23,21 @@ describe('OverviewSection', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }))
     await waitFor(() => expect(useServersStore.getState().servers[0].name).toBe('Salão'))
     expect(updateServer).toHaveBeenCalledWith('s1', { name: 'Salão' })
+  })
+
+  it('aberta antes de os servidores carregarem, o nome aparece quando chegam', async () => {
+    useServersStore.setState({ servers: [] })
+    await render(<OverviewSection serverId="s1" />)
+    await act(async () => useServersStore.setState({ servers: [server] }))
+    expect(screen.getByLabelText('Nome do servidor').props.value).toBe('Sala')
+    expect(screen.queryByRole('button', { name: 'Salvar' })).toBeNull()
+  })
+
+  it('nome com até 32 letras, como no computador; o que já é maior não é cortado', async () => {
+    await render(<OverviewSection serverId="s1" />)
+    expect(screen.getByLabelText('Nome do servidor').props.maxLength).toBe(32)
+    await act(async () => useServersStore.setState({ servers: [{ ...server, name: 'x'.repeat(50) }] }))
+    expect(screen.getByLabelText('Nome do servidor').props.maxLength).toBe(50)
   })
 
   it('trocar o ícone envia a imagem escolhida; desistir não envia', async () => {

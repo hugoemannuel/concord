@@ -15,8 +15,8 @@ import { removeServerIcon, updateServer, uploadServerIcon, type Server } from '.
 import { actionErrorMessage } from '../../lib/permissionErrors'
 import { useServersStore } from '../../store/serversStore'
 
-/** Até 100 caracteres, como no backend (o mesmo limite do criar). */
-export const MAX_SERVER_NAME = 100
+/** Como no computador (o servidor aceita até 100: nome antigo maior que isto continua inteiro). */
+const MAX_SERVER_NAME = 32
 
 /** Roda a ação que devolve o servidor atualizado, troca na lista e avisa o erro. */
 async function saveWith(action: () => Promise<Server>, fallback: string, success: string): Promise<boolean> {
@@ -59,13 +59,15 @@ function IconField({ server, busy, run }: { server: Server; busy: boolean; run: 
 export function OverviewSection({ serverId }: { serverId: string }) {
   const server = useServersStore((s) => s.servers.find((sv) => sv.id === serverId))
   const form = useProfileDraft(serverId)
-  const [name, setName] = useState(server?.name ?? '')
+  // Só o que foi digitado: os servidores podem chegar depois de a tela abrir.
+  const [typed, setTyped] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   if (!server) return null
   const run = (fn: () => Promise<unknown>): void => {
     setBusy(true)
     void fn().finally(() => setBusy(false))
   }
+  const name = typed ?? server.name
   const trimmed = name.trim()
   const renamed = trimmed !== server.name
   const save = async (): Promise<void> => {
@@ -73,7 +75,7 @@ export function OverviewSection({ serverId }: { serverId: string }) {
     if (form.dirty && (await form.save())) showToast('Servidor atualizado.')
   }
   const reset = (): void => {
-    setName(server.name)
+    setTyped(null)
     form.reset()
   }
   return (
@@ -84,7 +86,7 @@ export function OverviewSection({ serverId }: { serverId: string }) {
         </SettingsBlock>
       ) : null}
       <IconField server={server} busy={busy} run={run} />
-      <Input label="Nome do servidor" value={name} onChangeText={setName} maxLength={MAX_SERVER_NAME} />
+      <Input label="Nome do servidor" value={name} onChangeText={setTyped} maxLength={Math.max(MAX_SERVER_NAME, server.name.length)} />
       {form.draft ? <ServerProfileFields serverId={serverId} draft={form.draft} onChange={form.change} /> : null}
       {renamed || form.dirty ? <UnsavedBar saving={busy || form.saving} problem={trimmed ? null : 'Escreva um nome para o servidor.'} onReset={reset} onSave={() => run(save)} /> : null}
     </View>
