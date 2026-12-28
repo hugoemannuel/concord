@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { ApmTrace, HistogramBar } from '../api/apm'
+import type { ApmTrace, HistogramBar } from '../api/apmTypes'
 import {
   boundsForSelection,
+  countInSelection,
   filterTracesBySelection,
   selectionForPreset,
   toggleBarSelection
@@ -31,15 +32,25 @@ describe('histogramRange', () => {
     expect(boundsForSelection(bars, { start: 1, end: 3 })).toEqual({ minMs: 10, maxMs: 250 })
   })
 
-  it('filtra traces pela faixa selecionada com fallback seguro', () => {
+  it('filtra os exemplos pela faixa escolhida', () => {
     const traces = [
       { id: 1, total_ms: 5 } as ApmTrace,
       { id: 2, total_ms: 80 } as ApmTrace,
       { id: 3, total_ms: 400 } as ApmTrace
     ]
     expect(filterTracesBySelection(traces, bars, { start: 0, end: 4 })).toHaveLength(3)
-    expect(filterTracesBySelection(traces, bars, { start: 2, end: 2 }).map((t) => t.id)).toEqual([2])
-    // Sem trace exato na faixa, mantém os disponíveis para não deixar a tela vazia.
-    expect(filterTracesBySelection(traces, bars, { start: 1, end: 1 })).toHaveLength(3)
+    expect(filterTracesBySelection(traces, bars, { start: 2, end: 2 }).map((t) => t.id)).toEqual([
+      2
+    ])
+    // Sem exemplo na faixa, nada: antes voltavam todos, como se fossem dela.
+    expect(filterTracesBySelection(traces, bars, { start: 1, end: 1 })).toEqual([])
+    expect(filterTracesBySelection(traces, bars, { start: 4, end: 4 }).map((t) => t.id)).toEqual([
+      3
+    ])
+  })
+
+  it('conta os pedidos da faixa', () => {
+    expect(countInSelection(bars, { start: 0, end: 4 })).toBe(20)
+    expect(countInSelection(bars, { start: 3, end: 4 })).toBe(3)
   })
 })
