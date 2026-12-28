@@ -3,6 +3,7 @@ import { StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { Button } from '../../../shared/ui/Button'
 import { IconButton } from '../../../shared/ui/IconButton'
+import { DrawCanvas } from './DrawCanvas'
 import { LiveStatsSheet } from './LiveStatsSheet'
 import { ScreenWatchers } from './ScreenWatchers'
 import { StreamAudio } from './StreamAudio'
@@ -25,6 +26,7 @@ export function LiveCard({ name, userId, onStop, onFullscreen, renderScreen }: L
     <View>
       <View style={[styles.video, { height: Math.min((width * 9) / 16, height * 0.4) }]}>
         {renderScreen(userId)}
+        <DrawCanvas sharerId={userId} />
         <View pointerEvents="none" style={styles.watchers}>
           <ScreenWatchers sharerId={userId} />
         </View>

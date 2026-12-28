@@ -4,6 +4,7 @@ import { useCallLockAccessStore } from '../store/callLockAccessStore'
 import { useCallSessionStore, type CallSession } from '../store/callSessionStore'
 import { useCameraStore } from '../store/cameraStore'
 import { useConnectionQualityStore } from '../store/connectionQualityStore'
+import { useDrawingStore } from '../store/drawingStore'
 import { useParticipantsStore } from '../store/participantsStore'
 import { usePublishStore } from '../store/publishStore'
 import { useScreenShareStore } from '../store/screenShareStore'
@@ -21,6 +22,7 @@ function resetStores(): void {
   useSpeakingStore.getState().reset()
   useScreenShareStore.getState().reset()
   useAnnouncedLivesStore.getState().reset()
+  useDrawingStore.getState().reset()
   useCameraStore.getState().reset()
   useConnectionQualityStore.getState().reset()
   useCallLockAccessStore.getState().clear()

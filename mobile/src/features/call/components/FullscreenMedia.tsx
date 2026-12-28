@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { StyleSheet, Text, View, type AccessibilityActionEvent } from 'react-native'
 import { GestureDetector } from 'react-native-gesture-handler'
 import Animated from 'react-native-reanimated'
@@ -6,34 +6,47 @@ import { darkColors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { IconButton } from '../../../shared/ui/IconButton'
 import { useLayoutSize } from '../../chat/hooks/useLayoutSize'
 import { useZoomGestures } from '../../chat/hooks/useZoomGestures'
+import { MAX_ZOOM } from '../../chat/lib/imageZoom'
 
 interface FullscreenMediaProps {
   name: string
   onClose: () => void
   /** Quem assiste e o som da transmissão; a câmera não tem. */
   controls?: ReactNode
+  /** Desenhando: a camada que recebe o dedo. O zoom volta ao normal e para até ela sair. */
+  touchLayer?: ReactNode
   children: ReactNode
 }
 
 const ACTIVATE = [{ name: 'activate' as const }]
 
 /** Transmissão ou câmera em tela cheia: pinça e duplo toque dão zoom, um toque mostra ou esconde os botões. */
-export function FullscreenMedia({ name, onClose, controls, children }: FullscreenMediaProps) {
+export function FullscreenMedia({ name, onClose, controls, touchLayer, children }: FullscreenMediaProps) {
   const { size, onLayout } = useLayoutSize()
   const [bare, setBare] = useState(false)
   const toggle = (): void => setBare((now) => !now)
   const zoom = useZoomGestures({ ...size, viewWidth: size.width, viewHeight: size.height }, toggle)
+  const { zoomBy } = zoom
+  const locked = touchLayer !== undefined
+  const resetZoom = useRef(() => {})
+  useEffect(() => {
+    resetZoom.current = () => zoomBy(1 / MAX_ZOOM)
+  })
+  useEffect(() => {
+    if (locked) resetZoom.current()
+  }, [locked])
   const onAccessibilityAction = (e: AccessibilityActionEvent): void => {
     if (e.nativeEvent.actionName === 'activate') toggle()
   }
   return (
     <View style={styles.screen} onLayout={onLayout}>
       <GestureDetector gesture={zoom.gesture}>
-        <View style={styles.fill} accessible accessibilityRole="button" accessibilityLabel={bare ? 'Mostrar botões' : 'Esconder botões'} accessibilityActions={ACTIVATE} onAccessibilityAction={onAccessibilityAction}>
+        <View style={styles.fill} pointerEvents={locked ? 'none' : 'auto'} accessible accessibilityRole="button" accessibilityLabel={bare ? 'Mostrar botões' : 'Esconder botões'} accessibilityActions={ACTIVATE} onAccessibilityAction={onAccessibilityAction}>
           <Animated.View style={[styles.fill, zoom.animatedStyle]}>{children}</Animated.View>
         </View>
       </GestureDetector>
-      {bare ? null : (
+      {touchLayer}
+      {bare && !locked ? null : (
         <>
           <View style={[styles.bar, styles.top]}>
             <Text style={styles.name} numberOfLines={1}>

@@ -6,6 +6,7 @@ import type { CallMedia, MediaConnection } from './callMedia'
 import type { MicProcessing } from './micProcessing'
 import { clearCameraTracks, setCameraTrack } from './livekitCamera'
 import { useCameraPrefsStore } from '../store/cameraPrefsStore'
+import { useLiveAspectStore } from '../store/liveAspectStore'
 import { createNativeTracks, releaseNativeTrack } from './releaseNativeTrack'
 import { clearActiveCallStats, setActiveCallStats, type CallStatsReader } from './callStatsSource'
 import { openScreenAudio } from './livekitScreenAudio'
@@ -196,9 +197,10 @@ export function createLiveKitMedia(): CallMedia {
       native.release(pub.track?.mediaStreamTrack)
       if (pub.source === Track.Source.Camera) cameraChanged(next, next.localParticipant.identity, undefined)
     })
-    next.on(RoomEvent.TrackSubscribed, (track, _pub, participant) => {
+    next.on(RoomEvent.TrackSubscribed, (track, pub, participant) => {
       if (track.source === Track.Source.Camera) return cameraChanged(next, participant.identity, track as VideoTrack)
       if (track.source !== Track.Source.ScreenShare) return
+      useLiveAspectStore.getState().set(mediaOwner(participant.identity), pub.dimensions)
       screenTracks.arrived(mediaOwner(participant.identity), track as VideoTrack)
     })
     next.on(RoomEvent.TrackUnsubscribed, (track, _pub, participant) => {

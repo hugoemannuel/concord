@@ -1,6 +1,7 @@
 import { useAnnouncedLivesStore } from '../store/announcedLivesStore'
 import { useCallNoticeStore } from '../store/callNoticeStore'
 import { useCallSessionStore } from '../store/callSessionStore'
+import { useDrawingStore } from '../store/drawingStore'
 import { useParticipantsStore } from '../store/participantsStore'
 import { usePublishStore } from '../store/publishStore'
 import { mainScreen, useScreenShareStore } from '../store/screenShareStore'
@@ -66,6 +67,7 @@ export function createScreenShareControl(deps: Deps) {
     const ids = [...onMedia, ...switching]
     for (const id of watching) if (!ids.includes(id)) deps.media.watchScreen(id, false)
     share().setSharers(ids)
+    useDrawingStore.getState().prune(ids)
     liveSound(before, ids)
   }
 
