@@ -25,10 +25,14 @@ func (x *execution) openTicket(ctx context.Context, a Action) error {
 		return err
 	}
 	b := x.body(ctx, a, opened.ChannelID)
+	if silent(b.content, b.embeds) { // a variável veio vazia: o botão de fechar sai com a menção
+		a.Content = "{usuario}"
+		b = x.body(ctx, a, opened.ChannelID)
+	}
 	x.callTeam(ctx, &b, opened)
 	if err := x.publish(ctx, b.post(message.Room{ChannelID: opened.ChannelID}, x.occ.botID)); err != nil {
 		// Sem a primeira mensagem não há botão de fechar: o canal vazio não fica.
-		if undo := x.Tickets.Close(context.WithoutCancel(ctx), x.occ.botID, opened.ChannelID); undo != nil {
+		if undo := x.Tickets.Undo(context.WithoutCancel(ctx), x.occ.botID, opened.ChannelID); undo != nil {
 			log.Printf("[botrules] desfazer o ticket %s: %v", opened.ChannelID, undo)
 		}
 		return err

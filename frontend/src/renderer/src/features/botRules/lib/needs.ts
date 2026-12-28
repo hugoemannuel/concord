@@ -27,6 +27,7 @@ const ROLE_ACTIONS = new Set<RuleAction['type']>(['add_role', 'remove_role', 'to
 const TICKET_ACTIONS = new Set<RuleAction['type']>(['open_ticket', 'close_ticket'])
 
 const NEEDED: [bit: number, label: string, when: (a: RuleAction) => boolean][] = [
+  [Perm.VIEW_CHANNEL, 'Ver canais', (a) => a.type === 'open_ticket'],
   [Perm.MANAGE_CHANNELS, 'Gerenciar canais', (a) => TICKET_ACTIONS.has(a.type)],
   [Perm.MANAGE_ROLES, 'Gerenciar cargos', (a) => ROLE_ACTIONS.has(a.type) || a.type === 'open_ticket'],
   [Perm.MANAGE_MESSAGES, 'Gerenciar mensagens', (a) => a.type === 'delete_message'],

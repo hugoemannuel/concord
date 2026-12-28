@@ -10,6 +10,7 @@ import (
 
 	"gin-quickstart/backend/internal/message"
 	"gin-quickstart/backend/internal/permission"
+	"gin-quickstart/backend/internal/richmessage"
 )
 
 // replier leva a resposta da regra: na conversa, na interação ou no teste.
@@ -107,11 +108,16 @@ func (x *execution) sendMessage(ctx context.Context, a Action) error {
 // publish manda a mensagem. A que ficou sem nada (a variável veio vazia) não sai, e
 // não é erro da regra.
 func (e *Engine) publish(ctx context.Context, p message.RichPost) error {
-	if fold(p.Content) == "" && len(p.Embeds) == 0 {
+	if silent(p.Content, p.Embeds) {
 		return nil
 	}
 	_, err := e.Sender.Publish(ctx, p)
 	return err
+}
+
+// silent: não sobrou nada para dizer.
+func silent(content string, embeds []richmessage.Embed) bool {
+	return fold(content) == "" && len(embeds) == 0
 }
 
 func (x *execution) dm(ctx context.Context, a Action) error {

@@ -37,6 +37,16 @@ func (s *Snapshot) CanViewCategory(categoryID string, userID string) bool {
 	return perms&ViewChannel != 0
 }
 
+// RoleViewsCategory: quem só tem este cargo enxerga a categoria.
+func (s *Snapshot) RoleViewsCategory(categoryID string, role Role) bool {
+	category, ok := s.Categories[categoryID]
+	if !ok || len(category.Overwrites) == 0 {
+		return ok
+	}
+	perms := ForChannel(s.Everyone.Permissions|role.Permissions, ChannelText, category.Overwrites, s.Everyone.ID, "", []string{role.ID})
+	return perms&ViewChannel != 0
+}
+
 // passesCategory: o canal está fora de categoria ou o membro vê a dele. É o que
 // faz a categoria privada valer para todo canal dela, até o de permissão própria.
 func (s *Snapshot) passesCategory(ch ChannelInfo, userID string) bool {

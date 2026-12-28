@@ -70,7 +70,7 @@ func TestTicketQueNaoAbre(t *testing.T) {
 		"clique dobrado":  {ticket.ErrBusy, "Seu ticket já está sendo aberto.", ""},
 		"servidor cheio":  {ticket.ErrTooMany, "Há tickets demais abertos neste servidor. Tente de novo mais tarde.", ""},
 		"muitos por hora": {ticket.ErrTooFast, "Você abriu tickets demais. Tente de novo daqui a pouco.", ""},
-		"sem permissão":   {ticket.ErrMissingPermissions, "O bot não conseguiu fazer isso. Quem cuida dele já pode ver o motivo.", "Faltam ao bot as permissões Gerenciar canais e Gerenciar cargos."},
+		"sem permissão":   {ticket.ErrMissingPermissions, "O bot não conseguiu fazer isso. Quem cuida dele já pode ver o motivo.", "Faltam permissões ao bot. O ticket precisa de Ver canais, Enviar mensagens, Gerenciar canais e Gerenciar cargos."},
 	} {
 		e := newEnv(t, ruleJSON(button, openTicket))
 		e.fail["ticket"] = c.err
@@ -85,10 +85,20 @@ func TestTicketQueNaoAbre(t *testing.T) {
 // Sem a mensagem de abertura não há botão de fechar: o canal não fica para trás.
 func TestTicketSemMensagemNaoFica(t *testing.T) {
 	e := newEnv(t, ruleJSON(button, openTicket))
-	e.fail["send:c-ana"], e.fail["close"] = message.ErrNoRoomAccess, errors.New("banco fora")
-	want(t, e.use(pressed("quero"), "ana", general), "abre c-ana\nfecha c-ana\nsó para você reply: O bot não conseguiu fazer isso. Quem cuida dele já pode ver o motivo.")
+	e.fail["send:c-ana"], e.fail["undo"] = message.ErrNoRoomAccess, errors.New("banco fora")
+	want(t, e.use(pressed("quero"), "ana", general), "abre c-ana\ndesfaz c-ana\nsó para você reply: O bot não conseguiu fazer isso. Quem cuida dele já pode ver o motivo.")
 	if !strings.Contains(e.marks["r0"], "Enviar mensagens") {
 		t.Errorf("ficha: %v", e.marks)
+	}
+}
+
+// O texto era só uma opção que a pessoa não preencheu: o botão de fechar sai do mesmo jeito.
+func TestTicketComTextoVazio(t *testing.T) {
+	e := newEnv(t, ruleJSON(`{"type":"command","name":"ajuda","description":"Pede ajuda","options":[{"type":"string","name":"motivo","description":"O que houve"}]}`,
+		strings.Replace(openTicket, "Oi, {usuario}! Este é o {canal}.", "{opcao.motivo}", 1)))
+	want(t, e.use(used("ajuda", nil), "ana", general), "abre c-ana\nc-ana: @ana\nsó para você reply: Pronto! Seu ticket está aberto em **#ticket-ana**.")
+	if len(e.posts) != 1 || len(e.posts[0].Components) != 1 {
+		t.Errorf("mensagem: %+v", e.posts)
 	}
 }
 

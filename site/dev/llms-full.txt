@@ -207,10 +207,10 @@ Até 50 regras por bot (10 delas de `schedule`), cada uma com um gatilho e de 1 
 
 O modelo pronto **Ticket** monta o atendimento inteiro: `/painel` põe o botão no canal, o botão abre o ticket, e dentro dele há outro para fechar. Na [vitrine](https://salinha.bhrx.com.br/dev/bots/) há um bot de ticket pronto, para só adicionar.
 
-- O canal se chama `ticket-` mais o @ da pessoa e nasce na mesma categoria do canal em que o botão está. Só ela, a equipe, o bot e quem é dono ou administrador do servidor entram.
+- O canal se chama `ticket-` mais o @ da pessoa e nasce na mesma categoria do canal em que o botão está (ou fora dela, se a equipe não vê a categoria). Só ela, a equipe, o bot e quem é dono ou administrador do servidor entram.
 - A equipe são os cargos de `role_ids`. Sem o campo, são os cargos que moderam: os que têm **Gerenciar mensagens**, **Gerenciar canais** ou **Administrador**. Assim a mesma regra serve em qualquer servidor.
-- O bot precisa de **Gerenciar canais** e **Gerenciar cargos**. Com **Mencionar @all, @here e cargos**, ele chama a equipe na primeira mensagem.
-- Cada pessoa tem um ticket aberto por vez e abre até 5 por hora. São até 100 abertos por servidor.
+- O bot precisa de **Ver canais**, **Enviar mensagens**, **Gerenciar canais** e **Gerenciar cargos**. Com **Mencionar @all, @here e cargos**, ele chama a equipe na primeira mensagem.
+- Cada pessoa tem um ticket aberto por vez e abre até 5 por hora. São até 100 abertos por bot em cada servidor.
 - `close_ticket` só funciona dentro de um ticket deste bot e não tem volta: pergunte antes, com um botão numa resposta `ephemeral`, como o modelo faz.
 
 ### Condições

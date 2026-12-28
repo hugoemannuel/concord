@@ -60,6 +60,7 @@ type Tickets interface {
 	Open(ctx context.Context, r ticket.Request) (ticket.Opened, error)
 	Check(ctx context.Context, botID, channelID string) error
 	Close(ctx context.Context, botID, channelID string) error
+	Undo(ctx context.Context, botID, channelID string) error
 }
 
 type Members interface {

@@ -34,11 +34,12 @@ Quem vem do Discord pede "um bot de ticket": a pessoa toca num botão e fala com
 
 ## Decisão
 
-- `internal/ticket` abre e fecha. O canal nasce na categoria do canal do botão, fechado para o `@everyone` e aberto para a pessoa, a equipe e o bot; ninguém ganha uma permissão que o bot não tem. O bot precisa de Gerenciar canais e Gerenciar cargos, como qualquer membro que cria um canal e escolhe quem entra.
+- `internal/ticket` abre e fecha. O canal nasce na categoria do canal do botão (ou fora dela, se um cargo da equipe não vê a categoria), fechado para o `@everyone` e aberto para a pessoa, a equipe e o bot; ninguém ganha uma permissão que o bot não tem. O bot precisa de Ver canais, Enviar mensagens, Gerenciar canais e Gerenciar cargos, como qualquer membro que cria um canal, escolhe quem entra e escreve nele.
 - `bot_tickets` diz quais canais são tickets. Só eles são apagados, e só pelo bot que os abriu. Apagar o canal à mão também encerra o ticket (`ON DELETE CASCADE`).
 - A equipe são os `role_ids` da regra. Sem eles, ou se nenhum existe no servidor, são os cargos que moderam (Gerenciar mensagens, Gerenciar canais ou Administrador), do mais alto para o mais baixo, até 20.
-- Limites: um ticket aberto por pessoa em cada bot e servidor (índice único, mais uma trava em memória para o clique dobrado), 5 por hora por pessoa e 100 abertos por servidor.
-- Se a primeira mensagem não sai, o canal é desfeito: sem ela não há botão de fechar.
+- Limites: um ticket aberto por pessoa em cada bot e servidor (índice único, mais uma trava em memória para o clique dobrado), 5 por hora por pessoa e 100 abertos por bot em cada servidor.
+- Se a primeira mensagem não sai, o canal é desfeito, mesmo que o bot já tenha perdido o acesso: sem ela não há botão de fechar. Se o texto ficou vazio (uma opção não preenchida), sai a menção a quem abriu.
+- O aviso de canal apagado vai só a quem via o canal: um ticket fechado não mexe no app dos outros.
 - `close_ticket` roda depois da resposta, que não teria mais onde aparecer.
 - `conditions.managers_only` deixa a regra só para quem tem Gerenciar servidor, sem citar cargo. É o que protege o `/painel` do bot público.
 - `internal/readybot` cria o bot **Ticket** uma vez, na conta dona do servidor oficial: ficha, regras, instalação no servidor oficial e, por último, a vitrine. `ready_bots` guarda até onde foi; uma falha continua no próximo boot. Pronto, o servidor não mexe mais nele: quem é dono edita ou apaga. Sem servidor oficial (servidor próprio), nada é criado.
@@ -48,6 +49,7 @@ Quem vem do Discord pede "um bot de ticket": a pessoa toca num botão e fala com
 
 - Boas: qualquer servidor tem atendimento em dois passos (adicionar e `/painel`), e quem quer outro texto usa o modelo.
 - Ruins: fechar apaga as mensagens, sem cópia. Quem precisar de histórico não fecha o ticket ou usa um bot com código.
+- Se o servidor cair no instante entre criar o bot pronto e anotar qual é, o próximo boot cria outro, e o primeiro fica privado na conta dona. Desfazer a migration 000317 e aplicá-la de novo também cria outro.
 - Mudar as regras do bot pronto depois é na ficha dele, não numa versão nova.
 
 ## Fontes

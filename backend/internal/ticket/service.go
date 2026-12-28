@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log"
+	"slices"
 	"sync"
 	"time"
 
@@ -77,7 +78,7 @@ func (s *Service) Open(ctx context.Context, r Request) (Opened, error) {
 	team := teamOf(snap, r.RoleIDs)
 	ch := &channel.Channel{
 		ServerID: r.ServerID, Name: namePrefix + r.Username, Type: channel.TypeText, CreatedBy: r.BotID,
-		CategoryID: s.category(ctx, snap, r.FromChannelID),
+		CategoryID: s.category(ctx, snap, r.FromChannelID, team),
 	}
 	if err := s.channels.Create(ctx, ch, overwrites(snap, r, team)...); err != nil {
 		return Opened{}, err
@@ -120,26 +121,33 @@ func (s *Service) keep(ctx context.Context, ch *channel.Channel, r Request) erro
 	return err
 }
 
-// category: a do canal de onde veio o pedido (nil = solto no topo da lista).
-func (s *Service) category(ctx context.Context, snap *permission.Snapshot, from string) *string {
+// category: a do canal de onde veio o pedido (nil = solto no topo da lista). Categoria que
+// alguém da equipe não vê fica de fora: ela barraria até quem tem acesso ao canal.
+func (s *Service) category(ctx context.Context, snap *permission.Snapshot, from string, team []permission.Role) *string {
 	id := snap.Channels[s.perms.ParentChannel(ctx, from)].CategoryID
-	if id == "" {
+	if id == "" || slices.ContainsFunc(team, func(r permission.Role) bool { return !snap.RoleViewsCategory(id, r) }) {
 		return nil
 	}
 	return &id
 }
 
-// Check: o canal é um ticket deste bot, e ele pode apagá-lo.
-func (s *Service) Check(ctx context.Context, botID, channelID string) error {
+// serverOf: o servidor do ticket. ErrNotTicket se o canal não é um deste bot.
+func (s *Service) serverOf(ctx context.Context, botID, channelID string) (string, error) {
 	if channelID == "" { // no privado
-		return ErrNotTicket
+		return "", ErrNotTicket
 	}
 	serverID, err := s.store.ServerOf(ctx, botID, channelID)
+	if err == nil && serverID == "" {
+		err = ErrNotTicket
+	}
+	return serverID, err
+}
+
+// Check: o canal é um ticket deste bot, e ele pode apagá-lo.
+func (s *Service) Check(ctx context.Context, botID, channelID string) error {
+	serverID, err := s.serverOf(ctx, botID, channelID)
 	if err != nil {
 		return err
-	}
-	if serverID == "" {
-		return ErrNotTicket
 	}
 	snap, err := s.perms.Snapshot(ctx, serverID)
 	if err != nil {
@@ -156,6 +164,19 @@ func (s *Service) Close(ctx context.Context, botID, channelID string) error {
 	if err := s.Check(ctx, botID, channelID); err != nil {
 		return err
 	}
+	return s.remove(ctx, botID, channelID)
+}
+
+// Undo desfaz o ticket que ficou sem a primeira mensagem. Não pede o que Close pede: o bot
+// pode ter perdido o acesso no meio, e com o canal de pé a pessoa não abriria outro.
+func (s *Service) Undo(ctx context.Context, botID, channelID string) error {
+	if _, err := s.serverOf(ctx, botID, channelID); err != nil {
+		return err
+	}
+	return s.remove(ctx, botID, channelID)
+}
+
+func (s *Service) remove(ctx context.Context, botID, channelID string) error {
 	ch, err := s.channels.FindByID(ctx, channelID)
 	if err != nil {
 		return err

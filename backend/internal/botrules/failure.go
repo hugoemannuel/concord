@@ -62,7 +62,7 @@ var failures = []struct {
 	{friendship.ErrCannotMessage, &hiccup{noDM}},
 	{friendship.ErrBlocked, &hiccup{noDM}},
 	{friendship.ErrBotUser, &hiccup{noDM}},
-	{ticket.ErrMissingPermissions, &fault{"Faltam ao bot as permissões Gerenciar canais e Gerenciar cargos."}},
+	{ticket.ErrMissingPermissions, &fault{"Faltam permissões ao bot. O ticket precisa de Ver canais, Enviar mensagens, Gerenciar canais e Gerenciar cargos."}},
 	{ticket.ErrTooMany, &hiccup{"Há tickets demais abertos neste servidor. Tente de novo mais tarde."}},
 	{ticket.ErrTooFast, &hiccup{"Você abriu tickets demais. Tente de novo daqui a pouco."}},
 	{ticket.ErrBusy, &hiccup{"Seu ticket já está sendo aberto."}},

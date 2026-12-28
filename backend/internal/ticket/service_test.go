@@ -15,7 +15,7 @@ import (
 
 const (
 	everyone = permission.ViewChannel | permission.SendMessages | permission.ReadHistory
-	botPerms = needed | permission.AttachFiles
+	botPerms = permission.ManageChannels | permission.ManageRoles | permission.AttachFiles
 )
 
 // world é um servidor de mentira: o bot, a ana, a equipe e o canal do botão numa categoria.
@@ -116,6 +116,64 @@ func names(team []permission.Role) string {
 		out = append(out, r.ID)
 	}
 	return strings.Join(out, " ")
+}
+
+// A categoria fechada para a equipe barraria até quem tem acesso ao canal: o ticket nasce fora dela.
+func TestTicketForaDaCategoriaQueAEquipeNaoVe(t *testing.T) {
+	w := newWorld()
+	w.snap.WithCategory("cat",
+		permission.Overwrite{TargetType: permission.TargetRole, TargetID: "everyone", Deny: permission.ViewChannel},
+		permission.Overwrite{TargetType: permission.TargetMember, TargetID: "ana", Allow: permission.ViewChannel},
+		permission.Overwrite{TargetType: permission.TargetRole, TargetID: "ajuda", Allow: permission.ViewChannel},
+	)
+	if _, err := w.Open(context.Background(), request()); err != nil {
+		t.Fatal(err)
+	}
+	if ch := w.created[0]; ch.CategoryID != nil {
+		t.Errorf("a equipe não vê a categoria %s", *ch.CategoryID)
+	}
+	w = newWorld()
+	w.snap.WithCategory("cat",
+		permission.Overwrite{TargetType: permission.TargetRole, TargetID: "everyone", Deny: permission.ViewChannel},
+		permission.Overwrite{TargetType: permission.TargetRole, TargetID: "ajuda", Allow: permission.ViewChannel},
+	)
+	if _, err := w.Open(context.Background(), request("ajuda")); err != nil {
+		t.Fatal(err)
+	}
+	if ch := w.created[0]; ch.CategoryID == nil {
+		t.Error("a equipe vê a categoria: o ticket fica nela")
+	}
+}
+
+// Sem ver canais no servidor, o bot não veria o próprio ticket: melhor nem abrir.
+func TestBotQueNaoVeCanaisNaoAbre(t *testing.T) {
+	w := newWorld()
+	w.snap.Everyone.Permissions = permission.ReadHistory
+	if _, err := w.Open(context.Background(), request()); !errors.Is(err, ErrMissingPermissions) {
+		t.Errorf("= %v", err)
+	}
+	if len(w.created) != 0 {
+		t.Error("criou o canal")
+	}
+}
+
+// O bot perdeu o acesso (ou saiu do servidor) antes da primeira mensagem: o canal não fica.
+func TestDesfazerNaoDependeDoAcesso(t *testing.T) {
+	w := newWorld()
+	got, err := w.Open(context.Background(), request())
+	if err != nil {
+		t.Fatal(err)
+	}
+	delete(w.snap.MemberRoles, "bot")
+	if err := w.Undo(context.Background(), "outro", got.ChannelID); !errors.Is(err, ErrNotTicket) {
+		t.Errorf("de outro bot: %v", err)
+	}
+	if err := w.Undo(context.Background(), "bot", got.ChannelID); err != nil {
+		t.Fatal(err)
+	}
+	if len(w.tickets) != 0 {
+		t.Errorf("sobrou: %v", w.tickets)
+	}
 }
 
 func TestAbrirTicketEPrivado(t *testing.T) {

@@ -33,7 +33,7 @@ describe('o que falta para funcionar', () => {
     const [need] = needsOf([open], access(), PLACES)
     expect(need.text).toBe('Faltam ao bot as permissões Gerenciar canais e Gerenciar cargos em Turma.')
     expect(need.fix).toBe('Dar as permissões')
-    expect(neededPermissions([open])).toBe(Perm.MANAGE_CHANNELS | Perm.MANAGE_ROLES | Perm.SEND_MESSAGES)
+    expect(neededPermissions([open])).toBe(Perm.VIEW_CHANNEL | Perm.MANAGE_CHANNELS | Perm.MANAGE_ROLES | Perm.SEND_MESSAGES)
     expect(neededPermissions([{ ...open, actions: [{ type: 'close_ticket' }] }])).toBe(Perm.MANAGE_CHANNELS)
   })
   it('regra desligada não pede nada', () => {

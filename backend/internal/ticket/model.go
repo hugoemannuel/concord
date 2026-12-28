@@ -2,8 +2,9 @@
 // um canal privado para a pessoa e a equipe, que some quando é fechado (ADR 0154). Quem
 // decide quando abrir e o que escrever nele é o bot (botrules).
 //
-// Tudo é feito com as permissões do bot: ele precisa de Gerenciar canais e de Gerenciar
-// cargos, como qualquer membro que cria um canal e escolhe quem entra.
+// Tudo é feito com as permissões do bot: ele precisa de Ver canais, Enviar mensagens,
+// Gerenciar canais e Gerenciar cargos, como qualquer membro que cria um canal, escolhe quem
+// entra e escreve nele.
 package ticket
 
 import (
@@ -25,7 +26,7 @@ const (
 
 const (
 	// needed: o que o bot precisa ter no servidor.
-	needed = permission.ManageChannels | permission.ManageRoles
+	needed = permission.ViewChannel | permission.SendMessages | permission.ManageChannels | permission.ManageRoles
 	// access: o que a pessoa e a equipe fazem no ticket (o que o bot também pode).
 	access = permission.ViewChannel | permission.SendMessages | permission.ReadHistory | permission.AttachFiles | permission.AddReactions
 	// moderates: quem é a equipe quando ninguém disse quais cargos atendem.
@@ -33,7 +34,7 @@ const (
 )
 
 var (
-	ErrMissingPermissions = errors.New("o bot precisa das permissões Gerenciar canais e Gerenciar cargos")
+	ErrMissingPermissions = errors.New("faltam ao bot permissões para abrir ou fechar tickets")
 	ErrTooMany            = errors.New("há tickets demais abertos neste servidor")
 	// ErrTooFast: a mesma pessoa abriu tickets demais em pouco tempo.
 	ErrTooFast = errors.New("tickets demais em pouco tempo")

@@ -302,6 +302,11 @@ func (f fakeTickets) Close(_ context.Context, _, channelID string) error {
 	f.log = append(f.log, "fecha "+channelID)
 	return f.fail["close"]
 }
+func (f fakeTickets) Undo(_ context.Context, _, channelID string) error {
+	delete(f.tickets, channelID)
+	f.log = append(f.log, "desfaz "+channelID)
+	return f.fail["undo"]
+}
 
 type fakePeople struct{ *env }
 
