@@ -5,11 +5,20 @@ import type { Channel } from '../api/channels'
 import { topicFixture } from '../../topics/lib/topicFixture'
 import { useTopicsStore } from '../../topics/store/topicsStore'
 import { ChannelList } from './ChannelList'
+import { useAuthStore } from '../../auth/store/authStore'
+import { useChannelEditorStore } from '../store/channelEditorStore'
+import { collapsedCategoriesPref } from '../store/collapsedCategoriesPref'
+import { hideMutedPref } from '../store/hideMutedPref'
+import { useServerMembersStore } from '../store/serverMembersStore'
+import { useServerRolesStore } from '../store/serverRolesStore'
+import { useServersStore } from '../store/serversStore'
 import { useNotifySettingsStore } from '../../notifications/store/notifySettingsStore'
 
 const mockPush = jest.fn()
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
 jest.mock('react-native-safe-area-context', () => ({ ...jest.requireActual('react-native-safe-area-context'), useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
+jest.mock('../api/members', () => ({ getServerDetail: jest.fn(() => new Promise(() => {})) }))
+jest.mock('../api/roles', () => ({ listServerRoles: jest.fn(() => new Promise(() => {})) }))
 jest.mock('../../events/api/events', () => ({ fetchEvents: jest.fn(() => Promise.resolve([])), fetchGoing: jest.fn(), sendRsvp: jest.fn(), eventBannerUrl: jest.fn() }))
 
 const channelRowLabel = jest.spyOn(rowLabel, 'channelRowLabel')
@@ -147,6 +156,72 @@ describe('ChannelList', () => {
     expect(onLongPressChannel).toHaveBeenCalledWith(channels[0])
     await fireEvent(screen.getByRole('button', { name: 'Categoria Jogos' }), 'longPress')
     expect(onLongPressCategory).toHaveBeenCalledWith(layout.categories[0])
+  })
+})
+
+describe('ChannelList: recolher e ocultar', () => {
+  const layout = {
+    categories: [
+      { id: 'jogos', name: 'Jogos', position: 0 },
+      { id: 'casa', name: 'Casa', position: 1 }
+    ],
+    channels: [
+      { channel_id: 't1', category_id: 'casa', position: 0, synced: false },
+      { channel_id: 'v1', category_id: 'jogos', position: 0, synced: true }
+    ]
+  }
+  const list = (extra = {}) => render(<ChannelList {...base} serverId="s" channels={channels} layout={layout} {...extra} />)
+  beforeEach(() => {
+    useAuthStore.setState({ user: { id: 'eu' } as never })
+    useNotifySettingsStore.getState().reset()
+    useUnreadStore.getState().reset()
+    collapsedCategoriesPref.set('eu', 's', [])
+    hideMutedPref.set('eu', 's', false)
+  })
+
+  it('tocar no título recolhe a categoria; tocar de novo abre', async () => {
+    await list()
+    const title = () => screen.getByRole('button', { name: 'Categoria Jogos' })
+    await fireEvent.press(title())
+    expect(title()).toBeCollapsed()
+    expect(screen.queryByRole('button', { name: 'sala-1' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'geral' })).toBeOnTheScreen()
+    await fireEvent.press(title())
+    expect(screen.getByRole('button', { name: 'sala-1' })).toBeOnTheScreen()
+  })
+
+  it('quem só participa também tem o menu da categoria, sem o de criar canal', async () => {
+    await list()
+    expect(screen.queryByRole('button', { name: 'Criar canal em Jogos' })).toBeNull()
+    await fireEvent(screen.getByRole('button', { name: 'Categoria Jogos' }), 'longPress')
+    expect(useChannelEditorStore.getState().dialog).toEqual({ kind: 'category-menu', serverId: 's', category: layout.categories[0] })
+  })
+
+  it('quem gerencia canais cria um direto na categoria', async () => {
+    await list({ onLongPressCategory: jest.fn() })
+    await fireEvent.press(screen.getByRole('button', { name: 'Criar canal em Casa' }))
+    expect(useChannelEditorStore.getState().dialog).toEqual({ kind: 'create-channel', serverId: 's', categoryId: 'casa' })
+  })
+
+  it('ocultar canais silenciados: some o silenciado sem nada novo, volta quando chega mensagem', async () => {
+    useNotifySettingsStore.setState({ servers: {}, channels: { t1: { muted: true, muted_until: null, level: 'all', suppress_everyone: false } } })
+    await list()
+    expect(screen.getByRole('button', { name: /^geral/ })).toBeOnTheScreen()
+    await act(async () => hideMutedPref.set('eu', 's', true))
+    expect(screen.queryByRole('button', { name: /^geral/ })).toBeNull()
+    await act(async () => useUnreadStore.getState().add('t1', 's'))
+    expect(screen.getByRole('button', { name: /^geral/ })).toBeOnTheScreen()
+  })
+
+  it('canal que não segue a categoria: a bola aparece só para quem gerencia canais', async () => {
+    const label = 'Permissões próprias: este canal não segue a categoria'
+    useServersStore.setState({ servers: [{ id: 's', name: 'BH RX', owner_id: 'dono' }], layoutByServer: { s: layout } })
+    useServerMembersStore.setState({ byServer: { s: [{ user_id: 'eu' }, { user_id: 'dono' }] } })
+    useServerRolesStore.setState({ byServer: { s: [{ id: 'e', position: 0, permissions: 0, is_default: true }] } })
+    await list()
+    expect(screen.queryByLabelText(label)).toBeNull()
+    await act(async () => useAuthStore.setState({ user: { id: 'dono' } as never }))
+    expect(screen.getAllByLabelText(label)).toHaveLength(1)
   })
 })
 

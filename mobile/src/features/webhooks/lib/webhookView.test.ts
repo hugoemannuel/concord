@@ -1,4 +1,4 @@
-import { webhookChannels, webhookLine, webhookNameError, webhookUrl, webhookUrlHidden } from './webhookView'
+import { curlExample, webhookChannels, webhookLine, webhookNameError, webhookUrl, webhookUrlHidden } from './webhookView'
 import { webhook } from './webhookFixture'
 
 const NOW = Date.parse('2026-12-23T12:00:00Z')
@@ -7,6 +7,10 @@ describe('endereço do webhook', () => {
   it('é a origem da API mais o caminho; na tela o segredo aparece escondido', () => {
     expect(webhookUrl(webhook(), 'https://app.x')).toBe('https://app.x/api/webhooks/w1/segredo')
     expect(webhookUrlHidden(webhook(), 'https://app.x')).toBe('https://app.x/api/webhooks/w1/••••••••')
+  })
+
+  it('o exemplo do terminal sai pronto para colar', () => {
+    expect(curlExample('https://x/w')).toBe('curl -H "Content-Type: application/json" -d "{\\"content\\": \\"Oi, turma!\\"}" "https://x/w"')
   })
 })
 

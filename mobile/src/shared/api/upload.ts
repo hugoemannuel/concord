@@ -12,6 +12,8 @@ export interface UploadFile {
   uri: string
   name: string
   mimeType: string
+  /** Quadro parado de um GIF: vai junto, e as listas mostram ele. */
+  still?: UploadFile
 }
 
 /** Mensagem por status quando o servidor não manda a dele. */
@@ -34,14 +36,17 @@ export async function uploadFile<T>(path: string, file: UploadFile, fields: Reco
   }
 }
 
+/** No React Native o arquivo vai como { uri, name, type }. */
+const filePart = (file: UploadFile): Blob => ({ uri: file.uri, name: file.name, type: file.mimeType || 'application/octet-stream' }) as unknown as Blob
+
 function send<T>(path: string, file: UploadFile, fields: Record<string, string>, { onProgress, signal }: UploadOptions, errors: UploadErrors, token: string | null): Promise<T> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) return reject(new ApiError(0, 'aborted'))
 
     const form = new FormData()
     for (const [name, value] of Object.entries(fields)) form.append(name, value)
-    // No React Native o arquivo vai como { uri, name, type }.
-    form.append('file', { uri: file.uri, name: file.name, type: file.mimeType || 'application/octet-stream' } as unknown as Blob)
+    form.append('file', filePart(file))
+    if (file.still) form.append('static', filePart(file.still))
 
     const xhr = new XMLHttpRequest()
     xhr.open('POST', `${API_BASE_URL}${path}`)

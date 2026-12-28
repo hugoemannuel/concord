@@ -6,6 +6,8 @@ import { useVoiceChannelsStore } from '../../call/store/voiceChannelsStore'
 import { useConversationsStore } from '../../chat/store/conversationsStore'
 import { useUnreadStore } from '../../chat/store/unreadStore'
 import { useFriendsStore } from '../../friends/store/friendsStore'
+import { GUEST_COPY } from '../../guests/lib/guestCopy'
+import { useGuestVisitsStore } from '../../guests/store/guestVisitsStore'
 import { colors } from '../../../shared/theme/tokens'
 import type { Server } from '../api/servers'
 import * as railBadges from './rail/RailBadges'
@@ -41,6 +43,15 @@ describe('ServerRail', () => {
     expect(screen.getByRole('button', { name: 'Mensagens diretas' })).toBeOnTheScreen()
     expect(screen.getByRole('button', { name: 'BH RX' })).toBeOnTheScreen()
     expect(screen.getByRole('button', { name: 'Stations' })).toBeOnTheScreen()
+  })
+
+  it('as visitas de visitante aparecem no trilho, depois dos servidores', async () => {
+    const visit = { server_id: 's9', server_name: 'Sala da Bia', server_icon_url: null, expires_at: new Date(Date.now() + 3_600_000).toISOString() }
+    useGuestVisitsStore.setState({ visits: [visit as never] })
+    await render(<ServerRail servers={servers} selectedId={null} onSelect={() => {}} />)
+    const names = screen.getAllByRole('button').map((b) => b.props.accessibilityLabel as string)
+    expect(names.indexOf(GUEST_COPY.railLabel('Sala da Bia'))).toBeGreaterThan(names.indexOf('Stations'))
+    await act(async () => useGuestVisitsStore.setState({ visits: [] }))
   })
 
   it('tocar num servidor seleciona ele; tocar nas DMs seleciona null', async () => {

@@ -1,8 +1,11 @@
 import { runCreateServer, runJoinServer, type ServerFlowDeps } from './serverFlows'
 
+const icon = { uri: 'file:///a.png', name: 'a.png', mimeType: 'image/png' }
+
 function makeDeps(over: Partial<ServerFlowDeps> = {}): ServerFlowDeps {
   return {
     addServer: jest.fn().mockResolvedValue({ id: 's1', name: 'Brothers' }),
+    setServerIcon: jest.fn().mockResolvedValue(undefined),
     joinServerByCode: jest.fn().mockResolvedValue({ id: 's2', name: 'Outro' }),
     fetchServers: jest.fn().mockResolvedValue(undefined),
     success: jest.fn(),
@@ -16,6 +19,20 @@ describe('runCreateServer', () => {
     const deps = makeDeps()
     expect(await runCreateServer(deps, 'Brothers')).toBe('s1')
     expect(deps.success).toHaveBeenCalledWith('Servidor "Brothers" criado com sucesso!')
+    expect(deps.setServerIcon).not.toHaveBeenCalled()
+  })
+
+  it('com ícone escolhido, envia depois de criar', async () => {
+    const deps = makeDeps()
+    expect(await runCreateServer(deps, 'Brothers', icon)).toBe('s1')
+    expect(deps.setServerIcon).toHaveBeenCalledWith('s1', icon)
+  })
+
+  it('ícone que falha não desfaz o servidor, e o aviso do ícone fica na tela', async () => {
+    const deps = makeDeps({ setServerIcon: jest.fn().mockRejectedValue('x') })
+    expect(await runCreateServer(deps, 'Brothers', icon)).toBe('s1')
+    expect(deps.error).toHaveBeenCalledWith('Servidor criado, mas o ícone não foi enviado.')
+    expect(deps.success).not.toHaveBeenCalled()
   })
 
   it('falha ao criar devolve null e mostra a mensagem', async () => {

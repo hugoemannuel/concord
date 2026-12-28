@@ -1,4 +1,5 @@
-import { ART_PRESETS, artLook, resolveArt } from './serverArt'
+import { ART_PRESETS } from './artPresets'
+import { artLook, resolveArt } from './serverArt'
 
 const IMAGE = '/api/server-profile-images/x'
 const azul = ART_PRESETS.find((p) => p.id === 'azul')?.css

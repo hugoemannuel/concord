@@ -3,7 +3,6 @@ import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, Pressable, SectionList, StyleSheet, Text, View } from 'react-native'
 import { useShallow } from 'zustand/react/shallow'
 import { useStableCallback } from '../../../shared/hooks/useStableCallback'
-import { legible } from '../../../shared/theme/legible'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { Nameplate } from '../../../shared/ui/Nameplate'
@@ -18,6 +17,7 @@ import { groupMembers } from '../lib/memberGroups'
 import { memberLook } from '../lib/roleLook'
 import { ListSheet } from './members/ListSheet'
 import { RoleIcon } from './roles/RoleIcon'
+import { RoleName } from './roles/RoleName'
 
 interface MembersSheetProps {
   serverId: string
@@ -52,9 +52,7 @@ const MemberRow = memo(function MemberRow({ member, roles, owner, onOpen }: Memb
       </View>
       <View style={styles.texts}>
         <View style={styles.nameLine}>
-          <Text numberOfLines={1} style={[styles.name, look.color ? { color: legible(look.color) } : null]}>
-            {name}
-          </Text>
+          <RoleName name={name} role={look.colorRole} style={styles.name} numberOfLines={1} />
           <UserServerTag userId={member.is_bot ? undefined : member.user_id} still />
           <RoleIcon role={look.iconRole} />
           {owner ? (

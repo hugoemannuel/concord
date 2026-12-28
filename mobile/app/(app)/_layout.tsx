@@ -26,6 +26,7 @@ import { BoostBanner } from '../../src/features/levels/components/BoostBanner'
 import { useXpStatusEvents } from '../../src/features/levels/hooks/useXpStatusEvents'
 import { LevelSceneOverlay } from '../../src/features/levels/components/LevelSceneOverlay'
 import { LevelUpBanner } from '../../src/features/levels/components/LevelUpBanner'
+import { ServerLevelUpOverlay } from '../../src/features/serverlevel/components/ServerLevelUpOverlay'
 import { ServerProfileHost } from '../../src/features/serverprofile/components/ServerProfileHost'
 import { XpEventBanner } from '../../src/features/xpEvents/components/XpEventBanner'
 import { colors } from '../../src/shared/theme/tokens'
@@ -43,6 +44,7 @@ export default function AppLayout() {
       <XpEventBanner />
       <Stack screenLayout={screenShell} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bgPrimary } }} />
       <LevelSceneOverlay />
+      <ServerLevelUpOverlay />
       <LevelUpBanner />
       <BadgeUnlockToast />
       <BoostBanner />

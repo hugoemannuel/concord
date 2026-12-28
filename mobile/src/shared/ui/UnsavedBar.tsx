@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, radius, spacing } from '../theme/tokens'
 import { Button } from './Button'
+import { useUnsavedMark } from './UnsavedGuard'
 
 interface UnsavedBarProps {
   saving: boolean
@@ -12,6 +13,7 @@ interface UnsavedBarProps {
 
 /** "Você tem alterações não salvas", com Redefinir e Salvar. */
 export function UnsavedBar({ saving, problem = null, onReset, onSave }: UnsavedBarProps) {
+  useUnsavedMark()
   return (
     <View style={styles.bar}>
       <Text style={styles.text}>Você tem alterações não salvas</Text>

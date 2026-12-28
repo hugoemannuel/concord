@@ -34,11 +34,11 @@ describe('GameServersScreen', () => {
     expect(screen.getByText('Servidores de Jogos')).toBeOnTheScreen()
     expect(screen.getByText('Servidores da Salinha para jogar com a galera. Copie o endereço e entre pelo jogo.')).toBeOnTheScreen()
     expect(screen.getByText('Minecraft')).toBeOnTheScreen()
-    expect(screen.getByText('Java 26.3 e Bedrock')).toBeOnTheScreen()
+    expect(screen.getByText('Versão Java 26.3 e Bedrock')).toBeOnTheScreen()
     expect(screen.getByText('mine-salinha.bhrx.com.br')).toBeOnTheScreen()
     expect(screen.getAllByText('No Bedrock (celular e Windows), use o mesmo endereço. A porta já vem preenchida.')).toHaveLength(1)
     expect(screen.getByText('Terraria')).toBeOnTheScreen()
-    expect(screen.getByText('1.4.6.2')).toBeOnTheScreen()
+    expect(screen.getByText('Versão 1.4.6.2')).toBeOnTheScreen()
     expect(screen.getByText('terraria-salinha.bhrx.com.br')).toBeOnTheScreen()
     expect(screen.getByText('7777')).toBeOnTheScreen()
     expect(screen.getAllByText('Porta')).toHaveLength(1)
@@ -48,7 +48,7 @@ describe('GameServersScreen', () => {
     const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined as never)
     await setup()
     expect(screen.getByText('Minecraft Cobbleverse')).toBeOnTheScreen()
-    expect(screen.getByText('Java 1.21.1')).toBeOnTheScreen()
+    expect(screen.getByText('Versão Java 1.21.1')).toBeOnTheScreen()
     expect(screen.getByText('cobbleverse-salinha.bhrx.com.br')).toBeOnTheScreen()
     expect(screen.getAllByRole('button', { name: 'Baixar instalador de mods' })).toHaveLength(1)
     expect(screen.getAllByText('Para Windows. Baixa e instala todos os mods sozinho.')).toHaveLength(1)
@@ -59,7 +59,7 @@ describe('GameServersScreen', () => {
 
   it('Copiar copia só o endereço e avisa', async () => {
     await setup()
-    await act(async () => fireEvent.press(screen.getAllByRole('button', { name: 'Copiar' })[1]))
+    await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Copiar endereço do Terraria' })))
     expect(Clipboard.setStringAsync).toHaveBeenCalledWith('terraria-salinha.bhrx.com.br')
     expect(useToastStore.getState().current?.text).toBe('Endereço copiado!')
   })
@@ -84,7 +84,7 @@ describe('GameServersScreen', () => {
     expect(screen.queryByText('Sugestões recebidas')).toBeNull()
   })
 
-  it('o time vê as sugestões agrupadas por jogo: quantas pessoas, outras grafias e quem pediu', async () => {
+  it('o time vê cada jogo uma vez, busca por qualquer grafia e abre a linha para ver quem pediu', async () => {
     list.mockResolvedValue({
       suggestions: [suggestion],
       groups: [
@@ -105,17 +105,23 @@ describe('GameServersScreen', () => {
     })
     await setup()
     expect(screen.getByText('Sugestões recebidas')).toBeOnTheScreen()
-    const when = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(suggestion.created_at))
-    expect(screen.getByText(`2 pessoas · último em ${when}`)).toBeOnTheScreen()
+    expect(screen.getByText('2 sugestões · 1 jogo')).toBeOnTheScreen()
+    expect(screen.getByText(/^último pedido em/)).toBeOnTheScreen()
+    expect(screen.queryByText('Também escrito como: Mine craft')).toBeNull()
+    await fireEvent.changeText(screen.getByLabelText('Buscar jogo'), 'zelda')
+    expect(screen.getByText('Nenhum jogo encontrado.')).toBeOnTheScreen()
+    await fireEvent.changeText(screen.getByLabelText('Buscar jogo'), 'mine CRAFT')
+    await fireEvent.press(screen.getByRole('button', { name: 'Minecraft, 2 pessoas' }))
     expect(screen.getByText('Também escrito como: Mine craft')).toBeOnTheScreen()
-    expect(screen.getByText('Quem pediu: Ana, Bia')).toBeOnTheScreen()
+    expect(screen.getByText('Ana @ana')).toBeOnTheScreen()
+    expect(screen.getByText('Bia @bia')).toBeOnTheScreen()
   })
 
   it('servidor antigo (sem grupos): cada sugestão aparece como um jogo', async () => {
     list.mockResolvedValue({ suggestions: [suggestion], can_view: true })
     await setup()
-    expect(screen.getByText('Valheim')).toBeOnTheScreen()
-    expect(screen.getByText('Quem pediu: Ana')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('button', { name: 'Valheim, 1 pessoa' }))
+    expect(screen.getByText('Ana @ana')).toBeOnTheScreen()
   })
 
   it('o time sem nenhuma sugestão vê o aviso de vazio', async () => {

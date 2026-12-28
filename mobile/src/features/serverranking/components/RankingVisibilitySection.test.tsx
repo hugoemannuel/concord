@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { useToastStore } from '../../../shared/store/toastStore'
+import type { ServerLevelProgress } from '../../serverlevel/lib/serverLevel'
+import { useServerLevelStore } from '../../serverlevel/store/serverLevelStore'
 import { RankingVisibilitySection } from './RankingVisibilitySection'
 
 const mockFetch = jest.fn()
@@ -8,6 +10,8 @@ jest.mock('../api/rankingVisibility', () => ({
   fetchRankingVisibility: (...a: unknown[]) => mockFetch(...a),
   setRankingVisibility: (...a: unknown[]) => mockSet(...a)
 }))
+
+jest.mock('../../serverlevel/api/serverLevel', () => ({ fetchServerLevel: jest.fn().mockResolvedValue({ level: 1, xp: 0 }) }))
 
 const server = { id: 's1', name: 'Salinha', icon_url: null }
 
@@ -23,6 +27,13 @@ describe('RankingVisibilitySection (app)', () => {
     expect(await screen.findByLabelText('Mostrar nome e ícone no rank global')).toHaveProp('value', true)
     expect(screen.getByText(/Os membros continuam vendo normal\./)).toBeOnTheScreen()
     expect(screen.getByText('Salinha')).toBeOnTheScreen()
+  })
+
+  it('a prévia traz o XP e o nível, como no rank', async () => {
+    useServerLevelStore.setState({ byServer: { s1: { level: 7, xp: 12345 } as ServerLevelProgress }, load: jest.fn() })
+    await render(<RankingVisibilitySection server={server} />)
+    expect(await screen.findByText('12.345 XP')).toBeOnTheScreen()
+    expect(screen.getByText('Nv. 7')).toBeOnTheScreen()
   })
 
   it('desligar grava e a prévia vira "Servidor oculto"', async () => {

@@ -16,9 +16,12 @@ export function MarkServerReadItem({ serverId, onDone }: { serverId: string; onD
   return <MarkReadItem hasNews={hasNews} onPress={press} />
 }
 
+/** O canal tem algo para marcar como lido? */
+export const useChannelNews = (channelId: string): boolean => useUnreadStore((s) => Boolean(s.byChannel[channelId] || s.mentionsByChannel[channelId]))
+
 /** "Marcar como lido" do menu do canal. */
 export function MarkChannelReadItem({ channelId, serverId, onDone }: { channelId: string; serverId: string; onDone: () => void }) {
-  const hasNews = useUnreadStore((s) => Boolean(s.byChannel[channelId] || s.mentionsByChannel[channelId]))
+  const hasNews = useChannelNews(channelId)
   const press = (): void => {
     markChannelRead(channelId, serverId)
     onDone()

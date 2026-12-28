@@ -4,6 +4,7 @@ import type { Channel, ChannelCategory, ChannelType } from '../api/channels'
 /** O que está aberto na edição dos canais: um menu, um formulário ou uma confirmação. */
 export type ChannelEditorDialog =
   | { kind: 'channel-menu'; serverId: string; channel: Channel }
+  | { kind: 'invite'; serverId: string }
   | { kind: 'category-menu'; serverId: string; category: ChannelCategory }
   | { kind: 'create-channel'; serverId: string; categoryId?: string; type?: ChannelType }
   | { kind: 'edit-channel'; serverId: string; channel: Channel }

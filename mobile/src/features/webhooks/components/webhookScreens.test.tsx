@@ -1,18 +1,23 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import * as Clipboard from 'expo-clipboard'
+import { router } from 'expo-router'
 import { ApiError } from '../../../shared/api/client'
 import { useToastStore } from '../../../shared/store/toastStore'
+import { useAuthStore } from '../../auth/store/authStore'
 import { pickProfileImage } from '../../profile/lib/pickProfileImage'
 import type { Channel } from '../../servers/api/channels'
 import { useServersStore } from '../../servers/store/serversStore'
 import * as webhooks from '../api/webhooks'
 import { webhook } from '../lib/webhookFixture'
+import { useWebhookFocusStore } from '../store/webhookFocusStore'
+import { ChannelWebhooksLink } from './ChannelWebhooksLink'
 import { ServerWebhooksSection } from './ServerWebhooksSection'
 
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn().mockResolvedValue(true) }))
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 jest.mock('../../profile/lib/pickProfileImage', () => ({ pickProfileImage: jest.fn() }))
 jest.mock('../api/webhooks')
+jest.mock('expo-router', () => ({ router: { push: jest.fn() } }))
 
 const api = jest.mocked(webhooks)
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }))
@@ -47,8 +52,43 @@ describe('webhooks do servidor', () => {
     expect(Clipboard.setStringAsync).toHaveBeenCalledWith('http://localhost:8080/api/webhooks/w2/segredo')
     // Na tela, o segredo fica escondido.
     expect(screen.queryByText(/segredo/)).toBeNull()
+    await press('Avisos do GitHub')
     await press('Copiar endereço para o GitHub')
     expect(Clipboard.setStringAsync).toHaveBeenLastCalledWith('http://localhost:8080/api/webhooks/w2/segredo/github')
+    // O exemplo do terminal copia o endereço inteiro, mas mostra o segredo escondido.
+    await press('Pelo terminal ou por um programa')
+    await press('Copiar curl')
+    expect(Clipboard.setStringAsync).toHaveBeenLastCalledWith(expect.stringContaining('/w2/segredo"'))
+    expect(screen.queryByText(/segredo/)).toBeNull()
+  })
+
+  it('vindo de Editar canal: só os dele, com o canal já marcado, e "Ver todos"', async () => {
+    useWebhookFocusStore.getState().focus('c2')
+    await setup([hook, webhook({ id: 'w3', name: 'Loja', channel_id: 'c2' })])
+    expect(screen.getByText('Mostrando só os de #deploy.')).toBeOnTheScreen()
+    expect(screen.queryByRole('button', { name: 'Avisos' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Canal: #deploy' })).toBeOnTheScreen()
+    await press('Ver todos')
+    expect(screen.getByRole('button', { name: 'Avisos' })).toBeOnTheScreen()
+    // A próxima visita mostra todos.
+    expect(useWebhookFocusStore.getState().channelId).toBeNull()
+  })
+
+  it('atalho em Editar canal: só para quem gerencia o servidor, e só em canal de texto', async () => {
+    const onOpen = jest.fn()
+    useAuthStore.setState({ user: { id: 'eu' } as never })
+    useServersStore.setState({ servers: [{ id: 's1', name: 'Sala', owner_id: 'outro' }] })
+    const link = (type: string) => <ChannelWebhooksLink serverId="s1" channel={channel('c1', 'geral', type)} onOpen={onOpen} />
+    await render(link('text'))
+    expect(screen.queryByText('Webhooks')).toBeNull()
+    await act(async () => useServersStore.setState({ servers: [{ id: 's1', name: 'Sala', owner_id: 'eu' }] }))
+    await press('Abrir os webhooks do canal')
+    expect(onOpen).toHaveBeenCalled()
+    expect(useWebhookFocusStore.getState().channelId).toBe('c1')
+    expect(router.push).toHaveBeenCalledWith('/servidor/s1/configuracoes/webhooks')
+    await screen.rerender(link('voice'))
+    expect(screen.queryByText('Webhooks')).toBeNull()
+    useWebhookFocusStore.getState().clear()
   })
 
   it('testar, trocar o endereço e apagar, com confirmação', async () => {

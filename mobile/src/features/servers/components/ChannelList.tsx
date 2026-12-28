@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons'
-import { memo, useMemo } from 'react'
+import { memo } from 'react'
 import { ActivityIndicator, Pressable, SectionList, StyleSheet, Text, View } from 'react-native'
 import { usePullToRefresh } from '../../../shared/hooks/usePullToRefresh'
 import { useStableCallback } from '../../../shared/hooks/useStableCallback'
@@ -15,11 +15,15 @@ import { channelRowLabel } from '../lib/channelRowLabel'
 import { UnreadBadge } from '../../chat/components/UnreadBadge'
 import { useRoomBadge } from '../../chat/hooks/useRoomBadge'
 import type { Channel, ChannelCategory, ChannelLayout } from '../api/channels'
-import { channelSections } from '../lib/channelSections'
+import { useChannelRows } from '../hooks/useChannelRows'
+import { CategoryHeader } from './list/CategoryHeader'
+import { UnsyncedDot } from './list/UnsyncedDot'
 import { IconButton } from '../../../shared/ui/IconButton'
 import { useMutedChannels } from '../../notifications/hooks/useMutedChannels'
 import { useNotifySettingsStore } from '../../notifications/store/notifySettingsStore'
+import { ServerLevelChip } from '../../serverlevel/components/ServerLevelChip'
 import { ServerBackdrop } from '../../serverprofile/components/ServerBackdrop'
+import { useServerInk } from '../../serverprofile/hooks/useServerLook'
 import { ServerHeaderArt } from '../../serverprofile/components/ServerHeaderArt'
 import { PendingRequestsRow } from '../../joinrequests/components/PendingRequestsRow'
 import { ServerMatchesSection } from '../../salinhasEmJogo/components/ServerMatchesSection'
@@ -74,9 +78,11 @@ function ChannelIcon({ type, busy }: { type: Channel['type']; busy: boolean }) {
 /** Um canal: ícone, nome, selo de não lidas ou menções e, nos de voz, quem está lá dentro. */
 const ChannelRow = memo(function ChannelRow({ channel, muted, members, onPress, onLongPress, onOpenChat }: ChannelRowProps) {
   const badge = useRoomBadge(channel.id, muted)
+  const ink = useServerInk(channel.server_id)
   const label = channelRowLabel(channel, members.length, muted)
   return (
     <View>
+      <UnsyncedDot channel={channel} />
       {/* O botão do chat fica ao lado, não dentro: errar por pouco não pode entrar na chamada. */}
       <View style={[styles.line, muted && !badge && styles.muted]}>
         <Pressable
@@ -87,7 +93,7 @@ const ChannelRow = memo(function ChannelRow({ channel, muted, members, onPress, 
           style={({ pressed }) => [styles.row, pressed && styles.pressed]}
         >
           <ChannelIcon type={channel.type} busy={members.length > 0} />
-          <Text style={[styles.name, badge && styles.nameUnread]} numberOfLines={1}>
+          <Text style={[styles.name, ink, badge && styles.nameUnread]} numberOfLines={1}>
             {channel.name}
           </Text>
           {channel.age_restricted ? <Text style={styles.adult}>{AGE_BADGE}</Text> : null}
@@ -109,16 +115,6 @@ const ChannelRow = memo(function ChannelRow({ channel, muted, members, onPress, 
   )
 })
 
-/** Título de uma seção; o de categoria abre o menu dela ao segurar (quem gerencia canais). */
-function SectionTitle({ title, category, onLongPress }: { title: string; category?: ChannelCategory; onLongPress?: (category: ChannelCategory) => void }) {
-  if (!category || !onLongPress) return <Text style={styles.section}>{title}</Text>
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Categoria ${title}`} accessibilityHint="Segure para as opções" onLongPress={() => onLongPress(category)} style={({ pressed }) => [styles.sectionButton, pressed && styles.pressed]}>
-      <Text style={styles.section}>{title}</Text>
-    </Pressable>
-  )
-}
-
 /** A sala aberta de um evento é um canal de voz da lista: o nome dele e o "Entrar na sala". */
 function eventRooms(channels: Channel[], onJoinVoice?: (channel: Channel) => void) {
   const find = (id: string): Channel | undefined => channels.find((c) => c.id === id)
@@ -138,13 +134,13 @@ export function ChannelList({ serverId, serverName, onOpenMenu, channels, layout
   const open = useStableCallback((channel: Channel): void => (channel.type === 'voice' ? onJoinVoice?.(channel) : onOpenChannel(channel)))
   const openChat = useStableCallback(onOpenChannel)
   const openMenu = useStableCallback((channel: Channel) => onLongPressChannel?.(channel))
-  const sections = useMemo(() => channelSections(channels, layout).map(({ channels: data, ...section }) => ({ ...section, data })), [channels, layout])
+  const { sections, toggle } = useChannelRows(serverId, channels, layout)
   const refreshControl = usePullToRefresh(async () => onRetry())
   const { serverMuted, isChannelMuted } = useMutedChannels(serverId)
 
   return (
     <View style={styles.container}>
-      <ServerBackdrop serverId={serverId} />
+      <ServerBackdrop serverId={serverId} rounded />
       <View style={styles.header}>
         {serverId ? <ServerHeaderArt serverId={serverId} fade={colors.bgPrimary} /> : null}
         <Pressable
@@ -161,6 +157,7 @@ export function ChannelList({ serverId, serverName, onOpenMenu, channels, layout
         </Pressable>
         {serverId ? (
           <>
+            <ServerLevelChip serverId={serverId} />
             <EventsButton serverId={serverId} {...eventRooms(channels, onJoinVoice)} />
             <IconButton
               icon={serverMuted ? 'notifications-off-outline' : 'notifications-outline'}
@@ -191,9 +188,10 @@ export function ChannelList({ serverId, serverName, onOpenMenu, channels, layout
             {loading ? <ActivityIndicator accessibilityLabel="Carregando" color={colors.textMuted} style={styles.loading} /> : null}
           </>
         }
-        renderSectionHeader={({ section }) =>
-          section.title ? <SectionTitle title={section.title} category={layout?.categories.find((c) => c.id === section.key)} onLongPress={onLongPressCategory} /> : null
-        }
+        renderSectionHeader={({ section: { category, title, collapsed } }) => {
+          if (category) return <CategoryHeader serverId={serverId ?? ''} category={category} collapsed={collapsed} onToggle={toggle} onManage={onLongPressCategory} />
+          return title ? <Text style={styles.section}>{title}</Text> : null
+        }}
         renderItem={({ item }) => (
           <ChannelRow
             channel={item}
@@ -218,7 +216,6 @@ const styles = StyleSheet.create({
   muted: { opacity: 0.5 },
   content: { paddingHorizontal: spacing.sm, paddingBottom: spacing.xl },
   loading: { paddingVertical: spacing.xl },
-  sectionButton: { minHeight: MIN_TOUCH, justifyContent: 'flex-end', borderRadius: radius.md },
   section: { color: colors.textMuted, fontSize: fontSize.xs, fontWeight: '700', padding: spacing.sm, paddingTop: spacing.lg },
   line: { flexDirection: 'row', alignItems: 'center' },
   badge: { marginLeft: 'auto' },

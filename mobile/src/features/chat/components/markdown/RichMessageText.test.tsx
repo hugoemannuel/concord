@@ -45,6 +45,12 @@ describe('RichMessageText', () => {
     expect(screen.getByText('const a = 1')).toBeOnTheScreen()
   })
 
+  it('no servidor que escolheu a cor do texto, a mensagem usa ela', async () => {
+    const info = { labels: {}, roleColors: {}, mentionsMe: () => false, ink: { color: '#ffd0a0' } }
+    await render(<RichMessageText message={msg('oi')} />, { wrapper: ({ children }) => <MessageTextContext.Provider value={info}>{children}</MessageTextContext.Provider> })
+    expect(screen.getByText('oi')).toHaveStyle({ color: '#ffd0a0' })
+  })
+
   it('(editada) vai no fim do texto', async () => {
     await render(<RichMessageText message={msg('oi')} suffix={<Text> (editada)</Text>} />)
     expect(screen.getByText('oi', { exact: false })).toHaveTextContent('oi (editada)')

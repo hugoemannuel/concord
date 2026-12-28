@@ -9,6 +9,7 @@ import { ProfileTap } from '../../profile/components/ProfileTap'
 import { nameColorOf } from '../../profile/lib/cardName'
 import { UserServerTag } from '../../serverprofile/components/ServerTagChip'
 import { RoleIcon } from '../../servers/components/roles/RoleIcon'
+import { RoleName } from '../../servers/components/roles/RoleName'
 import type { Message } from '../api/messages'
 import { timeLabel } from '../lib/dayLabel'
 import { useMessageTextInfo } from './markdown/messageTextContext'
@@ -27,9 +28,8 @@ export function PinnedBadge({ message }: { message: Message }) {
   )
 }
 
-/** A cor do nome: a do cargo ou, sem ela e sem apelido no servidor, a do estilo que a pessoa escolheu. */
-function nameColor(message: Message, roleColor: string | null | undefined, nickname: string | undefined): string {
-  if (roleColor) return legible(roleColor)
+/** A cor do nome sem cor de cargo: a do estilo que a pessoa escolheu, se ela não tem apelido no servidor. */
+function ownColor(message: Message, nickname: string | undefined): string {
   const own = nickname ? null : message.author?.name_style
   return own ? legible(nameColorOf(own, colors.textStrong)) : colors.textStrong
 }
@@ -50,7 +50,7 @@ export function MessageHeader({ message, name, timeZone, onOpenProfile }: Messag
     <View style={styles.head}>
       <View style={styles.name}>
         <ProfileTap userId={personId} label={name} onOpen={onOpenProfile}>
-          <Text style={[styles.author, { color: nameColor(message, look?.color, info?.nicknames?.[personId ?? '']) }]}>{name}</Text>
+          <RoleName name={name} role={look?.colorRole} style={[styles.author, { color: ownColor(message, info?.nicknames?.[personId ?? '']) }]} />
         </ProfileTap>
       </View>
       <UserServerTag userId={personId} />

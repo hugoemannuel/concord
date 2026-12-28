@@ -1,8 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { duelo, noActions, seat, vagas } from '../lib/fixtures.test-utils'
-import { MatchDetail } from './MatchScreen'
+import { useServersStore } from '../../servers/store/serversStore'
+import { useSalinhasStore } from '../store/salinhasStore'
+import { MatchDetail, MatchScreen } from './MatchScreen'
 
-jest.mock('../hooks/useMatchActions', () => ({ useMatchActions: jest.fn(), joinMatchCall: jest.fn() }))
+jest.mock('../hooks/useMatchActions', () => ({ useMatchActions: () => ({ busy: null }), joinMatchCall: jest.fn() }))
+const mockCan = jest.fn()
+jest.mock('../../servers/hooks/useServerSettingsAccess', () => ({ useServerSettingsAccess: (id: string | null) => ({ can: () => mockCan(id) }) }))
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 
 const viewer = (userId: string, serverIds: string[] = []) => ({ userId, serverIds })
@@ -39,5 +43,15 @@ describe('MatchDetail', () => {
     await render(<MatchDetail match={duelo(false, { status: 'cancelled' })} missing={false} viewer={viewer('ana', ['toca'])} actions={noActions()} />)
     expect(screen.getByText('call Jogatina da Toca · encerrada')).toBeOnTheScreen()
     expect(screen.queryByText('Remover partida')).toBeNull()
+  })
+})
+
+describe('MatchScreen', () => {
+  it('quem gerencia o servidor pelo cargo (sem ser dono) pode remover a partida dele', async () => {
+    mockCan.mockImplementation((id) => id === 'toca')
+    useServersStore.setState({ servers: [{ id: 'toca', name: 'Toca', owner_id: 'outra' }] })
+    useSalinhasStore.setState({ byId: { m1: vagas() }, loadOne: jest.fn().mockResolvedValue(undefined) })
+    await render(<MatchScreen id="m1" onBack={jest.fn()} />)
+    expect(screen.getByText('Remover partida')).toBeOnTheScreen()
   })
 })

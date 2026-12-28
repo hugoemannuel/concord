@@ -11,17 +11,19 @@ interface MenuItemProps {
   label: string
   tone?: 'brand' | 'danger'
   disabled?: boolean
+  /** Item de ligar e desligar. */
+  checked?: boolean
   onPress: () => void
 }
 
 /** Uma opção de menu numa folha (o item dos menus de contexto do desktop): texto à esquerda, ícone à direita. */
-export function MenuItem({ icon, label, tone, disabled = false, onPress }: MenuItemProps) {
+export function MenuItem({ icon, label, tone, disabled = false, checked, onPress }: MenuItemProps) {
   const color = tone === 'danger' ? colors.textDanger : tone === 'brand' ? colors.textBrand : colors.textNormal
   return (
     <Touchable
       accessibilityRole="menuitem"
       accessibilityLabel={label}
-      accessibilityState={{ disabled }}
+      accessibilityState={{ disabled, checked }}
       disabled={disabled}
       onPress={onPress}
       style={[styles.item, disabled && styles.disabled]}
