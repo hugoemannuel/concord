@@ -1,4 +1,5 @@
 import { useAnnouncedLivesStore } from '../store/announcedLivesStore'
+import { useAudioOutputStore } from '../store/audioOutputStore'
 import { useCallLockAccessStore } from '../store/callLockAccessStore'
 import { useCallSessionStore, type CallSession } from '../store/callSessionStore'
 import { useCameraStore } from '../store/cameraStore'
@@ -24,6 +25,7 @@ function resetStores(): void {
   useConnectionQualityStore.getState().reset()
   useCallLockAccessStore.getState().clear()
   usePublishStore.getState().reset()
+  useAudioOutputStore.getState().reset()
 }
 
 /**

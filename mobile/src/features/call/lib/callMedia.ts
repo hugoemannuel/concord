@@ -24,6 +24,9 @@ export interface CallMedia {
   setListening(on: boolean): void
   /** O volume de cada voz e de cada transmissão, só para mim; o fone desligado continua silenciando todo mundo. */
   setVolumes(volumes: RemoteVolumes): void
+  /** As saídas de som ligadas agora ('speaker', 'earpiece', 'headset', 'bluetooth') e a troca entre elas. */
+  audioOutputs(): Promise<string[]>
+  selectAudioOutput(output: string): Promise<void>
   /** Liga ou desliga a transmissão da minha tela (o sistema pede a permissão de captura); rejeita se ela for negada. */
   setScreenShareEnabled(on: boolean): Promise<void>
   /**

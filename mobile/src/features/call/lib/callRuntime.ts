@@ -4,6 +4,7 @@ import { useAuthStore } from '../../auth/store/authStore'
 import { connectionProbe } from '../../observability/lib/callTelemetryState'
 import { useVoiceControlsStore } from '../../voice/store/voiceControlsStore'
 import { acceptCall, canJoinChannel, endCallRequest, getCallState, getCallToken, getScreenToken, startCall } from '../api/calls'
+import { bindAudioOutput } from './audioOutput'
 import { createCallController } from './callController'
 import { createLiveKitMedia } from './livekitMedia'
 import { ensureCameraPermission } from './cameraPermission'
@@ -21,6 +22,7 @@ bindVoiceProcessing(media)
 // O volume de cada pessoa e o meu mudo ficam salvos no aparelho: quem fechou o app mudo volta mudo.
 void useUserAudioStore.getState().hydrate()
 void useVoiceControlsStore.getState().hydrate()
+bindAudioOutput({ list: () => media.audioOutputs(), select: (output) => media.selectAudioOutput(output) })
 // O cronômetro da chamada segue as fases da sessão (minimizar a tela não reinicia).
 trackCallClock()
 

@@ -239,6 +239,8 @@ export function createLiveKitMedia(): CallMedia {
       const mic = room?.localParticipant.getTrackPublication(Track.Source.Microphone)?.track as LocalAudioTrack | undefined
       await mic?.restartTrack(options)
     },
+    audioOutputs: () => AudioSession.getAudioOutputs(),
+    selectAudioOutput: (output) => AudioSession.selectAudioOutput(output),
     async setScreenShareEnabled(on) {
       if (!on && room) await stopScreenShare(room)
       else await room?.localParticipant.setScreenShareEnabled(on)
