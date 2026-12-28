@@ -7,6 +7,10 @@ import { withProguardRules } from './plugins/withProguardRules'
 // Sem ele o APK compila igual, só que sem push (docs/PUSH.md).
 const googleServices = process.env.GOOGLE_SERVICES_JSON
 
+const WEB_APP_HOST = 'app-salinha.bhrx.com.br'
+// As rotas do app web que o aplicativo sabe abrir (src/features/links/lib/incomingLink.ts).
+const LINK_PATHS = ['/convite/', '/visitante/', '/bots/', '/aviso/', '/autorizar', '/verify-email', '/reset-password']
+
 // O package id e o keystore ficam fixos: trocar depois quebra as atualizações
 // do APK instalado e as credenciais do FCM (ADR 0021).
 const config: ExpoConfig = {
@@ -17,6 +21,8 @@ const config: ExpoConfig = {
   orientation: 'portrait',
   // O tema é escolhido no app (ADR 0134); "seguir o sistema" precisa ler o modo do aparelho.
   userInterfaceStyle: 'automatic',
+  // A hora do build diz qual versão da Salinha este APK é (src/features/changelog/lib/releaseGate.ts).
+  extra: { builtAt: new Date().toISOString() },
   icon: './assets/icon.png',
   android: {
     package: 'com.salinha.app',
@@ -29,6 +35,16 @@ const config: ExpoConfig = {
       monochromeImage: './assets/android-icon-monochrome.png'
     },
     predictiveBackGestureEnabled: false,
+    // App Links: o Android só abre o app direto depois de conferir https://<host>/.well-known/assetlinks.json
+    // (o pacote e a impressão SHA-256 do keystore de release). Sem o arquivo no ar, o link segue no navegador.
+    intentFilters: [
+      {
+        action: 'VIEW',
+        autoVerify: true,
+        category: ['BROWSABLE', 'DEFAULT'],
+        data: LINK_PATHS.map((pathPrefix) => ({ scheme: 'https', host: WEB_APP_HOST, pathPrefix }))
+      }
+    ],
     // Só áudio nesta fatia (ADR 0023): sem câmera nem captura de tela.
     permissions: [
       'android.permission.RECORD_AUDIO',

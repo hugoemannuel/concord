@@ -1,12 +1,12 @@
 import { useEffect } from 'react'
 import { onRealtimeOpen, realtime } from '../../../shared/api/realtime'
-import { useAuthStore } from '../../auth/store/authStore'
+import { hasSession, useAuthStore } from '../../auth/store/authStore'
 import { createPresenceReporter } from '../lib/callPresence'
 import { useCallSessionStore } from '../store/callSessionStore'
 
 /** Diz ao servidor em que chamada estou a cada conexão do WebSocket (ADR 0018): ele tira quem não está na mídia. */
 export function useCallPresence(): void {
-  const signedIn = useAuthStore((s) => s.status === 'signedIn')
+  const signedIn = useAuthStore(hasSession)
 
   useEffect(() => {
     if (!signedIn) return

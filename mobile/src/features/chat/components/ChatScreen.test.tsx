@@ -107,7 +107,7 @@ describe('ChatScreen', () => {
     const onOpenProfile = jest.fn()
     await render(<ChatScreen variant="channel" id="c1" serverId="s1" title="geral" onOpenProfile={onOpenProfile} onBack={() => {}} />)
     await fireEvent.press(screen.getByRole('button', { name: 'Membros' }))
-    await fireEvent.press(await screen.findByRole('button', { name: 'Ana, @ana' }))
+    await fireEvent.press(await screen.findByRole('button', { name: 'Ana, @ana, Online' }))
     expect(onOpenProfile).toHaveBeenCalledWith('u1')
   })
 

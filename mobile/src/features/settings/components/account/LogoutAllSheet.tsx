@@ -1,15 +1,15 @@
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { showToast } from '../../../../shared/store/toastStore'
 import { colors, fontSize, spacing } from '../../../../shared/theme/tokens'
 import { Button } from '../../../../shared/ui/Button'
 import { ModalSheet } from '../../../../shared/ui/ModalSheet'
 import { logoutAll } from '../../../auth/api/account'
+import { useAuthStore } from '../../../auth/store/authStore'
 import { leaveDevice } from '../../lib/leaveDevice'
 
 /**
- * Confirma "Sair de todos os dispositivos" (este também sai). Se o servidor falhar, ninguém sai e a pessoa fica
- * sabendo: quem pede isso costuma ter perdido um aparelho, e achar que ele saiu seria pior que tentar de novo.
+ * Confirma "Sair de todos os dispositivos" (este também sai). Se o servidor não respondeu, as outras sessões
+ * continuam abertas: diz isso em vez de sair só daqui (como no desktop).
  */
 export function LogoutAllSheet({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false)
@@ -26,7 +26,7 @@ export function LogoutAllSheet({ onClose }: { onClose: () => void }) {
       return
     }
     await leaveDevice()
-    showToast('Você saiu de todos os dispositivos.')
+    useAuthStore.setState({ notice: 'Você saiu de todos os dispositivos.' })
   }
 
   return (

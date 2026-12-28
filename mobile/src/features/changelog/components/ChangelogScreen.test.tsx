@@ -3,6 +3,7 @@ import { fetchChangelog, type ChangelogRelease } from '../api/changelog'
 import { ChangelogScreen } from './ChangelogScreen'
 
 jest.mock('../api/changelog', () => ({ fetchChangelog: jest.fn() }))
+jest.mock('../lib/buildDate', () => ({ buildDate: () => '2026-10-30T12:00:00Z' }))
 const fetchMock = fetchChangelog as jest.Mock
 
 const release: ChangelogRelease = {
@@ -27,11 +28,19 @@ describe('ChangelogScreen', () => {
     expect(screen.getByText('Notificações em segundo plano')).toBeOnTheScreen()
   })
 
-  it('não lista versões sem notas', async () => {
-    fetchMock.mockResolvedValue([{ ...release, version: '1.5.0', summary: '', entries: [] }, release])
+  it('versões sem notas viram uma linha só', async () => {
+    const quiet = { ...release, summary: '', entries: [] }
+    fetchMock.mockResolvedValue([release, { ...quiet, version: '1.3.0' }, { ...quiet, version: '1.2.0' }])
     await render(<ChangelogScreen onBack={() => {}} />)
-    expect(await screen.findByText('v1.4.0')).toBeOnTheScreen()
-    expect(screen.queryByText('v1.5.0')).not.toBeOnTheScreen()
+    expect(await screen.findByText('v1.3.0 a v1.2.0 · sem mudanças visíveis')).toBeOnTheScreen()
+  })
+
+  it('marca a versão deste app, mesmo sem notas e com outra mais nova publicada', async () => {
+    const newer = { ...release, version: '1.5.0', released_at: '2026-11-10T12:00:00Z' }
+    fetchMock.mockResolvedValue([newer, { ...release, summary: '', entries: [] }])
+    await render(<ChangelogScreen onBack={() => {}} />)
+    expect(await screen.findAllByText('Você está aqui')).toHaveLength(1)
+    expect(screen.getByText('Sem notas para esta versão.')).toBeOnTheScreen()
   })
 
   it('sem versões publicadas, avisa', async () => {

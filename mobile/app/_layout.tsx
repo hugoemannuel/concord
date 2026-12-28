@@ -33,6 +33,8 @@ import { useTrayCleanup } from '../src/features/notifications/hooks/useTrayClean
 import { usePersonalNotesLive } from '../src/features/personalNotes/hooks/usePersonalNotesLive'
 import { usePushRegistration } from '../src/features/notifications/hooks/usePushRegistration'
 import { useThemeSync } from '../src/features/appearance/hooks/useThemeSync'
+import { usePendingLink } from '../src/features/links/hooks/usePendingLink'
+import { useGuestsLive } from '../src/features/guests/hooks/useGuestsLive'
 import { useUsage } from '../src/features/usage/hooks/useUsage'
 import { touchedApp } from '../src/features/usage/lib/usageStart'
 import { useAppSounds } from '../src/features/appsounds/hooks/useAppSounds'
@@ -96,6 +98,8 @@ function Gate() {
   useThemeSync()
   useAppSounds()
   useUsage()
+  usePendingLink()
+  useGuestsLive()
 
   useEffect(() => {
     void useAuthStore.getState().restore()
