@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import { StyleSheet, View } from 'react-native'
+import { spacing } from '../../../shared/theme/tokens'
 import { SoundPlayBadge } from '../../soundboard/components/SoundPlayBadge'
 import { useMyVoice } from '../hooks/useMyVoice'
 import type { CallUser } from '../lib/callTypes'
@@ -7,6 +9,8 @@ import { useParticipantsStore, voiceOf } from '../store/participantsStore'
 import { useScreenShareStore } from '../store/screenShareStore'
 import { useSpeakingStore } from '../store/speakingStore'
 import { useUserAudioStore } from '../store/userAudioStore'
+import { CallArrivalBadge } from './ArrivalBadge'
+import { LevelGlow } from './LevelGlow'
 import { ParticipantTile } from './ParticipantTile'
 import { TileQuality } from './TileQuality'
 
@@ -48,9 +52,15 @@ export function CallTile({ user, isMe, height, avatarSize, onWatch, onOpenAudio,
       badge={
         <>
           <SoundPlayBadge userId={id} />
+          <View style={styles.arrival}>
+            <CallArrivalBadge userId={id} />
+          </View>
+          <LevelGlow userId={id} />
           <TileQuality userId={id} name={isMe ? null : display_name} />
         </>
       }
     />
   )
 }
+
+const styles = StyleSheet.create({ arrival: { position: 'absolute', left: spacing.sm, bottom: spacing.sm + 32 } })

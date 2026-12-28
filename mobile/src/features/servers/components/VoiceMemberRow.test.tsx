@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native'
 import { act } from 'react'
 import { useAuthStore } from '../../auth/store/authStore'
 import { NO_VOICE } from '../../call/lib/callTypes'
+import { useRecentArrivalsStore } from '../../call/store/recentArrivalsStore'
 import { useSpeakingStore } from '../../call/store/speakingStore'
 import { VoiceMemberRow } from './VoiceMemberRow'
 
@@ -16,30 +17,38 @@ const ana = { id: 'u1', username: 'ana', display_name: 'Ana', voice: NO_VOICE }
 beforeEach(() => {
   jest.clearAllMocks()
   useSpeakingStore.getState().reset()
+  useRecentArrivalsStore.getState().reset()
   useAuthStore.setState({ status: 'signedIn', user: { id: 'me', username: 'eu', display_name: 'Eu', email: 'e@e.co' } })
 })
 
 describe('VoiceMemberRow', () => {
   it('quem está no canal de voz mostra a moldura (#482) no avatar', async () => {
-    await render(<VoiceMemberRow serverId="s1" member={{ ...ana, avatar_decoration_url: '/api/profile-media/d' }} />)
+    await render(<VoiceMemberRow channelId="v1" serverId="s1" member={{ ...ana, avatar_decoration_url: '/api/profile-media/d' }} />)
     expect(screen.getByLabelText('Ana')).toBeOnTheScreen()
     expect(screen.getByTestId('avatar-decoration', { includeHiddenElements: true })).toBeTruthy()
   })
 
   it('quem transmite ganha o selo de ao vivo, junto do mudo', async () => {
-    await render(<VoiceMemberRow serverId="s1" member={{ ...ana, live: true, voice: { ...NO_VOICE, muted: true } }} />)
+    await render(<VoiceMemberRow channelId="v1" serverId="s1" member={{ ...ana, live: true, voice: { ...NO_VOICE, muted: true } }} />)
     expect(screen.getByLabelText('Ana, silenciado, ao vivo')).toBeOnTheScreen()
     expect(screen.getByText('LIVE')).toBeOnTheScreen()
   })
 
+  it('quem acabou de entrar ganha o selo "Chegou"', async () => {
+    useRecentArrivalsStore.getState().join('v1', 'u1', 'me')
+    await render(<VoiceMemberRow channelId="v1" serverId="s1" member={ana} />)
+    expect(screen.getByLabelText('Ana, chegou')).toBeOnTheScreen()
+    expect(screen.getByText('Chegou')).toBeOnTheScreen()
+  })
+
   it('mostra quem está falando', async () => {
-    await render(<VoiceMemberRow serverId="s1" member={ana} />)
+    await render(<VoiceMemberRow channelId="v1" serverId="s1" member={ana} />)
     await act(async () => useSpeakingStore.getState().set(['u1']))
     expect(screen.getByRole('button', { name: 'Ana, falando' })).toBeOnTheScreen()
   })
 
   it('tocar abre o volume dela, com o caminho para o perfil', async () => {
-    await render(<VoiceMemberRow serverId="s1" member={ana} />)
+    await render(<VoiceMemberRow channelId="v1" serverId="s1" member={ana} />)
     await fireEvent.press(screen.getByRole('button', { name: 'Ana' }))
     expect(screen.getByRole('adjustable', { name: 'Volume de Ana' })).toBeOnTheScreen()
     await fireEvent.press(screen.getByRole('menuitem', { name: 'Ver perfil' }))
@@ -48,7 +57,7 @@ describe('VoiceMemberRow', () => {
   })
 
   it('tocar em mim abre o meu perfil', async () => {
-    await render(<VoiceMemberRow serverId="s1" member={{ ...ana, id: 'me' }} />)
+    await render(<VoiceMemberRow channelId="v1" serverId="s1" member={{ ...ana, id: 'me' }} />)
     await fireEvent.press(screen.getByRole('button', { name: 'Ana' }))
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/perfil/[id]', params: { id: 'me', servidor: 's1' } })
   })

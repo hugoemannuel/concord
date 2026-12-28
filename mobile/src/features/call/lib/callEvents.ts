@@ -7,6 +7,7 @@ import { useCallSessionStore } from '../store/callSessionStore'
 import { useIncomingCallStore } from '../store/incomingCallStore'
 import { useInviteValidityStore } from '../store/inviteValidityStore'
 import { useParticipantsStore } from '../store/participantsStore'
+import { useRecentArrivalsStore } from '../store/recentArrivalsStore'
 import { playSound } from './sounds/soundPlayer'
 import { KNOCK_HANDLERS } from './knockFlow'
 import { isRoomCall, type InvitePayload, type MovedPayload, type UserPayload, type VoicePayload } from './callTypes'
@@ -51,6 +52,8 @@ function onJoined(p: UserPayload, meId: string | null): void {
   if (!isMine(p.call_id) || p.user.id === meId) return
   if (!isRoomCall(session().kind)) return
   people().upsert(p.user)
+  const { channelId } = session()
+  if (channelId) useRecentArrivalsStore.getState().join(channelId, p.user.id, meId ?? undefined)
   playSound('userJoin')
 }
 
@@ -59,6 +62,8 @@ function onLeft(p: UserPayload, meId: string | null): void {
   if (isRoomCall(session().kind)) {
     people().remove(p.user.id)
     useAnnouncedLivesStore.getState().removePerson(p.user.id)
+    const { channelId } = session()
+    if (channelId) useRecentArrivalsStore.getState().leave(channelId, p.user.id)
     playSound('userLeave')
     return
   }

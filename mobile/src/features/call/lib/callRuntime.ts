@@ -4,6 +4,7 @@ import { useAuthStore } from '../../auth/store/authStore'
 import { connectionProbe } from '../../observability/lib/callTelemetryState'
 import { useVoiceControlsStore } from '../../voice/store/voiceControlsStore'
 import { acceptCall, canJoinChannel, endCallRequest, getCallState, getCallToken, getScreenToken, startCall } from '../api/calls'
+import { trackArrivals } from './arrivalSync'
 import { bindAudioOutput } from './audioOutput'
 import { createCallController } from './callController'
 import { createLiveKitMedia } from './livekitMedia'
@@ -27,6 +28,7 @@ bindScreenQuality(media)
 bindAudioOutput({ list: () => media.audioOutputs(), select: (output) => media.selectAudioOutput(output) })
 // O cronômetro da chamada segue as fases da sessão (minimizar a tela não reinicia).
 trackCallClock()
+trackArrivals()
 
 /** A chamada do app, com a mídia, a API e o WebSocket reais. Um só objeto: telas e hooks falam com ele. */
 export const callController = createCallController({

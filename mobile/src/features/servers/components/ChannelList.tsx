@@ -95,7 +95,7 @@ function ChannelRow({ channel, unread, muted, members, onPress, onLongPress, onO
         ) : null}
       </Pressable>
       {members.map((member) => (
-        <VoiceMemberRow key={member.id} member={member} serverId={channel.server_id} />
+        <VoiceMemberRow key={member.id} member={member} channelId={channel.id} serverId={channel.server_id} />
       ))}
     </View>
   )

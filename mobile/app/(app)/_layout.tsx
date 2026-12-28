@@ -6,6 +6,7 @@ import { AnnouncementHost } from '../../src/features/announcements/components/An
 import { ApoioGate } from '../../src/features/apoio/components/ApoioGate'
 import { AppUpdateBanner } from '../../src/features/appUpdate/components/AppUpdateBanner'
 import { BotsHost } from '../../src/features/botMessages/components/BotsHost'
+import { CastigoHost } from '../../src/features/castigo/components/CastigoHost'
 import { BoasVindasHost } from '../../src/features/boasvindas/components/BoasVindasHost'
 import { FestasHost } from '../../src/features/festas/components/FestasHost'
 import { JoinRequestsSync } from '../../src/features/joinrequests/components/JoinRequestsSync'
@@ -37,6 +38,7 @@ export default function AppLayout() {
       <OfflineBanner />
       {/* Chamada tocando com a tela de atender fechada. */}
       <IncomingCallBanner />
+      <CastigoHost />
       <AppUpdateBanner />
       <EmailVerifyBanner />
       <XpEventBanner />

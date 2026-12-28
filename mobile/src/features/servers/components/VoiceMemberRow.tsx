@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { useAuthStore } from '../../auth/store/authStore'
+import { ArrivalBadge, useRecentArrival } from '../../call/components/ArrivalBadge'
 import { LiveTag } from '../../call/components/LiveTag'
 import { UserAudioSheet } from '../../call/components/UserAudioSheet'
 import type { VoiceRosterMember } from '../../call/lib/voiceRoster'
@@ -22,13 +23,14 @@ function voiceIcon(member: VoiceRosterMember): { name: keyof typeof Ionicons.gly
  * Uma pessoa embaixo do canal de voz: foto (o GIF fica parado na lista), nome, microfone/fone e o anel de quem fala
  * (só sabemos no canal em que estou). Tocar abre o volume e a moderação dela; em mim, o meu perfil.
  */
-export function VoiceMemberRow({ member, serverId }: { member: VoiceRosterMember; serverId: string }) {
+export function VoiceMemberRow({ member, channelId, serverId }: { member: VoiceRosterMember; channelId: string; serverId: string }) {
   const [open, setOpen] = useState(false)
   const openProfile = useOpenProfile(serverId)
   const isMe = useAuthStore((s) => s.user?.id === member.id)
   const speaking = useSpeakingStore((s) => s.speaking.includes(member.id))
+  const arrived = useRecentArrival(channelId, member.id)
   const icon = voiceIcon(member)
-  const label = [member.display_name, speaking && 'falando', icon?.label, member.live && 'ao vivo'].filter(Boolean).join(', ')
+  const label = [member.display_name, arrived && 'chegou', speaking && 'falando', icon?.label, member.live && 'ao vivo'].filter(Boolean).join(', ')
   return (
     <>
       <Pressable
@@ -43,6 +45,7 @@ export function VoiceMemberRow({ member, serverId }: { member: VoiceRosterMember
         <Text style={[styles.name, speaking && styles.nameSpeaking]} numberOfLines={1}>
           {member.display_name}
         </Text>
+        <ArrivalBadge channelId={channelId} userId={member.id} />
         {member.live ? <LiveTag /> : null}
         {icon ? <Ionicons name={icon.name} size={14} color={icon.color} /> : null}
       </Pressable>
