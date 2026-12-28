@@ -69,6 +69,12 @@ describe('uploadFile', () => {
     expect(append.mock.calls.at(-1)?.[1]).toMatchObject({ type: 'application/octet-stream' })
   })
 
+  it('o quadro parado do GIF vai junto, em "static"', async () => {
+    const append = jest.spyOn(FormData.prototype, 'append')
+    await uploadFile('/x', { ...file, still: { uri: 'file:///q.webp', name: 'q.webp', mimeType: 'image/webp' } })
+    expect(append.mock.calls.at(-1)).toEqual(['static', { uri: 'file:///q.webp', name: 'q.webp', type: 'image/webp' }])
+  })
+
   it('erro do servidor: usa a mensagem do status ou a do corpo', async () => {
     FakeXhr.replies = [{ status: 413, body: '{"error":"muito grande"}' }]
     await expect(uploadFile('/x', file, {}, {}, { 413: 'A imagem pode ter até 10 MB.' })).rejects.toMatchObject({ status: 413, message: 'A imagem pode ter até 10 MB.' })

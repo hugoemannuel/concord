@@ -4,6 +4,7 @@ import { useAuthStore } from '../../../auth/store/authStore'
 import { deleteProfileImage, uploadProfileImage } from '../../../profile/api/profileImages'
 import { updateProfile } from '../../../profile/api/users'
 import { setDecoration } from '../../../profile/api/cosmetics'
+import { useCropStore } from '../../../profile/store/cropStore'
 import { DECORATION_PRESETS } from '../../../profile/lib/decorationCatalog'
 import { ProfilesSection } from './ProfilesSection'
 
@@ -18,6 +19,11 @@ jest.mock('../../../levels/api/badges', () => ({ fetchBadges: jest.fn().mockReso
 
 const user = { id: 'u1', username: 'ana', display_name: 'Ana', email: 'a@b.co', bio: 'Oi', avatar_url: '/api/profile-media/a', banner_url: '/api/profile-media/b' }
 const tile = (label: string) => fireEvent.press(screen.getByRole('button', { name: label }))
+/** O que a pessoa escolheu passa pelo "Editar imagem" (aberto em ImageCropHost); aqui ela só aplica. */
+const crop = async () => {
+  await waitFor(() => expect(useCropStore.getState().request).not.toBeNull())
+  await act(async () => useCropStore.getState().finish(useCropStore.getState().request!.file))
+}
 const apply = () => fireEvent.press(screen.getByRole('button', { name: 'Aplicar' }))
 
 describe('ProfilesSection', () => {
@@ -141,6 +147,7 @@ describe('ProfilesSection', () => {
     jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValueOnce({ canceled: false, assets: [{ uri: 'file:///a.jpg', fileName: 'a.jpg', mimeType: 'image/jpeg', fileSize: 1000 }] } as never)
     jest.mocked(uploadProfileImage).mockResolvedValue({ ...user, avatar_url: '/api/profile-media/novo' })
     await tile('Alterar avatar')
+    await crop()
     await waitFor(() => expect(useAuthStore.getState().user?.avatar_url).toBe('/api/profile-media/novo'))
   })
 
@@ -152,11 +159,19 @@ describe('ProfilesSection', () => {
     expect(uploadProfileImage).not.toHaveBeenCalled()
   })
 
+  it('seletor de imagem que não abre mostra o aviso', async () => {
+    jest.mocked(ImagePicker.launchImageLibraryAsync).mockRejectedValueOnce(new Error('No Activity found'))
+    await render(<ProfilesSection />)
+    await tile('Alterar avatar')
+    expect(await screen.findByText('Não foi possível abrir essa imagem.')).toBeOnTheScreen()
+  })
+
   it('falha no upload mostra o motivo', async () => {
     jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValueOnce({ canceled: false, assets: [{ uri: 'file:///a.png', mimeType: 'image/png', fileSize: 10 }] } as never)
     jest.mocked(uploadProfileImage).mockRejectedValue(new Error('A imagem pode ter até 10 MB.'))
     await render(<ProfilesSection />)
     await tile('Alterar avatar')
+    await crop()
     expect(await screen.findByText('A imagem pode ter até 10 MB.')).toBeOnTheScreen()
   })
 

@@ -7,6 +7,11 @@ export const BlendMode = { SrcOver: 3, DstOut: 8, Plus: 12 } as const
 export const PaintStyle = { Fill: 0, Stroke: 1 } as const
 export const StrokeCap = { Butt: 0, Round: 1, Square: 2 } as const
 export const TileMode = { Clamp: 0 } as const
+export const FilterMode = { Nearest: 0, Linear: 1 } as const
+export const MipmapMode = { None: 0, Nearest: 1, Linear: 2 } as const
+export const ImageFormat = { JPEG: 3, PNG: 4, WEBP: 6 } as const
+export const ColorType = { RGBA_8888: 4 } as const
+export const AlphaType = { Unpremul: 3 } as const
 
 const NAMED: Record<string, number[]> = { transparent: [0, 0, 0, 0] }
 
