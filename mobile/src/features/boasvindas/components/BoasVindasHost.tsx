@@ -8,6 +8,7 @@ import { Button } from '../../../shared/ui/Button'
 import { ModalSheet } from '../../../shared/ui/ModalSheet'
 import type { Channel } from '../../servers/api/channels'
 import { channelRoute } from '../../topics/lib/topicRoutes'
+import { useIntroHolds } from '../../oficial/hooks/useIntroHolds'
 import { useServersStore } from '../../servers/store/serversStore'
 import type { WelcomeView } from '../api/boasVindas'
 import { useWelcomeFlow } from '../hooks/useWelcomeFlow'
@@ -86,7 +87,8 @@ export function BoasVindasHost() {
       }),
     []
   )
-  if (!open || !view || !server) return null
+  const holding = useIntroHolds(server)
+  if (!open || !view || !server || holding) return null
   return <WelcomeSheet key={`${server.id}:${open.mode}`} server={server} view={view} mode={open.mode} />
 }
 

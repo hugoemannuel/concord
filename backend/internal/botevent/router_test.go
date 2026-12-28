@@ -336,6 +336,12 @@ func TestEventosDoServidor(t *testing.T) {
 		"entrou gente": {func(r *rig) {
 			r.PublishMemberJoin(server.MemberJoinEvent{ServerID: "s1", Member: server.ServerMember{UserID: "bia"}})
 		}, both(MemberJoin)},
+		"entrou calado": {func(r *rig) {
+			r.PublishMemberJoin(server.MemberJoinEvent{ServerID: "s1", Member: server.ServerMember{UserID: "bia"}, Quiet: true})
+		}, nil},
+		"quem entrou calado decidiu ficar": {func(r *rig) {
+			r.PublishMemberArrived(server.MemberJoinEvent{ServerID: "s1", Member: server.ServerMember{UserID: "bia"}})
+		}, both(MemberJoin)},
 		"saiu":    {func(r *rig) { r.PublishMemberLeave(server.MemberLeaveEvent{ServerID: "s1", UserID: ana}) }, both(MemberLeave)},
 		"expulso": {func(r *rig) { r.PublishMemberRemoved(server.MemberRemovedEvent{ServerID: "s1", UserID: ana}) }, both(MemberLeave)},
 		"apelido": {func(r *rig) { r.PublishMemberNickname(server.NicknameEvent{ServerID: "s1", UserID: ana}) }, both(MemberUpdate)},

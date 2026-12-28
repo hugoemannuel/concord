@@ -9,7 +9,9 @@ const h = vi.hoisted(() => ({
   anonymous: false,
   list: [] as unknown[],
   typing: false,
-  watching: false
+  watching: false,
+  arriving: false,
+  welcoming: false
 }))
 vi.mock('../../../app/router', () => ({ router: { navigate: vi.fn() } }))
 vi.mock('../../auth/store/authStore', () => ({
@@ -28,6 +30,12 @@ vi.mock('../../settings/store/themeStore', async (original) => ({
 vi.mock('../../retrospectiva/store/retrospectivaStore', async (original) => ({
   ...(await original<object>()),
   useRetrospectivaStore: (pick: (s: unknown) => unknown) => pick({ year: 2026, story: null, loading: h.watching })
+}))
+vi.mock('../../oficial/store/officialServerStore', () => ({
+  useOfficialServerStore: (pick: (s: unknown) => unknown) => pick({ introOpen: h.arriving })
+}))
+vi.mock('../../boasvindas/store/boasVindasStore', () => ({
+  useBoasVindasStore: (pick: (s: unknown) => unknown) => pick({ open: h.welcoming ? { serverId: 's1', mode: 'entry' } : null })
 }))
 vi.mock('../../../shared/ui/Modal', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }))
 
@@ -53,7 +61,9 @@ describe('AnnouncementGate', () => {
       anonymous: false,
       list: [aviso],
       typing: false,
-      watching: false
+      watching: false,
+      arriving: false,
+      welcoming: false
     })
   )
 
@@ -103,5 +113,12 @@ describe('AnnouncementGate', () => {
   it('sem login também não', () => {
     h.accessToken = null
     expect(render()).toBe('<p>votação</p>')
+  })
+
+  it('na chegada a um servidor, espera: uma janela de cada vez', () => {
+    for (const taken of [{ arriving: true }, { arriving: false, welcoming: true }]) {
+      Object.assign(h, taken)
+      expect(render()).toBe('')
+    }
   })
 })

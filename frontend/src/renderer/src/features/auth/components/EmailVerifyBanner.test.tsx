@@ -26,7 +26,7 @@ describe('EmailVerifyBanner', () => {
   it('e-mail não confirmado: aviso, reenviar e dispensar com o X desenhado', () => {
     setUser({ id: 'u', email: 'ana@salinha.app', email_verified: false })
     const html = renderToStaticMarkup(<EmailVerifyBanner />)
-    expect(html).toContain('Confirme seu e-mail (ana@salinha.app)')
+    expect(html).toContain('Confirme seu e-mail (ana@salinha.app): é por ele que você recupera a conta se esquecer a senha.')
     expect(html).toContain('Reenviar e-mail')
     expect(html).toContain('aria-label="Fechar aviso"')
     expect(html).not.toContain('✕')

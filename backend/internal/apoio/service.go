@@ -144,7 +144,7 @@ func (s *Service) Donate(ctx context.Context, userID string, cents int) (ChargeV
 	return chargeView(d, 0), nil
 }
 
-// eligible: só conta real, com menos de MaxPending Pix esperando.
+// eligible: só pessoa com conta, com menos de MaxPending Pix esperando.
 func (s *Service) eligible(ctx context.Context, userID string) error {
 	blocked, err := s.store.Eligibility(ctx, userID)
 	if err != nil {

@@ -198,3 +198,20 @@ func TestRegisterReturns429WhenBcryptSaturated(t *testing.T) {
 		}
 	}
 }
+
+func TestRegisterAvisaQueAContaNasceu(t *testing.T) {
+	accounts := &fakeAccounts{}
+	h, _ := registerHandler(accounts)
+	born := []string{}
+	h.OnRegistered(func(_ context.Context, userID string) { born = append(born, userID) })
+	h.settleIn(context.Background(), &user.User{ID: "nova"}, user.Birthday{})
+	if len(born) != 1 || born[0] != "nova" {
+		t.Errorf("contas avisadas: %v", born)
+	}
+
+	accounts.err = user.ErrIdentityTaken
+	postRegister(h, `{"username":"nicccls","display_name":"N","email":"n@x.com","password":"12345678"}`)
+	if len(born) != 1 {
+		t.Error("cadastro recusado não é conta nova")
+	}
+}

@@ -5,7 +5,6 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 export function reactError(err: unknown): string {
   if (err instanceof ApiError) {
     if (err.code === 'too_many_reactions') return 'Esse comentário já tem emojis demais.'
-    if (err.code === 'email_not_verified') return 'Confirme seu e-mail para reagir.'
   }
   return err instanceof Error && err.message ? err.message : 'Não foi possível reagir.'
 }

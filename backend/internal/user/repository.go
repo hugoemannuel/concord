@@ -13,14 +13,11 @@ import (
 )
 
 type Repository struct {
-	db       *pgxpool.Pool
-	verified *verifiedCache
+	db *pgxpool.Pool
 }
 
 func UserRepository(db *pgxpool.Pool) *Repository {
-	r := &Repository{db: db}
-	r.verified = newVerifiedCache(r.lookupVerified)
-	return r
+	return &Repository{db: db}
 }
 
 // userColumns e scanUser andam juntos: a ordem das colunas é a do Scan.

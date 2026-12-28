@@ -50,15 +50,13 @@ func (w *world) exec(sql string, args ...any) {
 	}
 }
 
-// user cria uma pessoa; real = e-mail confirmado e conta de 30 dias (a outra
-// tem 12 horas, abaixo das 24 h da conta real).
-func (w *world) user(real bool) string {
+// user cria uma pessoa, com ou sem o e-mail confirmado (as duas contam).
+func (w *world) user(confirmed bool) string {
 	w.t.Helper()
 	id := uuid.NewString()
 	name := "sl" + strings.ReplaceAll(id, "-", "")[:12]
-	// Conta real é a que confirmou o e-mail, mesmo recém-criada.
 	w.exec(`INSERT INTO users (id, username, display_name, email, password_hash, email_verified_at)
-		VALUES ($1, $2::text, $2::text, $2::text || '@ex.com', 'x', CASE WHEN $3 THEN NOW() END)`, id, name, real)
+		VALUES ($1, $2::text, $2::text, $2::text || '@ex.com', 'x', CASE WHEN $3 THEN NOW() END)`, id, name, confirmed)
 	w.t.Cleanup(func() {
 		w.db.Exec(w.ctx, `DELETE FROM messages WHERE author_id = $1`, id)
 		w.db.Exec(w.ctx, `DELETE FROM users WHERE id = $1`, id)
@@ -125,19 +123,32 @@ func TestRepositoryMensagensSeguemOAntiSpamDoBadge(t *testing.T) {
 	}
 }
 
-func TestRepositoryContaNaoRealEBotNaoContam(t *testing.T) {
+func TestRepositoryVisitanteEBotNaoContam(t *testing.T) {
 	w := newWorld(t)
-	nova := w.user(false)
-	bot := w.user(true)
+	visitante, bot := w.user(false), w.user(true)
+	w.exec(`UPDATE users SET is_guest = TRUE WHERE id = $1`, visitante)
 	w.exec(`UPDATE users SET is_bot = TRUE WHERE id = $1`, bot)
 
-	w.message(nova, "oi")
+	w.message(visitante, "oi")
 	w.message(bot, "oi")
-	if err := NewRepository(w.db).AddAll(w.ctx, []grant{{w.server, nova, SourceVoice, 10}}); err != nil {
+	repo := NewRepository(w.db)
+	if err := repo.AddAll(w.ctx, []grant{{w.server, visitante, SourceVoice, 10}}); err != nil {
 		t.Fatal(err)
 	}
 	if got := w.xp(); got != 0 {
 		t.Errorf("xp = %d, quer 0", got)
+	}
+}
+
+func TestRepositoryQuemNaoConfirmouOEmailConta(t *testing.T) {
+	w := newWorld(t)
+	nova := w.user(false)
+	w.message(nova, "oi")
+	if err := NewRepository(w.db).AddAll(w.ctx, []grant{{w.server, nova, SourceVoice, 10}}); err != nil {
+		t.Fatal(err)
+	}
+	if got := w.week(); got[SourceMessages] != 2 || got[SourceVoice] != 10 {
+		t.Errorf("semana = %v, quer 2 de mensagem e 10 de voz", got)
 	}
 }
 
@@ -200,8 +211,8 @@ func TestRepositoryMembroNovoUmaVezPorPessoa(t *testing.T) {
 	if err := repo.GrantNewMembers(w.ctx); err != nil {
 		t.Fatal(err)
 	}
-	if got := w.xp(); got != 50 {
-		t.Fatalf("xp = %d, quer 50 (só a conta real)", got)
+	if got := w.xp(); got != 100 {
+		t.Fatalf("xp = %d, quer 100 (com ou sem o e-mail confirmado)", got)
 	}
 
 	// Sair e voltar não dá de novo.
@@ -210,11 +221,11 @@ func TestRepositoryMembroNovoUmaVezPorPessoa(t *testing.T) {
 	if err := repo.GrantNewMembers(w.ctx); err != nil {
 		t.Fatal(err)
 	}
-	if got := w.xp(); got != 50 {
-		t.Errorf("xp = %d, quer 50 depois de sair e voltar", got)
+	if got := w.xp(); got != 100 {
+		t.Errorf("xp = %d, quer 100 depois de sair e voltar", got)
 	}
 
-	// Confirmou o e-mail depois: conta agora.
+	// Confirmar o e-mail depois não dá de novo.
 	w.exec(`UPDATE users SET email_verified_at = NOW() WHERE id = $1`, nova)
 	if err := repo.GrantNewMembers(w.ctx); err != nil {
 		t.Fatal(err)

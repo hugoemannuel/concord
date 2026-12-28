@@ -4,7 +4,8 @@ import { useAppUpdateStore } from '../../appUpdate/store/appUpdateStore'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useAvisosSync } from '../hooks/useAvisosSync'
 import { useKeyboardVisible } from '../hooks/useKeyboardVisible'
-import { announcesRetro, isWatching, useRetrospectivaStore } from '../../retrospectiva/store/retrospectivaStore'
+import { useScreenTaken } from '../hooks/useScreenTaken'
+import { announcesRetro, useRetrospectivaStore } from '../../retrospectiva/store/retrospectivaStore'
 import { avisoSeenId, nextAviso } from '../lib/avisos'
 import { canShowAnnouncement } from '../lib/canShowAnnouncement'
 import { nextAnnouncement } from '../lib/nextAnnouncement'
@@ -43,9 +44,8 @@ export function AnnouncementHost() {
   const [seen, mark] = useSeen()
   const account = useAuthStore((s) => s.user)
   const retrospectivaOpen = useRetrospectivaStore(announcesRetro)
-  // A retrospectiva ocupa a tela toda: o próximo espera ela fechar.
-  const watching = useRetrospectivaStore(isWatching)
-  if (!seen || !free || watching) return null
+  const taken = useScreenTaken()
+  if (!seen || !free || taken) return null
 
   const handlers = (id: string) => ({
     onClose: () => mark(id),

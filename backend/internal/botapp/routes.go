@@ -14,11 +14,11 @@ const (
 	limiterKeys    = 10000
 )
 
-func Routes(router *gin.RouterGroup, h *Handler, authMiddleware, requireVerified gin.HandlerFunc) {
+func Routes(router *gin.RouterGroup, h *Handler, authMiddleware gin.HandlerFunc) {
 	creates := ratelimit.ByUser(ratelimit.New(createsPerHour, time.Hour, limiterKeys), "muitos bots criados, espere um pouco")
 	bots := router.Group("/bots", authMiddleware)
 	bots.GET("", h.List)
-	bots.POST("", requireVerified, creates, h.Create)
+	bots.POST("", creates, h.Create)
 	bots.GET("/directory", h.Directory)
 	bots.GET("/directory/pending", h.Pending)
 

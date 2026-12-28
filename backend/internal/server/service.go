@@ -29,6 +29,8 @@ type EventPublisher interface {
 	PublishServerUpdate(event UpdateEvent)
 	PublishServerDelete(event DeleteEvent)
 	PublishMemberJoin(event MemberJoinEvent)
+	// PublishMemberArrived conta aos bots de quem entrou calado e decidiu ficar.
+	PublishMemberArrived(event MemberJoinEvent)
 	PublishMemberLeave(event MemberLeaveEvent)
 	PublishMemberUpdate(event MemberJoinEvent)
 }

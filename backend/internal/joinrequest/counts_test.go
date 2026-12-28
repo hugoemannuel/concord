@@ -41,7 +41,7 @@ func contar(t *testing.T, perms permsPorServidor) (int, map[string]int) {
 		}
 	}
 	r := gin.New()
-	Routes(r.Group("/api"), NewHandler(f.svc, perms), func(c *gin.Context) { c.Set("userID", "ana") }, func(*gin.Context) {})
+	Routes(r.Group("/api"), NewHandler(f.svc, perms), func(c *gin.Context) { c.Set("userID", "ana") })
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/join-requests/counts", nil))
 	var got map[string]int

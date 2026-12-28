@@ -12,9 +12,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// contaReal: não é bot nem convidado e confirmou o e-mail (a mesma regra dos
-// badges sociais, mais o convidado).
-const contaReal = `NOT u.is_bot AND NOT u.is_guest AND u.email_verified_at IS NOT NULL`
+// podeApoiar: qualquer pessoa com conta, com ou sem o e-mail confirmado; bot e
+// convidado não.
+const podeApoiar = `NOT u.is_bot AND NOT u.is_guest`
 
 type Repository struct {
 	db *pgxpool.Pool
@@ -24,23 +24,20 @@ func NewRepository(db *pgxpool.Pool) *Repository { return &Repository{db: db} }
 
 // Eligibility: por que a pessoa não pode apoiar ("" = pode).
 func (r *Repository) Eligibility(ctx context.Context, userID string) (string, error) {
-	var bot, guest, verified bool
-	err := r.db.QueryRow(ctx, `SELECT is_bot, is_guest, email_verified_at IS NOT NULL FROM users WHERE id = $1`, userID).
-		Scan(&bot, &guest, &verified)
+	var bot, guest bool
+	err := r.db.QueryRow(ctx, `SELECT is_bot, is_guest FROM users WHERE id = $1`, userID).Scan(&bot, &guest)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", ErrNotEligible
 	}
-	return blockedReason(bot, guest, verified), err
+	return blockedReason(bot, guest), err
 }
 
-func blockedReason(bot, guest, verified bool) string {
+func blockedReason(bot, guest bool) string {
 	switch {
 	case bot:
 		return BlockedBot
 	case guest:
 		return BlockedGuest
-	case !verified:
-		return BlockedEmail
 	}
 	return ""
 }
@@ -104,14 +101,14 @@ func (r *Repository) UpdateStatus(ctx context.Context, id, status string, paidAt
 	return tag.RowsAffected() > 0, err
 }
 
-// Totals: a soma aprovada de cada conta real na campanha (até until, se
+// Totals: a soma aprovada de cada apoiador na campanha (até until, se
 // dado), com o momento do último Pix que formou a soma.
 func (r *Repository) Totals(ctx context.Context, campaign string, until *time.Time) ([]Total, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT d.user_id::text, SUM(d.valor_centavos)::int, MAX(d.pago_em)
 		FROM apoio_doacoes d JOIN users u ON u.id = d.user_id
 		WHERE d.campanha = $1 AND d.status = 'approved' AND d.pago_em IS NOT NULL
-		  AND ($2::timestamptz IS NULL OR d.pago_em <= $2) AND `+contaReal+`
+		  AND ($2::timestamptz IS NULL OR d.pago_em <= $2) AND `+podeApoiar+`
 		GROUP BY d.user_id`, campaign, until)
 	if err != nil {
 		return nil, err

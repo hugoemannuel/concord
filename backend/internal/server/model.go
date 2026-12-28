@@ -15,9 +15,11 @@ type Server struct {
 	OwnerID string `json:"owner_id"`
 	// Canal de texto onde vão os avisos do servidor (aniversários…). Se o
 	// escolhido não existe mais, é o primeiro canal de texto.
-	PrimaryChannelID *string   `json:"primary_channel_id,omitempty"`
-	CreatedAt        time.Time `json:"created_at"`
-	UpdatedAt        time.Time `json:"updated_at"`
+	PrimaryChannelID *string `json:"primary_channel_id,omitempty"`
+	// Official: o servidor oficial da Salinha, em que toda conta nasce (ADR 0144).
+	Official  bool      `json:"official,omitempty"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 type ServerMember struct {
@@ -69,6 +71,9 @@ type DeleteEvent struct {
 type MemberJoinEvent struct {
 	ServerID string       `json:"server_id"`
 	Member   ServerMember `json:"member"`
+	// Quiet: a pessoa entrou sem escolher (AdmitQuietly). Os apps atualizam a lista e
+	// os bots só ficam sabendo quando ela decide ficar.
+	Quiet bool `json:"-"`
 }
 
 type MemberLeaveEvent struct {

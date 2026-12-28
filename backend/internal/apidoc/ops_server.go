@@ -85,10 +85,10 @@ var serverOps = map[string]op{
 	"PUT /api/servers/:id/boas-vindas/config": {body: welcomeBody, answer: boasvindas.AdminView{}, note: needsManageServer + " Troca tudo: campo que não veio fica vazio ou desligado. Pôr um cargo novo numa resposta pede também Gerenciar cargos e um cargo acima dele."},
 
 	"GET /api/invites":                             {answer: []server.ServerInvite{}, note: "Só os que ainda esperam resposta."},
-	"POST /api/invites/join":                       {body: []field{text("code", "Só o código, não o endereço inteiro. Vale também o nome do link.").must()}, answer: server.Server{}, note: "Pede e-mail confirmado. Quem já é membro recebe o servidor do mesmo jeito."},
-	"POST /api/invites/:id/accept":                 {fields: doneAnswer, note: "Pede e-mail confirmado."},
+	"POST /api/invites/join":                       {body: []field{text("code", "Só o código, não o endereço inteiro. Vale também o nome do link.").must()}, answer: server.Server{}, note: "Quem já é membro recebe o servidor do mesmo jeito."},
+	"POST /api/invites/:id/accept":                 {fields: doneAnswer},
 	"POST /api/invites/:id/decline":                {fields: doneAnswer},
-	"POST /api/servers/:id/invite":                 {body: []field{text("user_id", "Um amigo seu que ainda não é membro.").must()}, fields: doneAnswer, status: http.StatusCreated, note: "Pede Criar convite e e-mail confirmado."},
+	"POST /api/servers/:id/invite":                 {body: []field{text("user_id", "Um amigo seu que ainda não é membro.").must()}, fields: doneAnswer, status: http.StatusCreated, note: "Pede Criar convite."},
 	"GET /api/servers/:id/invites":                 {answer: []server.ServerInvite{}, note: "Pede Criar convite. Só os que ainda esperam resposta."},
 	"GET /api/servers/:id/invite-code":             {fields: inviteAnswer, note: "Pede Criar convite."},
 	"POST /api/servers/:id/invite-code/reset":      {fields: inviteAnswer, note: needsManageServer + " O código antigo para na hora."},

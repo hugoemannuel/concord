@@ -13,6 +13,12 @@ vi.mock('../../chat/store/searchStore', () => ({
 vi.mock('../../chat/store/draftStore', () => ({
   useDraftStore: { getState: () => ({ clear: track('drafts.clear') }) }
 }))
+vi.mock('../../boasvindas/store/boasVindasStore', () => ({
+  useBoasVindasStore: { getState: () => ({ reset: track('boasVindas.reset') }) }
+}))
+vi.mock('../../oficial/store/officialServerStore', () => ({
+  useOfficialServerStore: { getState: () => ({ reset: track('oficial.reset') }) }
+}))
 
 import { endSessionState } from './sessionEnd'
 
@@ -21,9 +27,9 @@ describe('endSessionState', () => {
     calls.length = 0
   })
 
-  it('encerra a chamada, fecha a busca e apaga os rascunhos da conta que saiu', () => {
+  it('encerra a chamada e limpa o que era da conta que saiu', () => {
     endSessionState()
-    expect(calls).toEqual(['call.endCall', 'search.close', 'drafts.clear'])
+    expect(calls).toEqual(['call.endCall', 'search.close', 'drafts.clear', 'boasVindas.reset', 'oficial.reset'])
   })
 
   it('a chamada é a primeira coisa: o aviso de saída ainda precisa do WebSocket aberto', () => {

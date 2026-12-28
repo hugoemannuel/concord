@@ -77,7 +77,7 @@ func VerifyEmail(to, name, appURL, token string, ttl time.Duration) (Message, er
 		Preheader: "Falta só um passo para confirmar seu e-mail.",
 		Title:     "Confirme seu e-mail",
 		Name:      name,
-		Intro:     "Bem-vindo à Salinha! Confirme que este endereço é seu para proteger sua conta e liberar todos os recursos.",
+		Intro:     "Bem-vindo à Salinha! Confirme que este endereço é seu: é por ele que você recupera a conta se esquecer a senha.",
 		Button:    "Confirmar e-mail",
 		URL:       link(appURL, "/verify-email", token),
 		Expires:   "Este link expira em " + lifetime(ttl) + ".",
@@ -90,10 +90,10 @@ func VerifyEmail(to, name, appURL, token string, ttl time.Duration) (Message, er
 func VerifyEmailReminder(to, name, appURL, token string, ttl time.Duration) (Message, error) {
 	return render(content{
 		Subject:   "Falta confirmar seu e-mail na Salinha",
-		Preheader: "Confirme seu endereço para liberar todos os recursos da sua conta.",
+		Preheader: "É por ele que você recupera a conta se esquecer a senha.",
 		Title:     "Confirme seu e-mail",
 		Name:      name,
-		Intro:     "Você criou sua conta na Salinha recentemente, mas ainda não confirmou seu e-mail. Clique no botão abaixo para validar seu endereço e liberar todos os recursos.",
+		Intro:     "Você criou sua conta na Salinha recentemente, mas ainda não confirmou seu e-mail. Clique no botão abaixo para validar seu endereço: é por ele que você recupera a conta se esquecer a senha.",
 		Button:    "Confirmar e-mail",
 		URL:       link(appURL, "/verify-email", token),
 		Expires:   "Este link expira em " + lifetime(ttl) + ".",

@@ -18,6 +18,6 @@ func (a *app) wireJoinRequests(ranking *serverranking.Service) {
 	svc.SetConductCounter(a.wireConduta(requests))
 	handler := joinrequest.NewHandler(svc, a.permissionService)
 	a.route(func(_ *gin.Engine, api *gin.RouterGroup) {
-		joinrequest.Routes(api, handler, a.authMiddleware, a.requireVerified)
+		joinrequest.Routes(api, handler, a.authMiddleware)
 	})
 }

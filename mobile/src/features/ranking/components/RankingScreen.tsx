@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { IconButton } from '../../../shared/ui/IconButton'
 import { JoinRequestSheet } from '../../joinrequests/components/JoinRequestSheet'
+import { OfficialServerButton } from '../../oficial/components/OfficialServerButton'
 import type { ServerRankingEntry } from '../api/serverRanking'
 import type { RankingTab } from '../lib/serverRanking'
 import { useRankingStore } from '../store/rankingStore'
@@ -68,6 +69,7 @@ export function RankingScreen({ onBack, onOpenProfile, initialTab = 'pessoas' }:
         <Text accessibilityRole="header" style={styles.title}>
           Rank global
         </Text>
+        {tab === 'servidores' ? <OfficialServerButton /> : null}
       </View>
       <RankingTabs tab={tab} onChange={setTab} />
       {tab === 'servidores' ? <ServersTab /> : <PeopleTab onOpenProfile={onOpenProfile} />}

@@ -5400,6 +5400,9 @@
      "name": {
       "type": "string"
      },
+     "official": {
+      "type": "boolean"
+     },
      "owner_id": {
       "type": "string"
      },
@@ -6277,7 +6280,7 @@
     ]
    },
    "post": {
-    "description": "Até 10 bots por conta. Pede e-mail confirmado.",
+    "description": "Até 10 bots por conta.",
     "requestBody": {
      "content": {
       "application/json": {
@@ -12296,7 +12299,7 @@
   },
   "/api/invites/join": {
    "post": {
-    "description": "Pede e-mail confirmado. Quem já é membro recebe o servidor do mesmo jeito.",
+    "description": "Quem já é membro recebe o servidor do mesmo jeito.",
     "requestBody": {
      "content": {
       "application/json": {
@@ -12353,7 +12356,6 @@
   },
   "/api/invites/{id}/accept": {
    "post": {
-    "description": "Pede e-mail confirmado.",
     "parameters": [
      {
       "in": "path",
@@ -12568,7 +12570,7 @@
     ]
    },
    "post": {
-    "description": "Com source hosted, html é obrigatório e o plugin nasce como rascunho, que você já pode instalar. Com url, panel_url é obrigatório, permissions é ignorado e o plugin vai direto para a revisão do time da Salinha. Até 10 por conta. Pede e-mail confirmado.",
+    "description": "Com source hosted, html é obrigatório e o plugin nasce como rascunho, que você já pode instalar. Com url, panel_url é obrigatório, permissions é ignorado e o plugin vai direto para a revisão do time da Salinha. Até 10 por conta.",
     "requestBody": {
      "content": {
       "application/json": {
@@ -12804,7 +12806,7 @@
     ]
    },
    "patch": {
-    "description": "Só em plugin hosted. Pede e-mail confirmado.",
+    "description": "Só em plugin hosted.",
     "parameters": [
      {
       "in": "path",
@@ -12917,7 +12919,7 @@
     ]
    },
    "post": {
-    "description": "Só em plugin hosted. Vai a última versão publicada; o time da Salinha confere. Pede e-mail confirmado.",
+    "description": "Só em plugin hosted. Vai a última versão publicada; o time da Salinha confere.",
     "parameters": [
      {
       "in": "path",
@@ -13014,7 +13016,7 @@
     ]
    },
    "post": {
-    "description": "Só em plugin hosted. Mande a ficha inteira: sem icon volta o padrão, e sem permissions o plugin não pede nenhuma. A versão vale na hora, menos em plugin da vitrine: nele, peça a vitrine de novo para o time conferir. Pede e-mail confirmado.",
+    "description": "Só em plugin hosted. Mande a ficha inteira: sem icon volta o padrão, e sem permissions o plugin não pede nenhuma. A versão vale na hora, menos em plugin da vitrine: nele, peça a vitrine de novo para o time conferir.",
     "parameters": [
      {
       "in": "path",
@@ -16906,7 +16908,7 @@
   },
   "/api/servers/{id}/invite": {
    "post": {
-    "description": "Pede Criar convite e e-mail confirmado.",
+    "description": "Pede Criar convite.",
     "parameters": [
      {
       "in": "path",

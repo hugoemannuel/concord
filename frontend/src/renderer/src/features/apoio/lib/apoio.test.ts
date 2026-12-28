@@ -37,7 +37,6 @@ describe('apoio lib', () => {
   })
 
   it('explica por que não dá para apoiar', () => {
-    expect(blockedLabel('email')).toBe('Confirme seu e-mail para apoiar')
     expect(blockedLabel('guest')).toBe('Crie sua conta para apoiar')
     expect(blockedLabel('bot')).toBe('Bots não apoiam')
     expect(blockedLabel('')).toBeNull()

@@ -102,27 +102,35 @@ func (t *tracker) accrue(snaps []call.CallSnapshot, now time.Time) {
 }
 
 // accruePeak (Festeiro): quantas pessoas estão na festa, e só elas levam o
-// crédito.
+// crédito. Quem não é conta real não faz número para os outros, mas conta a
+// si mesmo no próprio pico.
 func (t *tracker) accruePeak(s call.CallSnapshot) {
-	partygoers := t.partygoers(s)
-	size := int64(len(partygoers))
-	if size < 2 {
-		return
+	partygoers := partygoers(s)
+	var real int64
+	for _, userID := range partygoers {
+		if t.isReal(userID) {
+			real++
+		}
 	}
 	for _, userID := range partygoers {
-		p := t.get(userID)
-		if size > p.peak {
+		size := real
+		if !t.isReal(userID) {
+			size++
+		}
+		if size < 2 {
+			continue
+		}
+		if p := t.get(userID); size > p.peak {
 			p.peak = size
 		}
 	}
 }
 
-// partygoers: quem conta para o Festeiro — ouvindo (surdo não conta), sem
-// estar AFK e conta real (e-mail confirmado).
-func (t *tracker) partygoers(s call.CallSnapshot) []string {
+// partygoers: quem está na festa — ouvindo (surdo não conta) e sem estar AFK.
+func partygoers(s call.CallSnapshot) []string {
 	var out []string
 	for _, userID := range s.Listeners {
-		if !contains(s.Away, userID) && t.isReal(userID) {
+		if !contains(s.Away, userID) {
 			out = append(out, userID)
 		}
 	}

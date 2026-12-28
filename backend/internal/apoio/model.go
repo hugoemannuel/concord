@@ -33,7 +33,6 @@ const (
 
 // Por que alguém não pode apoiar (View.Blocked).
 const (
-	BlockedEmail = "email"
 	BlockedGuest = "guest"
 	BlockedBot   = "bot"
 )

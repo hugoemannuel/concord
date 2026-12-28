@@ -22,6 +22,6 @@ func (a *app) wirePlugins() {
 	})
 
 	a.route(func(_ *gin.Engine, api *gin.RouterGroup) {
-		plugin.Routes(api, handler, a.authMiddleware, a.requireVerified)
+		plugin.Routes(api, handler, a.authMiddleware)
 	})
 }

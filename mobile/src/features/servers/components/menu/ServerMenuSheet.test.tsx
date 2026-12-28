@@ -43,6 +43,13 @@ describe('ServerMenuSheet', () => {
     expect(leaveServer).toHaveBeenCalledWith('s1')
   })
 
+  it('servidor oficial: sair avisa que volta sem convite, pelo rank', async () => {
+    await render(<ServerMenuSheet server={{ ...server, official: true }} onClose={jest.fn()} />)
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Sair do servidor' }))
+    expect(screen.getByText(/Para voltar, é só abrir o rank de servidores\./)).toBeOnTheScreen()
+    expect(screen.queryByText(/novo convite/)).toBeNull()
+  })
+
   it('dono: Deletar servidor no lugar de Sair', async () => {
     useAuthStore.setState({ user: { id: 'dono' } as never })
     await render(<ServerMenuSheet server={server} onClose={jest.fn()} />)

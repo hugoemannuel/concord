@@ -31,7 +31,8 @@ func NewSQLAudience(db *pgxpool.Pool) *SQLAudience {
 	return &SQLAudience{db: db}
 }
 
-// linkedPeople: amigos aceitos e membros de servidores em comum.
+// linkedPeople: amigos aceitos e membros de servidores em comum. O oficial não
+// conta, porque todo mundo está nele (ADR 0144): jogo e música ficam entre conhecidos.
 const linkedPeople = `
 			SELECT CASE WHEN requester_id = $1 THEN addressee_id ELSE requester_id END AS id
 			FROM friendships
@@ -40,6 +41,16 @@ const linkedPeople = `
 			SELECT m2.user_id AS id
 			FROM server_members m1
 			JOIN server_members m2 ON m2.server_id = m1.server_id
+			JOIN servers s ON s.id = m1.server_id
+			WHERE m1.user_id = $1 AND m2.user_id <> $1 AND NOT s.official`
+
+// officialPeople: quem está no servidor oficial com a pessoa. Só vale para o status e
+// o @, que a lista de membros mostra.
+const officialPeople = `
+			SELECT m2.user_id AS id
+			FROM server_members m1
+			JOIN server_members m2 ON m2.server_id = m1.server_id
+			JOIN servers s ON s.id = m1.server_id AND s.official
 			WHERE m1.user_id = $1 AND m2.user_id <> $1`
 
 // groupPeople: quem está num grupo (conversa) com a pessoa. DM 1:1 não conta: quem
@@ -57,9 +68,10 @@ func (a *SQLAudience) Audience(ctx context.Context, userID string) ([]string, er
 	return a.withoutBlocked(ctx, linkedPeople, userID)
 }
 
-// PresenceAudience: os do Audience e quem está num grupo com a pessoa.
+// PresenceAudience: os do Audience, quem está num grupo com a pessoa e quem está no
+// servidor oficial com ela.
 func (a *SQLAudience) PresenceAudience(ctx context.Context, userID string) ([]string, error) {
-	return a.withoutBlocked(ctx, linkedPeople+" UNION "+groupPeople, userID)
+	return a.withoutBlocked(ctx, linkedPeople+" UNION "+groupPeople+" UNION "+officialPeople, userID)
 }
 
 // withoutBlocked roda people (um dos textos acima) e tira quem bloqueou ou foi bloqueado.
@@ -130,7 +142,7 @@ func userRooms(ids []string) []string {
 
 // Acquaintances: os do PresenceAudience, com quem bloqueou ou foi bloqueado.
 func (a *SQLAudience) Acquaintances(ctx context.Context, userID string) ([]string, error) {
-	rows, err := a.db.Query(ctx, linkedPeople+" UNION "+groupPeople, userID)
+	rows, err := a.db.Query(ctx, linkedPeople+" UNION "+groupPeople+" UNION "+officialPeople, userID)
 	if err != nil {
 		return nil, err
 	}

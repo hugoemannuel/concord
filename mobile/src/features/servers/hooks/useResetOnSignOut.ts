@@ -15,6 +15,7 @@ import { useLinkPreviewStore } from '../../linkpreview/store/linkPreviewStore'
 import { useMessageFavoritesStore } from '../../messageFavorites/store/messageFavoritesStore'
 import { useNotifySettingsStore } from '../../notifications/store/notifySettingsStore'
 import { useInvitePreviewCache } from '../store/invitePreviewCacheStore'
+import { useOfficialServerStore } from '../../oficial/store/officialServerStore'
 import { useProfileCardStore } from '../../profile/store/profileCardStore'
 import { useSalinhasStore } from '../../salinhasEmJogo/store/salinhasStore'
 import { useCustomThemesStore } from '../../appearance/store/customThemesStore'
@@ -48,6 +49,7 @@ export function useResetOnSignOut(): void {
     useServerRolesStore.getState().reset()
     useServerMembersStore.getState().reset()
     useBoasVindasStore.getState().reset()
+    useOfficialServerStore.getState().reset()
     useMessageFavoritesStore.getState().reset()
     useLinkPreviewStore.getState().reset()
     useConversationsStore.getState().reset()
