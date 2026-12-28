@@ -32,6 +32,8 @@ export interface ChipOption {
   label: string
   /** O rótulo já mostra a opção (o nome da fonte escrito nela, o do efeito com ele). */
   nameStyle?: Partial<NameStyle>
+  /** Família da letra do rótulo (o nome da fonte escrito nela). */
+  fontFamily?: string
   icon?: IconName | null
   /** Graus que o ícone gira (as setas de direção são a mesma, girada). */
   turn?: number
@@ -41,7 +43,7 @@ export interface ChipOption {
 
 function ChipLabel({ option }: { option: ChipOption }) {
   if (option.nameStyle) return <StyledName name={option.label} nameStyle={option.nameStyle} style={styles.chipText} />
-  return option.iconOnly ? null : <Text style={styles.chipText}>{option.label}</Text>
+  return option.iconOnly ? null : <Text style={[styles.chipText, option.fontFamily ? { fontFamily: option.fontFamily } : null]}>{option.label}</Text>
 }
 
 /** Escolha de uma opção entre várias, em fichas que quebram de linha (o "ChipGroup" do desktop). */

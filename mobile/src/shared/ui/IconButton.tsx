@@ -11,17 +11,20 @@ interface IconButtonProps {
   danger?: boolean
   /** Por cima de foto, vídeo ou fundo sempre escuro: não segue o tema claro. */
   onMedia?: boolean
+  disabled?: boolean
 }
 
 /** Botão só de ícone com alvo de toque de 44 dp. */
-export function IconButton({ icon, label, onPress, danger = false, onMedia = false }: IconButtonProps) {
+export function IconButton({ icon, label, onPress, danger = false, onMedia = false, disabled = false }: IconButtonProps) {
   const palette = onMedia ? darkColors : colors
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, pressed && { backgroundColor: palette.bgAccent }]}
+      style={({ pressed }) => [styles.button, pressed && { backgroundColor: palette.bgAccent }, disabled && { opacity: 0.4 }]}
     >
       <Ionicons name={icon} size={22} color={danger ? palette.textDanger : palette.interactiveNormal} />
     </Pressable>

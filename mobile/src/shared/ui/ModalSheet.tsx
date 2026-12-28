@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { colors, fontSize, spacing } from '../theme/tokens'
+import { colors, fontSize, spacing, surfaceFill } from '../theme/tokens'
 import { IconButton } from './IconButton'
 
 interface ModalSheetProps {
@@ -18,7 +18,7 @@ export function ModalSheet({ title, onClose, children }: ModalSheetProps) {
     <Modal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={`Fechar ${title}`} />
-        <View style={[styles.sheet, { paddingBottom: Math.max(spacing.md, bottom) }]}>
+        <View style={[styles.sheet, surfaceFill, { paddingBottom: Math.max(spacing.md, bottom) }]}>
           <View style={styles.header}>
             <Text accessibilityRole="header" style={styles.title}>
               {title}

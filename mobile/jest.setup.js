@@ -56,7 +56,7 @@ jest.mock('react-native-reanimated', () => {
     withTiming: (value) => value,
     withRepeat: (value) => value,
     cancelAnimation: () => {},
-    Easing: { linear: (t) => t },
+    Easing: { linear: (t) => t, sin: (t) => t, inOut: (f) => f },
     // Usados por dentro do gesture-handler (detector e eventos dos gestos).
     isSharedValue: () => false,
     useEvent: () => () => {},

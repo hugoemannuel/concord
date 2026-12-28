@@ -129,7 +129,7 @@ export function ChannelList({ serverId, serverName, onOpenMenu, channels, layout
 
   return (
     <View style={styles.container}>
-      <ServerBackdrop serverId={serverId} />
+      <ServerBackdrop serverId={serverId} panel="side" />
       <View style={styles.header}>
         {serverId ? <ServerHeaderArt serverId={serverId} fade={colors.bgPrimary} /> : null}
         <Pressable

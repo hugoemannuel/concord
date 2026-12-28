@@ -1,6 +1,7 @@
 // Tokens de cor da Salinha, espelho de frontend/src/renderer/src/assets/theme.css. Use sempre estes, nunca hex
 // solto. O tema escolhido é lido uma vez, aqui, antes de qualquer tela montar: trocar reinicia o app (ADR 0134).
-import { savedTheme } from './savedTheme'
+import { savedTheme, type ThemeExtras } from './savedTheme'
+import { radiusFor, spacingFor } from './themeShape'
 
 /** O tema Escuro, o padrão. Também é o das telas que ficam sempre escuras (mídia em tela cheia). */
 export const darkColors = {
@@ -52,9 +53,16 @@ export const isLightTheme = saved?.scheme === 'light'
 /** Véu neutro por cima do fundo (hover, trilhas, fichas): branco nos temas escuros, preto nos claros. */
 export const veil = (alpha: number): string => (isLightTheme ? `rgba(0, 0, 0, ${alpha})` : `rgba(255, 255, 255, ${alpha})`)
 
-export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const
+/** O que o tema próprio em uso tem além das cores (forma, degradês e a arte de fundo); null nos temas prontos. */
+export const themeExtras: ThemeExtras | null = saved?.extras ?? null
+const gradientFill = (css: string | undefined): { backgroundImage: string } | null => (css ? { backgroundImage: css } : null)
+/** Degradê dos botões de destaque e dos cartões e menus, por cima da cor (null = cor lisa). */
+export const brandFill = gradientFill(themeExtras?.brand)
+export const surfaceFill = gradientFill(themeExtras?.surface)
 
-export const radius = { sm: 4, md: 8, lg: 12, pill: 999 } as const
+export const spacing = spacingFor({ xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 }, themeExtras?.shape.density)
+
+export const radius = { ...radiusFor({ sm: 4, md: 8, lg: 12 }, themeExtras?.shape.radius), pill: 999 }
 
 export const fontSize = { xs: 12, sm: 14, md: 16, lg: 20, xl: 24, xxl: 32 } as const
 

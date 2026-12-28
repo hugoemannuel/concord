@@ -49,7 +49,8 @@ function backgroundOf(theme: ProfileTheme): CardBackground {
   return { kind, colors: backgroundPalette(theme), angle: theme.background_angle }
 }
 
-function effectOf(theme: ProfileTheme): CardLook['effect'] {
+/** O efeito a desenhar (também o do fundo do app); null = nenhum. */
+export function effectFx(theme: ProfileTheme): EffectFx | null {
   const def = effectDef(theme.effect)
   if (def.id === 'none' || !canvasScene(def.id)) return null
   const params = effectParams(theme, def.color ?? '#ffffff')
@@ -91,6 +92,6 @@ export function cardLook(raw: Partial<ProfileTheme> | null | undefined): CardLoo
     background: backgroundOf(theme),
     border,
     texture: theme.texture,
-    effect: effectOf(theme)
+    effect: effectFx(theme)
   }
 }

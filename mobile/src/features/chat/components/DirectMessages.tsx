@@ -4,6 +4,7 @@ import { onRealtimeReconnect } from '../../../shared/api/realtime'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
+import { ThemePanel } from '../../appearance/components/ThemePanel'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useFriendsStore } from '../../friends/store/friendsStore'
 import { groupCallSubtitle } from '../../call/lib/groupCalls'
@@ -91,9 +92,9 @@ export function DirectMessages({ onOpenConversation, onOpenFriends }: DirectMess
   const nothingFound = !!query.trim() && visible.length === 0 && offered.length === 0
 
   return (
-    <>
+    <View style={styles.list}>
+      <ThemePanel kind="side" />
       <FlatList
-        style={styles.list}
         data={visible}
         keyExtractor={(c) => c.id}
         keyboardShouldPersistTaps="handled"
@@ -149,7 +150,7 @@ export function DirectMessages({ onOpenConversation, onOpenFriends }: DirectMess
         }
       />
       {menu ? <ConversationMenuSheet {...menu} onClose={() => setMenu(null)} /> : null}
-    </>
+    </View>
   )
 }
 

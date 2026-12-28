@@ -42,6 +42,7 @@ import { useServersLive } from '../src/features/servers/hooks/useServersLive'
 import { useSalinhasEvents } from '../src/features/salinhasEmJogo/hooks/useSalinhasEvents'
 import { useResetOnSignOut } from '../src/features/servers/hooks/useResetOnSignOut'
 import { useNetworkWatcher, useRealtimeSession } from '../src/features/auth/hooks/useRealtimeSession'
+import { useInterfaceFont } from '../src/features/appearance/hooks/useInterfaceFont'
 import { bindAuthSession } from '../src/features/auth/lib/bindAuthSession'
 import { useAuthStore } from '../src/features/auth/store/authStore'
 import { colors, isLightTheme } from '../src/shared/theme/tokens'
@@ -58,7 +59,9 @@ bindAuthSession()
 startErrorReports()
 
 function Gate() {
-  const status = useAuthStore((s) => s.status)
+  const session = useAuthStore((s) => s.status)
+  // A fonte do tema entra antes da primeira tela: até lá, a de abertura continua.
+  const status = useInterfaceFont() ? session : 'loading'
   useRealtimeSession()
   useNetworkWatcher()
   useCurrentUser()

@@ -1,5 +1,5 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native'
-import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../theme/tokens'
+import { brandFill, colors, fontSize, MIN_TOUCH, radius, spacing } from '../theme/tokens'
 
 // contrast: ação principal sem a cor da marca (clara, texto escuro), como no desktop.
 type Variant = 'primary' | 'secondary' | 'danger' | 'contrast'
@@ -41,6 +41,7 @@ export function Button({ title, label, onPress, variant = 'primary', loading = f
       style={({ pressed }) => [
         styles.button,
         { backgroundColor: BACKGROUND[variant] },
+        variant === 'primary' && brandFill,
         pressed && styles.pressed,
         inactive && styles.inactive
       ]}

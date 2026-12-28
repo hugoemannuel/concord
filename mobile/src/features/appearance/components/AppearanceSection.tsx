@@ -31,7 +31,7 @@ export function AppearanceSection() {
           ))}
         </View>
       </SettingsBlock>
-      <CustomThemesBlock selected={selected} inUse={inUse} onSelect={setSelected} onEditedInUse={(key) => (inCall ? undefined : apply(key))} />
+      <CustomThemesBlock selected={selected} onSelect={setSelected} inCall={inCall} onUse={apply} />
       {selected === inUse ? null : (
         <View style={styles.apply}>
           <Text style={styles.text}>{inCall ? 'Saia da chamada para trocar o tema: o app precisa reiniciar.' : 'O app reinicia para trocar o tema.'}</Text>

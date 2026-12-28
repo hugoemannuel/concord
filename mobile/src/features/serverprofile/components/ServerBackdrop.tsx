@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { Image, StyleSheet, View } from 'react-native'
 import { colors } from '../../../shared/theme/tokens'
+import { ThemePanel } from '../../appearance/components/ThemePanel'
 import { useServerProfile } from '../hooks/useServerProfile'
 import { serverBackdrop, type ServerBackdropLook } from '../lib/serverBackdrop'
 import { serverThemeInput } from '../lib/serverThemeInput'
@@ -16,13 +17,16 @@ export function BackdropArt({ look }: { look: ServerBackdropLook }) {
   )
 }
 
-/** O fundo que o servidor escolheu, atrás da lista de canais e do chat dele. Quem desligou em Aparência não vê. */
-export function ServerBackdrop({ serverId }: { serverId: string | undefined }) {
+/**
+ * O fundo que o servidor escolheu, atrás da lista de canais ("side") e do chat dele. Sem ele, ou para quem desligou
+ * em Aparência, o do tema da pessoa.
+ */
+export function ServerBackdrop({ serverId, panel = 'chat' }: { serverId: string | undefined; panel?: 'chat' | 'side' }) {
   const theme = useServerProfile(serverId)?.theme
   const enabled = useServerThemePrefStore((s) => s.enabled)
   const look = useMemo(() => {
     const input = serverThemeInput(theme)
     return input && serverBackdrop(input, { background: colors.bgPrimary, text: colors.textMuted })
   }, [theme])
-  return enabled && look ? <BackdropArt look={look} /> : null
+  return enabled && look ? <BackdropArt look={look} /> : <ThemePanel kind={panel} />
 }
