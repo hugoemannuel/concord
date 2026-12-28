@@ -39,3 +39,15 @@ it('a leitura nova abaixa o aviso dispensado, para o próximo pedido aparecer', 
   await load()
   expect(useDismissedPendingStore.getState().seen).toEqual({ 'eu:s1': 1 })
 })
+
+it('reset limpa as contagens e descarta resposta em andamento', async () => {
+  let late = (_: Record<string, number>): void => {}
+  h.fetch.mockReturnValueOnce(new Promise((r) => (late = r)))
+  usePendingCountsStore.setState({ counts: { s1: 3 } })
+  const pending = load()
+  usePendingCountsStore.getState().reset()
+  expect(counts()).toEqual({})
+  late({ s1: 5 })
+  await pending
+  expect(counts()).toEqual({})
+})

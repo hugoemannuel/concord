@@ -41,4 +41,10 @@ describe('joinRequestsStore', () => {
     await useJoinRequestsStore.getState().decline('s1', 'r2')
     expect(useJoinRequestsStore.getState().pending.s1).toEqual([bia])
   })
+
+  it('reset limpa os pedidos carregados', () => {
+    useJoinRequestsStore.setState({ pending: { s1: [bia, caio] } })
+    useJoinRequestsStore.getState().reset()
+    expect(useJoinRequestsStore.getState().pending).toEqual({})
+  })
 })

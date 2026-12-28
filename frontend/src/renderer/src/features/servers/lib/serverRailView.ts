@@ -7,7 +7,7 @@ export interface ServerRailView {
   badge: number
   /** Selo de voz: eu estou na call ('mine'), há gente nela ('active') ou nada. */
   voice: 'mine' | 'active' | null
-  /** Pedidos de entrada esperando resposta (só em servidor que eu gerencio). */
+  /** Pedidos de entrada esperando resposta (só em servidor que eu administro). */
   requests: number
 }
 
