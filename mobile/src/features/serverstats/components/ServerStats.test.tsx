@@ -50,6 +50,20 @@ describe('Estatísticas do servidor', () => {
     expect(screen.getByText('Mensagens 20')).toBeOnTheScreen()
   })
 
+  it('os mesmos números em tabela: os dias, do mais novo para o mais antigo, e os horários', async () => {
+    jest.mocked(fetchServerStats).mockResolvedValue(stats())
+    await render(<ServerStatsSection serverId="s1" />)
+    await act(async () => {})
+    expect(screen.queryByLabelText('Números de cada dia')).toBeNull()
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver os dias em tabela' }))
+    const days = screen.getAllByLabelText(/Mensagens: /).map((row) => row.props.accessibilityLabel as string)
+    expect(days).toHaveLength(2)
+    expect(days[0]).toContain('Mensagens: 20, Pessoas ativas: 5, Voz: 2 h, Entradas: 1, Saídas: 0')
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver os horários em tabela' }))
+    expect(screen.getByLabelText('21h, Pessoas ativas, em média: 6')).toBeOnTheScreen()
+    expect(screen.getAllByLabelText(/Pessoas ativas, em média: menos de 3 pessoas/)).toHaveLength(23)
+  })
+
   it('servidor parado e falha de rede', async () => {
     const quiet = { day: '2026-12-23', messages: 0, active: 0, joins: 0, leaves: 0, voice_seconds: 0 }
     jest.mocked(fetchServerStats).mockRejectedValueOnce(new Error('x')).mockResolvedValue(stats({ series: [quiet] }))

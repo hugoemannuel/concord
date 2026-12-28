@@ -7,6 +7,7 @@ import { LineChart, type ChartSeries } from '../../../shared/ui/chart/LineChart'
 import { SettingsBlock } from '../../../shared/ui/SettingsBlock'
 import type { ServerStats, StatChannel, StatDay } from '../api/serverStats'
 import { countingNotes, dayLabel, hourBars, hoursOf, isEmptyStats, newcomersLine, newcomersMissing, peakLine, statTiles, voiceLabel, type StatTileData } from '../lib/statsFormat'
+import { StatsTable } from './StatsTable'
 
 function Tile({ label, value, hint }: StatTileData) {
   return (
@@ -20,12 +21,20 @@ function Tile({ label, value, hint }: StatTileData) {
 
 const voiceHours = (day: StatDay): number | null => (day.voice_seconds === null ? null : hoursOf(day.voice_seconds))
 
-/** Mensagens, pessoas, voz e entradas dia a dia. */
+const dayRow = (d: StatDay): string[] => [dayLabel(d.day), numberLabel(d.messages), numberLabel(d.active), d.voice_seconds === null ? '—' : voiceLabel(d.voice_seconds), numberLabel(d.joins), numberLabel(d.leaves)]
+
+/** Os números de cada dia, do mais novo para o mais antigo. */
+function DaysTable({ series }: { series: StatDay[] }) {
+  return <StatsTable summary="Ver os dias em tabela" label="Números de cada dia" head={['Dia', 'Mensagens', 'Pessoas ativas', 'Voz', 'Entradas', 'Saídas']} rows={[...series].reverse().map(dayRow)} />
+}
+
+/** Mensagens, pessoas, voz e entradas dia a dia, em gráficos e em tabela. */
 function DailyCharts({ series }: { series: StatDay[] }) {
   if (series.length < 2) {
     return (
       <SettingsBlock title="Dia a dia">
         <Text style={styles.muted}>Os gráficos aparecem a partir do segundo dia.</Text>
+        <DaysTable series={series} />
       </SettingsBlock>
     )
   }
@@ -39,6 +48,7 @@ function DailyCharts({ series }: { series: StatDay[] }) {
         { label: 'Entradas', values: series.map((d) => d.joins), slot: 1 },
         { label: 'Saídas', values: series.map((d) => d.leaves), slot: 2, dashed: true }
       ])}
+      <DaysTable series={series} />
     </SettingsBlock>
   )
 }
@@ -46,14 +56,16 @@ function DailyCharts({ series }: { series: StatDay[] }) {
 /** Em que horas do dia há mais gente (só horas com gente suficiente). */
 function BusyHours({ hours, minPeople }: { hours: (number | null)[]; minPeople: number }) {
   const peak = peakLine(hours)
+  const bars = hourBars(hours)
   const few = `menos de ${minPeople} pessoas`
   return (
     <SettingsBlock title="Horários de maior movimento">
       {peak ? (
         <>
           <Text style={styles.muted}>{peak}</Text>
-          <BarChart title="Pessoas ativas por horário" unit="em média" bars={hourBars(hours)} emptyLabel={few} labelEvery={6} />
+          <BarChart title="Pessoas ativas por horário" unit="em média" bars={bars} emptyLabel={few} labelEvery={6} />
           <Text style={styles.muted}>Horário de Brasília. Horários com {few} no período ficam vazios.</Text>
+          <StatsTable summary="Ver os horários em tabela" label="Pessoas ativas por horário" head={['Horário', 'Pessoas ativas, em média']} rows={bars.map((bar) => [bar.label, bar.value === null ? few : numberLabel(bar.value)])} />
         </>
       ) : (
         <Text style={styles.muted}>Um horário aparece quando pelo menos {minPeople} pessoas participam nele durante o período.</Text>
