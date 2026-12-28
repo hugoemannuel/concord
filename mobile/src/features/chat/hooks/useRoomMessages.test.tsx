@@ -155,7 +155,7 @@ describe('useRoomMessages', () => {
     expect(outcome).toBe('forbidden')
     send.mockRejectedValueOnce(new ApiError(0, 'rede'))
     await act(async () => void (outcome = await result.current.send('oi')))
-    expect(outcome).toBe('error')
+    expect(outcome).toBe('no-answer')
   })
 
   it('429 do modo lento traz a espera', async () => {

@@ -10,6 +10,7 @@ import type { Message } from '../api/messages'
 import type { GroupedMessage } from '../lib/messageGroups'
 import type { LoadStatus } from '../lib/roomWindow'
 import { MessageFeed, type FeedWindow } from './MessageFeed'
+import { PendingMessages } from './PendingMessages'
 
 interface MessageListProps extends FeedWindow {
   /** Da mais nova para a mais antiga. */
@@ -49,10 +50,11 @@ function Failed({ onRetry }: { onRetry: () => void }) {
   )
 }
 
-/** O que só eu vejo no fim da conversa: a resposta do Maestro, a dos bots e os comandos que esperam. */
+/** O que só eu vejo no fim da conversa: o que estou enviando, a resposta do Maestro, a dos bots e os comandos que esperam. */
 function TailReplies({ room, serverId }: { room: string; serverId: string | null }) {
   return (
     <>
+      <PendingMessages room={room} />
       <MusicEphemeralList room={room} serverId={serverId} />
       <BotReplies room={room} />
     </>
