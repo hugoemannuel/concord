@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { User } from '../../auth/store/authStore'
-import { showToast } from '../../../shared/store/toastStore'
+import { LONG_TOAST_MS, showToast } from '../../../shared/store/toastStore'
 import type { ProfileImageKind as ImageKind } from '../../profile/api/users'
 import { imageFileError, type MediaChange } from '../../profile/lib/profileValidation'
 import type { ProfileChange } from '../lib/profileApply'
@@ -78,7 +78,7 @@ export function useProfileEditing(
     if (!file) return
     const error = imageFileError(file)
     if (error) {
-      showToast.error(error)
+      showToast.error(error, LONG_TOAST_MS)
       return
     }
     setCropping({ file, kind, src: URL.createObjectURL(file) })

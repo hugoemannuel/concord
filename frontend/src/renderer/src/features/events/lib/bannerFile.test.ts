@@ -20,7 +20,9 @@ describe('bannerFileError', () => {
   })
 
   it('recusa imagem acima de 10 MB', () => {
-    expect(bannerFileError(file('image/png', MAX_BANNER_BYTES + 1))).toBe('A imagem pode ter até 10 MB.')
+    expect(bannerFileError(file('image/png', MAX_BANNER_BYTES + 1))).toBe(
+      'Arquivo muito grande: essa imagem tem 10,1 MB e o limite é 10 MB.'
+    )
   })
 
   it('recusa arquivo vazio', () => {

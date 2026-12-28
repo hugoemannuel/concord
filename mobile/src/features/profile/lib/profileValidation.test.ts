@@ -92,7 +92,8 @@ describe('imageFileError', () => {
 
   it('recusa outros tipos e arquivos grandes', () => {
     expect(imageFileError({ type: 'application/pdf', size: 1000 })).toBeTruthy()
-    expect(imageFileError({ type: 'image/png', size: 12 * 1024 * 1024 })).toBeTruthy()
+    expect(imageFileError({ type: 'image/png', size: 12 * 1024 * 1024 })).toBe('Arquivo muito grande: essa imagem tem 12 MB e o limite é 10 MB.')
+    expect(imageFileError({ type: 'image/gif', size: 19.4 * 1024 * 1024 })).toBe('Arquivo muito grande: esse GIF tem 19,4 MB e o limite é 10 MB.')
   })
 })
 

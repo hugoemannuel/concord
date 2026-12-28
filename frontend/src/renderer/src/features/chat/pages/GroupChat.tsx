@@ -5,7 +5,7 @@ import { useAuthStore } from '../../auth/store/authStore'
 import { useChatStore } from '../store/chatStore'
 import { useFriendStore } from '../../friends/store/friendStore'
 import { useFriendNicknames } from '../../personalNotes/hooks/useFriendNames'
-import { showToast } from '../../../shared/store/toastStore'
+import { LONG_TOAST_MS, showToast } from '../../../shared/store/toastStore'
 import GroupChatBody from '../components/GroupChatBody'
 import GroupHeaderActions from '../components/GroupHeaderActions'
 import GroupChatPlaceholder from '../components/GroupChatPlaceholder'
@@ -82,7 +82,7 @@ function GroupChat(): React.JSX.Element {
     if (!file) return
     const error = imageFileError(file)
     if (error) {
-      showToast.error(error)
+      showToast.error(error, LONG_TOAST_MS)
       return
     }
     setCropping({ file, src: URL.createObjectURL(file) })

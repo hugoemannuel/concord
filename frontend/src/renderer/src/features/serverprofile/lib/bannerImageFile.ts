@@ -1,6 +1,7 @@
 // A imagem do banner: a parada segue o caminho de sempre (reduzida); a animada
 // (GIF ou WEBP) vai inteira, com o quadro parado que aparece onde nada se mexe.
 
+import { fileTooLarge } from '../../../shared/lib/fileTooLarge'
 import { fitWithin } from '../../call/lib/backgroundImage'
 import { imageFileProblem, shrinkImage, THEME_IMAGE_ACCEPT } from '../../appearance/lib/themeImageFile'
 import { MAX_PROFILE_IMAGE_BYTES } from '../../profile/lib/profileValidation'
@@ -54,7 +55,8 @@ const problemOf = (file: File, use: ArtUse, animated: boolean): string | null =>
     const problem = imageFileProblem(file)
     return problem && use === 'banner' ? problem.replace('PNG, JPEG ou WEBP', 'PNG, JPEG, WEBP ou GIF') : problem
   }
-  return file.size > MAX_PROFILE_IMAGE_BYTES ? 'A imagem animada pode ter até 10 MB.' : null
+  if (file.size <= MAX_PROFILE_IMAGE_BYTES) return null
+  return fileTooLarge(MAX_PROFILE_IMAGE_BYTES, 'essa imagem animada', file.size)
 }
 
 /** Confere o arquivo escolhido e deixa pronto para enviar (ou diz o problema). */

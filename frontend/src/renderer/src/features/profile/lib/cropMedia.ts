@@ -1,5 +1,6 @@
 // Parte do navegador do "Editar imagem": desenha o recorte no canvas e, para
 // GIF, decodifica os quadros (WebCodecs) e reescreve o GIF recortado.
+import { fileTooLarge } from '../../../shared/lib/fileTooLarge'
 import { cropGif, type SourceFrame, type SourceRect } from './gifCrop'
 import { coversWhole, gifOutput, type Size } from './imageCrop'
 import { MAX_PROFILE_IMAGE_BYTES, type MediaChange } from './profileValidation'
@@ -64,7 +65,8 @@ async function animatedChange(file: Blob, rect: SourceRect, target: Size): Promi
   const out = gifOutput(rect, target)
   const bytes = await cropGif(gifFrames(file), rect, out, pixelsOf)
   if (bytes.byteLength > MAX_PROFILE_IMAGE_BYTES) {
-    throw new Error('O GIF recortado passou de 10 MB. Tente um GIF menor ou mais curto.')
+    const problem = fileTooLarge(MAX_PROFILE_IMAGE_BYTES, 'o GIF recortado', bytes.byteLength)
+    throw new Error(`${problem} Tente um GIF menor ou mais curto.`)
   }
   const gif = new Blob([bytes as BlobPart], { type: 'image/gif' })
   return {
