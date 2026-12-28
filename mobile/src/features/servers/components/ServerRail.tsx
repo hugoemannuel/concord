@@ -11,6 +11,7 @@ import { useRailScroller } from '../hooks/useRailScroller'
 import { RailDms } from './RailDms'
 import { RailHome } from './rail/RailHome'
 import { RailServers } from './rail/RailServers'
+import { GuestVisitsRail } from '../../guests/components/GuestVisitsRail'
 import { ApoioRailButton } from '../../apoio/components/ApoioRailButton'
 
 interface ServerRailProps {
@@ -51,6 +52,7 @@ export const ServerRail = memo(function ServerRail({ servers, selectedId, onSele
       ) : null}
       <ApoioRailButton />
       <RailServers servers={servers} selectedId={selectedId} onSelect={onSelect} scroller={scroller} />
+      <GuestVisitsRail />
       {onAddServer ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Adicionar um servidor" onPress={onAddServer} style={({ pressed }) => [styles.item, styles.add, pressed && styles.addPressed]}>
           <Ionicons name="add" size={26} color={addColor} />
