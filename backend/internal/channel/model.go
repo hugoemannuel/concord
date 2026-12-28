@@ -70,6 +70,8 @@ type CreateEvent struct {
 type DeleteEvent struct {
 	ServerID  string `json:"server_id"`
 	ChannelID string `json:"channel_id"`
+	// Viewers: quem via o canal antes de ele sumir (nil = avisar todos).
+	Viewers func(userID string) bool `json:"-"`
 }
 
 // ReorderEvent: nova ordem dos canais de um tipo (texto ou voz) do servidor.

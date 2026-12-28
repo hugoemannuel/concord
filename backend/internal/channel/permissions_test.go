@@ -165,10 +165,11 @@ type permPublisher struct {
 	invalidated []string
 }
 
-func (p *permPublisher) PublishChannelCreate(e CreateEvent) { p.creates = append(p.creates, e) }
-func (p *permPublisher) PublishChannelUpdate(e CreateEvent) { p.updates = append(p.updates, e) }
-func (p *permPublisher) PublishChannelDelete(DeleteEvent)   {}
-func (p *permPublisher) PublishChannelReorder(ReorderEvent) {}
+func (p *permPublisher) PublishChannelCreate(e CreateEvent)              { p.creates = append(p.creates, e) }
+func (p *permPublisher) PublishChannelUpdate(e CreateEvent)              { p.updates = append(p.updates, e) }
+func (p *permPublisher) PublishChannelDelete(DeleteEvent)                {}
+func (p *permPublisher) PublishChannelReorder(ReorderEvent)              {}
+func (p *permPublisher) ChannelViewers(string, string) func(string) bool { return nil }
 func (p *permPublisher) PublishPermissionsChanged(id string) {
 	p.invalidated = append(p.invalidated, id)
 }

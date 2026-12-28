@@ -19,14 +19,14 @@ func (a *app) wireBots() {
 		Profiles: user.NewProfileService(a.userRepository, a.hub, relationship.NewRepository(a.db)),
 		Team:     envList("TECH_TEAM_USER_IDS"),
 	})
-	installer := botapp.NewInstaller(botapp.InstallDeps{
+	a.botInstaller = botapp.NewInstaller(botapp.InstallDeps{
 		Bots: a.bots, Store: repository, Perms: a.permissionService, Members: a.serverService, Remover: a.moderationService,
 		Roles: a.roleRepository, Events: a.hub, Audit: a.audit,
 	})
 	// O bot sem código começa a rodar quando entra no primeiro servidor.
-	installer.OnInstalled(func(botID string) { a.botRules.Installed(botID) })
+	a.botInstaller.OnInstalled(func(botID string) { a.botRules.Installed(botID) })
 	// Expulso, banido ou saiu: o cargo do bot sai junto.
-	a.moderationService.OnRemoved(installer.MemberRemoved)
+	a.moderationService.OnRemoved(a.botInstaller.MemberRemoved)
 	// O bot não vira "Maestro" pelo apelido.
 	a.nicknameService.SetNameCheck(a.bots.CheckNickname)
 	// Suspender o dono para os bots dele na hora.
@@ -34,7 +34,7 @@ func (a *app) wireBots() {
 	// Excluiu a conta: os bots dela saem junto (e, no boot, os que sobraram: wireBotEvents).
 	a.accountDeletion.OnDeleted(func(userID string, _ *accountdeletion.Erasure) { a.bots.AccountDeleted(context.Background(), userID) })
 
-	handler := botapp.NewHandler(a.bots, botapp.NewListings(a.bots, repository), installer, a.profileHandler)
+	handler := botapp.NewHandler(a.bots, botapp.NewListings(a.bots, repository), a.botInstaller, a.profileHandler)
 	a.route(func(_ *gin.Engine, api *gin.RouterGroup) {
 		botapp.Routes(api, handler, a.authMiddleware)
 	})

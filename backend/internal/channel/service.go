@@ -19,6 +19,8 @@ type EventPublisher interface {
 	PublishChannelCreate(event CreateEvent)
 	PublishChannelUpdate(event CreateEvent)
 	PublishChannelDelete(event DeleteEvent)
+	// ChannelViewers: quem vê o canal agora. É perguntado antes de apagar.
+	ChannelViewers(serverID, channelID string) func(userID string) bool
 	PublishChannelReorder(event ReorderEvent)
 	// PublishPermissionsChanged: quem vê o quê mudou (o app busca os canais
 	// de novo e o servidor tira das salas quem perdeu acesso).
@@ -193,17 +195,16 @@ func (s *Service) Delete(ctx context.Context, id string) error {
 		return ErrSystemChannel
 	}
 
+	gone := DeleteEvent{ServerID: ch.ServerID, ChannelID: id}
+	if s.publisher != nil {
+		gone.Viewers = s.publisher.ChannelViewers(ch.ServerID, id)
+	}
 	if err := s.repository.Delete(ctx, id); err != nil {
 		return err
 	}
-
 	if s.publisher != nil {
-		s.publisher.PublishChannelDelete(DeleteEvent{
-			ServerID:  ch.ServerID,
-			ChannelID: id,
-		})
+		s.publisher.PublishChannelDelete(gone)
 	}
-
 	return nil
 }
 
