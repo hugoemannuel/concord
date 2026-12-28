@@ -117,8 +117,12 @@ describe('Ordenação e pastas de servidores — fluxo E2E integrado', () => {
   it('reordena servidores, agrupa em pasta por drag-and-drop, renomeia, recolhe/expande, sincroniza via WS e desagrupa', async () => {
     await useServerLayoutStore.getState().fetchLayout()
 
-    // 1. Ordem padrão inicial: Alpha, Beta, Gamma, Delta
+    // 1. Ordem padrão inicial: Alpha, Beta, Gamma, Delta com atributos de ponteiro (sem draggable HTML5)
     let html = renderRail()
+    expect(html).toContain('data-dnd="rail-list"')
+    expect(html).toContain('data-rail-entry="server"')
+    expect(html).toContain('role="status"')
+    expect(html).not.toContain('draggable="true"')
     expect(html.indexOf('Alpha')).toBeLessThan(html.indexOf('Beta'))
     expect(html.indexOf('Beta')).toBeLessThan(html.indexOf('Gamma'))
 
@@ -139,7 +143,7 @@ describe('Ordenação e pastas de servidores — fluxo E2E integrado', () => {
     html = renderRail()
     expect(html.indexOf('Delta')).toBeLessThan(html.indexOf('Alpha'))
 
-    // 3. Arrasta Gamma (s3) sobre Beta (s2) -> cria uma pasta expandida com Beta e Gamma e abre modal para renomear
+    // 3. Arrasta Gamma (s3) sobre Beta (s2) -> cria uma pasta expandida com Beta e Gamma sem abrir modal
     executeRailDrop(
       useServerLayoutStore.getState().items,
       { kind: 'server', serverId: 's3', folderId: null },
@@ -152,10 +156,10 @@ describe('Ordenação e pastas de servidores — fluxo E2E integrado', () => {
       .items.find((it): it is Extract<RailLayoutItem, { kind: 'folder' }> => it.kind === 'folder')
     expect(folderItem).toBeDefined()
     expect(folderItem?.server_ids).toEqual(['s2', 's3'])
-    expect(useServerLayoutStore.getState().folderModal?.mode).toBe('rename')
+    expect(useServerLayoutStore.getState().collapsedFolders[folderItem!.id]).toBe(false)
+    expect(useServerLayoutStore.getState().folderModal).toBeNull()
 
-    // 4. Renomeia a pasta para "Jogatina", fecha modal e reordena servidores dentro da pasta
-    useServerLayoutStore.getState().closeFolderModal()
+    // 4. Renomeia a pasta para "Jogatina" e reordena servidores dentro da pasta
     const renamed = renameFolder(useServerLayoutStore.getState().items, folderItem!.id, 'Jogatina')
     const reorderedInside = moveFolderServer(renamed, folderItem!.id, 1, 0)
     await commitRailLayout(reorderedInside)

@@ -43,4 +43,22 @@ describe('ServerRailItem', () => {
     expect(render({ ...quiet, voice: 'mine' })).toContain('aria-label="Em chamada"')
     expect(render({ ...quiet, voice: 'active' })).toContain('aria-label="Chamada em andamento"')
   })
+
+  it('aplica deslocamento vertical suave via translateY e destaque de agrupamento sem scale', () => {
+    const html = renderToStaticMarkup(
+      <ServerRailItem
+        name="Brothers"
+        isActive={false}
+        view={quiet}
+        shiftPx={-5}
+        dropZone="inside"
+        onOpen={noop}
+        onContextMenu={noop}
+      />
+    )
+    expect(html).toContain('translateY(-5px)')
+    expect(html).toContain('ring-2 ring-brand bg-brand/20')
+    expect(html).not.toContain('scale-110')
+    expect(html).not.toContain('draggable="true"')
+  })
 })
