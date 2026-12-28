@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { ANDROID_RELEASE_APK_URL, apkInfo, buildDir, buildPlan, cmakeDirProperty, minVersionFor, ninjaSupportsLongPaths, syncArgs, updateManifest, versionCodeFrom } from './mobileBuild.mjs'
+import { ANDROID_RELEASE_APK_URL, apkInfo, buildDir, buildPlan, cmakeDirProperty, minVersionFor, ninjaSupportsLongPaths, sameSigner, syncArgs, updateManifest, versionCodeFrom } from './mobileBuild.mjs'
 
 const SIGNING = {
   SALINHA_KEYSTORE_PATH: 'C:/chaves/salinha.jks',
@@ -169,4 +169,11 @@ test('versão mínima: --obrigatoria sobe para a publicada; sem ela, continua a 
   assert.equal(minVersionFor({ required: false, versionCode: 9, previous: { minVersionCode: 5 } }), 5)
   assert.equal(minVersionFor({ required: false, versionCode: 9, previous: null }), 0)
   assert.equal(minVersionFor({ required: false, versionCode: 9, previous: { minVersionCode: 12 } }), 9)
+})
+
+test('mesma assinatura: o APK novo instala por cima do que está no aparelho', () => {
+  const certs = (digest) => `V2 Signer: certificate DN: CN=x\nV2 Signer: certificate SHA-256 digest: ${digest}\nV2 Signer: certificate SHA-1 digest: 00\n`
+  assert.equal(sameSigner(certs('a'.repeat(64)), certs('A'.repeat(64))), true)
+  assert.equal(sameSigner(certs('a'.repeat(64)), certs('b'.repeat(64))), false)
+  assert.equal(sameSigner('', ''), false) // sem assinatura para ler, não dá para garantir
 })

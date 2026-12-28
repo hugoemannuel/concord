@@ -25,7 +25,8 @@ O desktop já tem versão obrigatória (ADR 0066). No Android, a versão nova é
   mínima anterior: uma versão opcional não desobriga quem ainda não fez a obrigatória.
 - Mínima maior que a versão publicada é ignorada, para ninguém ficar preso.
 - O bloqueio espera a chamada acabar. Sem internet não há como conferir, então o app abre.
-- `publish-android.mjs` recusa publicar sem o keystore dos APKs anteriores ou com versão que não seja mais nova.
+- `publish-android.mjs` recusa publicar um APK com assinatura diferente da do que está no ar (o Android não instalaria
+  por cima), sem as notificações (`GOOGLE_SERVICES_JSON`) ou com versão que não seja mais nova.
 
 ## Consequências
 

@@ -120,3 +120,14 @@ export function syncArgs(from, to) {
   const generated = [path.join(from, 'android'), path.join(to, 'android')]
   return [from, to, '/MIR', '/XD', 'node_modules', '.expo', '.cmake', 'dist', ...generated, '/NFL', '/NDL', '/NJH', '/NJS', '/NP']
 }
+
+// Digests SHA-256 de quem assinou o APK, na saída do `apksigner verify --print-certs` (um por assinante).
+export function signerDigests(printCerts) {
+  return [...printCerts.matchAll(/certificate SHA-256 digest: ([0-9a-f]{64})/gi)].map((m) => m[1].toLowerCase()).sort()
+}
+
+// O Android só instala por cima um APK com a mesma assinatura do que já está no aparelho.
+export function sameSigner(oneCerts, otherCerts) {
+  const [one, other] = [signerDigests(oneCerts), signerDigests(otherCerts)]
+  return one.length > 0 && one.join() === other.join()
+}
