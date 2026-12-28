@@ -63,10 +63,12 @@ Ações:
 - "add_role", "remove_role" e "toggle_role": dá, tira ou alterna um cargo. Campo: role_id.
 - "delete_message": apaga a mensagem que disparou.
 - "random_reply": sorteia uma resposta. Campos: options (lista de textos) e ephemeral.
+- "open_ticket": cria um canal privado para quem usou e a equipe, e manda nele a primeira mensagem. Campos: content, embeds, components e, para escolher quem atende, role_ids (sem ele, quem modera o servidor). Cada pessoa tem um aberto por vez. Ponha na mensagem um botão de fechar.
+- "close_ticket": apaga o canal do ticket com as mensagens. Só funciona dentro de um ticket.
 
-O que cabe onde: reply e random_reply só em command, message, mention, reaction e button, e no máximo uma resposta por regra; ephemeral só em command e button; react só em message, mention e reaction; delete_message só em message e mention; dm e cargos em todos menos schedule e member_leave. Em schedule e member_leave só vale send_message. Um botão precisa de outra regra com o gatilho "button" e o mesmo custom_id; o bot não tem listas de escolha.
+O que cabe onde: reply e random_reply só em command, message, mention, reaction e button, e no máximo uma resposta por regra; ephemeral só em command e button; react só em message, mention e reaction; delete_message só em message e mention; open_ticket e close_ticket só em command e button; dm e cargos em todos menos schedule e member_leave. Em schedule e member_leave só vale send_message. Um botão precisa de outra regra com o gatilho "button" e o mesmo custom_id; o bot não tem listas de escolha.
 
-Condições: channel_ids e role_ids limitam onde e para quem vale (vazio = todos; não valem em member_join, member_leave e schedule); cooldown_seconds é a espera entre um uso e outro.
+Condições: channel_ids e role_ids limitam onde e para quem vale (vazio = todos) e managers_only (true) deixa só para quem gerencia o servidor; os três não valem em member_join, member_leave e schedule. cooldown_seconds é a espera entre um uso e outro.
 
 Nos textos dá para usar {usuario} (menciona a pessoa), {usuario.nome}, {servidor}, {servidor.membros}, {canal}, {opcao.NOME} (opção do comando), {mensagem} (só em message e mention), {membro.aleatorio} (sorteia alguém do servidor), {aleatorio:a|b|c}, {numero:1-100} e {contador:NOME} (soma 1 e mostra). Não invente outras variáveis nem outros campos: o app recusa.
 

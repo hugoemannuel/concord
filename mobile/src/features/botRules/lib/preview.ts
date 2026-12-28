@@ -82,4 +82,4 @@ export function previewOf(action: RuleAction, ctx: PreviewContext): PreviewMessa
 
 /** Ações que viram uma mensagem. */
 export const isMessage = (action: RuleAction): boolean =>
-  ['reply', 'send_message', 'dm', 'random_reply'].includes(action.type)
+  ['reply', 'send_message', 'dm', 'random_reply', 'open_ticket'].includes(action.type)

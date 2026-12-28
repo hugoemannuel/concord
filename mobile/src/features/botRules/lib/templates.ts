@@ -109,6 +109,63 @@ export const TEMPLATES: RuleTemplate[] = [
     }
   },
   {
+    id: 'ticket',
+    title: 'Ticket',
+    description: 'Um botão abre um canal só da pessoa e da equipe.',
+    needs: [],
+    after: (rules) => useCommand(rules, 'em que o botão vai ficar'),
+    build: (_, taken) => {
+      const [open, ask, close] = [newButtonId(), newButtonId(), newButtonId()]
+      return [
+        {
+          ...base,
+          name: 'Mostrar o botão de ticket',
+          conditions: { ...NO_CONDITIONS, managers_only: true },
+          trigger: { type: 'command', name: freeCommand(taken, 'painel'), description: 'Põe neste canal o botão de abrir ticket' },
+          actions: [
+            {
+              type: 'reply',
+              embeds: [
+                {
+                  title: 'Precisa de ajuda?',
+                  color: '#5865f2',
+                  description: 'Toque no botão para falar com a equipe. Abre um canal que só você e ela veem.'
+                }
+              ],
+              components: [{ type: 1, components: [{ type: 2, style: 1, label: 'Abrir ticket', custom_id: open }] }]
+            }
+          ]
+        },
+        {
+          ...base,
+          name: 'Abrir o ticket',
+          trigger: { type: 'button', custom_id: open },
+          actions: [
+            {
+              type: 'open_ticket',
+              content: 'Oi, {usuario}! Conte aqui o que você precisa e a equipe já responde.',
+              components: [{ type: 1, components: [{ type: 2, style: 2, label: 'Fechar ticket', custom_id: ask }] }]
+            }
+          ]
+        },
+        {
+          ...base,
+          name: 'Perguntar antes de fechar',
+          trigger: { type: 'button', custom_id: ask },
+          actions: [
+            {
+              type: 'reply',
+              ephemeral: true,
+              content: 'Fechar este ticket? O canal e as mensagens dele são apagados para todo mundo.',
+              components: [{ type: 1, components: [{ type: 2, style: 4, label: 'Fechar e apagar', custom_id: close }] }]
+            }
+          ]
+        },
+        { ...base, name: 'Fechar o ticket', trigger: { type: 'button', custom_id: close }, actions: [{ type: 'close_ticket' }] }
+      ]
+    }
+  },
+  {
     id: 'resposta-automatica',
     title: 'Resposta automática',
     description: 'Responde quando alguém escreve “bom dia”.',

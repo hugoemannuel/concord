@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { spacing } from '../../../../shared/theme/tokens'
 import { Button } from '../../../../shared/ui/Button'
+import { SwitchRow } from '../../../../shared/ui/SwitchRow'
 import type { BotRule, RuleConditions } from '../../api/rules'
 import { hasConditions } from '../../lib/catalog'
 import type { Places } from '../../lib/places'
@@ -28,12 +29,13 @@ interface ConditionsFieldsProps {
 }
 
 /** Algum limite já ligado: a parte vem aberta. */
-const isLimited = (c: RuleConditions): boolean => c.channel_ids.length + c.role_ids.length + c.cooldown_seconds > 0
+const isLimited = (c: RuleConditions): boolean => c.channel_ids.length + c.role_ids.length + c.cooldown_seconds > 0 || Boolean(c.managers_only)
 
 /** Onde vale e para quem. */
 function WhereAndWho({ conditions, places, onChange }: { conditions: RuleConditions; places: Places | null; onChange: ConditionsFieldsProps['onChange'] }) {
   return (
     <>
+      <SwitchRow title="Só quem gerencia o servidor" description="Os outros recebem um aviso e a regra não roda." value={conditions.managers_only ?? false} onChange={(managers_only) => onChange({ ...conditions, managers_only })} />
       <Checklist legend="Só nestes canais" empty="Sem escolher, vale em todos." options={(places?.channels ?? []).map((c) => ({ id: c.id, label: `#${c.name}` }))} value={conditions.channel_ids} onChange={(channel_ids) => onChange({ ...conditions, channel_ids })} />
       <Checklist legend="Só para quem tem um destes cargos" empty="Sem escolher, vale para todo mundo." options={(places?.roles ?? []).map((r) => ({ id: r.id, label: r.name }))} value={conditions.role_ids} onChange={(role_ids) => onChange({ ...conditions, role_ids })} />
     </>

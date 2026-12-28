@@ -25,6 +25,12 @@ describe('modelos', () => {
     expect(orphanButtons([...taken, ...again])).toEqual([])
     expect(find('cargo-por-botao').after!(again)).toContain('/regras2')
   })
+  it('o de ticket abre, pergunta antes de fechar e só quem gerencia mostra o botão', () => {
+    const rules = find('ticket').build({ channelId: '', roleId: '' }, [])
+    expect(rules.map((r) => r.actions[0].type)).toEqual(['reply', 'open_ticket', 'reply', 'close_ticket'])
+    expect(rules[0].conditions.managers_only).toBe(true)
+    expect(find('ticket').after!(rules)).toBe('Escreva /painel no canal em que o botão vai ficar.')
+  })
   it('o aviso diz o comando do modelo', () => {
     const rules = find('cargo-por-botao').build({ channelId: '', roleId: 'r1' }, [rule()])
     expect(find('cargo-por-botao').after!(rules)).toBe('Escreva /cargos no canal em que o botão vai ficar.')
@@ -36,7 +42,13 @@ describe('modelos', () => {
     const file = resolve(__dirname, '../../../../../backend/internal/botrules/testdata/modelos.json')
     const id = '3f2c8a50-6f0e-4a57-9d0b-6a1f0d5e7c11'
     const rules = TEMPLATES.flatMap((t) => t.build({ channelId: id, roleId: id }, []))
-    const text = `${JSON.stringify(rules, null, 2).replace(/botao-[0-9a-z]+/g, 'botao-exemplo')}\n`
+    // Cada botão ganha um nome fixo, na ordem em que aparece.
+    const names = new Map<string, string>()
+    const fixed = (button: string): string => {
+      if (!names.has(button)) names.set(button, names.size === 0 ? 'botao-exemplo' : `botao-exemplo-${names.size + 1}`)
+      return names.get(button)!
+    }
+    const text = `${JSON.stringify(rules, null, 2).replace(/botao-[0-9a-z]+/g, fixed)}\n`
     expect(readFileSync(file, 'utf8').replaceAll('\r\n', '\n')).toBe(text)
   })
 })

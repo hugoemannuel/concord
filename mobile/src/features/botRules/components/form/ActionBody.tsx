@@ -1,11 +1,12 @@
 import type { ComponentType } from 'react'
-import { StyleSheet, View } from 'react-native'
-import { spacing } from '../../../../shared/theme/tokens'
+import { StyleSheet, Text, View } from 'react-native'
+import { colors, fontSize, spacing } from '../../../../shared/theme/tokens'
 import { Button } from '../../../../shared/ui/Button'
 import type { RuleAction } from '../../api/rules'
 import type { Places } from '../../lib/places'
 import type { FieldErrors } from '../../lib/problems'
 import type { Variable } from '../../lib/variables'
+import { Checklist } from '../fields/Checklist'
 import { EmojiField } from '../fields/EmojiField'
 import { PlaceSelect } from '../fields/PlaceSelect'
 import { TemplateField } from '../fields/TemplateField'
@@ -53,6 +54,18 @@ function ChannelMessage(props: BodyProps) {
   )
 }
 
+function OpenTicket(props: BodyProps) {
+  const { action, places, onChange } = props
+  return (
+    <>
+      <Checklist legend="Quem atende, além de quem abriu" empty="Sem escolher, atende quem modera o servidor." options={(places?.roles ?? []).map((r) => ({ id: r.id, label: r.name }))} value={action.role_ids ?? []} onChange={(role_ids) => onChange({ role_ids })} />
+      <Message {...props} />
+    </>
+  )
+}
+
+const CloseTicket = () => <Text style={styles.note}>O canal do ticket é apagado com as mensagens dele. Não dá para desfazer.</Text>
+
 const Reaction = ({ action, places, errors, onChange }: BodyProps) => <EmojiField label="Emoji" value={action.emoji ?? ''} serverId={places?.serverId} error={errors.emoji} onChange={(emoji) => onChange({ emoji })} />
 
 // Ação nova com campos = uma linha aqui.
@@ -64,7 +77,9 @@ const BODIES: Partial<Record<RuleAction['type'], ComponentType<BodyProps>>> = {
   react: Reaction,
   add_role: RoleChoice,
   remove_role: RoleChoice,
-  toggle_role: RoleChoice
+  toggle_role: RoleChoice,
+  open_ticket: OpenTicket,
+  close_ticket: CloseTicket
 }
 
 /** Os campos de cada ação (nada, se ela não tem). */
@@ -74,5 +89,6 @@ export function ActionBody(props: BodyProps) {
 }
 
 const styles = StyleSheet.create({
-  phrase: { gap: spacing.xs }
+  phrase: { gap: spacing.xs },
+  note: { color: colors.textMuted, fontSize: fontSize.sm }
 })
