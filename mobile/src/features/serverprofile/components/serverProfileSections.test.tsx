@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { useAuthStore, type User } from '../../auth/store/authStore'
+import { createReport } from '../../reports/api/reports'
+import { useServersStore } from '../../servers/store/serversStore'
 import { getMemberGames, getMyServerTags, getServerCard, updateServerProfile, type ServerArt, type ServerCard, type ServerProfile } from '../api/serverProfile'
 import { chooseMyTag } from '../lib/draftRequests'
 import { useServerCardStore } from '../store/serverCardStore'
@@ -17,6 +19,7 @@ jest.mock('../api/serverProfile', () => ({ getServerCard: jest.fn(), updateServe
 jest.mock('../lib/draftRequests', () => ({ ...jest.requireActual('../lib/draftRequests'), chooseMyTag: jest.fn() }))
 jest.mock('../../serverlevel/hooks/useServerLevelLive', () => ({ useServerLevelLive: jest.fn() }))
 jest.mock('../../joinrequests/components/JoinRequestAction', () => ({ JoinRequestAction: () => null }))
+jest.mock('../../reports/api/reports', () => ({ createReport: jest.fn().mockResolvedValue({ id: 'r1' }) }))
 
 const NONE: ServerArt = { preset: '', image: '' }
 const tag = { server_id: 's1', name: 'ABC', badge: 'coroa', color: '#ff0000' }
@@ -98,6 +101,40 @@ describe('ServerProfileHost', () => {
     await act(async () => useServerCardStore.getState().open('s2'))
     expect(screen.getByText('Servidor privado')).toBeOnTheScreen()
     await act(async () => useServerCardStore.getState().close())
+  })
+})
+
+describe('denunciar a aparência do servidor', () => {
+  const label = 'Denunciar imagem, capa ou nome'
+  const openCard = async (over: Partial<ServerCard> = {}): Promise<void> => {
+    jest.mocked(getServerCard).mockResolvedValue({ ...card(), ...over })
+    await render(<ServerProfileHost />)
+    await act(async () => useServerCardStore.getState().open('s1'))
+  }
+  afterEach(() => act(async () => useServerCardStore.getState().close()))
+
+  it('do cartão vai para a denúncia, que segue para a equipe', async () => {
+    useServersStore.setState({ servers: [{ id: 's1', name: 'Salão', owner_id: 'outro' }] })
+    await openCard()
+    await fireEvent.press(screen.getByRole('menuitem', { name: label }))
+    expect(screen.queryByText('Perfil do servidor')).toBeNull()
+    await fireEvent.press(screen.getByRole('radio', { name: 'Nome inapropriado' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar denúncia' }))
+    await flush()
+    expect(createReport).toHaveBeenCalledWith(
+      expect.objectContaining({ target_type: 'server', destination: 'salinha', category: 'server_name', server_id: 's1' })
+    )
+    expect(screen.queryByText(label)).toBeNull()
+  })
+
+  it('o dono e quem vê o perfil trancado não têm o botão', async () => {
+    useServersStore.setState({ servers: [{ id: 's1', name: 'Salão', owner_id: 'u1' }] })
+    await openCard()
+    expect(screen.getByText('Salão')).toBeOnTheScreen()
+    expect(screen.queryByRole('menuitem', { name: label })).toBeNull()
+    useServersStore.setState({ servers: [] })
+    await openCard({ locked: true, name: undefined, profile: undefined })
+    expect(screen.queryByRole('menuitem', { name: label })).toBeNull()
   })
 })
 
