@@ -1,6 +1,7 @@
 import { request } from '../../../shared/api/client'
 import type { CosmeticLook } from '../../../shared/lib/cosmetics'
 import type { RichMessageFields } from '../../botMessages/lib/types'
+import { sendTTSMessage, ttsTextOf } from '../../tts/api/tts'
 
 // Porte enxuto do api/messages do desktop: só o que o chat de texto usa nesta fatia.
 export interface MessageAuthor extends CosmeticLook {
@@ -11,7 +12,7 @@ export interface MessageAuthor extends CosmeticLook {
   is_bot?: boolean
 }
 
-export type AttachmentKind = 'image' | 'video' | 'audio'
+export type AttachmentKind = 'image' | 'video' | 'audio' | 'file'
 
 export interface Attachment {
   id: string
@@ -245,6 +246,8 @@ export const sendConversationMessage = (conversationId: string, content: string,
   sendRoomMessage({ kind: 'conversation', id: conversationId }, content, extra) as Promise<Message>
 
 export function sendRoomMessage(target: RoomTarget, content: string, extra?: ExtraMessageData): Promise<Message | CommandAck> {
+  const spoken = ttsTextOf(content, extra)
+  if (spoken !== null) return sendTTSMessage(roomPath(`${target.kind}:${target.id}`), spoken)
   return request<Message | CommandAck>(messagesPath(target), {
     method: 'POST',
     body: JSON.stringify({ content, attachment_ids: [], ...extraBody(extra) })
