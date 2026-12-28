@@ -1,5 +1,7 @@
 import { useState, type ComponentType } from 'react'
+import { AvisosTab } from '../../announcements/components/admin/AvisosTab'
 import { TabStrip } from '../../team/components/kit/TabStrip'
+import { XpEventsTab } from '../../xpEvents/components/admin/XpEventsTab'
 import { AuditTab } from './audit/AuditTab'
 import { OverviewTab } from './overview/OverviewTab'
 import { ServersTab } from './servers/ServersTab'
@@ -10,7 +12,9 @@ const TABS: { id: string; label: string; Component: ComponentType }[] = [
   { id: 'visao-geral', label: 'Visão geral', Component: OverviewTab },
   { id: 'usuarios', label: 'Usuários', Component: UsersTab },
   { id: 'servidores', label: 'Servidores', Component: ServersTab },
-  { id: 'auditoria', label: 'Auditoria', Component: AuditTab }
+  { id: 'avisos', label: 'Avisos', Component: AvisosTab },
+  { id: 'auditoria', label: 'Auditoria', Component: AuditTab },
+  { id: 'eventos-xp', label: 'Eventos de XP', Component: XpEventsTab }
 ]
 
 /** O painel do time em abas; aba que não existe abre a primeira. */
