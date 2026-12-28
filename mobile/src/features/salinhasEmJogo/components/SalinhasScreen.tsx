@@ -82,7 +82,7 @@ export function SalinhasScreen({ onBack, onOpenMatch }: { onBack: () => void; on
         contentContainerStyle={styles.list}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.brand} colors={[colors.brand]} progressBackgroundColor={colors.bgSurface} />}
         ListHeaderComponent={<Intro failed={failed} onRetry={() => void refresh()} />}
-        ListEmptyComponent={failed ? null : <Text style={styles.empty}>{list ? EMPTY[tab] : 'Carregando…'}</Text>}
+        ListEmptyComponent={failed ? undefined : <Text style={styles.empty}>{list ? EMPTY[tab] : 'Carregando…'}</Text>}
         renderItem={({ item }) => <MatchCard match={item} viewer={viewer} actions={actions} onOpen={() => onOpenMatch(item.id)} />}
       />
       {servers.length > 0 ? (
