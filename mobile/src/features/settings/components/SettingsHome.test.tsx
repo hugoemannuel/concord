@@ -1,10 +1,13 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { useAuthStore } from '../../auth/store/authStore'
+import { useAvisosStore } from '../../announcements/store/avisosStore'
 import { SettingsHome } from './SettingsHome'
 
 jest.mock('../../auth/lib/secureTokens')
 jest.mock('../../creditos/api/creditos', () => ({ fetchCredits: jest.fn() }))
 jest.mock('../../riot/api/riot', () => ({ fetchRiotAccount: jest.fn() }))
+const mockPush = jest.fn()
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
 import { fetchCredits } from '../../creditos/api/creditos'
 import { fetchRiotAccount } from '../../riot/api/riot'
 
@@ -79,5 +82,17 @@ describe('SettingsHome', () => {
     )
     await fireEvent.press(screen.getByRole('button', { name: 'Sair' }))
     await waitFor(() => expect(useAuthStore.getState().status).toBe('signedOut'))
+  })
+
+  it('a Área do time só aparece para quem é do time, e abre a área', async () => {
+    useAvisosStore.setState({ canManage: false })
+    const view = await render(<SettingsHome {...props} />)
+    expect(screen.queryByText('Área do time')).toBeNull()
+    await view.unmount()
+
+    useAvisosStore.setState({ canManage: true })
+    await render(<SettingsHome {...props} />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Área do time' }))
+    expect(mockPush).toHaveBeenCalledWith('/time')
   })
 })

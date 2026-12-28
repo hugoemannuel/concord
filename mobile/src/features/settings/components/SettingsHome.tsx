@@ -7,6 +7,7 @@ import { logout as logoutRequest } from '../../auth/api/auth'
 import { useAuthStore } from '../../auth/store/authStore'
 import { callController } from '../../call/lib/callRuntime'
 import { pushRegistration } from '../../notifications/lib/pushSession'
+import { TeamEntry } from '../../team/components/TeamEntry'
 import { groupedSections, type SettingsSectionId } from '../lib/settingsNav'
 import { useHiddenSections } from '../hooks/useHiddenSections'
 
@@ -53,6 +54,7 @@ export function SettingsHome({ onBack, onOpenSection, logout = logoutRequest, fo
             </View>
           </View>
         ))}
+        <TeamEntry />
         <Button title="Sair" variant="danger" onPress={signOut} />
       </ScrollView>
     </View>
