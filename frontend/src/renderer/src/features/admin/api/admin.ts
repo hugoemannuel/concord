@@ -91,6 +91,16 @@ export interface UserDetail extends Person {
   profile?: UserProfileSummary
 }
 
+export interface ServerProfileSummary {
+  has_icon: boolean
+  description: string
+  has_banner: boolean
+  has_strip: boolean
+  tag_name: string
+}
+
+export type ServerCleanItem = 'icone' | 'descricao' | 'banner' | 'faixa' | 'tag'
+
 export interface ServerRow {
   id: string
   name: string
@@ -99,6 +109,8 @@ export interface ServerRow {
   members: number
   level: number | null
   created_at: string
+  official?: boolean
+  suspended_at?: string | null
 }
 
 export interface ServerPage {
@@ -114,6 +126,7 @@ export interface ServerChannel {
 
 export interface ServerMember extends Person {
   joined_at: string
+  is_bot?: boolean
 }
 
 export interface ServerDetail extends ServerRow {
@@ -121,6 +134,10 @@ export interface ServerDetail extends ServerRow {
   members_list: ServerMember[] | null
   invites_pending: number
   has_invite_link: boolean
+  suspended_reason?: string
+  active_invite_links?: number
+  has_invite_name?: boolean
+  profile?: ServerProfileSummary
 }
 
 export interface AuditEntry {
@@ -169,6 +186,34 @@ export interface ChangeEmailBody {
 
 export interface CleanProfileBody {
   itens: ProfileCleanItem[]
+  motivo?: string
+}
+
+export interface SuspendServerBody {
+  motivo: string
+}
+
+export interface DeleteServerBody {
+  confirmacao: string
+  motivo?: string
+}
+
+export interface RenameServerBody {
+  nome: string
+  motivo?: string
+}
+
+export interface CleanServerBody {
+  itens: ServerCleanItem[]
+  motivo?: string
+}
+
+export interface TransferServerOwnerBody {
+  novo_dono_id: string
+  motivo?: string
+}
+
+export interface RevokeServerInvitesBody {
   motivo?: string
 }
 
@@ -239,6 +284,61 @@ export function searchServers(q: string, page: number): Promise<ServerPage> {
 
 export function fetchServer(id: string): Promise<ServerDetail> {
   return request(`${BASE}/servidores/${encodeURIComponent(id)}`)
+}
+
+export function suspendServer(id: string, body: SuspendServerBody): Promise<ActionResult> {
+  return request(`${BASE}/servidores/${encodeURIComponent(id)}/suspender`, {
+    method: 'POST',
+    body: JSON.stringify(body)
+  })
+}
+
+export function reactivateServer(id: string): Promise<ActionResult> {
+  return request(`${BASE}/servidores/${encodeURIComponent(id)}/reativar`, {
+    method: 'POST',
+    body: JSON.stringify({})
+  })
+}
+
+export function deleteAdminServer(id: string, body: DeleteServerBody): Promise<ActionResult> {
+  return request(`${BASE}/servidores/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    body: JSON.stringify(body)
+  })
+}
+
+export function renameAdminServer(id: string, body: RenameServerBody): Promise<ActionResult> {
+  return request(`${BASE}/servidores/${encodeURIComponent(id)}/nome`, {
+    method: 'PATCH',
+    body: JSON.stringify(body)
+  })
+}
+
+export function cleanAdminServer(id: string, body: CleanServerBody): Promise<ActionResult> {
+  return request(`${BASE}/servidores/${encodeURIComponent(id)}/limpar`, {
+    method: 'POST',
+    body: JSON.stringify(body)
+  })
+}
+
+export function transferAdminServerOwner(
+  id: string,
+  body: TransferServerOwnerBody
+): Promise<ActionResult> {
+  return request(`${BASE}/servidores/${encodeURIComponent(id)}/transferir-posse`, {
+    method: 'POST',
+    body: JSON.stringify(body)
+  })
+}
+
+export function revokeAdminServerInvites(
+  id: string,
+  body: RevokeServerInvitesBody
+): Promise<ActionResult> {
+  return request(`${BASE}/servidores/${encodeURIComponent(id)}/revogar-convites`, {
+    method: 'POST',
+    body: JSON.stringify(body)
+  })
 }
 
 export function fetchAudit(query: AuditQuery): Promise<AuditPage> {

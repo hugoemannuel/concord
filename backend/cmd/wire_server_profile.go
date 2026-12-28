@@ -19,6 +19,7 @@ import (
 func (a *app) wireServerProfile() {
 	repo := serverprofile.NewRepository(a.db)
 	service := serverprofile.NewService(repo, a.hub, a.hub.PresenceMap)
+	a.serverProfileService = service
 	service.SetAudit(a.audit)
 	service.SetInviteResolver(a.resolveInviteCode)
 	tags := serverprofile.NewTags(repo, a.hub)

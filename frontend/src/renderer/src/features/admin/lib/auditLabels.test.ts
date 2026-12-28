@@ -115,3 +115,29 @@ describe('ações de eventos de XP', () => {
     expect(targetTypeLabel('evento_xp')).toBe('Evento de XP')
   })
 })
+
+describe('ações de servidores', () => {
+  it('têm rótulos em português', () => {
+    expect(actionLabel('servidor.suspender')).toBe('suspendeu o servidor')
+    expect(actionLabel('servidor.reativar')).toBe('reativou o servidor')
+    expect(actionLabel('servidor.apagar')).toBe('apagou o servidor')
+    expect(actionLabel('servidor.renomear')).toBe('renomeou o servidor')
+    expect(actionLabel('servidor.limpar')).toBe('limpou itens do servidor')
+    expect(actionLabel('servidor.transferir_posse')).toBe('transferiu a posse do servidor')
+    expect(actionLabel('servidor.revogar_convites')).toBe('revogou os convites do servidor')
+  })
+
+  it('mostra transferência de/para, nome apagado e itens limpos do servidor', () => {
+    expect(auditDetailParts({ de: 'ana', para: 'bia', motivo: 'saída' })).toEqual([
+      'De ana para bia',
+      'Motivo: saída'
+    ])
+    expect(auditDetailParts({ nome: 'Clube', motivo: 'pedido' })).toEqual([
+      'Nome: Clube',
+      'Motivo: pedido'
+    ])
+    expect(auditDetailParts({ itens: ['icone', 'descricao', 'faixa', 'tag'] })).toEqual([
+      'Itens: Ícone, Descrição, Faixa, Tag'
+    ])
+  })
+})

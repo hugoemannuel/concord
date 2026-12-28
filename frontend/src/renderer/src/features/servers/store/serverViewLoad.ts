@@ -83,10 +83,12 @@ export function serverViewActions(
         const res = await getServer(id)
         if (!sameSession() || seq !== selectSeq) return
         loadedFresh(id)
+        const suspended = Boolean(res.server.suspended_at)
         set({
           currentServer: res.server,
           currentMembers: res.members,
           roles: sortRoles(res.roles ?? []),
+          ...(suspended ? { channels: [], channelsLoadedFor: null } : {}),
           nicknames: { ...get().nicknames, [id]: nicknameMap(res.members) }
         })
       } catch (err) {
