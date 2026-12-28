@@ -1,0 +1,54 @@
+import type { ReactNode } from 'react'
+import { SoundPlayBadge } from '../../soundboard/components/SoundPlayBadge'
+import { useMyVoice } from '../hooks/useMyVoice'
+import type { CallUser } from '../lib/callTypes'
+import { useCameraStore } from '../store/cameraStore'
+import { useParticipantsStore, voiceOf } from '../store/participantsStore'
+import { useScreenShareStore } from '../store/screenShareStore'
+import { useSpeakingStore } from '../store/speakingStore'
+import { useUserAudioStore } from '../store/userAudioStore'
+import { ParticipantTile } from './ParticipantTile'
+import { TileQuality } from './TileQuality'
+
+interface CallTileProps {
+  user: CallUser
+  isMe: boolean
+  height: number
+  avatarSize: number
+  /** Assiste à transmissão dessa pessoa; sem ele (não dá para assistir) fica só o "Ao vivo". */
+  onWatch?: (userId: string) => void
+  onOpenAudio: (user: CallUser) => void
+  renderCamera?: (userId: string) => ReactNode
+}
+
+/** Uma pessoa na grade, já com o que as stores da chamada dizem dela: fala, mudo, ao vivo, câmera e conexão. */
+export function CallTile({ user, isMe, height, avatarSize, onWatch, onOpenAudio, renderCamera }: CallTileProps) {
+  const { id, display_name } = user
+  const myVoice = useMyVoice()
+  const voice = useParticipantsStore((s) => voiceOf(s.voice, id))
+  const speaking = useSpeakingStore((s) => s.speaking.includes(id))
+  const live = useScreenShareStore((s) => s.sharers.includes(id))
+  const watching = useScreenShareStore((s) => s.watching.includes(id))
+  const camera = useCameraStore((s) => s.cameras.includes(id))
+  const localMuted = useUserAudioStore((s) => s.settings[id]?.muted ?? false)
+  return (
+    <ParticipantTile
+      user={user}
+      speaking={speaking}
+      voice={isMe ? myVoice : voice}
+      live={live}
+      height={height}
+      avatarSize={avatarSize}
+      video={camera ? renderCamera?.(id) : undefined}
+      onWatch={onWatch && !isMe && !watching ? () => onWatch(id) : undefined}
+      localMuted={localMuted}
+      onOpenAudio={isMe ? undefined : () => onOpenAudio(user)}
+      badge={
+        <>
+          <SoundPlayBadge userId={id} />
+          <TileQuality userId={id} name={isMe ? null : display_name} />
+        </>
+      }
+    />
+  )
+}
