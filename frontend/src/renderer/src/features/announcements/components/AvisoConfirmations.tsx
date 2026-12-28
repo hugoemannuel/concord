@@ -1,8 +1,9 @@
 import type { Aviso } from '../api/avisos'
+import { avisoConfirmCopy, type AvisoTarget } from '../lib/avisos'
 import ConfirmAvisoModal from './ConfirmAvisoModal'
 
 /** O que está esperando confirmação na tela de avisos. */
-export type PendingAction = { kind: 'send'; title: string } | { kind: 'end'; aviso: Aviso }
+export type PendingAction = { kind: 'send'; title: string; target: AvisoTarget } | { kind: 'end'; aviso: Aviso }
 
 interface ConfirmationsProps {
   pending: PendingAction | null
@@ -18,9 +19,10 @@ interface ConfirmationsProps {
 function AvisoConfirmations({ pending, onDismiss, onSend, onEnd }: ConfirmationsProps): React.JSX.Element | null {
   if (!pending) return null
   if (pending.kind === 'send') {
+    const copy = avisoConfirmCopy(pending.target)
     return (
       <ConfirmAvisoModal
-        title="Enviar para todo mundo?"
+        title={copy.heading}
         confirmLabel="Enviar agora"
         onCancel={onDismiss}
         onConfirm={() => {
@@ -28,8 +30,7 @@ function AvisoConfirmations({ pending, onDismiss, onSend, onEnd }: Confirmations
           onSend()
         }}
       >
-        O aviso <span className="font-semibold text-strong">“{pending.title}”</span> aparece agora para quem está online
-        e, para o resto, ao abrir o app. Não dá para editar depois de enviado.
+        O aviso <span className="font-semibold text-strong">“{pending.title}”</span> {copy.reach}
       </ConfirmAvisoModal>
     )
   }
