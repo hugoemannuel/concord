@@ -1,13 +1,5 @@
 import { useEffect, useState } from 'react'
-
-/** Ancestral que rola (a lista de mensagens), para a margem valer dentro dele. */
-function scrollParent(el: Element): Element | null {
-  for (let node = el.parentElement; node; node = node.parentElement) {
-    const { overflowY } = getComputedStyle(node)
-    if (overflowY === 'auto' || overflowY === 'scroll') return node
-  }
-  return null
-}
+import { scrollParent } from '../../../shared/lib/scrollParent'
 
 /**
  * true quando o elemento chega perto da área visível (rootMargin de folga) e
