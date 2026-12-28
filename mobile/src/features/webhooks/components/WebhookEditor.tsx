@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
+import { copyText } from '../../../shared/lib/copyText'
 import { API_BASE_URL } from '../../../shared/lib/config'
 import { showToast } from '../../../shared/store/toastStore'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'

@@ -1,8 +1,9 @@
-// Cópia do desktop (frontend/src/renderer/src/features/apitokens/store/tokensStore.ts): mantenha os dois iguais.
+// Cópia adaptada do desktop (frontend/src/renderer/src/features/apitokens/store/tokensStore.ts); aqui a lista também some ao trocar de conta.
 import { create } from 'zustand'
 import { ApiError } from '../../../shared/api/client'
 import { serverErrorText } from '../../../shared/lib/serverErrorText'
 import { showToast } from '../../../shared/store/toastStore'
+import { useAuthStore } from '../../auth/store/authStore'
 import type { Permission } from '../../oauth/api/authorization'
 import { createToken, deleteToken, fetchTokens, type PersonalToken } from '../api/tokens'
 import type { TokenDraft } from '../lib/tokenDraft'
@@ -70,3 +71,8 @@ export const useTokensStore = create<TokensState>()((set) => ({
     set((s) => ({ tokens: s.tokens.filter((t) => t.id !== id) }))
   }
 }))
+
+// Trocou de conta: a lista da anterior não fica na memória.
+useAuthStore.subscribe((now, before) => {
+  if (now.user?.id !== before.user?.id) useTokensStore.setState({ status: 'loading', ...EMPTY })
+})

@@ -129,7 +129,7 @@ export function ServerReportsSection({ serverId }: { serverId: string }) {
         busyId={busyId}
         onRetry={() => setAttempt((n) => n + 1)}
         onResolve={handleResolve}
-        onJump={(rep) => void openReportedMessage(rep, serverId, router.push)}
+        onJump={(rep) => void openReportedMessage(rep, serverId, (route) => router.push(route as never))}
         onDelete={handleDelete}
       />
     </View>

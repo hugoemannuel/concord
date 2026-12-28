@@ -1,3 +1,4 @@
+
 jest.mock('../api/tokens', () => ({
   fetchTokens: jest.fn(),
   createToken: jest.fn(),
@@ -8,6 +9,7 @@ jest.mock('../../../shared/store/toastStore', () => ({ showToast: jest.fn() }))
 import { ApiError } from '../../../shared/api/client'
 import { showToast } from '../../../shared/store/toastStore'
 import { createToken, deleteToken, fetchTokens, type PersonalToken } from '../api/tokens'
+import { useAuthStore } from '../../auth/store/authStore'
 import { useTokensStore } from './tokensStore'
 
 const backup: PersonalToken = {
@@ -33,6 +35,11 @@ beforeEach(async () => {
 })
 
 describe('tokens pessoais', () => {
+  it('trocou de conta: a lista da anterior sai da memória', () => {
+    useAuthStore.setState({ user: { id: 'outra' } as never })
+    expect(st()).toMatchObject({ status: 'loading', tokens: [], max: 0 })
+  })
+
   it('carrega a lista, as permissões e o limite', () => {
     expect(st()).toMatchObject({ status: 'ready', tokens: [backup], permissions: scopes, max: 25 })
   })

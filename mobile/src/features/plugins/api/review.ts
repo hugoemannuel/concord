@@ -1,4 +1,4 @@
-// Porte do desktop (frontend/src/renderer/src/features/plugins/api/review.ts e authoring.ts): só o lado do time.
+// Cópia adaptada do desktop (frontend/src/renderer/src/features/plugins/api/review.ts): a denúncia, a fila do time e o código de uma versão (no desktop, em authoring.ts).
 import { request } from '../../../shared/api/client'
 import type { PluginPermission } from '../lib/permissions'
 import { knownPermissions, readPlugin, type Plugin, type PluginStatus } from './plugins'
@@ -24,11 +24,11 @@ export interface ReviewQueue {
 
 export async function fetchReviewQueue(): Promise<ReviewQueue> {
   const raw = await request<{ pending: Partial<Plugin>[]; reports: PluginReport[] }>('/plugins/review')
-  return { pending: raw.pending.map(readPlugin), reports: raw.reports }
+  return { pending: raw.pending.map((p) => readPlugin(p)), reports: raw.reports }
 }
 
 export async function searchPlugins(q: string): Promise<Plugin[]> {
-  return (await request<Partial<Plugin>[]>(`/plugins/review/search?q=${encodeURIComponent(q)}`)).map(readPlugin)
+  return (await request<Partial<Plugin>[]>(`/plugins/review/search?q=${encodeURIComponent(q)}`)).map((p) => readPlugin(p))
 }
 
 export interface ReviewDecision {
@@ -44,6 +44,10 @@ export async function reviewPlugin(pluginId: string, decision: ReviewDecision): 
 
 export function resolvePluginReports(pluginId: string): Promise<void> {
   return request(`/plugins/${pluginId}/reports/resolve`, { method: 'POST' })
+}
+
+export function reportPlugin(pluginId: string, reason: PluginReportReason, details: string): Promise<void> {
+  return request(`/plugins/${pluginId}/reports`, { method: 'POST', body: JSON.stringify({ reason, details }) })
 }
 
 /** Uma versão da página guardada na Salinha, com o código. */

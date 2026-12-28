@@ -1,7 +1,7 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { copyText } from '../../../shared/lib/copyText'
 import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
 import { IconButton } from '../../../shared/ui/IconButton'
-import { copyText } from './CopyBox'
 
 interface CodeBlockProps {
   title: string
@@ -19,7 +19,7 @@ export function CodeBlock({ title, code, shown = code }: CodeBlockProps) {
         <Text numberOfLines={1} style={styles.title}>
           {title}
         </Text>
-        <IconButton icon="copy-outline" label={`Copiar ${title}`} onPress={() => copyText(code)} />
+        <IconButton icon="copy-outline" label={`Copiar ${title}`} onPress={() => void copyText(code, 'Copiado.')} />
       </View>
       <ScrollView horizontal contentContainerStyle={styles.scroll}>
         <Text accessibilityLabel={title} style={styles.code}>

@@ -12,7 +12,8 @@ export default function MyBotRoute() {
       key={botId}
       botId={botId}
       onBack={goBack}
-      onAdd={() => router.push({ pathname: '/bots/[botId]/adicionar', params: { botId } })}
+      onAdd={(servidor) => router.push({ pathname: '/bots/[botId]/adicionar', params: servidor ? { botId, servidor } : { botId } })}
+      onRules={(servidor) => router.push({ pathname: '/bots/[botId]/regras', params: servidor ? { botId, servidor } : { botId } })}
     />
   )
 }
