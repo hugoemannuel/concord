@@ -8,8 +8,8 @@ import { FestiveShow } from './FestiveShow'
 import { LightString } from './LightString'
 import { Snowfall } from './Snowfall'
 
-/** Telas em que os botões não podem dividir o toque com um presente, e o vídeo é que importa. */
-const CALL_SCREENS = ['/chamada', '/chamada-recebida']
+/** Telas em que os botões não podem dividir o toque com um presente, e o vídeo é que importa (a visita é uma chamada). */
+const CALL_SCREEN = /^\/(chamada|chamada-recebida|tela-cheia|visitas\/.+)$/
 
 /** Os enfeites do tema de Natal. Com "reduzir movimento" fica só o pisca-pisca, aceso; nas telas de chamada, nada. */
 export function Decor() {
@@ -17,7 +17,7 @@ export function Decor() {
   const { top } = useSafeAreaInsets()
   const active = useAppActive()
   const still = useReduceMotion()
-  const inCallScreen = CALL_SCREENS.includes(usePathname())
+  const inCallScreen = CALL_SCREEN.test(usePathname())
   const snow = useNatalPrefsStore((s) => s.snow)
   const fun = useNatalPrefsStore((s) => s.fun)
   const stage = { w, h }

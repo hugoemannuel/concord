@@ -46,8 +46,8 @@ describe('enfeites do tema de Natal', () => {
     expect(startShow).not.toHaveBeenCalled()
   })
 
-  it('na tela da chamada some e nada novo entra', async () => {
-    jest.mocked(usePathname).mockReturnValue('/chamada')
+  it.each(['/chamada', '/chamada-recebida', '/tela-cheia', '/visitas/s-1'])('na tela de chamada %s some e nada novo entra', async (path) => {
+    jest.mocked(usePathname).mockReturnValue(path)
     await render(<Decor />)
     expect(screen.toJSON()).toHaveStyle({ display: 'none' })
     expect(driver().canPlay()).toBe(false)
