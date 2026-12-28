@@ -91,7 +91,7 @@ jest.mock('@notifee/react-native', () => ({
   __esModule: true,
   default: { registerForegroundService: jest.fn(), createChannel: jest.fn(), displayNotification: jest.fn(), stopForegroundService: jest.fn() },
   AndroidImportance: { LOW: 2 },
-  AndroidForegroundServiceType: { FOREGROUND_SERVICE_TYPE_MICROPHONE: 128 }
+  AndroidForegroundServiceType: { FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK: 2, FOREGROUND_SERVICE_TYPE_CAMERA: 64, FOREGROUND_SERVICE_TYPE_MICROPHONE: 128 }
 }))
 
 // WebView é nativo: no Jest vira uma View (tests/mocks/webview.tsx).
