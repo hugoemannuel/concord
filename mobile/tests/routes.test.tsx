@@ -133,6 +133,15 @@ describe('rotas do app', () => {
     expect(await screen.findByText(/Este bot não existe mais/)).toBeOnTheScreen()
   })
 
+  // Regressão: a seta de voltar não fazia nada na tela aberta por link ou notificação.
+  it('aberta direto por link, a seta de voltar leva para o início', async () => {
+    jest.mocked(loadTokens).mockResolvedValueOnce({ accessToken: 'a', refreshToken: 'r' })
+    await renderRouter('./app', { initialUrl: '/canal/c1?name=geral' })
+    await fireEvent.press(await screen.findByRole('button', { name: 'Voltar' }))
+    expect(await screen.findByRole('button', { name: 'Mensagens diretas' })).toBeOnTheScreen()
+    expect(screen).toHavePathname('/')
+  })
+
   it('o tópico abre por cima do canal e o Voltar cai no canal', async () => {
     jest.mocked(loadTokens).mockResolvedValueOnce({ accessToken: 'a', refreshToken: 'r' })
     jest.mocked(getTopic).mockResolvedValue(topicFixture({ last_activity_at: new Date().toISOString() }))
