@@ -9,11 +9,12 @@ import { DetailRow, LinkRow, Section } from '../../../team/components/kit/Blocks
 import { LoadPane, Notice } from '../../../team/components/kit/LoadPane'
 import { ScrollPane } from '../../../team/components/kit/ScrollPane'
 import { serverRoute } from '../../../team/lib/teamArea'
-import type { UserDetail } from '../../api/admin'
+import type { UserDetail, UserRow } from '../../api/admin'
 import { useUserDetail } from '../../hooks/useUsers'
 import { badgeLabel, deviceText, emailStatus, moreServers, personName, situation } from '../../lib/accounts'
 import { dateLabel } from '../../lib/format'
 import type { UserActionKind } from '../../lib/userActions'
+import { profileTextEntries } from '../../lib/userModeration'
 import { useAccountChangesStore } from '../../store/accountChangesStore'
 import { UserActions } from './UserActions'
 
@@ -51,6 +52,11 @@ function Fields({ user }: { user: UserDetail }) {
       <DetailRow label="Fundador">{yesNo(user.founder)}</DetailRow>
       <DetailRow label="Último acesso">{deviceText(user.last_device, new Date())}</DetailRow>
       <DetailRow label="Badges">{user.badges?.length ? user.badges.map(badgeLabel).join(', ') : 'Nenhuma'}</DetailRow>
+      {profileTextEntries(user.profile).map((entry) => (
+        <DetailRow key={entry.label} label={entry.label}>
+          {entry.value}
+        </DetailRow>
+      ))}
     </>
   )
 }
@@ -69,13 +75,17 @@ function Servers({ user }: { user: UserDetail }) {
   )
 }
 
-/** O detalhe de uma conta, com as ações do time. Depois de uma ação, busca de novo e avisa a lista que está embaixo. */
+/** O detalhe de uma conta, com as ações do time. Depois de uma ação ou edição, busca de novo e avisa a lista que está embaixo. */
 export function AccountDetail({ id }: { id: string }) {
   const myId = useAuthStore((s) => s.user?.id ?? null)
   const { state, busy, reload } = useUserDetail(id)
   const done = (kind: UserActionKind): void => {
     reload()
     useAccountChangesStore.getState().report(id, kind)
+  }
+  const editDone = (patch: Partial<UserRow>): void => {
+    reload()
+    useAccountChangesStore.getState().reportEdit(id, patch)
   }
   return (
     <ScrollPane busy={busy} onReload={reload}>
@@ -84,7 +94,7 @@ export function AccountDetail({ id }: { id: string }) {
           <>
             <Heading user={user} />
             <Fields user={user} />
-            <UserActions user={user} myId={myId} busy={busy} onDone={done} />
+            <UserActions user={user} myId={myId} busy={busy} onDone={done} onEditDone={editDone} />
             <Servers user={user} />
           </>
         )}

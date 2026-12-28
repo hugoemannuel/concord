@@ -8,8 +8,7 @@ import { accountRoute } from '../../../team/lib/teamArea'
 import { useUserSearch } from '../../hooks/useUsers'
 import { personName, userMarkers } from '../../lib/accounts'
 import { dateLabel } from '../../lib/format'
-import { rowAfterAction } from '../../lib/userActions'
-import { useAccountChangesStore } from '../../store/accountChangesStore'
+import { rowAfterChange, useAccountChangesStore } from '../../store/accountChangesStore'
 
 /** Aba Usuários: a busca de contas; tocar abre o detalhe por cima. */
 export function UsersTab() {
@@ -18,7 +17,7 @@ export function UsersTab() {
   const { list, loadMore, reload, patch } = useUserSearch(q)
   const changed = useAccountChangesStore((s) => s.last)
   useEffect(() => {
-    if (changed) patch((row) => (row.id === changed.id ? rowAfterAction(row, changed.kind) : row))
+    if (changed) patch((row) => rowAfterChange(row, changed))
   }, [changed, patch])
 
   return (

@@ -47,6 +47,8 @@ describe('UsersTab', () => {
     expect(screen.queryByText('Suspensa')).toBeNull()
     await act(async () => useAccountChangesStore.getState().report('u2', 'suspender'))
     expect(screen.getByText('Suspensa')).toBeOnTheScreen()
+    await act(async () => useAccountChangesStore.getState().reportEdit('u2', { display_name: 'Beatriz' }))
+    expect(screen.getByRole('button', { name: 'Beatriz' })).toBeOnTheScreen()
     expect(api.searchUsers).toHaveBeenCalledTimes(1)
   })
 
@@ -83,6 +85,18 @@ describe('AccountDetail', () => {
     await fireEvent.press(screen.getAllByRole('button', { name: 'Dar Fundador' })[1])
     expect(await screen.findByText('Conta do time.')).toBeOnTheScreen()
     expect(screen.getByText('Dar o Fundador?')).toBeOnTheScreen()
+  })
+
+  it('mostra os textos do perfil e, depois de editar, busca de novo e avisa a lista', async () => {
+    jest.mocked(api.fetchUser).mockResolvedValue({ ...detail, profile: { has_avatar: false, has_banner: false, bio: 'oi, sou a Bia', status_text: '', typing_phrase: '' } })
+    jest.mocked(api.changeUserUsername).mockResolvedValue({ changed: true })
+    await render(<AccountDetail id="u2" />)
+    expect(await screen.findByText('oi, sou a Bia')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('button', { name: 'Alterar @' }))
+    await fireEvent.changeText(screen.getByLabelText('Novo nome de usuário'), 'beatriz')
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar @' }))
+    await waitFor(() => expect(useAccountChangesStore.getState().last).toEqual({ id: 'u2', patch: { username: 'beatriz' } }))
+    expect(api.fetchUser).toHaveBeenCalledTimes(2)
   })
 
   it('mostra os servidores com o "e mais" e abre o escolhido', async () => {
