@@ -181,7 +181,7 @@ func (r *Repository) ListByUserID(ctx context.Context, userID string) ([]Server,
 }
 
 // SharesServer: os dois estão em pelo menos um servidor em comum. O oficial, em que
-// todo mundo está, só conta entre uma pessoa e um bot (ADR 0143).
+// todo mundo está, só conta entre uma pessoa e um bot (ADR 0144).
 func (r *Repository) SharesServer(ctx context.Context, userA string, userB string) (bool, error) {
 	var shares bool
 	err := r.db.QueryRow(

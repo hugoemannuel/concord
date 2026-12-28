@@ -61,7 +61,11 @@ function CommentComposer({
   const picked = useRef(new Map<string, string>())
   const input = useRef<HTMLTextAreaElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
-  const { drafts, addFiles, remove, clear } = useAttachmentDraft(proposalId, uploadForComment, 'media')
+  const { drafts, addFiles, remove, clear } = useAttachmentDraft(
+    proposalId,
+    uploadForComment,
+    'media'
+  )
   const attachmentState = draftStatus(drafts)
 
   const query = useMemo(() => mentionQuery(text, caret), [text, caret])
@@ -256,7 +260,11 @@ function CommentComposer({
       />
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1">
-          <IconButton icon={PaperclipIcon} label="Anexar arquivo" onClick={() => fileInput.current?.click()} />
+          <IconButton
+            icon={PaperclipIcon}
+            label="Anexar arquivo"
+            onClick={() => fileInput.current?.click()}
+          />
           <VoiceRecordButton key={proposalId} disabled={sendingVoice} onRecorded={handleRecorded} />
           <span className="ml-1 truncate text-ds-xs text-faint">
             {text.length}/{MAX_COMMENT} · Enter envia, Shift+Enter quebra a linha

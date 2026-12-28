@@ -11,7 +11,7 @@ export interface Server {
   owner_id: string
   /** Canal de texto dos avisos do servidor (ver lib/primaryChannel). */
   primary_channel_id?: string | null
-  /** O servidor oficial da Salinha, em que toda conta nasce (ADR 0143). */
+  /** O servidor oficial da Salinha, em que toda conta nasce (ADR 0144). */
   official?: boolean
   created_at?: string
   updated_at?: string

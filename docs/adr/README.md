@@ -168,5 +168,6 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0140. Copiar perfil: a personalização vai por referência à mesma imagem](0140-copiar-perfil.md)
 - [0141. Apagar o #avisos e o #musica](0141-apagar-avisos-e-musica.md)
 - [0142. Permissões acima de 32 bits (inteiro seguro de 53 bits) e permissão de trancar sala de voz](0142-permissoes-acima-de-32-bits-e-trancar-sala.md)
-- [0143. Servidor oficial: toda conta nasce nele, e ele não conta como servidor em comum](0143-servidor-oficial.md)
-- [0144. E-mail não confirmado não bloqueia nada, só não conta para o badge dos outros](0144-email-nao-confirmado-nao-bloqueia.md)
+- [0143. Observabilidade de queries e render no painel do time com pgx.QueryTracer e React.Profiler](0143-observabilidade-de-queries-e-render.md)
+- [0144. Servidor oficial: toda conta nasce nele, e ele não conta como servidor em comum](0144-servidor-oficial.md)
+- [0145. E-mail não confirmado não bloqueia nada, só não conta para o badge dos outros](0145-email-nao-confirmado-nao-bloqueia.md)

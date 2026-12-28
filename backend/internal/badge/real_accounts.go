@@ -24,7 +24,7 @@ func contaRealSQL(alias string) string {
 
 // pessoaSQL é a condição "u é uma pessoa com conta" (nem bot, nem visitante),
 // com ou sem o e-mail confirmado: o que vale para o que a conta rende a si
-// mesma e ao servidor. A função SQL server_level_real (migration 000306) tem a
+// mesma e ao servidor. A função SQL server_level_real (migration 000307) tem a
 // mesma regra; contareal_test.go trava as duas.
 func pessoaSQL(alias string) string {
 	return fmt.Sprintf("(NOT %[1]s.is_bot AND NOT %[1]s.is_guest)", alias)

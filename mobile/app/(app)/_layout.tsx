@@ -55,7 +55,7 @@ export default function AppLayout() {
       <ReportsSync />
       {/* Regras e perguntas de quem entra num servidor (ADR 0119). */}
       <BoasVindasHost />
-      {/* A primeira vez no servidor oficial da Salinha (ADR 0143), antes das boas-vindas. */}
+      {/* A primeira vez no servidor oficial da Salinha (ADR 0144), antes das boas-vindas. */}
       <OfficialIntroHost />
       {/* Respostas dos bots aos comandos e botões, e o modal que um bot abre. */}
       <BotsHost />

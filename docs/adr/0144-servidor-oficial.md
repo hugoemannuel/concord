@@ -1,8 +1,8 @@
-# 0143. Servidor oficial: toda conta nasce nele, e ele não conta como servidor em comum
+# 0144. Servidor oficial: toda conta nasce nele, e ele não conta como servidor em comum
 
 - Status: aceito
 - Data: 2026-12-27
-- Relacionado: [0119](0119-boas-vindas-guiadas-do-servidor.md), [0144](0144-email-nao-confirmado-nao-bloqueia.md)
+- Relacionado: [0119](0119-boas-vindas-guiadas-do-servidor.md), [0145](0145-email-nao-confirmado-nao-bloqueia.md)
 
 ## Contexto
 
@@ -26,13 +26,13 @@ jogar, ajuda e novidades desde o primeiro minuto. Ele tem de aceitar a volta de 
 Opção 1. No máximo um servidor tem a marca (índice único parcial). Num servidor próprio da Salinha não há nenhum, e nada muda.
 
 - **Entrada** (`internal/oficial`): o cadastro põe a pessoa no servidor antes de abrir a sessão, sem mensagem no canal de
-  avisos, sem contar aos bots e avisando só menções. Se falhar, o cadastro segue. As contas que já existiam entram pela migration 000305, do mesmo
+  avisos, sem contar aos bots e avisando só menções. Se falhar, o cadastro segue. As contas que já existiam entram pela migration 000306, do mesmo
   jeito.
 - **Primeira abertura**: uma janela pergunta se a pessoa continua ou sai. Continuar anuncia a chegada, como numa entrada
   comum. Quem já estava nele ou entrou por convite não vê a janela. A resposta fica por conta (`official_server_intros`): sair e voltar não pergunta de novo.
 - **Volta**: `POST /official-server/join`, pelo botão no canto do rank de servidores. Quem foi banido não volta, e há limite
   de entradas por hora, porque cada uma avisa o servidor.
-- **E-mail**: não é preciso confirmar para participar dele nem de servidor nenhum (ADR 0144).
+- **E-mail**: não é preciso confirmar para participar dele nem de servidor nenhum (ADR 0145).
 - **Status**: quem está nele vê quem está online, como em qualquer servidor (decisão do dono).
 - **Não conta como servidor em comum** para jogo e música, DM, cartão de perfil e aniversários. A exceção são os bots dele,
   que trocam DM com qualquer um.

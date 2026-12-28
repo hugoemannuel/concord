@@ -1,7 +1,7 @@
 // Cópia do desktop (frontend/src/renderer/src/features/oficial/api/officialServer.ts): mantenha os dois iguais.
 import { request } from '../../../shared/api/client'
 
-// O servidor oficial da Salinha (backend/internal/oficial, ADR 0143).
+// O servidor oficial da Salinha (backend/internal/oficial, ADR 0144).
 
 export interface OfficialServer {
   server_id: string

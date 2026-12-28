@@ -117,7 +117,8 @@ export function rendererShared(
   return {
     resolve: {
       alias: {
-        '@renderer': resolve('src/renderer/src')
+        '@renderer': resolve('src/renderer/src'),
+        ...(process.env.VITEST === 'true' ? {} : { 'react-dom/client': 'react-dom/profiling' })
       }
     },
     plugins: [react(), tailwindcss(), fontLicensePlugin, sourceMapsOutPlugin(), ...extraPlugins],

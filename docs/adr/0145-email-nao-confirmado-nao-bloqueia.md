@@ -1,8 +1,8 @@
-# 0144. E-mail não confirmado não bloqueia nada, só não conta para o badge dos outros
+# 0145. E-mail não confirmado não bloqueia nada, só não conta para o badge dos outros
 
 - Status: aceito
 - Data: 2026-12-27
-- Relacionado: [0010](0010-afk-em-call.md), [0016](0016-nivel-do-servidor.md), [0108](0108-presentes-de-natal-sorteados-e-contados-no-servidor.md), [0143](0143-servidor-oficial.md)
+- Relacionado: [0010](0010-afk-em-call.md), [0016](0016-nivel-do-servidor.md), [0108](0108-presentes-de-natal-sorteados-e-contados-no-servidor.md), [0144](0144-servidor-oficial.md)
 
 ## Contexto
 
@@ -25,7 +25,7 @@ Opção 1, decidida pelo dono.
   XP de voz de outra pessoa (`contaRealSQL`, `internal/badge`). Para os próprios badges ela conta como qualquer uma; no
   Festeiro, soma as contas confirmadas da call e a si mesma.
 - **Nível do servidor, presentes de Natal e apoio por Pix** contam toda pessoa com conta: só bot e visitante ficam de fora
-  (`pessoaSQL`, `podeApoiar` e `server_level_real`, migration 000306).
+  (`pessoaSQL`, `podeApoiar` e `server_level_real`, migration 000307).
 - **Palpites e compra de pontos não mudaram**: seguem na prévia do time (`PREVIA_DO_TIME`) e ainda pedem a confirmação.
 
 ## Consequências

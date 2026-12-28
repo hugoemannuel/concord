@@ -32,7 +32,7 @@ func NewSQLAudience(db *pgxpool.Pool) *SQLAudience {
 }
 
 // linkedPeople: amigos aceitos e membros de servidores em comum. O oficial não
-// conta, porque todo mundo está nele (ADR 0143): jogo e música ficam entre conhecidos.
+// conta, porque todo mundo está nele (ADR 0144): jogo e música ficam entre conhecidos.
 const linkedPeople = `
 			SELECT CASE WHEN requester_id = $1 THEN addressee_id ELSE requester_id END AS id
 			FROM friendships

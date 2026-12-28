@@ -1,0 +1,190 @@
+package apptrace
+
+import (
+	"context"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Kind identifica a camada do span na sequência de eventos (waterfall).
+type Kind string
+
+const (
+	KindDB    Kind = "db"
+	KindApp   Kind = "app"
+	KindOther Kind = "other"
+
+	maxSpansPerTrace = 60
+	nPlusOneMinCount = 3
+)
+
+// Span representa uma operação filha dentro de um pedido HTTP.
+type Span struct {
+	Kind       Kind    `json:"kind"`
+	Name       string  `json:"name"`
+	SQL        string  `json:"sql,omitempty"`
+	OffsetMs   float64 `json:"offset_ms"`
+	DurationMs float64 `json:"duration_ms"`
+	Error      bool    `json:"error,omitempty"`
+}
+
+// Summary é o retrato finalizado de um pedido HTTP com seus spans.
+type Summary struct {
+	Route        string    `json:"route"`
+	ResponseKind string    `json:"response_kind"`
+	Status       int       `json:"status"`
+	CapturedAt   time.Time `json:"captured_at"`
+	TotalMs      float64   `json:"total_ms"`
+	DBMs         float64   `json:"db_ms"`
+	AppMs        float64   `json:"app_ms"`
+	OtherMs      float64   `json:"other_ms"`
+	QueryCount   int       `json:"query_count"`
+	HasNPlusOne  bool      `json:"has_n_plus_one"`
+	Spans        []Span    `json:"spans"`
+}
+
+type traceKey struct{}
+
+// Trace acumula spans de um único pedido HTTP de forma segura para goroutines.
+type Trace struct {
+	start      time.Time
+	mu         sync.Mutex
+	spans      []Span
+	queryCount int
+	sqlCounts  map[string]int
+}
+
+// NewTrace inicia o rastreio de um pedido no instante informado.
+func NewTrace(start time.Time) *Trace {
+	return &Trace{start: start, sqlCounts: map[string]int{}}
+}
+
+// WithTrace anexa o trace ao contexto do pedido.
+func WithTrace(ctx context.Context, tr *Trace) context.Context {
+	return context.WithValue(ctx, traceKey{}, tr)
+}
+
+// FromContext devolve o trace do pedido, ou nil fora de um pedido rastreado.
+func FromContext(ctx context.Context) *Trace {
+	if ctx == nil {
+		return nil
+	}
+	tr, _ := ctx.Value(traceKey{}).(*Trace)
+	return tr
+}
+
+// StartSpan inicia um span manual (app ou other) e devolve a função para encerrá-lo.
+func StartSpan(ctx context.Context, kind Kind, name string) func(err error) {
+	tr := FromContext(ctx)
+	if tr == nil {
+		return func(error) {}
+	}
+	started := time.Now()
+	offset := msSince(tr.start, started)
+	return func(err error) {
+		tr.RecordSpan(Span{
+			Kind:       kind,
+			Name:       name,
+			OffsetMs:   offset,
+			DurationMs: msSince(started, time.Now()),
+			Error:      err != nil,
+		})
+	}
+}
+
+// RecordQuery registra uma query SQL normalizada (sem Args) no trace.
+func (t *Trace) RecordQuery(offsetMs, durationMs float64, rawSQL string, err error) {
+	norm := NormalizeSQL(rawSQL)
+	name := SummarizeSQL(norm)
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.queryCount++
+	if norm != "" {
+		t.sqlCounts[norm]++
+	}
+	if len(t.spans) < maxSpansPerTrace {
+		t.spans = append(t.spans, Span{
+			Kind:       KindDB,
+			Name:       name,
+			SQL:        norm,
+			OffsetMs:   max(0, offsetMs),
+			DurationMs: max(0, durationMs),
+			Error:      err != nil,
+		})
+	}
+}
+
+// RecordSpan adiciona um span manual (app/other) respeitando o teto por trace.
+func (t *Trace) RecordSpan(s Span) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if len(t.spans) >= maxSpansPerTrace {
+		return
+	}
+	s.OffsetMs = max(0, s.OffsetMs)
+	s.DurationMs = max(0, s.DurationMs)
+	t.spans = append(t.spans, s)
+}
+
+// Finish calcula os totais (db, other, app), o tipo de resposta e se houve N+1.
+func (t *Trace) Finish(route string, status int, contentType string, now time.Time) Summary {
+	totalMs := msSince(t.start, now)
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	spans := make([]Span, len(t.spans))
+	copy(spans, t.spans)
+	dbMs, otherMs := sumByKind(spans)
+	appMs := max(0, totalMs-dbMs-otherMs)
+	return Summary{
+		Route:        route,
+		ResponseKind: responseKindOf(status, contentType),
+		Status:       status,
+		CapturedAt:   now,
+		TotalMs:      totalMs,
+		DBMs:         dbMs,
+		AppMs:        appMs,
+		OtherMs:      otherMs,
+		QueryCount:   t.queryCount,
+		HasNPlusOne:  hasRepeatedSQL(t.sqlCounts),
+		Spans:        spans,
+	}
+}
+
+func sumByKind(spans []Span) (dbMs, otherMs float64) {
+	for _, s := range spans {
+		switch s.Kind {
+		case KindDB:
+			dbMs += s.DurationMs
+		case KindOther:
+			otherMs += s.DurationMs
+		}
+	}
+	return dbMs, otherMs
+}
+
+func hasRepeatedSQL(counts map[string]int) bool {
+	for _, n := range counts {
+		if n >= nPlusOneMinCount {
+			return true
+		}
+	}
+	return false
+}
+
+func responseKindOf(status int, contentType string) string {
+	if status >= 400 {
+		return "error"
+	}
+	if strings.Contains(strings.ToLower(contentType), "json") {
+		return "json"
+	}
+	return "other"
+}
+
+func msSince(from, to time.Time) float64 {
+	if to.Before(from) {
+		return 0
+	}
+	return float64(to.Sub(from)) / float64(time.Millisecond)
+}

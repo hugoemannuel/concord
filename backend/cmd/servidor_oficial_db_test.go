@@ -18,7 +18,7 @@ import (
 	"github.com/google/uuid"
 )
 
-// O servidor oficial (ADR 0143) no app inteiro e no Postgres de verdade: toda conta
+// O servidor oficial (ADR 0144) no app inteiro e no Postgres de verdade: toda conta
 // nova nasce dentro dele, e estar nele não aproxima ninguém.
 
 type officialApp struct {

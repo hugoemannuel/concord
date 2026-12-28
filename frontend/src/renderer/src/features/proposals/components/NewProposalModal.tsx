@@ -1,11 +1,6 @@
 import { useRef, useState } from 'react'
 import type { Proposal } from '../api/proposals'
-import {
-  IMAGE_ACCEPT,
-  MAX_DESCRIPTION,
-  MAX_IMAGES,
-  MAX_TITLE
-} from '../lib/proposals'
+import { IMAGE_ACCEPT, MAX_DESCRIPTION, MAX_IMAGES, MAX_TITLE } from '../lib/proposals'
 import { saveProposalError } from '../lib/proposalErrors'
 import { useProposalStore } from '../store/proposalStore'
 import { showToast } from '../../../shared/store/toastStore'

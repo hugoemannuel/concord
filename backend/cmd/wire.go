@@ -228,6 +228,7 @@ func wire(ctx context.Context, db *pgxpool.Pool) *app {
 	a.wireUpdates()
 	a.wireLiveObs()
 	a.wireServerObs()
+	a.wireApmObs()
 	a.wireAppErrors()
 	a.wireDeviceObs()
 	a.wireAlerts()
