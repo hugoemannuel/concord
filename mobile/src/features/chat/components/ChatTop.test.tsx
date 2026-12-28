@@ -3,7 +3,10 @@ import { listChannelPins } from '../../pins/api/pins'
 import { ChatTop, searchScopeOf } from './ChatTop'
 import { useNotifySettingsStore } from '../../notifications/store/notifySettingsStore'
 import type { PinnedMessage } from '../../pins/api/pins'
+import { testPlugin } from '../../plugins/lib/pluginFixture'
+import { usePluginsStore } from '../../plugins/store/pluginsStore'
 
+jest.mock('expo-router', () => ({ router: { push: jest.fn() }, useRouter: () => ({ push: jest.fn() }) }))
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 jest.mock('../../pins/api/pins', () => ({ listChannelPins: jest.fn().mockResolvedValue([]) }))
 jest.mock('../../servers/api/members', () => ({ listServerMembers: jest.fn().mockResolvedValue([]), getServerDetail: jest.fn(() => new Promise(() => {})) }))
@@ -40,6 +43,15 @@ describe('ChatTop', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Mais opções do canal' }))
     await fireEvent.press(screen.getByRole('button', { name: 'Notificações' }))
     expect(useNotifySettingsStore.getState().modal).toEqual({ serverId: 's1', channelId: 'c1', name: 'geral' })
+  })
+
+  it('"Mais opções" → Plugins, só no servidor que tem algum instalado', async () => {
+    usePluginsStore.setState({ byServer: { s1: [testPlugin()] } })
+    await render(<ChatTop {...base} kind="channel" id="c1" serverId="s1" />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Mais opções do canal' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Plugins' }))
+    expect(screen.queryByRole('button', { name: 'Notificações' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Abrir Placar' })).toBeOnTheScreen()
   })
 
   it('onde a lupa busca', () => {

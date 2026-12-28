@@ -9,6 +9,8 @@ import { SearchSheet } from '../../search/components/SearchSheet'
 import type { SearchScope } from '../../search/api/search'
 import { ChannelHeader } from './ChannelHeader'
 import { ChannelOptionsSheet } from './ChannelOptionsSheet'
+import { PluginsOption } from '../../plugins/components/channel/PluginsOption'
+import { PluginsSheet } from '../../plugins/components/channel/PluginsSheet'
 import { useNotifySettingsStore } from '../../notifications/store/notifySettingsStore'
 
 interface ChatTopProps {
@@ -43,7 +45,7 @@ export interface TopicTop {
 /** Abrir outro canal do servidor; `parentId`: é um tópico desse canal. */
 export type OpenChannel = (channelId: string, name: string, parentId?: string | null) => void
 
-type Panel = 'search' | 'pins' | 'members' | 'options' | null
+type Panel = 'search' | 'pins' | 'members' | 'options' | 'plugins' | null
 
 /** Onde a lupa busca: o servidor do canal ou a conversa (canal sem servidor não busca). */
 export function searchScopeOf(kind: 'channel' | 'conversation', id: string, serverId?: string): SearchScope | null {
@@ -108,9 +110,11 @@ export function ChatTop({ kind, id, title, prefix, serverId, onBack, onPressName
             useNotifySettingsStore.getState().openModal({ serverId: channelServer, channelId: id, name: title, kind: topic ? 'topic' : undefined })
           }}
         >
+          <PluginsOption serverId={channelServer} onPress={() => setPanel('plugins')} />
           {topic?.options(close)}
         </ChannelOptionsSheet>
       ) : null}
+      {panel === 'plugins' && channelServer ? <PluginsSheet place={{ serverId: channelServer, channelId: id, channelName: title }} onClose={close} /> : null}
       {panel === 'pins' ? <PinnedMessagesSheet pins={pins} loaded={loaded} canUnpin={canPin} onJump={jump} onUnpin={(messageId) => void unpin(messageId)} onClose={close} /> : null}
       {panel === 'members' && channelServer ? (
         <MembersSheet

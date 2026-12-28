@@ -9,7 +9,7 @@ import { MyAccountSection } from './account/MyAccountSection'
 import { ProfilesSection } from './profile/ProfilesSection'
 import { PrivacySection } from './privacy/PrivacySection'
 import { BotsSection } from '../../bots/components/settings/BotsSection'
-import { UserPluginsNote } from '../../plugins/components/PluginNotes'
+import { PluginsSection } from '../../plugins/components/settings/PluginsSection'
 import { CreditosSection } from '../../creditos/components/CreditosSection'
 import { GameAccountsSection } from '../../riot/components/GameAccountsSection'
 import { AppSettingsSection } from '../../appUpdate/components/AppSettingsSection'
@@ -23,7 +23,7 @@ const CONTENT: Record<SettingsSectionId, ComponentType<{ initialServerId?: strin
   games: GameAccountsSection,
   profiles: ProfilesSection,
   privacy: PrivacySection,
-  plugins: UserPluginsNote,
+  plugins: PluginsSection,
   bots: BotsSection,
   appearance: AppearanceSection,
   voice: VoiceSettingsSection,
