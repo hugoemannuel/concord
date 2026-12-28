@@ -57,7 +57,7 @@ function Dialog({ dialog, close }: { dialog: ChannelEditorDialog; close: () => v
     case 'invite':
       return <InviteSheet serverId={dialog.serverId} serverName={serverName} onClose={close} />
     case 'category-menu':
-      return <CategoryMenuSheet serverId={dialog.serverId} category={dialog.category} canManageRoles={access.can(Perm.MANAGE_ROLES)} />
+      return <CategoryMenuSheet serverId={dialog.serverId} category={dialog.category} canManage={access.can(Perm.MANAGE_CHANNELS)} canManageRoles={access.can(Perm.MANAGE_ROLES)} />
     case 'create-channel':
       return <ChannelFormSheet serverId={dialog.serverId} editing={null} categoryId={dialog.categoryId} type={dialog.type} onClose={close} />
     case 'edit-channel':

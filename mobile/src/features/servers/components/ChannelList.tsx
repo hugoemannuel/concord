@@ -12,7 +12,9 @@ import { VoiceCapacityBadge } from './VoiceCapacityBadge'
 import { channelRowLabel } from '../lib/channelRowLabel'
 import { UnreadDot } from '../../chat/components/UnreadBadge'
 import type { Channel, ChannelCategory, ChannelLayout } from '../api/channels'
-import { channelSections } from '../lib/channelSections'
+import { useShownSections } from '../hooks/useShownSections'
+import { SectionBlock } from './list/SectionBlock'
+import { UnsyncedDot } from './list/UnsyncedDot'
 import { IconButton } from '../../../shared/ui/IconButton'
 import { useMutedChannels } from '../../notifications/hooks/useMutedChannels'
 import { useNotifySettingsStore } from '../../notifications/store/notifySettingsStore'
@@ -73,6 +75,7 @@ function ChannelRow({ channel, unread, muted, members, onPress, onLongPress, onO
   const ink = useServerInk(channel.server_id)
   return (
     <View>
+      <UnsyncedDot channel={channel} />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={channelRowLabel(channel, members.length, muted)}
@@ -100,16 +103,6 @@ function ChannelRow({ channel, unread, muted, members, onPress, onLongPress, onO
   )
 }
 
-/** Título de uma seção; o de categoria abre o menu dela ao segurar (quem gerencia canais). */
-function SectionTitle({ title, category, onLongPress }: { title: string; category?: ChannelCategory; onLongPress?: (category: ChannelCategory) => void }) {
-  if (!category || !onLongPress) return <Text style={styles.section}>{title}</Text>
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Categoria ${title}`} accessibilityHint="Segure para as opções" onLongPress={() => onLongPress(category)} style={styles.sectionButton}>
-      <Text style={styles.section}>{title}</Text>
-    </Pressable>
-  )
-}
-
 /** A sala aberta de um evento é um canal de voz da lista: o nome dele e o "Entrar na sala". */
 function eventRooms(channels: Channel[], onJoinVoice?: (channel: Channel) => void) {
   const find = (id: string): Channel | undefined => channels.find((c) => c.id === id)
@@ -128,6 +121,7 @@ function eventRooms(channels: Channel[], onJoinVoice?: (channel: Channel) => voi
 export function ChannelList({ serverId, serverName, onOpenMenu, channels, layout, error, unreadChannels = NO_UNREAD, voiceMembers = {}, onOpenChannel, onJoinVoice, onRetry, onLongPressChannel, onLongPressCategory }: ChannelListProps) {
   const open = (channel: Channel): void => (channel.type === 'voice' ? onJoinVoice?.(channel) : onOpenChannel(channel))
   const { serverMuted, isChannelMuted } = useMutedChannels(serverId)
+  const sections = useShownSections(serverId, channels, layout)
 
   return (
     <View style={styles.container}>
@@ -166,9 +160,8 @@ export function ChannelList({ serverId, serverName, onOpenMenu, channels, layout
         ) : null}
         {serverId ? <PendingRequestsRow serverId={serverId} /> : null}
         {serverId ? <ServerMatchesSection serverId={serverId} /> : null}
-        {channelSections(channels, layout).map((section) => (
-          <View key={section.key}>
-            {section.title ? <SectionTitle title={section.title} category={layout?.categories.find((c) => c.id === section.key)} onLongPress={onLongPressCategory} /> : null}
+        {sections.map((section) => (
+          <SectionBlock key={section.key} serverId={serverId} section={section} category={layout?.categories.find((c) => c.id === section.key)} onManage={onLongPressCategory}>
             {section.channels.map((channel) => (
               <Fragment key={channel.id}>
                 <ChannelRow
@@ -183,7 +176,7 @@ export function ChannelList({ serverId, serverName, onOpenMenu, channels, layout
                 <SidebarTopics channel={channel} unread={unreadChannels} isMuted={(id) => serverMuted || isChannelMuted(channel.id) || isChannelMuted(id)} />
               </Fragment>
             ))}
-          </View>
+          </SectionBlock>
         ))}
       </ScrollView>
     </View>
@@ -198,8 +191,6 @@ const styles = StyleSheet.create({
   server: { flexShrink: 1, color: colors.textStrong, fontSize: fontSize.lg, fontWeight: '700', paddingVertical: spacing.md },
   muted: { opacity: 0.5 },
   content: { paddingHorizontal: spacing.sm, paddingBottom: spacing.xl, gap: spacing.sm },
-  sectionButton: { minHeight: 36, justifyContent: 'center' },
-  section: { color: colors.textMuted, fontSize: fontSize.xs, fontWeight: '700', padding: spacing.sm },
   row: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm, borderRadius: radius.md },
   pressed: { backgroundColor: colors.bgAccent },
   hash: { color: colors.interactiveNormal, fontSize: fontSize.lg, width: 20, textAlign: 'center' },

@@ -7,6 +7,7 @@ import { deleteChannel } from '../../api/channels'
 import { getInviteCode, setPrimaryChannel } from '../../api/servers'
 import { Perm } from '../../lib/permissions'
 import { useChannelEditorStore } from '../../store/channelEditorStore'
+import { collapsedCategoriesPref } from '../../store/collapsedCategoriesPref'
 import { useServerMembersStore } from '../../store/serverMembersStore'
 import { useServerRolesStore } from '../../store/serverRolesStore'
 import { useServersStore } from '../../store/serversStore'
@@ -143,6 +144,21 @@ describe('ChannelEditorHost', () => {
     useChannelEditorStore.getState().open({ kind: 'delete-category', serverId: 's1', category })
     await fireEvent.press(await screen.findByRole('button', { name: 'Excluir categoria' }))
     await waitFor(() => expect(deleteCategory).toHaveBeenCalledWith('s1', 'k1'))
+  })
+
+  it('menu da categoria de quem só participa: recolher esta ou todas, sem os de gerenciar', async () => {
+    asUser('eu')
+    const categories = [{ id: 'k1', name: 'Jogos', position: 0 }, { id: 'k2', name: 'Casa', position: 1 }]
+    useServersStore.setState({ layoutByServer: { s1: { categories, channels: [] } } })
+    useChannelEditorStore.getState().open({ kind: 'category-menu', serverId: 's1', category: categories[0] })
+    await render(<ChannelEditorHost />)
+    expect(screen.getAllByRole('menuitem').map((i) => i.props.accessibilityLabel)).toEqual(['Recolher categoria', 'Recolher todas as categorias'])
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Recolher todas as categorias' }))
+    expect(collapsedCategoriesPref.get('eu', 's1')).toEqual(['k1', 'k2'])
+    expect(useChannelEditorStore.getState().dialog).toBeNull()
+    await act(async () => useChannelEditorStore.getState().open({ kind: 'category-menu', serverId: 's1', category: categories[0] }))
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Expandir categoria' }))
+    expect(collapsedCategoriesPref.get('eu', 's1')).toEqual(['k2'])
   })
 
   it('Permissões abre a tela do canal', async () => {
