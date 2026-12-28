@@ -170,7 +170,7 @@ describe('AnnouncementHost com aviso do time', () => {
     const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined as never)
     mockFetchAvisos.mockResolvedValue([
       { ...aviso, button_target: 'https://exemplo.com' },
-      { ...aviso, id: 'a2', title: 'Vote', button_target: 'app:propostas' }
+      { ...aviso, id: 'a2', title: 'Vote', button_target: 'app:outra-tela' }
     ])
     await render(<AnnouncementHost />)
     await act(async () => fireEvent.press(await screen.findByText('Saber mais')))

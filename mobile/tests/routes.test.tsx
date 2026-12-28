@@ -71,6 +71,10 @@ jest.mock('../src/features/call/api/calls', () => ({
 }))
 // O pedido do microfone é a janela nativa do Android (vem antes de começar a chamada).
 jest.mock('../src/features/call/lib/micPermission', () => ({ ensureMicPermission: jest.fn().mockResolvedValue(true) }))
+jest.mock('../src/features/proposals/api/proposals', () => ({
+  listProposals: jest.fn().mockResolvedValue({ proposals: [], is_tech: false }),
+  listProposalMentions: jest.fn().mockResolvedValue([])
+}))
 jest.mock('../src/features/bots/api/bots', () => ({ getBot: jest.fn().mockRejectedValue(new Error('fora')) }))
 jest.mock('@react-native-community/netinfo', () => ({
   __esModule: true,

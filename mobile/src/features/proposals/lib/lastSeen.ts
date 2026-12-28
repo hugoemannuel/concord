@@ -17,5 +17,9 @@ export async function readLastSeen(userId: string): Promise<number | null> {
 
 /** Sem armazenamento, a visita vale só até fechar o app. */
 export async function writeLastSeen(userId: string, value: number): Promise<void> {
-  await SecureStore.setItemAsync(keyOf(userId), String(value)).catch(() => {})
+  try {
+    await SecureStore.setItemAsync(keyOf(userId), String(value))
+  } catch {
+    // Fica só na memória.
+  }
 }

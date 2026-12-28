@@ -17,6 +17,7 @@ import { useNotifySettingsStore } from '../../notifications/store/notifySettings
 import { useInvitePreviewCache } from '../store/invitePreviewCacheStore'
 import { useOfficialServerStore } from '../../oficial/store/officialServerStore'
 import { useProfileCardStore } from '../../profile/store/profileCardStore'
+import { resetProposals } from '../../proposals/store/resetProposals'
 import { useSalinhasStore } from '../../salinhasEmJogo/store/salinhasStore'
 import { useCustomThemesStore } from '../../appearance/store/customThemesStore'
 import { useSavedProfilesStore } from '../../savedProfiles/store/savedProfilesStore'
@@ -38,6 +39,7 @@ export function useResetOnSignOut(): void {
     if (!signedOut) return
     useServersStore.getState().reset()
     useSalinhasStore.getState().reset()
+    resetProposals()
     usePendingCountsStore.getState().reset()
     useServerLevelStore.getState().reset()
     useSavedProfilesStore.getState().reset()

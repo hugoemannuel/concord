@@ -4,6 +4,7 @@ import { colors, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens
 import { PathIcon } from '../../../shared/ui/PathIcon'
 import { DIAMOND_PATHS } from '../../../shared/ui/icons/hubIcons'
 import { UnreadBadge } from '../../chat/components/UnreadBadge'
+import { ProposalsBadge } from '../../proposals/components/ProposalsBadge'
 import type { Server } from '../api/servers'
 import type { RailItem } from '../lib/railDms'
 import { RailDms } from './RailDms'
@@ -19,7 +20,7 @@ interface ServerRailProps {
   dmUnread?: number
   /** Não lidas por servidor (só na sessão): o ícone ganha um ponto. */
   unreadServers?: Record<string, number>
-  /** O diamante logo abaixo das DMs (como na web): Melhorias (Novidades e Rank global; Propostas em breve). */
+  /** O diamante logo abaixo das DMs (como na web): Melhorias (Propostas, Novidades e Rank global). */
   onOpenHub?: () => void
   /** Logo abaixo do ícone de DMs: a conversa da minha chamada privada e as DMs não lidas. */
   dms?: RailItem[]
@@ -57,6 +58,7 @@ export function ServerRail({ servers, selectedId, onSelect, dmUnread = 0, unread
       {onOpenHub ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Melhorias" onPress={onOpenHub} style={[styles.item, styles.hub]}>
           <PathIcon paths={DIAMOND_PATHS} color={colors.textBrand} size={24} />
+          <ProposalsBadge />
         </Pressable>
       ) : null}
       <ApoioRailButton />

@@ -40,6 +40,7 @@ import { useFriendsLive } from '../src/features/friends/hooks/useFriendsLive'
 import { useUserUpdates } from '../src/features/profile/hooks/useUserUpdates'
 import { useServersLive } from '../src/features/servers/hooks/useServersLive'
 import { useSalinhasEvents } from '../src/features/salinhasEmJogo/hooks/useSalinhasEvents'
+import { useProposalsLive } from '../src/features/proposals/hooks/useProposalsLive'
 import { useResetOnSignOut } from '../src/features/servers/hooks/useResetOnSignOut'
 import { useNetworkWatcher, useRealtimeSession } from '../src/features/auth/hooks/useRealtimeSession'
 import { bindAuthSession } from '../src/features/auth/lib/bindAuthSession'
@@ -86,6 +87,7 @@ function Gate() {
   useGroupDmLive()
   useServersLive()
   useSalinhasEvents()
+  useProposalsLive()
   useFriendsLive()
   useUserUpdates()
   usePersonalNotesLive()
