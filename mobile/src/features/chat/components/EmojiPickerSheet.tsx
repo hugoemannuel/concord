@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { StyleSheet, TextInput, View } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../shared/theme/tokens'
+import { Sheet } from '../../../shared/ui/sheet/Sheet'
+import { SheetHeader } from '../../../shared/ui/sheet/SheetHeader'
 import { EmojisTab } from './EmojisTab'
 import { SuperReactionToggle } from './SuperReactionToggle'
 import type { ReactionForm } from '../lib/reactions'
@@ -29,54 +30,38 @@ export function EmojiPickerSheet({ title, serverId, allowExternal, customs = tru
     onClose()
     onSelect(emoji, isSuper ? 'super' : 'normal')
   }
-  const { bottom } = useSafeAreaInsets()
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={`Fechar ${title}`} />
-      <View style={[styles.sheet, { paddingBottom: Math.max(spacing.md, bottom) }]}>
-        <View style={styles.header}>
-          <Text accessibilityRole="header" style={styles.title}>
-            {title}
-          </Text>
-          {superReaction ? <SuperReactionToggle on={isSuper} onChange={setIsSuper} /> : null}
-        </View>
-        <TextInput
-          accessibilityLabel="Buscar emoji…"
-          placeholder="Buscar emoji…"
-          placeholderTextColor={colors.textFaint}
-          value={search}
-          onChangeText={setSearch}
-          style={styles.search}
+    <Sheet
+      closeLabel={`Fechar ${title}`}
+      onClose={onClose}
+      height="60%"
+      maxHeight={448}
+      style={styles.sheet}
+      header={<SheetHeader title={title}>{superReaction ? <SuperReactionToggle on={isSuper} onChange={setIsSuper} /> : null}</SheetHeader>}
+    >
+      <TextInput
+        accessibilityLabel="Buscar emoji…"
+        placeholder="Buscar emoji…"
+        placeholderTextColor={colors.textFaint}
+        value={search}
+        onChangeText={setSearch}
+        style={styles.search}
+      />
+      <View style={styles.content}>
+        <EmojisTab
+          search={search}
+          serverId={serverId}
+          allowExternal={allowExternal}
+          onSelect={pick}
+          onSelectCustom={customs ? (emoji) => pick(reactionToken(emoji.id)) : undefined}
         />
-        <View style={styles.content}>
-          <EmojisTab
-            search={search}
-            serverId={serverId}
-            allowExternal={allowExternal}
-            onSelect={pick}
-            onSelectCustom={customs ? (emoji) => pick(reactionToken(emoji.id)) : undefined}
-          />
-        </View>
       </View>
-    </Modal>
+    </Sheet>
   )
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' },
-  sheet: {
-    height: '60%',
-    maxHeight: 448,
-    backgroundColor: colors.bgFloating,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
-    borderWidth: 1,
-    borderColor: veil(0.1),
-    padding: spacing.md,
-    gap: spacing.sm
-  },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  title: { flex: 1, color: colors.textStrong, fontSize: fontSize.md, fontWeight: '700' },
+  sheet: { paddingHorizontal: spacing.md, gap: spacing.sm },
   search: {
     minHeight: MIN_TOUCH,
     borderRadius: radius.md,

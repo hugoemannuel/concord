@@ -1,8 +1,8 @@
 import { useMemo, useRef } from 'react'
-import { Modal, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { StyleSheet, TextInput, View, type TextInputInstance } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { IconButton } from '../../../shared/ui/IconButton'
+import { FullSheet } from '../../../shared/ui/sheet/FullSheet'
 import type { SearchResult, SearchScope } from '../api/search'
 import { useSearchBar } from '../hooks/useSearchBar'
 import { useSearchOptions } from '../hooks/useSearchOptions'
@@ -24,7 +24,6 @@ interface SearchSheetProps {
 
 /** Busca de mensagens em tela cheia (DM, grupo ou servidor): filtros sugeridos como no desktop e os resultados embaixo. */
 export function SearchSheet({ scope, name, room, onClose, onOpenChannel }: SearchSheetProps) {
-  const insets = useSafeAreaInsets()
   const options = useSearchOptions(scope)
   const bar = useSearchBar(scope, options)
   const input = useRef<TextInputInstance>(null)
@@ -42,8 +41,8 @@ export function SearchSheet({ scope, name, room, onClose, onOpenChannel }: Searc
 
   const showMenu = bar.menuOpen && bar.items.length > 0
   return (
-    <Modal visible animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+    <FullSheet onClose={onClose}>
+      <View style={styles.screen}>
         <View style={styles.bar}>
           <IconButton icon="arrow-back" label="Fechar busca" onPress={onClose} />
           <TextInput
@@ -76,7 +75,7 @@ export function SearchSheet({ scope, name, room, onClose, onOpenChannel }: Searc
           <SearchResults nicknameOf={(id) => nicknames.get(id)} onOpen={open} />
         )}
       </View>
-    </Modal>
+    </FullSheet>
   )
 }
 

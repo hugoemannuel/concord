@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router'
-import { createElement, useCallback } from 'react'
+import { createElement } from 'react'
+import { useGoBack } from '../../../shared/hooks/useGoBack'
 import { useAuthStore } from '../../auth/store/authStore'
 import { GroupInfoButton } from '../../groupDm/components/GroupButtons'
 import { useRemovedFromGroup } from '../../groupDm/hooks/useGroupDmLive'
@@ -23,7 +24,7 @@ export function useDmScreenProps({ conversationId, name, type }: DmParams): Chat
   const router = useRouter()
   const openProfile = useOpenProfile()
   const isGroup = type === 'group'
-  const back = useCallback(() => router.back(), [router])
+  const back = useGoBack()
   useRemovedFromGroup(conversationId, isGroup, back)
   const myId = useAuthStore((s) => s.user?.id)
   const summary = useConversationsStore((s) => s.conversations.find((c) => c.id === conversationId))
@@ -51,7 +52,7 @@ export function useDmScreenProps({ conversationId, name, type }: DmParams): Chat
     // Bot não atende chamada.
     onCall: summary?.other_user?.is_bot ? undefined : call,
     banner: isGroup ? createElement(GroupCallBanner, { conversationId, onJoin: callGroup, onOpen: () => router.push('/chamada') }) : undefined,
-    onBack: () => router.back(),
-    headerTools: isGroup ? createElement(GroupInfoButton, { conversationId, onLeft: () => router.back() }) : undefined
+    onBack: back,
+    headerTools: isGroup ? createElement(GroupInfoButton, { conversationId, onLeft: back }) : undefined
   }
 }

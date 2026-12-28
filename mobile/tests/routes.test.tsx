@@ -39,9 +39,8 @@ jest.mock('../src/features/forum/api/forum', () => ({
 }))
 jest.mock('../src/features/chat/api/messages', () => ({
   ...jest.requireActual('../src/features/chat/api/messages'),
-  listChannelMessages: jest.fn().mockResolvedValue([]),
-  sendChannelMessage: jest.fn(),
-  listConversationMessages: jest.fn().mockResolvedValue([]),
+  listRoomMessages: jest.fn().mockResolvedValue([]),
+  sendRoomMessage: jest.fn(),
   sendConversationMessage: jest.fn()
 }))
 jest.mock('../src/features/chat/api/conversations', () => ({
@@ -71,6 +70,11 @@ jest.mock('../src/features/call/api/calls', () => ({
 }))
 // O pedido do microfone é a janela nativa do Android (vem antes de começar a chamada).
 jest.mock('../src/features/call/lib/micPermission', () => ({ ensureMicPermission: jest.fn().mockResolvedValue(true) }))
+// A folha de novidade cobre a tela na primeira vez no aparelho (e tira o que está embaixo do leitor de tela).
+jest.mock('../src/features/announcements/lib/seenAnnouncements', () => ({
+  readSeenAnnouncements: () => Promise.resolve(jest.requireActual('../src/features/announcements/lib/registry').ANNOUNCEMENTS.map((a: { id: string }) => a.id)),
+  markAnnouncementSeen: jest.fn()
+}))
 jest.mock('../src/features/bots/api/bots', () => ({ getBot: jest.fn().mockRejectedValue(new Error('fora')) }))
 jest.mock('@react-native-community/netinfo', () => ({
   __esModule: true,
@@ -131,6 +135,15 @@ describe('rotas do app', () => {
     await renderRouter('./app', { initialUrl: '/bots/11111111-2222-4333-8444-555555555555/adicionar' })
     expect(await screen.findByText('Adicionar bot')).toBeOnTheScreen()
     expect(await screen.findByText(/Este bot não existe mais/)).toBeOnTheScreen()
+  })
+
+  // Regressão: a seta de voltar não fazia nada na tela aberta por link ou notificação.
+  it('aberta direto por link, a seta de voltar leva para o início', async () => {
+    jest.mocked(loadTokens).mockResolvedValueOnce({ accessToken: 'a', refreshToken: 'r' })
+    await renderRouter('./app', { initialUrl: '/canal/c1?name=geral' })
+    await fireEvent.press(await screen.findByRole('button', { name: 'Voltar' }))
+    expect(await screen.findByRole('button', { name: 'Mensagens diretas' })).toBeOnTheScreen()
+    expect(screen).toHavePathname('/')
   })
 
   it('o tópico abre por cima do canal e o Voltar cai no canal', async () => {
