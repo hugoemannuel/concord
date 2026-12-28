@@ -1,4 +1,4 @@
-// Cópia do desktop (shared/lib/hsv.ts), só as contas de cor: aqui não há teclado nem ponteiro no seletor.
+// Cópia do desktop (shared/lib/hsv.ts), sem as teclas: aqui a área e a barra são de toque, medidas de 0 a 1.
 // As contas do seletor de cor (shared/ui/colorPicker): hex ↔ HSV, o que a pessoa
 // cola no campo HEX, o teclado na área de saturação e brilho e o ponteiro. Puro.
 
@@ -46,3 +46,12 @@ export function hsvToHex({ h, s, v }: Hsv): string {
   }
   return `#${[f(5), f(3), f(1)].map((c) => Math.round(c * 255).toString(16).padStart(2, '0')).join('')}`
 }
+
+/** Ponto do dedo na área (0 a 1) → saturação (esquerda→direita) e brilho (baixo→cima). */
+export const areaFromPoint = (x: number, y: number): { s: number; v: number } => ({ s: round2(clamp01(x)), v: round2(1 - clamp01(y)) })
+
+/** Ponto do dedo na barra de matiz (0 a 1) → 0–359. */
+export const hueFromPoint = (x: number): number => Math.round(clamp01(x) * 359)
+
+/** "50%" para o leitor de tela. */
+export const percent = (n: number): string => `${Math.round(n * 100)}%`

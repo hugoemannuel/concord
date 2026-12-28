@@ -1,9 +1,9 @@
 // Adaptado do desktop (serverprofile/lib/draftRequests.ts): os pedidos do editor viram resultado ou null com o aviso já mostrado.
 import * as ImagePicker from 'expo-image-picker'
 import { showToast } from '../../../shared/store/toastStore'
-import { imageFileError } from '../../profile/lib/profileValidation'
 import { actionErrorMessage } from '../../servers/lib/permissionErrors'
-import { applyServerTag, clearServerTag, updateServerProfile, uploadServerProfileImage, type ProfilePatch, type ServerCard, type ServerTag } from '../api/serverProfile'
+import { applyServerTag, clearServerTag, updateServerProfile, uploadServerProfileImage, type ProfilePatch, type ServerCard, type ServerTag, type UploadedImage } from '../api/serverProfile'
+import { prepareArt, type ArtUse } from './prepareArt'
 
 export async function savePatch(serverId: string, patch: ProfilePatch): Promise<ServerCard | null> {
   try {
@@ -14,19 +14,20 @@ export async function savePatch(serverId: string, patch: ProfilePatch): Promise<
   }
 }
 
-/** Escolhe (com recorte), confere e envia a imagem; devolve a URL. Quem grava é o salvar. null = desistiu ou falhou. */
-export async function pickAndUpload(serverId: string, aspect: [number, number]): Promise<string | null> {
-  const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect, quality: 0.9 })
+/** Escolhe, prepara e envia a imagem; devolve a URL e se anima. Quem grava é o salvar. null = desistiu ou falhou. */
+export async function pickAndUpload(serverId: string, use: ArtUse): Promise<UploadedImage | null> {
+  // Sem recorte e com o arquivo como está: recortar ou comprimir deixaria o GIF parado.
+  const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 1 })
   const asset = result.canceled ? undefined : result.assets[0]
   if (!asset) return null
-  const file = { uri: asset.uri, name: asset.fileName ?? 'imagem.jpg', mimeType: asset.mimeType ?? 'image/jpeg' }
-  const problem = imageFileError({ type: file.mimeType, size: asset.fileSize ?? 0 })
-  if (problem) {
-    showToast(problem, 'error')
-    return null
-  }
+  const { uri, fileName, mimeType, fileSize = 0, width, height } = asset
   try {
-    return (await uploadServerProfileImage(serverId, file)).url
+    const ready = await prepareArt({ uri, name: fileName ?? 'imagem.jpg', mimeType: mimeType ?? 'image/jpeg', size: fileSize, width, height }, use)
+    if ('problem' in ready) {
+      showToast(ready.problem, 'error')
+      return null
+    }
+    return await uploadServerProfileImage(serverId, ready.file, ready.still)
   } catch (err) {
     showToast(actionErrorMessage(err, 'Não foi possível enviar a imagem. Tente de novo.'), 'error')
     return null

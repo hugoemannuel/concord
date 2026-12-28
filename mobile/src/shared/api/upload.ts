@@ -5,6 +5,8 @@ import { session } from './session'
 export interface UploadOptions {
   onProgress?: (fraction: number) => void
   signal?: AbortSignal
+  /** Outros arquivos do mesmo envio, pelo nome do campo (ex.: o quadro parado de um GIF). */
+  extra?: Record<string, UploadFile>
 }
 
 /** Um arquivo do aparelho a enviar (o React Native lê direto do disco pela `uri`). */
@@ -34,14 +36,17 @@ export async function uploadFile<T>(path: string, file: UploadFile, fields: Reco
   }
 }
 
-function send<T>(path: string, file: UploadFile, fields: Record<string, string>, { onProgress, signal }: UploadOptions, errors: UploadErrors, token: string | null): Promise<T> {
+/** No React Native o arquivo vai como { uri, name, type }. */
+const filePart = (file: UploadFile): Blob => ({ uri: file.uri, name: file.name, type: file.mimeType || 'application/octet-stream' }) as unknown as Blob
+
+function send<T>(path: string, file: UploadFile, fields: Record<string, string>, { onProgress, signal, extra = {} }: UploadOptions, errors: UploadErrors, token: string | null): Promise<T> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) return reject(new ApiError(0, 'aborted'))
 
     const form = new FormData()
     for (const [name, value] of Object.entries(fields)) form.append(name, value)
-    // No React Native o arquivo vai como { uri, name, type }.
-    form.append('file', { uri: file.uri, name: file.name, type: file.mimeType || 'application/octet-stream' } as unknown as Blob)
+    form.append('file', filePart(file))
+    for (const [name, other] of Object.entries(extra)) form.append(name, filePart(other))
 
     const xhr = new XMLHttpRequest()
     xhr.open('POST', `${API_BASE_URL}${path}`)

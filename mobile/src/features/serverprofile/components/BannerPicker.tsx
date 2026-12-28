@@ -24,7 +24,7 @@ export function BannerPicker({ serverId, value, onChange }: { serverId: string; 
         })}
       </View>
       <BannerFillEditor value={value} onChange={onChange} />
-      <ImageButtons serverId={serverId} aspect={[3, 1]} hasImage={value.image !== ''} onImage={(image) => onChange({ ...value, image, animated: undefined })} onRemove={() => onChange({ ...value, image: '', animated: undefined })} />
+      <ImageButtons serverId={serverId} use="banner" hasImage={value.image !== ''} onImage={({ url, animated }) => onChange({ ...value, image: url, animated })} onRemove={() => onChange({ ...value, image: '', animated: undefined })} />
     </View>
   )
 }

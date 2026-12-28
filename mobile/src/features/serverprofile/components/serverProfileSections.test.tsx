@@ -3,7 +3,7 @@ import { useAuthStore, type User } from '../../auth/store/authStore'
 import { createReport } from '../../reports/api/reports'
 import { useServersStore } from '../../servers/store/serversStore'
 import { getMemberGames, getMyServerTags, getServerCard, updateServerProfile, type ServerArt, type ServerCard, type ServerProfile } from '../api/serverProfile'
-import { chooseMyTag } from '../lib/draftRequests'
+import { chooseMyTag, pickAndUpload } from '../lib/draftRequests'
 import { useServerCardStore } from '../store/serverCardStore'
 import { BannerPicker } from './BannerPicker'
 import { GamesField } from './GamesField'
@@ -16,7 +16,7 @@ import { TagSection } from './TagSection'
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }))
 jest.mock('../api/serverProfile', () => ({ getServerCard: jest.fn(), updateServerProfile: jest.fn(), getMemberGames: jest.fn(), getMyServerTags: jest.fn() }))
-jest.mock('../lib/draftRequests', () => ({ ...jest.requireActual('../lib/draftRequests'), chooseMyTag: jest.fn() }))
+jest.mock('../lib/draftRequests', () => ({ ...jest.requireActual('../lib/draftRequests'), chooseMyTag: jest.fn(), pickAndUpload: jest.fn() }))
 jest.mock('../../serverlevel/hooks/useServerLevelLive', () => ({ useServerLevelLive: jest.fn() }))
 jest.mock('../../joinrequests/components/JoinRequestAction', () => ({ JoinRequestAction: () => null }))
 jest.mock('../../reports/api/reports', () => ({ createReport: jest.fn().mockResolvedValue({ id: 'r1' }) }))
@@ -51,8 +51,9 @@ describe('BannerPicker', () => {
     expect(screen.getByLabelText('Cor 2 (#222222)')).toBeSelected()
     await fireEvent.press(screen.getByRole('button', { name: 'Mais uma cor' }))
     expect(onChange.mock.calls[0][0].colors).toHaveLength(3)
-    await fireEvent.press(screen.getByRole('button', { name: /^Direção do degradê/ }))
-    expect(screen.getAllByText('77°').length).toBeGreaterThan(0)
+    expect(screen.getByText('77°')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('radio', { name: 'Para a direita' }))
+    expect(onChange).toHaveBeenLastCalledWith({ ...value, angle: 90 })
   })
 
   it('cor única vira a cor do banner', async () => {
@@ -60,6 +61,16 @@ describe('BannerPicker', () => {
     await render(<BannerPicker serverId="s1" value={NONE} onChange={onChange} />)
     await fireEvent.press(screen.getByText('Cor única'))
     expect(onChange.mock.calls[0][0].colors).toHaveLength(1)
+  })
+
+  it('GIF no banner: fica dito que ele se mexe', async () => {
+    jest.mocked(pickAndUpload).mockResolvedValue({ url: '/gif', animated: true })
+    const onChange = jest.fn()
+    await render(<BannerPicker serverId="s1" value={NONE} onChange={onChange} />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar imagem' }))
+    await flush()
+    expect(pickAndUpload).toHaveBeenCalledWith('s1', 'banner')
+    expect(onChange).toHaveBeenCalledWith({ preset: '', image: '/gif', animated: true })
   })
 })
 
@@ -166,11 +177,69 @@ describe('LookSection', () => {
     jest.mocked(getServerCard).mockResolvedValue(card({ theme: { starter: '', image: '/api/server-profile-images/a', dim: 50 } }))
     await render(<LookSection serverId="s1" />)
     await flush()
-    expect(screen.getByLabelText(/Escurecer a imagem/)).toBeOnTheScreen()
     await fireEvent.press(screen.getByRole('button', { name: 'Remover imagem' }))
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }))
     await flush()
     expect(updateServerProfile).toHaveBeenCalledWith('s1', { theme: { starter: '', image: '', dim: 50, custom: {} } })
+  })
+
+  const open = async (theme: Partial<ServerProfile['theme']> = {}): Promise<void> => {
+    jest.mocked(getServerCard).mockResolvedValue(card({ theme: { starter: '', image: '', dim: 50, ...theme } }))
+    await render(<LookSection serverId="s1" />)
+    await flush()
+  }
+  const save = async (): Promise<unknown> => {
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }))
+    await flush()
+    return jest.mocked(updateServerProfile).mock.lastCall?.[1].theme
+  }
+
+  it('opacidade da imagem: vai até 65%, como no computador', async () => {
+    await open({ image: '/api/server-profile-images/a', dim: 0 })
+    const slider = screen.getByLabelText('Opacidade')
+    expect(slider.props.accessibilityValue).toEqual({ min: 0, max: 65, now: 65, text: '65%' })
+    expect(screen.getByText('Vai até 65% para o texto continuar fácil de ler.')).toBeOnTheScreen()
+    await fireEvent(slider, 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } })
+    expect(await save()).toMatchObject({ dim: 38 })
+  })
+
+  it('posição e desfoque da imagem', async () => {
+    await open({ image: '/api/server-profile-images/a' })
+    expect(screen.getByRole('radio', { name: 'No centro' })).toBeChecked()
+    expect(screen.getByText('Desligado')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('radio', { name: 'No alto, à esquerda' }))
+    expect(await save()).toMatchObject({ custom: { position: 'top-left' } })
+  })
+
+  it('cores à mão: fundo, borda e texto, com o aviso de leitura e a prévia', async () => {
+    await open()
+    await fireEvent.press(screen.getByRole('button', { name: 'Personalizar as cores' }))
+    await fireEvent.press(screen.getByRole('radio', { name: 'Cor única' }))
+    await fireEvent.changeText(screen.getByLabelText('Cor do fundo: código HEX'), '#808080')
+    expect(screen.getByText(/O app usa um tom mais (escuro|claro) dele\./)).toBeOnTheScreen()
+    const [border] = screen.getAllByRole('radio', { name: 'Escolher cor' })
+    await fireEvent.press(border)
+    await fireEvent.changeText(screen.getByLabelText('Cor da borda: código HEX'), '#ff8800')
+    expect(screen.getByLabelText('Prévia do fundo no servidor')).toHaveStyle({ borderColor: '#ff8800' })
+    expect(await save()).toMatchObject({ custom: { colors: ['#808080'], border: '#ff8800' } })
+  })
+
+  it('escolher um fundo pronto troca as cores e mantém o ajuste da imagem; Redefinir desfaz', async () => {
+    const custom = { colors: ['#102040'], blur: 8 }
+    await open({ image: '/api/server-profile-images/a', custom })
+    await fireEvent.press(screen.getAllByRole('radio')[1])
+    await fireEvent.press(screen.getByRole('button', { name: 'Redefinir' }))
+    expect(screen.queryByRole('button', { name: 'Salvar' })).toBeNull()
+    await fireEvent.press(screen.getAllByRole('radio')[1])
+    const saved = (await save()) as ServerProfile['theme']
+    expect(saved.custom).toEqual({ blur: 8 })
+  })
+
+  it('Restaurar padrão tira tudo, e fica desligado quando não há o que tirar', async () => {
+    await open({ starter: 'oceano', custom: { colors: ['#102040'] } })
+    await fireEvent.press(screen.getByRole('button', { name: 'Restaurar padrão' }))
+    expect(screen.getByRole('button', { name: 'Restaurar padrão' })).toBeDisabled()
+    expect(await save()).toEqual({ starter: '', image: '', dim: 50, custom: {} })
   })
 
   it('mexer só na imagem não apaga as cores feitas à mão no computador', async () => {

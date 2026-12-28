@@ -17,6 +17,7 @@ import { IconButton } from '../../../shared/ui/IconButton'
 import { useMutedChannels } from '../../notifications/hooks/useMutedChannels'
 import { useNotifySettingsStore } from '../../notifications/store/notifySettingsStore'
 import { ServerBackdrop } from '../../serverprofile/components/ServerBackdrop'
+import { useServerInk } from '../../serverprofile/hooks/useServerLook'
 import { ServerHeaderArt } from '../../serverprofile/components/ServerHeaderArt'
 import { PendingRequestsRow } from '../../joinrequests/components/PendingRequestsRow'
 import { ServerMatchesSection } from '../../salinhasEmJogo/components/ServerMatchesSection'
@@ -69,6 +70,7 @@ function ChannelIcon({ type }: { type: Channel['type'] }) {
 
 /** Um canal: ícone, nome, ponto de não lida e, nos de voz, quem está lá dentro. */
 function ChannelRow({ channel, unread, muted, members, onPress, onLongPress, onOpenChat }: ChannelRowProps) {
+  const ink = useServerInk(channel.server_id)
   return (
     <View>
       <Pressable
@@ -79,7 +81,7 @@ function ChannelRow({ channel, unread, muted, members, onPress, onLongPress, onO
         style={({ pressed }) => [styles.row, muted && styles.muted, pressed && styles.pressed]}
       >
         <ChannelIcon type={channel.type} />
-        <Text style={[styles.name, unread && styles.nameUnread]} numberOfLines={1}>
+        <Text style={[styles.name, ink, unread && styles.nameUnread]} numberOfLines={1}>
           {channel.name}
         </Text>
         {channel.age_restricted ? <Text style={styles.adult}>{AGE_BADGE}</Text> : null}
@@ -129,7 +131,7 @@ export function ChannelList({ serverId, serverName, onOpenMenu, channels, layout
 
   return (
     <View style={styles.container}>
-      <ServerBackdrop serverId={serverId} />
+      <ServerBackdrop serverId={serverId} rounded />
       <View style={styles.header}>
         {serverId ? <ServerHeaderArt serverId={serverId} fade={colors.bgPrimary} /> : null}
         <Pressable

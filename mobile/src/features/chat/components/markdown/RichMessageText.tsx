@@ -5,6 +5,7 @@ import { authorTag } from '../../../botMessages/lib/richMessage'
 import { parseBlocks } from '../../lib/markdown/parseBlocks'
 import type { MentionLabels } from '../../lib/mentions'
 import { MarkdownBlocks } from './MarkdownBlocks'
+import { useMessageTextInfo } from './messageTextContext'
 import type { RichTextOptions } from './richTextOptions'
 
 interface RichMessageTextProps {
@@ -20,9 +21,10 @@ export function RichMessageText({ message, labels, roleColors, suffix }: RichMes
   // `[rótulo](link)` só vale no texto de bot e de webhook.
   const links = authorTag(message) !== null
   const blocks = useMemo(() => parseBlocks(message.content, { links }), [message.content, links])
+  const textStyle = useMessageTextInfo()?.ink
   const opts = useMemo<RichTextOptions>(
-    () => ({ everyone: message.mention_everyone ?? null, mentionRoles: message.mention_roles ?? undefined, mentionLabels: labels, roleColors }),
-    [message.mention_everyone, message.mention_roles, labels, roleColors]
+    () => ({ everyone: message.mention_everyone ?? null, mentionRoles: message.mention_roles ?? undefined, mentionLabels: labels, roleColors, textStyle }),
+    [message.mention_everyone, message.mention_roles, labels, roleColors, textStyle]
   )
   return (
     <View>
