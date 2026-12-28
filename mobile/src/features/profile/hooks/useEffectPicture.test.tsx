@@ -2,7 +2,10 @@ import { act, renderHook } from '@testing-library/react-native'
 import { CANVAS_EFFECTS } from '../lib/effects'
 import type { EffectParams } from '../lib/effects/types'
 import { Skia } from '@shopify/react-native-skia'
+import type { FxLook } from '../lib/effectLook'
 import { useEffectPicture, type EffectMode } from './useEffectPicture'
+
+const LOOK: FxLook = { size: 1, flow: null, direction: 'default', opacity: 1, palette: 'single', color2: '#ffff00', area: 'full', glow: 0 }
 
 const PARAMS: EffectParams = { density: 1, speed: 1, color: '#ff7a1a' }
 
@@ -30,8 +33,8 @@ function fakeRaf() {
 function setup(effect = 'fire', width = 300, height = 200, mode: EffectMode = 'run', params: EffectParams = PARAMS) {
   const r = fakeRaf()
   const hook = renderHook(
-    (p: { effect: string; width: number; height: number; mode: EffectMode }) =>
-      useEffectPicture(p.effect, params, p.width, p.height, p.mode, { raf: r.raf, caf: r.caf }),
+    (p: { effect: string; width: number; height: number; mode: EffectMode; size?: number }) =>
+      useEffectPicture({ id: p.effect, params, look: { ...LOOK, size: p.size ?? 1 } }, p.width, p.height, p.mode, { raf: r.raf, caf: r.caf }),
     { initialProps: { effect, width, height, mode } }
   )
   return { r, hook }
@@ -120,6 +123,14 @@ describe('useEffectPicture', () => {
     await rerender({ effect: 'fire', width: 280, height: 520, mode: 'run' })
     expect(init).toHaveBeenCalledTimes(2)
     expect(init.mock.calls[1].slice(0, 2)).toEqual([280, 520])
+  })
+
+  it('mudar o tamanho do efeito recria a cena num mundo menor', async () => {
+    const init = jest.spyOn(CANVAS_EFFECTS.fire, 'init')
+    const { hook } = setup('fire', 300, 200)
+    const { rerender } = await hook
+    await rerender({ effect: 'fire', width: 300, height: 200, mode: 'run', size: 2 })
+    expect(init.mock.calls.at(-1)?.slice(0, 2)).toEqual([150, 100])
   })
 
   // Review Focus 5: falha do Skia ao gravar um quadro.

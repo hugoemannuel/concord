@@ -32,6 +32,19 @@ describe('useChannelsLive', () => {
     expect(loadChannels).toHaveBeenCalledWith('s1')
   })
 
+  // A lista nova demora: até lá, o canal apagado continuava no servidor (e na tela de quem estava nele).
+  it('channel:delete tira o canal da lista na hora, antes da busca', async () => {
+    useServersStore.setState({ channelsByServer: { s1: [{ id: 'c1' }, { id: 'c2' }], s2: [{ id: 'c3' }] } } as never)
+    let listed: string[] = []
+    loadChannels.mockImplementationOnce(async () => {
+      listed = useServersStore.getState().channelsByServer.s1.map((c) => c.id)
+    })
+    await renderHook(() => useChannelsLive())
+    await emit('channel:delete', { server_id: 's1', channel_id: 'c1' })
+    expect(listed).toEqual(['c2'])
+    expect(useServersStore.getState().channelsByServer.s2).toHaveLength(1)
+  })
+
   it('ignora servidor cujos canais ainda não foram carregados e outros eventos', async () => {
     await renderHook(() => useChannelsLive())
     await emit('channel:create', { server_id: 'desconhecido' })

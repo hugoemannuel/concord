@@ -2,13 +2,13 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { MaestroAvatar } from '../../music/components/MaestroAvatar'
-import { startsGroup, type MenuCommand } from '../lib/commandMenu'
+import { MAESTRO_GROUP, startsGroup, type MenuCommand } from '../lib/commandMenu'
 
 function GroupTitle({ command }: { command: MenuCommand }) {
-  const { group, bot } = command
+  const { group } = command
   return (
     <View style={styles.group}>
-      {bot ? <Avatar name={group.name} uri={group.avatarUrl} size={20} /> : <MaestroAvatar size={20} />}
+      {group.id === MAESTRO_GROUP.id ? <MaestroAvatar size={20} /> : <Avatar name={group.name} uri={group.avatarUrl} size={20} />}
       <Text numberOfLines={1} style={styles.groupName}>
         {group.name}
       </Text>

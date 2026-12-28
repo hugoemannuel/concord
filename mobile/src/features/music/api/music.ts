@@ -1,6 +1,7 @@
 import { request } from '../../../shared/api/client'
+import { API_BASE_URL } from '../../../shared/lib/config'
 
-// Porte do api/music do desktop (sem o vídeo, que o app ainda não mostra).
+// Porte do api/music do desktop.
 export interface MusicUser {
   id: string
   username: string
@@ -80,3 +81,26 @@ export function skipMusic(serverId: string): Promise<{ kind: 'nothing' | 'done' 
 export function removeQueueItem(serverId: string, itemId: string): Promise<void> {
   return request<void>(`/servers/${serverId}/music/queue/${itemId}`, { method: 'DELETE' })
 }
+
+/** Põe na fila o primeiro resultado da busca "artista - título", na chamada em que estou. */
+export function enqueueMusicQuery(serverId: string, query: string): Promise<void> {
+  return request<void>(`/servers/${serverId}/music/enqueue`, { method: 'POST', body: JSON.stringify({ query }) })
+}
+
+/** Troca duas músicas minhas de lugar na fila. */
+export function swapQueueItems(serverId: string, a: string, b: string): Promise<void> {
+  return request<void>(`/servers/${serverId}/music/queue/swap`, { method: 'POST', body: JSON.stringify({ a, b }) })
+}
+
+/** Conta que estou vendo (ou parei de ver) o vídeo: o servidor só o prepara para quem está vendo. */
+export function setVideoWatching(serverId: string, watching: boolean): Promise<void> {
+  return request<void>(`/servers/${serverId}/music/video-watch`, { method: 'POST', body: JSON.stringify({ watching }) })
+}
+
+/** Tira o Maestro do servidor. */
+export function disableMaestro(serverId: string): Promise<void> {
+  return request<void>(`/servers/${serverId}/music-bot`, { method: 'DELETE' })
+}
+
+/** Endereço do vídeo: sem Bearer, com o token de mídia em ?token=. */
+export const musicVideoUrl = (itemId: string, mediaToken: string): string => `${API_BASE_URL}/music/video/${itemId}?token=${encodeURIComponent(mediaToken)}`

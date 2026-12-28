@@ -1,7 +1,7 @@
 import { colors } from '../../../shared/theme/tokens'
 import { cardLook, needsFrame } from './cardLook'
 import { DARK_INK, LIGHT_INK } from './profileInk'
-import { PRIDE_PALETTE, PRIDE_STRIPES } from './profilePride'
+import { PRIDE_PALETTE } from './profilePride'
 
 describe('cardLook', () => {
   it('sem tema: sem borda, fundo e texto do app', () => {
@@ -57,7 +57,7 @@ describe('cardLook', () => {
 
   it('borda em degradê usa a primeira cor; arco-íris, a primeira faixa da bandeira', () => {
     expect(cardLook({ border: 'gradient', border_colors: ['#111111', '#222222'] }).borderColor).toBe('#111111')
-    expect(cardLook({ border: 'rainbow' }).borderColor).toBe(PRIDE_STRIPES[0])
+    expect(cardLook({ border: 'rainbow' }).borderColor).toBe('#ff4d4d')
   })
 
   it('dado inválido do servidor volta ao padrão sem lançar erro', () => {
@@ -70,7 +70,7 @@ describe('cardLook: degradê, borda e efeito (PR 2a)', () => {
   it('tema padrão: fundo sólido sem cores, sem borda e sem efeito', () => {
     const look = cardLook(null)
     expect(look.background).toEqual({ kind: 'solid', colors: [], angle: 180 })
-    expect(look.border).toEqual({ kind: 'none', colors: [], width: 0 })
+    expect(look.border).toMatchObject({ kind: 'none', colors: [], width: 0 })
     expect(look.effect).toBeNull()
     expect(needsFrame(look)).toBe(false)
   })
@@ -86,11 +86,11 @@ describe('cardLook: degradê, borda e efeito (PR 2a)', () => {
     expect(look.background).toEqual({ kind: 'pride', colors: PRIDE_PALETTE, angle: 90 })
   })
 
-  it('borda: sólida e neon têm uma cor; degradê, duas; arco-íris, as seis faixas da bandeira', () => {
-    expect(cardLook({ border: 'solid', border_colors: ['#ec4899'], border_width: 3 }).border).toEqual({ kind: 'solid', colors: ['#ec4899'], width: 3 })
+  it('borda: sólida e neon têm uma cor; degradê, duas; arco-íris, o anel que gira', () => {
+    expect(cardLook({ border: 'solid', border_colors: ['#ec4899'], border_width: 3 }).border).toMatchObject({ kind: 'solid', colors: ['#ec4899'], width: 3 })
     expect(cardLook({ border: 'neon', border_colors: ['#00ffaa'] }).border).toMatchObject({ kind: 'neon', colors: ['#00ffaa'] })
     expect(cardLook({ border: 'gradient', border_colors: ['#111111', '#222222'] }).border.colors).toEqual(['#111111', '#222222'])
-    expect(cardLook({ border: 'rainbow' }).border).toMatchObject({ kind: 'rainbow', colors: PRIDE_STRIPES })
+    expect(cardLook({ border: 'rainbow' }).border).toMatchObject({ kind: 'rainbow', spinMs: 4000 })
   })
 
   it('só degradê e arco-íris pedem o quadro do Skia; cor sólida e neon seguem nos estilos do React Native', () => {

@@ -1,10 +1,14 @@
 import { reloadAppAsync } from 'expo'
 import * as SecureStore from 'expo-secure-store'
+import { setBackgroundColorAsync } from 'expo-system-ui'
+import { natalInUse, setSeasonClock, writeNatalPrefs } from '../../../shared/theme/natalSeason'
 import { savedTheme } from '../../../shared/theme/savedTheme'
-import { applyTheme, currentPreference, refreshSavedTheme } from './applyTheme'
+import { colors } from '../../../shared/theme/tokens'
+import { applyTheme, currentPreference, paintNativeNow, refreshSavedTheme, savedPreference, switchNatal } from './applyTheme'
 import { newCustomTheme } from './customThemes'
 import { PRESET_SEEDS } from './presetSeeds'
 
+jest.mock('expo-system-ui', () => ({ setBackgroundColorAsync: jest.fn(() => Promise.resolve()) }))
 jest.mock('expo', () => ({ reloadAppAsync: jest.fn(() => Promise.resolve()) }))
 jest.mock('expo-secure-store', () => {
   const kept = new Map<string, string>()
@@ -31,6 +35,12 @@ describe('applyTheme', () => {
     expect(reloadAppAsync).toHaveBeenCalledTimes(1)
   })
 
+  // Regressão: trocar de tema mostrava a tela toda branca até o app reabrir.
+  it('ao abrir, o fundo do Android fica na cor do tema', () => {
+    paintNativeNow()
+    expect(setBackgroundColorAsync).toHaveBeenCalledWith(colors.bgApp)
+  })
+
   it('tema próprio que não existe não troca nada', async () => {
     await applyTheme('custom-nada', [])
     expect(reloadAppAsync).not.toHaveBeenCalled()
@@ -43,5 +53,30 @@ describe('applyTheme', () => {
     expect(savedTheme()?.colors.bgPrimary).not.toBe(before)
     refreshSavedTheme([])
     expect(currentPreference()).toBe('escuro')
+  })
+
+  describe('na temporada de Natal', () => {
+    beforeEach(async () => {
+      await applyTheme('claro', [])
+      writeNatalPrefs({ layer: true, chosen: false })
+      setSeasonClock(() => new Date(2026, 11, 20))
+    })
+    afterEach(() => setSeasonClock(null))
+
+    it('o Natal fica por cima da escolha guardada; voltar devolve o tema de antes', async () => {
+      expect([currentPreference(), savedPreference()]).toEqual(['natal', 'claro'])
+      await switchNatal(false)
+      expect(currentPreference()).toBe('claro')
+      await applyTheme('natal', [])
+      expect([currentPreference(), savedPreference()]).toEqual(['natal', 'claro'])
+    })
+
+    it('escolher outro tema desliga o Natal, mesmo saindo do Alto contraste', async () => {
+      await applyTheme('high-contrast', [])
+      writeNatalPrefs({ layer: true, chosen: false })
+      await applyTheme('forest', [])
+      expect(natalInUse()).toBe(false)
+      expect(currentPreference()).toBe('forest')
+    })
   })
 })

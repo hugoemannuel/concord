@@ -1,29 +1,25 @@
 import { Canvas, Picture } from '@shopify/react-native-skia'
 import { StyleSheet } from 'react-native'
-import type { EffectParams } from '../../lib/effects/types'
-import { useEffectsFocused } from '../EffectsFocus'
+import { useEffectMotion } from '../../hooks/useEffectMotion'
+import { useEffectPicture } from '../../hooks/useEffectPicture'
+import type { EffectFx } from '../../lib/cardLook'
 import { NonInteractive } from './NonInteractive'
-import { useAppActive, useReduceMotion } from '../../hooks/pauseSignals'
-import { useEffectPicture, type EffectMode } from '../../hooks/useEffectPicture'
 
 interface EffectCanvasProps {
-  effect: string
-  params: EffectParams
+  fx: EffectFx
   width: number
   height: number
+  /** Altura da faixa do topo, para o efeito que fica só nela. */
+  bannerHeight: number
 }
 
 /** O efeito animado do tema por cima do cartão (camada não interativa: os links continuam tocáveis). */
-export function EffectCanvas({ effect, params, width, height }: EffectCanvasProps) {
-  const focused = useEffectsFocused()
-  const appActive = useAppActive()
-  const reduceMotion = useReduceMotion()
-  // "Reduzir movimento" ganha da pausa: o quadro parado continua valendo.
-  const mode: EffectMode = reduceMotion ? 'still' : focused && appActive ? 'run' : 'pause'
-  const picture = useEffectPicture(effect, params, width, height, mode)
+export function EffectCanvas({ fx, width, height, bannerHeight }: EffectCanvasProps) {
+  const drawn = fx.look.area === 'banner' ? Math.min(height, bannerHeight) : height
+  const picture = useEffectPicture(fx, width, drawn, useEffectMotion())
   if (!picture) return null
   return (
-    <NonInteractive testID="card-effect">
+    <NonInteractive testID="card-effect" style={{ bottom: height - drawn, opacity: fx.look.opacity }}>
       <Canvas style={StyleSheet.absoluteFill}>
         <Picture picture={picture} />
       </Canvas>

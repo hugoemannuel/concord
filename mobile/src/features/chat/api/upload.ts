@@ -12,11 +12,16 @@ export function roomPath(room: string): string {
   return `${PATHS[kind]}/${id}`
 }
 
-/** Sobe um arquivo para a sala (fica "pendente" até a mensagem ser criada com o id dele). */
-export function uploadAttachment(room: string, file: PickedFile, opts: UploadOptions = {}): Promise<Attachment> {
+/** O que o servidor não descobre sozinho: o tamanho da imagem ou do vídeo e a duração do áudio. */
+export function mediaFields(file: PickedFile): Record<string, string> {
   const fields: Record<string, string> = {}
   if (file.width !== undefined) fields.width = String(file.width)
   if (file.height !== undefined) fields.height = String(file.height)
   if (file.duration_ms !== undefined) fields.duration_ms = String(file.duration_ms)
-  return uploadFile<Attachment>(`${roomPath(room)}/attachments`, file, fields, opts)
+  return fields
+}
+
+/** Sobe um arquivo para a sala (fica "pendente" até a mensagem ser criada com o id dele). */
+export function uploadAttachment(room: string, file: PickedFile, opts: UploadOptions = {}): Promise<Attachment> {
+  return uploadFile<Attachment>(`${roomPath(room)}/attachments`, file, mediaFields(file), opts)
 }

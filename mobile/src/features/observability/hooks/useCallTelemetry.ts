@@ -19,7 +19,7 @@ function snapshot(): CallSnapshot {
   return {
     callId: inCall(session) ? session.callId : null,
     sharing: screens.sharing,
-    watching: screens.watching ? [screens.watching] : []
+    watching: screens.watching
   }
 }
 

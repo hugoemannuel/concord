@@ -5,7 +5,8 @@ import { effectivePermissions, mayOpen, missingPermissions, needsConsent, PERMIS
 import { pluginErrorText } from './pluginErrors'
 import { testHosted, testPlugin } from './pluginFixture'
 import { apiUrl, hostedFrame, pluginFrame } from './pluginFrame'
-import { linkClickOf, pluginIdFromClick, pluginLink } from './pluginLink'
+import { appPathFromUrl } from '../../links/lib/appRouteLink'
+import { pluginLink } from './pluginLink'
 import { isUnverified, pluginStatus, savedMessage } from './pluginStatus'
 import { reviewActions } from './reviewActions'
 import { ApiError } from '../../../shared/api/client'
@@ -59,35 +60,9 @@ describe('tamanho do painel', () => {
 })
 
 describe('link do plugin', () => {
-  const click = { button: 0, ctrlKey: false, metaKey: false, shiftKey: false, defaultPrevented: false }
-  const idOf = (href: string | null, over = {}): string | null =>
-    pluginIdFromClick({ ...click, href, ...over }, ['https://meu.test'])
-
-  it('vai e volta', () => {
-    expect(idOf(pluginLink(ID, 'https://meu.test'))).toBe(ID)
-    expect(idOf(pluginLink(ID))).toBe(ID)
-  })
-
-  it('lê o clique dentro ou fora de um link', () => {
-    const event = (target: unknown): MouseEvent => ({ ...click, target }) as unknown as MouseEvent
-    expect(linkClickOf(event({ closest: () => ({ href: 'https://x.test/' }) })).href).toBe('https://x.test/')
-    expect(linkClickOf(event({ closest: () => null })).href).toBeNull()
-    expect(linkClickOf(event(null)).href).toBeNull()
-  })
-
-  it.each([
-    ['de outro site', `https://outro.test/plugins/${ID}`],
-    ['com usuário na frente', `https://a:b@meu.test/plugins/${ID}`],
-    ['que não é um id', 'https://meu.test/plugins/placar/'],
-    ['de outra tela', `https://meu.test/convite/${ID}`],
-    ['sem endereço', null],
-    ['torto', 'nada']
-  ])('não pega link %s', (_, href) => expect(idOf(href)).toBeNull())
-
-  it('Ctrl+clique e botão do meio ficam com o navegador', () => {
-    const href = pluginLink(ID)
-    expect(idOf(href, { ctrlKey: true })).toBeNull()
-    expect(idOf(href, { button: 1 })).toBeNull()
+  it('o link copiado abre a tela dele no app', () => {
+    expect(appPathFromUrl(pluginLink(ID, 'https://meu.test'), ['https://meu.test'])).toBe(`/plugins/${ID}`)
+    expect(appPathFromUrl(pluginLink(ID), [])).toBe(`/plugins/${ID}`)
   })
 })
 

@@ -1,26 +1,19 @@
-import { useEffect, useState } from 'react'
-import { fetchCredits } from '../../creditos/api/creditos'
+import { useEffect } from 'react'
 import { sectionVisible } from '../../creditos/lib/creditos'
-import { fetchRiotAccount } from '../../riot/api/riot'
+import { useCreditosStore } from '../../creditos/store/creditosStore'
+import { loadGameAccounts, useGameAccountsEnabled } from '../../jogos/store/contasDeJogo'
 import type { SettingsSectionId } from '../lib/settingsNav'
 
 /** As seções que só aparecem quando o servidor as liga (Pontos e Contas de jogo); escondidas até responder. */
 export function useHiddenSections(): ReadonlySet<SettingsSectionId> {
-  const [hidden, setHidden] = useState<ReadonlySet<SettingsSectionId>>(() => new Set(['creditos', 'games']))
+  const credits = useCreditosStore((s) => sectionVisible(s.view))
+  const games = useGameAccountsEnabled()
   useEffect(() => {
-    let alive = true
-    const show = (id: SettingsSectionId): void => {
-      if (alive) setHidden((prev) => new Set([...prev].filter((h) => h !== id)))
-    }
-    fetchCredits()
-      .then((v) => sectionVisible(v) && show('creditos'))
-      .catch(() => {})
-    fetchRiotAccount()
-      .then((v) => v.enabled && show('games'))
-      .catch(() => {})
-    return () => {
-      alive = false
-    }
+    void useCreditosStore.getState().load()
+    void loadGameAccounts()
   }, [])
+  const hidden = new Set<SettingsSectionId>()
+  if (!credits) hidden.add('creditos')
+  if (!games) hidden.add('games')
   return hidden
 }

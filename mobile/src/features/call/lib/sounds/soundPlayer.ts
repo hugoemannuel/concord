@@ -6,7 +6,14 @@ import { wavDataUri } from './synthWav'
 export interface SoundHandle {
   seekTo: (seconds: number) => unknown
   play: () => void
+  pause: () => void
   volume?: number
+}
+
+export interface SoundPlayer {
+  play: (source: SoundSource) => void
+  /** Cala o som no meio (o toque da chamada que foi atendida). */
+  stop: (source: SoundSource) => void
 }
 
 /** O que tocar: notas sintetizadas no aparelho ou um arquivo (`key` identifica o som já pronto). */
@@ -18,9 +25,9 @@ const louder = (notes: Note[], gain: number): Note[] => (gain === 1 ? notes : no
  * Toca os efeitos sonoros: cada som é preparado uma vez, na primeira vez que toca, e fica num player
  * reaproveitado. Nunca lança: falha de áudio não pode derrubar a chamada.
  */
-export function createSoundPlayer(make: (uri: string) => SoundHandle): (source: SoundSource) => void {
+export function createSoundPlayer(make: (uri: string) => SoundHandle): SoundPlayer {
   const players = new Map<string, SoundHandle>()
-  return (source) => {
+  function play(source: SoundSource): void {
     try {
       let player = players.get(source.key)
       if (!player) {
@@ -35,9 +42,17 @@ export function createSoundPlayer(make: (uri: string) => SoundHandle): (source: 
       // sem áudio disponível: fica sem o som
     }
   }
+  function stop(source: SoundSource): void {
+    try {
+      players.get(source.key)?.pause()
+    } catch {
+      // o player já foi solto: não há o que calar
+    }
+  }
+  return { play, stop }
 }
 
-const playSource = createSoundPlayer((uri) => createAudioPlayer({ uri }))
+const player = createSoundPlayer((uri) => createAudioPlayer({ uri }))
 
 /** Quem escolhe o som de cada evento (features/appsounds); null = não toca. */
 export type SoundChooser = (name: SoundName) => SoundSource | null
@@ -52,5 +67,10 @@ export function setSoundChooser(next: SoundChooser | null): void {
 
 export function playSound(name: SoundName): void {
   const source = choose(name)
-  if (source) playSource(source)
+  if (source) player.play(source)
+}
+
+export function stopSound(name: SoundName): void {
+  const source = choose(name)
+  if (source) player.stop(source)
 }

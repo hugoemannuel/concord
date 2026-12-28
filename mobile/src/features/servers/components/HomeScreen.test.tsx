@@ -1,4 +1,6 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render as renderBare, screen, waitFor } from '@testing-library/react-native'
+import type { ReactElement } from 'react'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useCallSessionStore } from '../../call/store/callSessionStore'
 import { listConversations } from '../../chat/api/conversations'
@@ -8,6 +10,9 @@ import { listServers, type Server } from '../api/servers'
 import { useSelectedServerStore } from '../store/selectedServerStore'
 import { useServersStore } from '../store/serversStore'
 import { HomeScreen } from './HomeScreen'
+
+/** O arrasto do trilho precisa da raiz dos gestos (no app ela está no layout). */
+const render = (screenUi: ReactElement) => renderBare(screenUi, { wrapper: GestureHandlerRootView })
 
 jest.mock('expo-secure-store')
 jest.mock('expo-router', () => ({ ...jest.requireActual('expo-router'), useIsFocused: () => true }))
@@ -77,7 +82,7 @@ describe('HomeScreen', () => {
         onOpenProfile={onOpenProfile}
       />
     )
-    await fireEvent.press(screen.getByRole('button', { name: 'Ana' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Ana, Online' }))
     expect(onOpenProfile).toHaveBeenCalledWith('u1')
   })
 
@@ -86,6 +91,37 @@ describe('HomeScreen', () => {
     expect(await screen.findByRole('button', { name: 'geral' })).toBeOnTheScreen()
     expect(screen.getByText('BH RX')).toBeOnTheScreen()
     expect(channels).toHaveBeenCalledWith('s1')
+  })
+
+  // Regressão: a cada reconexão (toda volta do segundo plano) a lista recarrega e tirava a pessoa das DMs.
+  it('nas DMs, recarregar os servidores não joga para o primeiro servidor', async () => {
+    await setup()
+    await screen.findByRole('button', { name: 'geral' })
+    await fireEvent.press(screen.getByRole('button', { name: 'Mensagens diretas' }))
+    await act(async () => useServersStore.getState().load())
+    expect(screen.getByLabelText('Encontre ou comece uma conversa')).toBeOnTheScreen()
+    expect(screen.queryByRole('button', { name: 'geral' })).toBeNull()
+  })
+
+  it('reabre no servidor em que a pessoa estava', async () => {
+    useSelectedServerStore.setState({ serverId: 's2', chosen: true })
+    await setup()
+    expect(await screen.findByRole('button', { name: 'avisos' })).toBeOnTheScreen()
+    expect(channels).not.toHaveBeenCalledWith('s1')
+  })
+
+  it('servidor suspenso: no lugar dos canais, o aviso com o motivo; suspender e reativar mudam na hora', async () => {
+    const suspended = { ...srv('s1', 'BH RX'), suspended_at: '2026-12-28T15:00:00Z', suspended_reason: 'Spam em massa' }
+    servers.mockResolvedValue([suspended, srv('s2', 'Stations')])
+    await setup()
+    expect(await screen.findByText('Este servidor foi suspenso')).toBeOnTheScreen()
+    expect(screen.getByText('Spam em massa')).toBeOnTheScreen()
+    expect(channels).not.toHaveBeenCalled()
+    await act(async () => useServersStore.getState().replaceServer({ ...suspended, suspended_at: null, suspended_reason: '' }))
+    expect(await screen.findByRole('button', { name: 'geral' })).toBeOnTheScreen()
+    await act(async () => useServersStore.getState().replaceServer(suspended))
+    expect(screen.getByText('Este servidor foi suspenso')).toBeOnTheScreen()
+    expect(screen.queryByRole('button', { name: 'geral' })).toBeNull()
   })
 
   it('tocar em outro servidor carrega os canais dele', async () => {
@@ -134,10 +170,10 @@ describe('HomeScreen', () => {
       { ...base, id: 'g1', type: 'group', name: 'Turma', unread_count: 2 }
     ])
     useCallSessionStore.getState().begin({ callId: 'k1', kind: 'group', phase: 'active', name: 'Turma', conversationId: 'g1' })
-    const { toJSON } = await setup()
+    await setup()
     await screen.findByRole('button', { name: 'Ana, 1 mensagem não lida' })
-    const labels = JSON.stringify(toJSON()).match(/"accessibilityLabel":"(Turma|Ana), [^"]*"/g)
-    expect(labels?.map((l) => l.split('"')[3])).toEqual(['Turma, em chamada, 2 mensagens não lidas', 'Ana, 1 mensagem não lida'])
+    const rail = screen.getAllByRole('button', { name: /^(Turma|Ana), / })
+    expect(rail.map((button) => button.props.accessibilityLabel)).toEqual(['Turma, em chamada, 2 mensagens não lidas', 'Ana, 1 mensagem não lida'])
     await fireEvent.press(screen.getByRole('button', { name: 'Ana, 1 mensagem não lida' }))
     expect(onOpenConversation).toHaveBeenCalledWith({ id: 'd1', title: 'Ana', type: 'dm' })
     expect(onOpenCall).not.toHaveBeenCalled()
@@ -163,6 +199,14 @@ describe('HomeScreen', () => {
     await setup()
     await fireEvent.press(screen.getByRole('button', { name: 'Configurações' }))
     expect(onOpenSettings).toHaveBeenCalled()
+  })
+
+  // Regressão: enquanto os servidores não chegavam, a tela mostrava as DMs vazias ("Você ainda não tem conversas.").
+  it('servidores ainda carregando: diz que está carregando, sem um vazio falso', async () => {
+    servers.mockReturnValue(new Promise(() => {}))
+    await setup()
+    expect(screen.getByLabelText('Carregando')).toBeOnTheScreen()
+    expect(screen.queryByText('Você ainda não tem conversas.')).toBeNull()
   })
 
   it('falha ao carregar os servidores: aviso e tentar de novo', async () => {

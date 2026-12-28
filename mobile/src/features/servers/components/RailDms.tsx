@@ -16,7 +16,7 @@ export function RailDms({ dms, onOpen }: { dms: RailItem[]; onOpen: (dm: RailIte
   return (
     <>
       {dms.map((dm) => (
-        <Pressable key={dm.id} accessibilityRole="button" accessibilityLabel={railLabel(dm)} onPress={() => onOpen(dm)} style={styles.item}>
+        <Pressable key={dm.id} accessibilityRole="button" accessibilityLabel={railLabel(dm)} onPress={() => onOpen(dm)} style={({ pressed }) => [styles.item, pressed && styles.pressed]}>
           <Avatar name={dm.title} uri={dm.avatarUrl} size={SIZE} />
           {dm.inCall ? <InCallMark /> : null}
           <View style={styles.unread}>
@@ -42,6 +42,7 @@ function InCallMark() {
 
 const styles = StyleSheet.create({
   item: { width: SIZE, height: SIZE, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
+  pressed: { opacity: 0.7, transform: [{ scale: 0.92 }] },
   ring: { position: 'absolute', top: -RING_GAP, right: -RING_GAP, bottom: -RING_GAP, left: -RING_GAP, borderWidth: 2, borderColor: colors.green, borderRadius: radius.pill },
   voice: { position: 'absolute', right: -6, top: -6, width: 20, height: 20, borderRadius: radius.pill, borderWidth: 2, borderColor: colors.bgTertiary, backgroundColor: colors.greenStrong, alignItems: 'center', justifyContent: 'center' },
   unread: { position: 'absolute', right: -6, bottom: -6 }

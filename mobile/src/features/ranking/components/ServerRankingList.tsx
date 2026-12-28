@@ -3,7 +3,6 @@ import type { ReactNode } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
-import { LevelPill } from '../../levels/components/LevelBadge'
 import { ArtPlate } from '../../serverprofile/components/ArtPlate'
 import type { MyServerRank, ServerRanking, ServerRankingEntry } from '../api/serverRanking'
 import { formatXp, positionLabel } from '../lib/ranking'
@@ -11,6 +10,7 @@ import { bannerOf, canAskToJoin, HIDDEN_SERVER_NAME, membersText, mineText, podi
 import { Retry } from './PeopleRankingList'
 import { PodiumStep } from './PodiumStep'
 import { RowXp } from './RowXp'
+import { ServerLevelBadge } from './ServerLevelBadge'
 
 const PLACE = {
   1: { icon: 72, step: 96, color: '#fcd34d' },
@@ -63,35 +63,37 @@ function Podium({ slot, onOpen }: { slot: ServerPodiumSlot; onOpen: OnOpen }) {
   const look = PLACE[place]
   const banner = bannerOf(entry)
   return (
-    <Tappable entry={entry} label={placeLabel(entry, place)} onOpen={onOpen} style={styles.podiumItem}>
+    <View style={styles.podiumItem}>
       <View style={styles.podiumTop}>
-        <ServerRankIcon entry={entry} size={look.icon} />
-        <ServerName entry={entry} style={styles.podiumName} />
-        <LevelPill level={entry.level} size="md" />
+        <Tappable entry={entry} label={placeLabel(entry, place)} onOpen={onOpen} style={styles.podiumWho}>
+          <ServerRankIcon entry={entry} size={look.icon} />
+          <ServerName entry={entry} style={styles.podiumName} />
+        </Tappable>
+        <ServerLevelBadge entry={entry} />
         <Text style={styles.xp}>{formatXp(entry.xp)}</Text>
         <Text style={styles.xp}>{membersText(entry.member_count)}</Text>
       </View>
       <PodiumStep place={place} height={look.step} color={look.color} plate={banner ? <ArtPlate art={banner} /> : null} />
-    </Tappable>
+    </View>
   )
 }
 
 function Row({ entry, onOpen }: { entry: ServerRankingEntry; onOpen: OnOpen }) {
   const banner = bannerOf(entry)
   return (
-    <Tappable entry={entry} label={placeLabel(entry, entry.position)} onOpen={onOpen} style={[styles.row, entry.is_member && styles.rowMine, entry.is_member && banner !== null && styles.rowMinePlate]}>
+    <View style={[styles.row, entry.is_member && styles.rowMine, entry.is_member && banner !== null && styles.rowMinePlate]}>
       <ArtPlate art={banner} fade={colors.bgPrimary} />
       <Text style={styles.position}>{positionLabel(entry.position)}</Text>
-      <ServerRankIcon entry={entry} size={36} />
-      <View style={styles.rowTexts}>
-        <ServerName entry={entry} style={styles.rowName} />
-        <Text style={styles.xp}>{membersText(entry.member_count)}</Text>
-      </View>
+      <Tappable entry={entry} label={placeLabel(entry, entry.position)} onOpen={onOpen} style={styles.rowWho}>
+        <ServerRankIcon entry={entry} size={36} />
+        <View style={styles.rowTexts}>
+          <ServerName entry={entry} style={styles.rowName} />
+          <Text style={styles.xp}>{membersText(entry.member_count)}</Text>
+        </View>
+      </Tappable>
       <RowXp xp={entry.xp} onPlate={banner !== null} />
-      <View>
-        <LevelPill level={entry.level} size="md" />
-      </View>
-    </Tappable>
+      <ServerLevelBadge entry={entry} />
+    </View>
   )
 }
 
@@ -161,6 +163,7 @@ const styles = StyleSheet.create({
   podium: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
   podiumItem: { flex: 1, minWidth: 0, justifyContent: 'flex-end' },
   podiumTop: { alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.sm },
+  podiumWho: { alignItems: 'center', gap: spacing.xs, maxWidth: '100%' },
   podiumName: { fontSize: fontSize.sm, fontWeight: '600', maxWidth: '100%' },
   name: { color: colors.textStrong },
   hiddenName: { color: colors.textSecondary, fontStyle: 'italic' },
@@ -172,6 +175,7 @@ const styles = StyleSheet.create({
   // O banner cobre o fundo da linha dos meus servidores: o contorno mantém o destaque.
   rowMinePlate: { borderWidth: 1, borderColor: colors.brand },
   position: { width: 40, textAlign: 'right', color: colors.textMuted, fontSize: fontSize.sm, fontWeight: '700' },
+  rowWho: { flex: 1, minWidth: 0, minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   rowTexts: { flex: 1, minWidth: 0 },
   rowName: { fontSize: fontSize.sm, fontWeight: '600' },
   empty: { color: colors.textMuted, fontSize: fontSize.sm },

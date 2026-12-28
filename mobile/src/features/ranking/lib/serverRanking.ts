@@ -1,3 +1,4 @@
+import type { RankedServerLevel } from '../../serverlevel/lib/serverLevelUpStart'
 import type { ServerArt } from '../../serverprofile/api/serverProfile'
 import { resolveArt } from '../../serverprofile/lib/serverArt'
 import type { MyServerRank, ServerRankingEntry } from '../api/serverRanking'
@@ -47,6 +48,12 @@ export const mineText = (m: MyServerRank): string => `${m.name} · ${m.position}
 export const membersText = (n: number): string => (n === 1 ? '1 membro' : `${n.toLocaleString('pt-BR')} membros`)
 
 export const HIDDEN_SERVER_NAME = 'Servidor oculto'
+
+/** O que a animação do nível precisa; oculto (sem id) não abre nada. */
+export function rankedLevelOf(e: ServerRankingEntry): RankedServerLevel | null {
+  if (e.hidden || !e.server_id) return null
+  return { serverId: e.server_id, level: e.level, name: e.name, iconUrl: e.icon_url }
+}
 
 /** Linha que abre o pedido de entrada (#783): servidor visível de que não sou membro. */
 export const canAskToJoin = (e: ServerRankingEntry): boolean => !e.hidden && !e.is_member && e.server_id !== ''

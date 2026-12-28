@@ -18,10 +18,17 @@ export const T17 = {
   next: 'Próximas',
   skip: 'Pular',
   vote: (votes: number, needed: number): string => `Votar para pular · ${votes}/${needed}`,
-  empty: 'Nada na fila. Use /play'
+  empty: 'Nada na fila. Use /play',
+  ducking: 'Abaixar música quando alguém fala'
 }
 export const T18_TAG = 'BOT'
+export const T18 = {
+  remove: 'Remover maestro',
+  confirm: 'Remover o Maestro deste servidor? Você pode adicioná-lo de novo nas configurações.'
+}
 export const T20 = {
+  fullscreen: 'Tela cheia',
+  showInPanel: 'Mostrar vídeo no painel',
   seeMore: (hidden: number): string => `Ver mais (${hidden})`,
   seeLess: 'Ver menos'
 }

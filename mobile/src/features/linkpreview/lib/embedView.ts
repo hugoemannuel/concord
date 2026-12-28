@@ -8,11 +8,12 @@ export function safeEmbedColor(color: string | null | undefined): string | null 
   return color && HEX_COLOR.test(color) ? color : null
 }
 
-/**
- * No celular o vídeo abre no app do YouTube (ou no navegador): nada é carregado do YouTube antes do toque, como o
- * player do desktop, que só aparece depois do clique.
- */
-export function youtubeWatchUrl(id: string | null | undefined): string | null {
-  if (!id || !YOUTUBE_ID.test(id)) return null
-  return `https://www.youtube.com/watch?v=${id}`
+const YOUTUBE_PLAYER = 'https://www.youtube-nocookie.com/embed/'
+
+/** Player do vídeo, já tocando; null = id inválido. Nada é carregado do YouTube antes do toque. */
+export function youtubeEmbedSrc(id: string | null | undefined): string | null {
+  return id && YOUTUBE_ID.test(id) ? `${YOUTUBE_PLAYER}${id}?autoplay=1` : null
 }
+
+/** Só o player abre dentro da conversa; o resto (o logo, "assistir no YouTube") abre fora. */
+export const isPlayerUrl = (url: string): boolean => url.startsWith(YOUTUBE_PLAYER) || url === 'about:blank'

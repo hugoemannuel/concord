@@ -12,7 +12,7 @@ Cada live tem **um palpite ativo por vez**. Depois de encerrado, o palpite mais 
 
 ## Onde fica o painel
 
-Durante a exibição da live, um botão **Palpite** aparece sobre o tile ou a transmissão. Clique nele para abrir o painel lateral (no celular, uma folha inferior).
+Durante a exibição da live, um botão **Palpite** aparece sobre o tile ou a transmissão. Clique nele para abrir o painel lateral. No celular, o painel abre na parte de baixo da tela, com as mesmas opções: abrir, palpitar, travar, marcar o resultado e cancelar.
 
 O painel mostra a pergunta, as duas opções, os totais, o seu palpite e os controles. O chip **Palpite** fica em destaque quando há um palpite aberto ou travado naquela live. Clique nele de novo para fechar o painel.
 
@@ -49,13 +49,15 @@ Se o prazo vencer, os palpites travam sozinhos. Depois que a live termina, o res
 
 ## Resultado automático
 
-O resultado automático é opcional e aparece quando quem transmite vincula a conta em **Configurações de usuário** → **Contas de jogo**. Sem conta vinculada, só existe o modo manual. Se a integração do jogo estiver desligada no servidor, a seção correspondente não aparece.
+O resultado automático é opcional e aparece quando quem transmite vincula a conta em **Configurações de usuário** → **Contas de jogo**, no computador ou no celular. Sem conta vinculada, só existe o modo manual. Se a integração do jogo estiver desligada no servidor, a seção correspondente não aparece.
 
 | Jogo | O que informar | Como o resultado sai |
 |---|---|---|
 | **League of Legends / Teamfight Tactics** | Riot ID (`nome#tag`) e região | Vem da Riot com a partida ao vivo. No TFT, a opção 1 ganha se terminar no top 4. |
 | **Dota 2** | Friend ID ou SteamID64 | Vem da OpenDota alguns minutos depois da partida. Deixe **"Expor dados públicos de partida"** ligado nas configurações do jogo. |
 | **Counter-Strike 2** | Nickname da FACEIT | Vem alguns minutos depois da partida. Só valem partidas jogadas na FACEIT. |
+
+Preencha os dados do jogo e use **Salvar**. Para tirar uma conta, use **Desvincular**.
 
 O painel mostra qual conta está acompanhando o palpite e as regras do modo escolhido.
 

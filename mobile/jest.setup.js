@@ -1,6 +1,9 @@
 // Os ícones do @expo/vector-icons carregam fonte/asset que o Jest não registra.
 jest.mock('@expo/vector-icons', () => ({ Ionicons: Object.assign(() => null, { glyphMap: {} }) }))
 
+// A aba de navegador por cima do app (openWeb) é nativa.
+jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn().mockResolvedValue({ type: 'opened' }) }))
+
 // O módulo nativo de notificações não existe no Jest; o comportamento real é coberto por testes com portas.
 jest.mock('expo-notifications', () => ({
   AndroidImportance: { HIGH: 4 },
@@ -40,35 +43,11 @@ jest.mock('@shopify/react-native-skia', () => require('./tests/mocks/skia'))
 
 // O Reanimated é módulo nativo: no Jest as shared values são objetos comuns, o estilo animado é
 // calculado uma vez e as animações vão direto ao valor final (efeito do perfil, zoom do lightbox).
-jest.mock('react-native-reanimated', () => {
-  const { useRef } = require('react')
-  const { Text, View } = require('react-native')
-  return {
-    __esModule: true,
-    default: { View, Text, createAnimatedComponent: (component) => component },
-    useSharedValue: (initial) => {
-      const ref = useRef(null)
-      if (ref.current === null) ref.current = { value: initial }
-      return ref.current
-    },
-    useAnimatedStyle: (style) => style(),
-    useDerivedValue: (compute) => ({ value: compute() }),
-    withTiming: (value) => value,
-    // Usados por dentro do gesture-handler (detector e eventos dos gestos).
-    isSharedValue: () => false,
-    useEvent: () => () => {},
-    useHandler: () => ({ context: {}, doDependenciesDiffer: false }),
-    useComposedEventHandler: () => () => {},
-    setGestureState: () => {},
-    // Animações de entrada e saída (toast, folhas): no Jest não animam; `.duration()` só encadeia.
-    ...Object.fromEntries(
-      ['FadeIn', 'FadeOut', 'FadeInDown', 'FadeOutDown', 'FadeInUp', 'FadeOutUp', 'SlideInLeft', 'SlideOutLeft'].map((name) => {
-        const layout = { duration: () => layout, delay: () => layout }
-        return [name, layout]
-      })
-    )
-  }
-})
+jest.mock('react-native-reanimated', () => require('./tests/mocks/reanimated'))
+// O expo-router/testing-library (teste das rotas) troca o de cima por este.
+jest.mock('react-native-reanimated/mock', () => require('./tests/mocks/reanimated'))
+// Fora do navegador de telas não há foco para ler: nos testes a tela está sempre à vista.
+jest.mock('./src/shared/hooks/useScreenSeen', () => ({ useScreenSeen: jest.fn(() => true) }))
 jest.mock('react-native-worklets', () => ({ scheduleOnRN: (fn, ...args) => fn(...args) }))
 
 
@@ -80,6 +59,7 @@ jest.mock('expo-audio', () => {
     // Gravação do áudio do chat: o mesmo gravador falso em todo teste (`__recorder` para conferir).
     useAudioRecorder: jest.fn(() => recorder),
     __recorder: recorder,
+    useAudioRecorderState: jest.fn(() => ({ metering: undefined })),
     RecordingPresets: { HIGH_QUALITY: { extension: '.m4a' } },
     requestRecordingPermissionsAsync: jest.fn(() => Promise.resolve({ granted: true })),
     setAudioModeAsync: jest.fn(() => Promise.resolve())
@@ -91,7 +71,7 @@ jest.mock('@notifee/react-native', () => ({
   __esModule: true,
   default: { registerForegroundService: jest.fn(), createChannel: jest.fn(), displayNotification: jest.fn(), stopForegroundService: jest.fn() },
   AndroidImportance: { LOW: 2 },
-  AndroidForegroundServiceType: { FOREGROUND_SERVICE_TYPE_MICROPHONE: 128 }
+  AndroidForegroundServiceType: { FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK: 2, FOREGROUND_SERVICE_TYPE_CAMERA: 64, FOREGROUND_SERVICE_TYPE_MICROPHONE: 128 }
 }))
 
 // WebView é nativo: no Jest vira uma View (tests/mocks/webview.tsx).

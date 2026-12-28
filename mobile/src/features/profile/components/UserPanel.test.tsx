@@ -27,14 +27,22 @@ describe('UserPanel', () => {
     expect(onOpenProfile).toHaveBeenCalledWith('u1')
   })
 
+  // Como no desktop: a bolinha do meu status na foto (invisível fica cinza, como os outros me veem).
+  it('mostra o meu status', async () => {
+    useAuthStore.setState({ user: { ...user, status: 'dnd' } })
+    await render(<UserPanel onOpenSettings={() => {}} onOpenProfile={() => {}} />)
+    expect(screen.getByRole('button', { name: 'Ana Mobile, Não perturbe' })).toBeOnTheScreen()
+    expect(screen.getByLabelText('Não perturbe')).toBeOnTheScreen()
+  })
+
   it('o toque no perfil tem pelo menos 44 dp de altura', async () => {
     await render(<UserPanel onOpenSettings={() => {}} onOpenProfile={() => {}} />)
-    expect(screen.getByRole('button', { name: 'Ana Mobile' })).toHaveStyle({ minHeight: 44 })
+    expect(screen.getByRole('button', { name: 'Ana Mobile, Online' })).toHaveStyle({ minHeight: 44 })
   })
 
   it('sem onOpenProfile o nome não é um botão', async () => {
     await render(<UserPanel onOpenSettings={() => {}} />)
-    expect(screen.queryByRole('button', { name: 'Ana Mobile' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Ana Mobile/ })).toBeNull()
   })
 
   it('a engrenagem abre as configurações', async () => {

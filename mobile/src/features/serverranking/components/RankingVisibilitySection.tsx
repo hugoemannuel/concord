@@ -4,6 +4,9 @@ import { showToast } from '../../../shared/store/toastStore'
 import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
 import { SwitchRow } from '../../../shared/ui/SwitchRow'
 import { ServerName, ServerRankIcon } from '../../ranking/components/ServerRankingList'
+import { formatXp } from '../../ranking/lib/ranking'
+import { ServerLevelPill } from '../../serverlevel/components/ServerLevelChip'
+import { useServerLevel } from '../../serverlevel/hooks/useServerLevel'
 import { fetchRankingVisibility, setRankingVisibility } from '../api/rankingVisibility'
 import { saveVisibility } from '../lib/rankingVisibility'
 
@@ -19,12 +22,16 @@ interface ServerLite {
 
 function Preview({ server, hidden }: { server: ServerLite; hidden: boolean }) {
   const entry = { hidden, name: server.name, icon_url: server.icon_url ?? null }
+  // Enquanto o nível não chega, vale o de um servidor novo.
+  const { level, xp } = useServerLevel(server.id) ?? { level: 1, xp: 0 }
   return (
     <View style={styles.preview}>
       <Text style={styles.previewTitle}>Como quem não é membro vê no rank</Text>
       <View style={styles.previewRow}>
         <ServerRankIcon entry={entry} size={40} />
         <ServerName entry={entry} style={styles.previewName} />
+        <Text style={styles.previewXp}>{formatXp(xp)}</Text>
+        <ServerLevelPill level={level} />
       </View>
     </View>
   )
@@ -66,5 +73,6 @@ const styles = StyleSheet.create({
   preview: { gap: spacing.sm },
   previewTitle: { color: colors.textMuted, fontSize: fontSize.xs, fontWeight: '700' },
   previewRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: colors.bgSurface },
+  previewXp: { color: colors.textMuted, fontSize: fontSize.xs },
   previewName: { flex: 1, fontSize: fontSize.sm, fontWeight: '600' }
 })

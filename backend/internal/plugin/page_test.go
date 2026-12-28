@@ -118,6 +118,9 @@ func TestShellHoldsThePageInside(t *testing.T) {
 			t.Errorf("%s: iframe de dentro sem sandbox: %s", path, body)
 		}
 	}
+	if strings.Contains(shellScript, "\r") {
+		t.Fatal("com CRLF o hash da CSP não bate no navegador")
+	}
 	if strings.Contains(shellScript, "</script") {
 		t.Error("o script da moldura fecharia a própria tag")
 	}

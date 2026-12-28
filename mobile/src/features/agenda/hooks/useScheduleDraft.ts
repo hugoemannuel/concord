@@ -1,4 +1,5 @@
 import { showToast } from '../../../shared/store/toastStore'
+import { parseTTSCommand } from '../../tts/lib/ttsCommand'
 import type { NewScheduledMessage } from '../api/agenda'
 import { useScheduledActions } from './useAgendaActions'
 
@@ -16,6 +17,7 @@ export interface ScheduleDraftInput {
 /** Por que o que está no campo não pode ser agendado; null = pode. */
 export function scheduleBlock({ text, hasFiles }: Pick<ScheduleDraftInput, 'text' | 'hasFiles'>): string | null {
   if (hasFiles) return 'Não dá para agendar com arquivo: o que é anexado e não é enviado some em 24 horas.'
+  if (parseTTSCommand(text) !== null) return 'O /tts não pode ser agendado.'
   return text.trim() ? null : 'Escreva a mensagem antes de escolher quando enviar.'
 }
 

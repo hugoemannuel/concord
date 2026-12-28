@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, spacing } from '../../../../shared/theme/tokens'
 import { IconButton } from '../../../../shared/ui/IconButton'
 import { KeyboardScreen } from '../../../../shared/ui/KeyboardScreen'
+import { UnsavedGuard } from '../../../../shared/ui/UnsavedGuard'
 import { useServerSettingsAccess } from '../../hooks/useServerSettingsAccess'
 import { findAppServerSection } from '../../lib/appServerSettings'
 import type { ServerAccess } from '../../lib/serverAccess'
@@ -10,12 +11,13 @@ import type { ServerSettingsSectionId } from '../../lib/serverSettingsNav'
 import { BansSection } from './BansSection'
 import { MembersSection } from './MembersSection'
 import { OverviewSection } from './OverviewSection'
+import { SettingsBody } from './SettingsBody'
 import { RolesSection } from '../roles/RolesSection'
 import { JoinRequestsSection } from '../../../joinrequests/components/JoinRequestsSection'
 import { ServerReportsSection } from '../../../reports/components/ServerReportsSection'
 import { AuditLogSection } from '../../../auditlog/components/AuditLogSection'
 import { ServerBotsSection } from '../../../bots/components/server/ServerBotsSection'
-import { ServerPluginsNote } from '../../../plugins/components/PluginNotes'
+import { ServerPluginsSection } from '../../../plugins/components/settings/ServerPluginsSection'
 import { ServerWebhooksSection } from '../../../webhooks/components/ServerWebhooksSection'
 import { ExpressionManager } from '../../../expressions/components/ExpressionManager'
 import { RankingVisibilitySection } from '../../../serverranking/components/RankingVisibilitySection'
@@ -61,7 +63,7 @@ const CONTENT: Partial<Record<ServerSettingsSectionId, (props: SectionProps) => 
   audit: ({ serverId }) => <AuditLogSection serverId={serverId} />,
   bots: ({ serverId, access }) => <ServerBotsSection serverId={serverId} perms={access.perms} />,
   webhooks: ({ serverId }) => <ServerWebhooksSection serverId={serverId} />,
-  plugins: () => <ServerPluginsNote />,
+  plugins: ({ serverId }) => <ServerPluginsSection serverId={serverId} />,
   ranking: ({ serverId }) => <RankingSection serverId={serverId} />,
   'salinhas-em-jogo': ({ serverId }) => <SalinhasEmJogoSection serverId={serverId} />
 }
@@ -73,16 +75,22 @@ export function ServerSettingsSectionScreen({ serverId, id, onBack }: { serverId
   const render = section && CONTENT[section.id]
   return (
     <KeyboardScreen style={styles.screen}>
-      <View style={styles.header}>
-        <IconButton icon="arrow-back" label="Voltar" onPress={onBack} />
-        <Text accessibilityRole="header" style={styles.title}>
-          {section?.label ?? 'Configurações do servidor'}
-        </Text>
-      </View>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {render?.({ serverId, access })}
-        {section ? null : <Text style={styles.empty}>Você não tem acesso a esta seção.</Text>}
-      </ScrollView>
+      <UnsavedGuard onBack={onBack}>
+        {(back) => (
+          <>
+            <View style={styles.header}>
+              <IconButton icon="arrow-back" label="Voltar" onPress={back} />
+              <Text accessibilityRole="header" style={styles.title}>
+                {section?.label ?? 'Configurações do servidor'}
+              </Text>
+            </View>
+            <SettingsBody ownList={section?.id === 'members'}>
+              {render?.({ serverId, access })}
+              {section ? null : <Text style={styles.empty}>Você não tem acesso a esta seção.</Text>}
+            </SettingsBody>
+          </>
+        )}
+      </UnsavedGuard>
     </KeyboardScreen>
   )
 }
@@ -91,6 +99,5 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bgPrimary },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm },
   title: { flex: 1, color: colors.textStrong, fontSize: fontSize.lg, fontWeight: '700' },
-  content: { padding: spacing.lg, gap: spacing.lg },
   empty: { color: colors.textMuted, fontSize: fontSize.md }
 })

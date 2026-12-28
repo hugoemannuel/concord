@@ -40,7 +40,7 @@ O Maestro sai sozinho do canal de voz depois de **5 minutos sem música**. Se o 
 
 ## Painel "Tocando agora"
 
-Clique no **tile do Maestro** na chamada (ou no nome dele na lista de voz) para abrir ou fechar o painel lateral da música.
+Clique no **tile do Maestro** na chamada (ou no nome dele na lista de voz) para abrir ou fechar o painel lateral da música. No celular, toque em **Tocando agora**, no topo da chamada.
 
 ![Painel Tocando agora aberto sobre a chamada com Maestro, fila e controles](/ajuda/imagens/musica-painel.webp)
 
@@ -49,7 +49,7 @@ No painel você encontra:
 - **Tocando agora**: título, artista, quem pediu a música e a barra de progresso.
 - **Pular**: pula a sua música ou vira **Votar para pular · X/Y** nas músicas dos outros.
 - **Próximas**: a fila de músicas. O painel mostra as 3 primeiras e o botão **Ver mais (N)** para ver o resto.
-- **Remover** as músicas que você pediu e **arrastar** as suas para trocar a ordem entre elas.
+- **Remover** as músicas que você pediu e **arrastar** as suas para trocar a ordem entre elas. No celular, use os botões de subir e descer.
 - **Mostrar vídeo no painel**: quando a música tem clipe, exibe o vídeo sincronizado. Também há **Ver vídeo** e **Tela cheia**.
 - **Abaixar música quando alguém fala**: diminui o volume da música para **35%** enquanto outra pessoa fala e volta ao normal depois.
 

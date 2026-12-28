@@ -50,6 +50,11 @@ export interface NewPost {
 
 export const getForumSettings = (channelId: string): Promise<ForumSettings> => request<ForumSettings>(`/forums/${channelId}`)
 
+/** Etiqueta com `id` continua (e muda); sem `id` é nova; a que ficou de fora é apagada. */
+export type ForumSettingsInput = Omit<ForumSettings, 'channel_id' | 'tags'> & { tags: (Omit<ForumTag, 'id'> & { id?: string })[] }
+
+export const saveForumSettings = (channelId: string, input: ForumSettingsInput): Promise<ForumSettings> => request<ForumSettings>(`/forums/${channelId}`, { method: 'PUT', body: JSON.stringify(input) })
+
 export function listPosts(channelId: string, { sort, tag, q }: PostFilter, cursor?: string): Promise<PostPage> {
   const query = new URLSearchParams({ sort })
   if (tag) query.set('tag', tag)
