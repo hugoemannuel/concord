@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { colors } from '../../../shared/theme/tokens'
 import type { ServerRanking, ServerRankingEntry } from '../api/serverRanking'
+import { useServerLevelUpStore } from '../../serverlevel/store/serverLevelUpStore'
 import { useRankingStore } from '../store/rankingStore'
 import { useServerRankingStore } from '../store/serverRankingStore'
 import { RankingScreen } from './RankingScreen'
@@ -110,6 +111,18 @@ describe('RankingScreen: banner do servidor (#907)', () => {
     await open([entry(1, { banner: null }), entry(2, { banner: { preset: '', image: '' } }), entry(3, hidden), entry(4, hidden), entry(5)])
     expect(screen.queryByTestId('art-plate', hiddenToo)).toBeNull()
     expect(screen.queryByTestId('podium-scrim', hiddenToo)).toBeNull()
+  })
+})
+
+describe('RankingScreen: selo de nível do servidor', () => {
+  it('tocar no selo roda a animação daquele servidor e não pede para entrar; oculto é só o selo', async () => {
+    seedServers({ entries: [entry(1), entry(2), entry(3), entry(4), entry(5, { hidden: true, server_id: '', name: '' })], mine: [] })
+    await render(<RankingScreen onBack={jest.fn()} onOpenProfile={jest.fn()} initialTab="servidores" />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver a animação do nível 16 de Servidor 4' }))
+    expect(useServerLevelUpStore.getState().current).toMatchObject({ serverId: 's4', level: 16, name: 'Servidor 4' })
+    expect(screen.queryByText('4º no rank · Nível 16 · 12 membros')).toBeNull()
+    expect(screen.getByText('Nv. 15')).toBeOnTheScreen()
+    expect(screen.queryByRole('button', { name: /nível 15/ })).toBeNull()
   })
 })
 

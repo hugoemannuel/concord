@@ -1,13 +1,16 @@
-import { Pressable, StyleSheet, Text } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, radius } from '../../../shared/theme/tokens'
 import { badgeBackground } from '../../levels/lib/levelBadgeStyle'
 import { useServerLevel } from '../hooks/useServerLevel'
 import { serverLevelBadge } from '../lib/serverLevelBadge'
 import { replayServerLevelUp } from '../lib/serverLevelUpStart'
 
-/** O selo "Nv. N" já com o nível conhecido, no material da faixa (bronze, prata, ouro…). Tocar roda a animação. */
-export function ServerLevelPill({ level, label, onPress }: { level: number; label: string; onPress: () => void }) {
+/** O selo "Nv. N" já com o nível conhecido, no material da faixa (bronze, prata, ouro…). Com `onPress`, vira botão. */
+export function ServerLevelPill({ level, label, onPress }: { level: number; label?: string; onPress?: () => void }) {
   const look = serverLevelBadge(level)
+  const material = { backgroundColor: look.colors[0], backgroundImage: badgeBackground(look) }
+  const text = <Text style={[styles.text, { color: look.text }]}>Nv. {level}</Text>
+  if (!onPress) return <View style={[styles.pill, material]}>{text}</View>
   return (
     <Pressable
       accessibilityRole="button"
@@ -15,9 +18,9 @@ export function ServerLevelPill({ level, label, onPress }: { level: number; labe
       accessibilityValue={{ text: `Nível ${level} · ${look.name}` }}
       onPress={onPress}
       hitSlop={14}
-      style={({ pressed }) => [styles.pill, { backgroundColor: look.colors[0], backgroundImage: badgeBackground(look) }, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.pill, material, pressed && styles.pressed]}
     >
-      <Text style={[styles.text, { color: look.text }]}>Nv. {level}</Text>
+      {text}
     </Pressable>
   )
 }
