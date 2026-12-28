@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { Button } from '../../../shared/ui/Button'
 import { IconButton } from '../../../shared/ui/IconButton'
+import { LiveStatsSheet } from './LiveStatsSheet'
 import { ScreenWatchers } from './ScreenWatchers'
 import { StreamAudio } from './StreamAudio'
 
@@ -19,6 +20,7 @@ interface LiveCardProps {
 /** A transmissão que estou assistindo, grande, no topo da chamada: quem mais assiste, tela cheia, o som dela e parar. */
 export function LiveCard({ name, userId, onStop, onFullscreen, renderScreen }: LiveCardProps) {
   const { width, height } = useWindowDimensions()
+  const [stats, setStats] = useState(false)
   return (
     <View>
       <View style={[styles.video, { height: Math.min((width * 9) / 16, height * 0.4) }]}>
@@ -36,11 +38,13 @@ export function LiveCard({ name, userId, onStop, onFullscreen, renderScreen }: L
         <Text style={styles.text} numberOfLines={1}>
           Assistindo a {name}
         </Text>
+        <IconButton icon="stats-chart-outline" label="Estatísticas da transmissão" onPress={() => setStats(true)} />
         <Button title="Parar de assistir" variant="secondary" onPress={onStop} />
       </View>
       <View style={styles.audio}>
         <StreamAudio userId={userId} />
       </View>
+      {stats ? <LiveStatsSheet userId={userId} local={false} onClose={() => setStats(false)} /> : null}
     </View>
   )
 }

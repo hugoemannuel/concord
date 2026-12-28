@@ -17,7 +17,7 @@ function rig() {
     connect: jest.fn().mockResolvedValue(undefined),
     disconnect: jest.fn().mockResolvedValue(undefined),
     setMicEnabled: jest.fn().mockResolvedValue(undefined),
-    setListening: jest.fn(), setVolumes: jest.fn(),
+    setListening: jest.fn(), setVolumes: jest.fn(), setScreenQuality: jest.fn(),
     onCameras: off, onScreens: off, onPeers: off, onPermissions: jest.fn(() => () => {}),
     onQuality: off, onSpeakers: off, onConnection: off
   } as unknown as CallMedia

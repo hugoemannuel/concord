@@ -9,10 +9,13 @@ import { useCallLockAccessStore } from '../store/callLockAccessStore'
 import { useCallSessionStore } from '../store/callSessionStore'
 import { useParticipantsStore } from '../store/participantsStore'
 import { usePublishStore } from '../store/publishStore'
+import { useScreenQualityStore } from '../store/screenQualityStore'
+import { useScreenShareStore } from '../store/screenShareStore'
 import { CallControls } from './CallControls'
 import { CallOptionsButton } from './CallOptionsButton'
 import { ScreenWatchers } from './ScreenWatchers'
 
+jest.mock('expo-secure-store')
 const mockSend = jest.fn()
 let mockCanLock = true
 jest.mock('../../../shared/api/realtime', () => ({ realtime: { sendEvent: (...args: unknown[]) => mockSend(...args) }, onRealtimeReconnect: () => () => {} }))
@@ -49,6 +52,27 @@ describe('Mais opções: trancar a sala', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Mais opções' }))
     await waitFor(() => expect(useCallLockAccessStore.getState().callId).toBe('c1'))
     expect(screen.queryByRole('menuitem', { name: 'Trancar sala' })).toBeNull()
+  })
+})
+
+describe('Mais opções: a minha transmissão', () => {
+  it('escolhe a qualidade; as estatísticas só aparecem com a tela no ar', async () => {
+    await render(<CallOptionsButton />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Mais opções' }))
+    await fireEvent.press(screen.getByRole('radio', { name: '720p' }))
+    await fireEvent.press(screen.getByRole('radio', { name: '15 FPS' }))
+    expect(useScreenQualityStore.getState().quality).toEqual({ resolution: '720p', frameRate: 15 })
+    expect(screen.queryByRole('menuitem', { name: 'Estatísticas da transmissão' })).toBeNull()
+    await act(async () => useScreenShareStore.getState().setSharing(true))
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Estatísticas da transmissão' }))
+    expect(await screen.findByText('Sua transmissão')).toBeOnTheScreen()
+  })
+
+  it('sem permissão de transmitir, não há o que escolher', async () => {
+    usePublishStore.getState().set({ microphone: true, stream: false })
+    await render(<CallOptionsButton />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Mais opções' }))
+    expect(screen.queryByRole('radio', { name: '720p' })).toBeNull()
   })
 })
 

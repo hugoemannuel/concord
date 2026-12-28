@@ -13,6 +13,7 @@ import { createRemoteScreens } from './remoteScreens'
 import { CALL_ROOM_OPTIONS } from './roomOptions'
 import { createScreenAudioShare } from './screenAudioShare'
 import { mediaOwner } from './screenIdentity'
+import { DEFAULT_SCREEN_QUALITY, tuneScreenTrack } from './screenQuality'
 import { createScreenTracks } from './screenTracks'
 import { disableVideoStartBitrate } from './startBitrate'
 import type { RemoteVolumes } from './userVolume'
@@ -98,6 +99,7 @@ export function createLiveKitMedia(): CallMedia {
   let facing: 'user' | 'environment' = 'user'
   // Configurações > Voz e áudio (voiceProcessingSync manda logo ao abrir o app); sem nada, o padrão do SDK.
   let micProcessing: MicProcessing | undefined
+  let screenQuality = DEFAULT_SCREEN_QUALITY
   const native = createNativeTracks()
   const screens = createRemoteScreens()
   // A telemetria lê o getStats() desta sala (docs/adr/0070).
@@ -133,6 +135,12 @@ export function createLiveKitMedia(): CallMedia {
 
   /** O que o servidor me deixa publicar (muda com o cargo ou com o silêncio de um moderador). */
   const emitPermissions = (current: Room): void => permissionListeners.forEach((l) => l(publishAllowed(current.localParticipant.permissions)))
+
+  /** Sem conseguir ajustar, a transmissão segue na qualidade em que está. */
+  function tuneScreen(current: Room): void {
+    const track = current.localParticipant.getTrackPublication(Track.Source.ScreenShare)?.track as LocalVideoTrack | undefined
+    void tuneScreenTrack(track, screenQuality).catch(() => {})
+  }
 
   function watch(next: Room): void {
     /** A sala que está fechando ainda avisa, e isso não pode valer para a chamada seguinte. */
@@ -176,6 +184,8 @@ export function createLiveKitMedia(): CallMedia {
     next.on(RoomEvent.LocalTrackPublished, (pub) => {
       emitScreens(next)
       if (isNativeSource(pub.source)) native.keep(pub.track?.mediaStreamTrack)
+      // Também quando a reconexão publica a tela de novo.
+      if (pub.source === Track.Source.ScreenShare) tuneScreen(next)
       if (pub.source === Track.Source.Camera) cameraChanged(next, next.localParticipant.identity, pub.track as VideoTrack)
     })
     next.on(RoomEvent.LocalTrackUnpublished, (pub) => {
@@ -244,6 +254,10 @@ export function createLiveKitMedia(): CallMedia {
     async setScreenShareEnabled(on) {
       if (!on && room) await stopScreenShare(room)
       else await room?.localParticipant.setScreenShareEnabled(on)
+    },
+    setScreenQuality(next) {
+      screenQuality = next
+      if (room) tuneScreen(room)
     },
     async shareScreenAudio(url, token) {
       const video = room?.localParticipant.getTrackPublication(Track.Source.ScreenShare)?.track?.mediaStreamTrack

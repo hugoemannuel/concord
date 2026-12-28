@@ -1,6 +1,7 @@
 import type { CallQuality } from './connectionQuality'
 import type { MicProcessing } from './micProcessing'
 import type { PublishAllowed } from './publishPermissions'
+import type { ScreenQuality } from './screenQuality'
 import type { RemoteVolumes } from './userVolume'
 
 /**
@@ -29,6 +30,8 @@ export interface CallMedia {
   selectAudioOutput(output: string): Promise<void>
   /** Liga ou desliga a transmissão da minha tela (o sistema pede a permissão de captura); rejeita se ela for negada. */
   setScreenShareEnabled(on: boolean): Promise<void>
+  /** Resolução e quadros da minha transmissão: guarda para a próxima e muda a que está no ar. */
+  setScreenQuality(quality: ScreenQuality): void
   /**
    * Leva o som do aparelho junto com a tela, por uma segunda conexão (docs/adr/0122); acaba sozinho com a transmissão.
    * Devolve false se este aparelho não deixa capturar o som.

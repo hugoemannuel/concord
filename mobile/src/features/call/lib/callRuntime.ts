@@ -9,6 +9,7 @@ import { createCallController } from './callController'
 import { createLiveKitMedia } from './livekitMedia'
 import { ensureCameraPermission } from './cameraPermission'
 import { ensureMicPermission } from './micPermission'
+import { bindScreenQuality } from './screenQualitySync'
 import { bindVoiceProcessing } from './voiceProcessingSync'
 import { findChannelCallId, setKnockDeps } from './knockFlow'
 import { playSound } from './sounds/soundPlayer'
@@ -22,6 +23,7 @@ bindVoiceProcessing(media)
 // O volume de cada pessoa e o meu mudo ficam salvos no aparelho: quem fechou o app mudo volta mudo.
 void useUserAudioStore.getState().hydrate()
 void useVoiceControlsStore.getState().hydrate()
+bindScreenQuality(media)
 bindAudioOutput({ list: () => media.audioOutputs(), select: (output) => media.selectAudioOutput(output) })
 // O cronômetro da chamada segue as fases da sessão (minimizar a tela não reinicia).
 trackCallClock()
