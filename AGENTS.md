@@ -43,6 +43,11 @@ e o áudio de janela no Windows (`native/concord-audio`).
     `IconButton` ou `CloseButton`; cor, texto e raio só pelos tokens; foco
     visível (`focus-ring`). A catraca `scripts/check-design.mjs` barra o diff que
     piora. → [docs/ai/exemplos/design.md](docs/ai/exemplos/design.md)
+11. **Central de Ajuda em dia antes do PR.** Se o diff altera ou adiciona algo
+    visível ao usuário final, rode a skill
+    [atualizar-ajuda](.claude/skills/atualizar-ajuda/SKILL.md) para atualizar ou
+    enriquecer os artigos relacionados em `docs/ajuda/` e regerar `site/ajuda/`
+    (`node scripts/ajuda-docs.mjs`).
 
 ## Fluxo de trabalho (da ideia ao PR)
 
@@ -51,6 +56,7 @@ e o áudio de janela no Windows (`native/concord-audio`).
 | `/ideia <texto>` | ideia vaga → spec aprovada | [docs/ai/pipeline-ideia.md](docs/ai/pipeline-ideia.md) |
 | `/feature <spec ou descrição>` | implementar até o PR | [docs/ai/pipeline-feature.md](docs/ai/pipeline-feature.md) |
 | `/bugfix <sintoma>` | corrigir com causa raiz e teste | [docs/ai/pipeline-bugfix.md](docs/ai/pipeline-bugfix.md) |
+| `/atualizar-ajuda` | atualizar/enriquecer a Central de Ajuda antes do PR | [.claude/skills/atualizar-ajuda/SKILL.md](.claude/skills/atualizar-ajuda/SKILL.md) |
 | `/servidor-proprio` | uma pessoa (mesmo leiga) quer o próprio servidor da Salinha | [docs/ai/servidor-proprio.md](docs/ai/servidor-proprio.md) |
 
 Os comandos usam as skills do plugin **superpowers** (já vinculado em
