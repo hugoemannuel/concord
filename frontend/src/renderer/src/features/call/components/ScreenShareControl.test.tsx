@@ -59,10 +59,10 @@ describe('ScreenShareControl', () => {
     const button = trigger()
     expect(button).toMatchObject({
       label: 'Opções da transmissão',
-      title: undefined,
       sharing: true,
       disabled: false
     })
+    expect(button.title).toBeUndefined()
     expect(button.popup).toEqual({ 'aria-haspopup': 'dialog', 'aria-expanded': false })
     button.onClick()
     expect(h.call.stopScreenShare).not.toHaveBeenCalled()

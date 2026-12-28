@@ -72,11 +72,11 @@ async function onAir() {
 
 /** O seletor aberto até a pessoa responder. */
 function openPicker(): { choose: (stream: MediaStream) => void; fail: (err: unknown) => void } {
-  const answer = { choose: (_: MediaStream) => {}, fail: (_: unknown) => {} }
+  const answer: { choose?: (stream: MediaStream) => void; fail?: (err: unknown) => void } = {}
   rtc.getOtherDisplayStream.mockReturnValueOnce(
     new Promise((resolve, reject) => Object.assign(answer, { choose: resolve, fail: reject }))
   )
-  return { choose: (stream) => answer.choose(stream), fail: (err) => answer.fail(err) }
+  return { choose: (stream) => answer.choose?.(stream), fail: (err) => answer.fail?.(err) }
 }
 
 beforeEach(() => {

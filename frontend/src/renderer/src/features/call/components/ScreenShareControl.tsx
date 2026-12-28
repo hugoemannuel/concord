@@ -1,6 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { useDismiss } from '../../../shared/hooks/useDismiss'
-import { createPinnablePanel, type PanelState } from '../../../shared/lib/pinnablePanel'
+import { createPinnableHost } from '../../../shared/lib/pinnableHost'
+import type { PanelState } from '../../../shared/lib/pinnablePanel'
 import { switchScreenSource } from '../lib/screenSourceSwitch'
 import { useCallStore } from '../store/callStore'
 import LiveOptionsCard from './LiveOptionsCard'
@@ -20,6 +21,12 @@ export interface ScreenShareTrigger {
   popup: { 'aria-haspopup'?: 'dialog'; 'aria-expanded'?: boolean }
 }
 
+/** Onde o painel se alinha: ao botão, ou ao começo da fileira (o pai com `relative`). */
+const ANCHOR = {
+  button: { host: 'relative z-30', panel: 'left-1/2 -translate-x-1/2' },
+  row: { host: '', panel: 'left-0' }
+}
+
 /**
  * O botão de compartilhar a tela. Sem live, o clique começa uma. Com a live no ar, passar o
  * mouse ou focar mostra as opções dela, e o clique (ou o toque) as deixa abertas: encerrar é
@@ -34,8 +41,7 @@ export default function ScreenShareControl({
   children: (trigger: ScreenShareTrigger) => React.ReactNode
   className?: string
   startLabel?: string
-  /** Onde o painel se alinha: ao botão, ou ao começo da fileira (o pai com `relative`). */
-  anchor?: 'button' | 'row'
+  anchor?: keyof typeof ANCHOR
 }): React.JSX.Element {
   const connected = useCallStore((s) => s.status === 'active')
   const canStream = useCallStore((s) => s.canStream)
@@ -43,79 +49,57 @@ export default function ScreenShareControl({
   const start = useCallStore((s) => s.startScreenShare)
   const stop = useCallStore((s) => s.stopScreenShare)
   const [state, setState] = useState<PanelState>('closed')
-  const [panel] = useState(() => createPinnablePanel({ delay: DELAY_MS, onChange: setState }))
-  const root = useRef<HTMLDivElement>(null)
+  const [host] = useState(() => createPinnableHost({ delay: DELAY_MS, onChange: setState }))
+  const visible = state !== 'closed' && sharing && connected
 
   // A live começou ou acabou (ou o botão saiu da tela): o painel recomeça fechado, antes de
   // a tela ser pintada com ele.
-  useLayoutEffect(() => () => panel.close(), [panel, sharing])
+  useLayoutEffect(() => () => host.close(), [host, sharing])
   useEffect(() => {
-    if (state === 'pinned') root.current?.querySelector<HTMLElement>('[role=dialog] button')?.focus()
-  }, [state])
+    if (state === 'pinned') host.focusPanel()
+  }, [host, state])
+  // Só fixado: espiando, um Esc dado em outro lugar traria o foco para cá.
+  const pinned = visible && state === 'pinned'
+  useDismiss(host.contains, host.dismissed, { enabled: pinned, event: 'pointerdown' })
 
-  const visible = state !== 'closed' && sharing && connected
-  /** O foco volta ao botão antes: o painel some com ele dentro, e o foco no botão reabriria. */
-  const dismiss = (): void => {
-    root.current?.querySelector('button')?.focus()
-    panel.close()
-  }
-  useDismiss(
-    (target) => root.current?.contains(target) ?? false,
-    (reason) => (reason === 'escape' ? dismiss() : panel.close()),
-    { enabled: visible && state === 'pinned', event: 'pointerdown' }
-  )
-
-  const blocked = !canStream && !sharing
-  const trigger: ScreenShareTrigger = {
-    label: sharing ? 'Opções da transmissão' : startLabel,
-    title: triggerTitle(sharing, blocked, startLabel),
-    sharing,
-    disabled: !connected || blocked,
-    onClick: () => (sharing ? panel.press() : void start()),
-    popup: sharing ? { 'aria-haspopup': 'dialog', 'aria-expanded': visible } : {}
+  const trigger: ScreenShareTrigger = sharing
+    ? {
+        label: 'Opções da transmissão',
+        sharing,
+        disabled: !connected,
+        onClick: host.press,
+        popup: { 'aria-haspopup': 'dialog', 'aria-expanded': visible }
+      }
+    : {
+        label: startLabel,
+        title: canStream ? startLabel : BLOCKED,
+        sharing,
+        disabled: !connected || !canStream,
+        onClick: () => void start(),
+        popup: {}
+      }
+  /** A ação escolhida fecha o painel antes de agir. */
+  const choose = (act: () => void) => (): void => {
+    host.dismiss()
+    act()
   }
 
   return (
     <div
-      ref={root}
-      className={`flex ${anchor === 'button' ? 'relative z-30' : ''} ${className}`}
-      onMouseEnter={() => panel.pointer(true)}
-      onMouseLeave={() => panel.pointer(false)}
-      onFocus={(event) => panel.focus((event.target as HTMLElement).matches(':focus-visible'))}
-      onBlur={(event) => {
-        const next = event.relatedTarget as Node | null
-        if (!event.currentTarget.contains(next)) panel.blur(next !== null)
-      }}
-      onKeyDown={(event) => {
-        if (event.key !== 'Escape' || !visible) return
-        event.stopPropagation()
-        dismiss()
-      }}
+      ref={host.attach}
+      className={`flex ${ANCHOR[anchor].host} ${className}`}
+      {...host.events}
+      onKeyDown={visible ? host.onKeyDown : undefined}
     >
       {children(trigger)}
       {visible && (
-        <div
-          className={`absolute bottom-full z-30 pb-3 ${
-            anchor === 'button' ? 'left-1/2 -translate-x-1/2' : 'left-0'
-          }`}
-        >
+        <div className={`absolute bottom-full z-30 pb-3 ${ANCHOR[anchor].panel}`}>
           <LiveOptionsCard
-            onSwitch={() => {
-              dismiss()
-              void switchScreenSource()
-            }}
-            onStop={() => {
-              dismiss()
-              stop()
-            }}
+            onSwitch={choose(() => void switchScreenSource())}
+            onStop={choose(stop)}
           />
         </div>
       )}
     </div>
   )
-}
-
-function triggerTitle(sharing: boolean, blocked: boolean, startLabel: string): string | undefined {
-  if (blocked) return BLOCKED
-  return sharing ? undefined : startLabel
 }
