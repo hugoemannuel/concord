@@ -326,3 +326,37 @@ func TestDBBannerComCores(t *testing.T) {
 		t.Error("o banco aceitou ângulo 360")
 	}
 }
+
+func TestDBFundoFeitoAMao(t *testing.T) {
+	f := newDBFixture(t)
+	ctx := context.Background()
+	edit := func(theme Theme) Theme {
+		t.Helper()
+		if _, _, err := f.repo.Edit(ctx, f.server, func(p Profile) (Profile, bool, error) {
+			next, _, err := applyPatch(p, f.server, Patch{Theme: &theme})
+			return next, false, err
+		}); err != nil {
+			t.Fatal(err)
+		}
+		got, err := f.repo.Profile(ctx, f.server)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got.Theme
+	}
+	custom := ThemeCustom{Colors: []string{"#112233", "#445566"}, Angle: 90, Border: "#00ff00", Text: "#ffffff", Blur: 8, Position: "bottom-right"}
+	want := Theme{Starter: "oceano", Dim: 40, Custom: &custom}
+	if got := edit(want); !reflect.DeepEqual(got, want) {
+		t.Fatalf("fundo lido = %+v (%+v)", got, got.Custom)
+	}
+	// Um app antigo troca o fundo pronto: o que foi feito à mão continua no banco.
+	if got := edit(Theme{Starter: "grafite", Dim: 50}); !reflect.DeepEqual(got, Theme{Starter: "grafite", Dim: 50, Custom: &custom}) {
+		t.Fatalf("depois do app antigo = %+v (%+v)", got, got.Custom)
+	}
+	if got := edit(Theme{Dim: 50, Custom: &ThemeCustom{}}); !reflect.DeepEqual(got, Theme{Dim: 50}) {
+		t.Fatalf("depois de restaurar = %+v (%+v)", got, got.Custom)
+	}
+	if _, err := f.db.Exec(ctx, `UPDATE server_profiles SET theme_custom = '[]' WHERE server_id = $1`, f.server); err == nil {
+		t.Error("o banco aceitou uma lista no lugar do objeto")
+	}
+}
