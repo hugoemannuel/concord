@@ -1,17 +1,9 @@
 import type { ServerPoint } from '../api/observability'
 import { numberLabel } from '../lib/reportFormat'
 import { serverSummary } from '../lib/serverSummary'
+import { StatTile, TileGrid } from '../../../shared/ui/StatTile'
 import { LineChart } from './LineChart'
 import { Panel } from './Panel'
-
-function Tile({ label, value }: { label: string; value: string }): React.JSX.Element {
-  return (
-    <div className="flex min-w-0 flex-col gap-0.5 rounded-lg bg-surface p-3">
-      <span className="text-ds-sm text-gray-400">{label}</span>
-      <span className="text-lg font-semibold tabular-nums text-strong">{value}</span>
-    </div>
-  )
-}
 
 /** Banda, CPU e carga do LiveKit/VPS no período (livekit_metrics). */
 export function ServerSection({ points }: { points: ServerPoint[] }): React.JSX.Element {
@@ -27,12 +19,12 @@ export function ServerSection({ points }: { points: ServerPoint[] }): React.JSX.
           aparece mesmo assim.
         </p>
       )}
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-        <Tile label="Pico de saída" value={`${numberLabel(summary.peakMbpsOut)} Mbps`} />
-        <Tile label="Pico de pessoas" value={String(summary.peakParticipants)} />
-        <Tile label="Pico de CPU da VPS" value={`${numberLabel(summary.peakHostCpu, 0)}%`} />
-        <Tile label="Perda média na descida" value={`${numberLabel(summary.avgLossOut)}%`} />
-      </div>
+      <TileGrid>
+        <StatTile label="Pico de saída" value={`${numberLabel(summary.peakMbpsOut)} Mbps`} />
+        <StatTile label="Pico de pessoas" value={String(summary.peakParticipants)} />
+        <StatTile label="Pico de CPU da VPS" value={`${numberLabel(summary.peakHostCpu, 0)}%`} />
+        <StatTile label="Perda média na descida" value={`${numberLabel(summary.avgLossOut)}%`} />
+      </TileGrid>
       <div className="grid gap-3 lg:grid-cols-2">
         <LineChart
           title="Banda do LiveKit"

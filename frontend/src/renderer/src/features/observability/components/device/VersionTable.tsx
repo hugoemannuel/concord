@@ -26,7 +26,7 @@ export function VersionTable({ rows }: { rows: DeviceVersionRow[] }): React.JSX.
       {rows.length === 0 ? (
         <Empty>Sem dados no período.</Empty>
       ) : (
-        <ScrollTable head={HEAD}>
+        <ScrollTable label="Por versão do app" head={HEAD}>
           {rows.map((r) => (
             <tr key={`${r.app_version}-${r.target}`}>
               <td className="text-strong">{versionLabel(r.app_version, r.target)}</td>

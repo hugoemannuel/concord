@@ -21,7 +21,7 @@ export function StateBaseline({ rows }: { rows: DeviceBaselineRow[] }): React.JS
       {rows.length === 0 ? (
         <Empty>Sem dados no período.</Empty>
       ) : (
-        <ScrollTable head={HEAD}>
+        <ScrollTable label="Consumo típico por estado" head={HEAD}>
           {rows.map((r) => (
             <tr key={r.state}>
               <td className="text-strong">{stateLabel(r.state)}</td>
