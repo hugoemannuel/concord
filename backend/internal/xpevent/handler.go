@@ -12,8 +12,8 @@ import (
 
 type source interface {
 	Active() ActiveView
-	Start(ctx context.Context, kind Kind, d time.Duration) (Event, error)
-	CancelActive(ctx context.Context) error
+	StartBy(ctx context.Context, actorID string, kind Kind, d time.Duration) (Event, error)
+	CancelActiveBy(ctx context.Context, actorID string) error
 }
 
 type Handler struct {
@@ -36,7 +36,10 @@ var httpErrors = []struct {
 }{
 	{ErrInvalid, http.StatusBadRequest},
 	{ErrNoActive, http.StatusNotFound},
+	{ErrNotFound, http.StatusNotFound},
 	{ErrHoliday, http.StatusConflict},
+	{ErrConflict, http.StatusConflict},
+	{ErrNotEditable, http.StatusConflict},
 }
 
 // fail traduz o erro do domínio (o resto vira 500).
@@ -76,7 +79,12 @@ func (h *Handler) Start(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "pedido inválido"})
 		return
 	}
-	ev, err := h.service.Start(c.Request.Context(), in.Kind, time.Duration(in.Minutes)*time.Minute)
+	duration, err := minutesDuration(in.Minutes)
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	ev, err := h.service.StartBy(c.Request.Context(), c.GetString("userID"), in.Kind, duration)
 	if err != nil {
 		fail(c, err)
 		return
@@ -88,7 +96,7 @@ func (h *Handler) Cancel(c *gin.Context) {
 	if !h.isTech(c) {
 		return
 	}
-	if err := h.service.CancelActive(c.Request.Context()); err != nil {
+	if err := h.service.CancelActiveBy(c.Request.Context(), c.GetString("userID")); err != nil {
 		fail(c, err)
 		return
 	}

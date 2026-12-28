@@ -52,6 +52,14 @@ describe('AdminPage', () => {
     for (const tab of ADMIN_TABS) expect(html).toContain(`>${tab.label}</button>`)
   })
 
+  it('aba Eventos de XP fica logo após Desempenho e seleciona em /admin/eventos-xp', () => {
+    const ids = ADMIN_TABS.map((t) => t.id)
+    expect(ids.indexOf('eventos-xp')).toBe(ids.indexOf('desempenho') + 1)
+    const html = render('/admin/eventos-xp')
+    expect(selected(html, 'eventos-xp')).toBe(true)
+    expect(html).toMatch(/role="tabpanel"[^>]*aria-labelledby="admin-tab-eventos-xp"/)
+  })
+
   it('sem aba ou aba desconhecida não desenha o painel (vai para a primeira)', () => {
     expect(render('/admin/nao-existe')).not.toContain('role="tabpanel"')
   })

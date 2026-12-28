@@ -38,9 +38,23 @@ func TestRepositoryDB(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	last, err := repo.LatestDrawn(ctx)
+	last, err := repo.LatestNonCancelledDrawn(ctx)
 	if err != nil || last == nil || last.ID != drawn.ID || last.Kind != KindMaratona || last.Percent != 200 {
-		t.Fatalf("latest = %+v, %v", last, err)
+		t.Fatalf("latest non cancelled = %+v, %v", last, err)
+	}
+	started, err := repo.LatestStartedDrawn(ctx, base.Add(time.Hour))
+	if err != nil || started == nil || started.ID != drawn.ID {
+		t.Fatalf("latest started = %+v, %v", started, err)
+	}
+	found, err := repo.FindByID(ctx, manual.ID)
+	if err != nil || found == nil || found.ID != manual.ID || !found.Manual {
+		t.Fatalf("find by id = %+v, %v", found, err)
+	}
+	manual.Kind = KindHappyHour
+	manual.EndsAt = manual.StartsAt.Add(3 * time.Hour)
+	updated, err := repo.Update(ctx, manual)
+	if err != nil || updated.Kind != KindHappyHour || !updated.EndsAt.Equal(manual.EndsAt) {
+		t.Fatalf("update = %+v, %v", updated, err)
 	}
 	pending, err := repo.Pending(ctx, base)
 	if err != nil || len(pending) != 2 || !pending[1].Manual {
@@ -51,5 +65,12 @@ func TestRepositoryDB(t *testing.T) {
 	}
 	if pending, _ = repo.Pending(ctx, base); len(pending) != 1 {
 		t.Errorf("depois de cancelar = %+v", pending)
+	}
+	history, err := repo.History(ctx, base, 10)
+	if err != nil || len(history) == 0 || history[0].ID != manual.ID || history[0].CancelledAt == nil {
+		t.Errorf("history = %+v, %v", history, err)
+	}
+	if _, err := repo.Update(ctx, manual); err != ErrNotFound {
+		t.Errorf("update cancelado = %v, quero ErrNotFound", err)
 	}
 }

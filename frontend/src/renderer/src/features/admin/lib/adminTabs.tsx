@@ -6,6 +6,7 @@ import OverviewTab from '../components/overview/OverviewTab'
 import ServersTab from '../components/servers/ServersTab'
 import UsersTab from '../components/users/UsersTab'
 import ApmTab from '../../apm/components/ApmTab'
+import XpEventsAdminTab from '../../xpEvents/components/admin/XpEventsAdminTab'
 
 // Registro das abas do painel do time /admin (ADR 0097).
 // Aba nova = uma entrada aqui: `id` vira a URL (/admin/<id>), `label` é o texto
@@ -26,5 +27,6 @@ export const ADMIN_TABS: AdminTab[] = [
   { id: 'avisos', label: 'Avisos', Component: AvisosTab },
   { id: 'apoio', label: 'Apoio', Component: ApoioTab },
   { id: 'auditoria', label: 'Auditoria', Component: AuditTab },
-  { id: 'desempenho', label: 'Desempenho', Component: ApmTab }
+  { id: 'desempenho', label: 'Desempenho', Component: ApmTab },
+  { id: 'eventos-xp', label: 'Eventos de XP', Component: XpEventsAdminTab }
 ]
