@@ -3,6 +3,8 @@ import type { ServerRow } from '../../api/admin'
 import { levelLabel } from '../../lib/accounts'
 import { dateLabel, plural } from '../../lib/format'
 import { serverRowId } from '../../lib/rowIds'
+import { serverMarkers } from '../../lib/serverActions'
+import { Markers } from '../Markers'
 
 /** Os servidores da busca; clicar abre o detalhe. */
 export function ServerList({
@@ -40,6 +42,7 @@ export function ServerList({
                   .filter(Boolean)
                   .join(' · ')}
               </span>
+              <Markers items={serverMarkers(s)} />
             </span>
           </button>
         </li>

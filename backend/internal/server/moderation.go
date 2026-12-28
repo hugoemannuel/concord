@@ -83,6 +83,9 @@ func (m *Moderation) check(ctx context.Context, serverID, actorID, targetID stri
 	if err != nil {
 		return nil, err
 	}
+	if snap.Suspended {
+		return nil, permission.ErrServerSuspended
+	}
 	if !snap.IsMember(actorID) {
 		return nil, permission.ErrNotMember
 	}
@@ -168,6 +171,9 @@ func (m *Moderation) requireBan(ctx context.Context, serverID, actorID string) e
 	if err != nil {
 		return err
 	}
+	if snap.Suspended {
+		return permission.ErrServerSuspended
+	}
 	if !snap.IsMember(actorID) {
 		return permission.ErrNotMember
 	}
@@ -177,13 +183,13 @@ func (m *Moderation) requireBan(ctx context.Context, serverID, actorID string) e
 	return nil
 }
 
-// Leave: o próprio membro sai. O dono não sai (apaga o servidor).
+// Leave: o próprio membro sai (mesmo em servidor suspenso). O dono não sai (apaga o servidor).
 func (m *Moderation) Leave(ctx context.Context, serverID, userID string) error {
 	snap, err := m.perms.Snapshot(ctx, serverID)
 	if err != nil {
 		return err
 	}
-	if !snap.IsMember(userID) {
+	if _, ok := snap.MemberRoles[userID]; !ok {
 		return permission.ErrNotMember
 	}
 	if snap.IsOwner(userID) {

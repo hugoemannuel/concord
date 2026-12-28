@@ -59,6 +59,35 @@ describe('ServerDetailView', () => {
     )
     expect(html).toContain('Nível 2')
     expect(html).toContain('Não tem')
+    expect(html).toContain('Ativo')
     expect(html).not.toContain('Mostrando os')
+  })
+  it('exibe selos Oficial/Suspenso, motivo, links ativos e resumo de descrição/tag', () => {
+    const html = render(
+      server({
+        official: true,
+        suspended_at: '2026-12-28T15:00:00Z',
+        suspended_reason: 'Spam organizado',
+        active_invite_links: 3,
+        has_invite_name: true,
+        profile: {
+          has_icon: true,
+          description: 'Servidor oficial da galera',
+          has_banner: false,
+          has_strip: false,
+          tag_name: 'SLH'
+        }
+      })
+    )
+    expect(html).toContain('Oficial')
+    expect(html).toContain('Suspenso')
+    expect(html).toContain('Motivo da suspensão')
+    expect(html).toContain('Spam organizado')
+    expect(html).toContain('Links ativos')
+    expect(html).toContain('3 (com link próprio)')
+    expect(html).toContain('Descrição')
+    expect(html).toContain('Servidor oficial da galera')
+    expect(html).toContain('Tag')
+    expect(html).toContain('SLH')
   })
 })

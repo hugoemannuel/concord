@@ -13,10 +13,8 @@ import (
 // Convites do Service: o direto a um amigo e o do código do link.
 
 func (s *Service) InviteUser(ctx context.Context, serverID string, inviterID string, inviteeID string) error {
-	if banned, err := s.repository.IsBanned(ctx, serverID, inviteeID); err != nil {
+	if err := s.checkCanInvite(ctx, serverID, inviteeID); err != nil {
 		return err
-	} else if banned {
-		return ErrBanned
 	}
 	invite := &ServerInvite{
 		ID:        uuid.New().String(),
@@ -31,6 +29,21 @@ func (s *Service) InviteUser(ctx context.Context, serverID string, inviterID str
 		ServerID: serverID, ActorID: inviterID, Action: audit.InviteCreate,
 		TargetType: audit.TargetMember, TargetID: inviteeID,
 	})
+	return nil
+}
+
+func (s *Service) checkCanInvite(ctx context.Context, serverID, inviteeID string) error {
+	store := s.enterStore()
+	if suspended, err := store.IsSuspended(ctx, serverID); err != nil {
+		return err
+	} else if suspended {
+		return ErrServerSuspended
+	}
+	if banned, err := store.IsBanned(ctx, serverID, inviteeID); err != nil {
+		return err
+	} else if banned {
+		return ErrBanned
+	}
 	return nil
 }
 

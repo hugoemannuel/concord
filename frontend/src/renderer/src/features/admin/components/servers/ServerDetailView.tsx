@@ -6,22 +6,35 @@ import type { ServerDetail } from '../../api/admin'
 import { channelTypeLabel, levelLabel, personName } from '../../lib/accounts'
 import { userLink } from '../../lib/adminRoute'
 import { countLabel, dateLabel } from '../../lib/format'
+import {
+  serverMarkers,
+  serverProfileTextEntries,
+  serverSituation
+} from '../../lib/serverActions'
 import { DetailHeading } from '../DetailHeading'
 import { DetailList, DetailRow } from '../DetailList'
+import { Markers } from '../Markers'
 
 const linkClass = 'focus-ring rounded text-brand hover:underline'
 
-/** O servidor em leitura: dono, números, canais e membros (até 100). */
+function inviteLinksLabel(server: ServerDetail): string {
+  const count = countLabel(server.active_invite_links ?? 0)
+  return server.has_invite_name ? `${count} (com link próprio)` : count
+}
+
+/** O detalhe do servidor: dono, situação, convites, perfil, canais e membros (até 100). */
 export function ServerDetailView({ server }: { server: ServerDetail }): React.JSX.Element {
   const members = server.members_list ?? []
   const channels = server.channels ?? []
+  const reason = server.suspended_at ? server.suspended_reason?.trim() : ''
   return (
     <div className="flex flex-col gap-4">
       <div className="flex min-w-0 items-center gap-3">
         <ServerIcon name={server.name} iconUrl={server.icon_url} size="lg" />
-        <div className="flex min-w-0 flex-col">
+        <div className="flex min-w-0 flex-col gap-1">
           <DetailHeading>{server.name}</DetailHeading>
           <code className="break-all text-ds-xs text-muted">{server.id}</code>
+          <Markers items={serverMarkers(server)} />
         </div>
       </div>
       <DetailList>
@@ -30,11 +43,23 @@ export function ServerDetailView({ server }: { server: ServerDetail }): React.JS
             {personName(server.owner)} (@{server.owner.username})
           </Link>
         </DetailRow>
+        <DetailRow label="Situação">{serverSituation(server)}</DetailRow>
+        {reason && (
+          <DetailRow label="Motivo da suspensão">
+            <span className="break-words">{reason}</span>
+          </DetailRow>
+        )}
         <DetailRow label="Criado em">{dateLabel(server.created_at)}</DetailRow>
         <DetailRow label="Nível">{levelLabel(server.level) ?? 'Sem nível'}</DetailRow>
         <DetailRow label="Membros">{countLabel(server.members)}</DetailRow>
         <DetailRow label="Convites pendentes">{countLabel(server.invites_pending)}</DetailRow>
         <DetailRow label="Link de convite">{server.has_invite_link ? 'Tem' : 'Não tem'}</DetailRow>
+        <DetailRow label="Links ativos">{inviteLinksLabel(server)}</DetailRow>
+        {serverProfileTextEntries(server.profile).map((entry) => (
+          <DetailRow key={entry.label} label={entry.label}>
+            <span className="break-words">{entry.value}</span>
+          </DetailRow>
+        ))}
       </DetailList>
       <section aria-labelledby="admin-canais" className="flex flex-col gap-2">
         <SectionHeader as="h3" id="admin-canais" count={channels.length}>
