@@ -21,7 +21,7 @@ export function ScreensView({
   onOpen
 }: ApmViewProps): React.JSX.Element {
   const list = useApmData(fetchRenderOverview, url.item ? null : windowQuery(url), version)
-  useReturnFocus(url.item)
+  useReturnFocus(url.item, list.data !== null)
   if (url.item)
     return (
       <ScreenDetailView

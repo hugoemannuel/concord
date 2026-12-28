@@ -79,4 +79,9 @@ describe('tabela de rotas', () => {
     expect(hasRouteFilter(none)).toBe(false)
     expect(hasRouteFilter({ ...none, method: 'GET' })).toBe(true)
   })
+
+  it('pedido sem rota não vira um método', () => {
+    expect(methodsIn([...rows, row('(sem rota)')])).toEqual(['GET', 'POST'])
+    expect(pathOf('(sem rota)')).toBe('(sem rota)')
+  })
 })

@@ -39,15 +39,16 @@ export const ROUTE_CHIPS: { id: string; label: string; test: (row: EndpointRow) 
   }
 ]
 
-export const methodOf = (route: string): string => route.split(' ', 1)[0]
+/** O método, ou vazio no grupo dos pedidos sem rota ("(sem rota)"). */
+export const methodOf = (route: string): string => /^[A-Z]+(?= )/.exec(route)?.[0] ?? ''
 
 /** O caminho sem o método e sem o /api, que toda rota tem. */
 export const pathOf = (route: string): string =>
-  route.slice(methodOf(route).length + 1).replace(/^\/api(?=\/)/, '')
+  route.slice(methodOf(route).length).trimStart().replace(/^\/api(?=\/)/, '')
 
 /** Os métodos que aparecem na lista, em ordem alfabética. */
 export const methodsIn = (rows: EndpointRow[]): string[] =>
-  [...new Set(rows.map((r) => methodOf(r.route)))].sort()
+  [...new Set(rows.map((r) => methodOf(r.route)))].filter(Boolean).sort()
 
 type RouteFilter = Pick<ApmUrl, 'search' | 'only' | 'method' | 'sort'>
 

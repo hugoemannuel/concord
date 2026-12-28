@@ -15,7 +15,7 @@ import { QueryDetailView } from './QueryDetailView'
 export function QueriesView(props: ApmViewProps): React.JSX.Element {
   const { url, version, onRetry, onOpen } = props
   const list = useApmData(fetchQueries, url.item ? null : windowQuery(url), version)
-  useReturnFocus(url.item)
+  useReturnFocus(url.item, list.data !== null)
   if (url.item)
     return (
       <QueryDetailView
