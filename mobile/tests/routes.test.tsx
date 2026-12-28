@@ -228,7 +228,7 @@ describe('rotas do app', () => {
       }
     ])
     await renderRouter('./app', { initialUrl: '/dm/d1?name=Zed&type=dm' })
-    await fireEvent.press(await screen.findByRole('button', { name: 'Zed' }))
+    await fireEvent.press(await screen.findByRole('button', { name: /^Zed, @zed/ }))
     expect((await screen.findAllByText(/^zed/)).length).toBeGreaterThan(0)
   })
 

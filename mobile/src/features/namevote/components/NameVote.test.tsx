@@ -133,7 +133,7 @@ describe('votação do nome', () => {
   })
 
   it('sem votação ligada, o link vai para o navegador', () => {
-    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true)
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
     openLink(link)
     expect(openURL).toHaveBeenCalledWith(link)
   })

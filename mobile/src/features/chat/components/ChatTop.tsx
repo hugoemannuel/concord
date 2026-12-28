@@ -7,6 +7,7 @@ import { PinnedMessagesSheet } from '../../pins/components/PinnedMessagesSheet'
 import { useChannelPins } from '../../pins/hooks/useChannelPins'
 import { SearchSheet } from '../../search/components/SearchSheet'
 import type { SearchScope } from '../../search/api/search'
+import { useConversationTop } from '../hooks/useConversationTop'
 import { ChannelHeader } from './ChannelHeader'
 import { ChannelOptionsSheet } from './ChannelOptionsSheet'
 import { useNotifySettingsStore } from '../../notifications/store/notifySettingsStore'
@@ -75,6 +76,7 @@ export function ChatTop({ kind, id, title, prefix, serverId, onBack, onPressName
   const channelServer = kind === 'channel' ? serverId : undefined
   const { pins, loaded, unpin } = useChannelPins(kind === 'channel' ? id : null)
   const serverName = useServersStore((s) => s.servers.find((sv) => sv.id === channelServer)?.name)
+  const conversation = useConversationTop(kind === 'conversation' ? id : null, title)
   const scope = searchScopeOf(kind, id, channelServer)
   const close = () => setPanel(null)
   const jump = (messageId: string) => {
@@ -86,7 +88,8 @@ export function ChatTop({ kind, id, title, prefix, serverId, onBack, onPressName
       <ChannelHeader
         name={title}
         prefix={prefix}
-        subtitle={topic?.subtitle}
+        avatar={conversation.avatar}
+        subtitle={topic?.subtitle ?? conversation.subtitle}
         onBack={onBack}
         onPressName={onPressName}
         onCall={onCall}
