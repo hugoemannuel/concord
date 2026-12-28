@@ -6,9 +6,9 @@ import { ensureMediaToken, invalidateMediaToken } from '../store/mediaToken'
 /**
  * URL autenticada de um anexo, montada só quando active vira true. A URL é
  * fixada na primeira vez. Se o arquivo falhar (token vencido), tenta uma vez
- * com token novo; na segunda falha, failed = true. Igual ao desktop.
+ * com token novo; na segunda falha, failed = true (retry começa de novo).
  */
-export function useMediaSrc(attachmentId: string, active: boolean): { src: string | null; onError: () => void; failed: boolean } {
+export function useMediaSrc(attachmentId: string, active: boolean): { src: string | null; onError: () => void; failed: boolean; retry: () => void } {
   const [src, setSrc] = useState<string | null>(null)
   const [usedToken, setUsedToken] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
@@ -41,5 +41,11 @@ export function useMediaSrc(attachmentId: string, active: boolean): { src: strin
     setSrc(null)
   }, [retried, usedToken])
 
-  return { src, onError, failed }
+  const retry = useCallback(() => {
+    setRetried(false)
+    setSrc(null)
+    setFailed(false)
+  }, [])
+
+  return { src, onError, failed, retry }
 }

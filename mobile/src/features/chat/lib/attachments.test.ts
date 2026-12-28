@@ -1,6 +1,6 @@
 import type { Attachment } from '../api/messages'
 import { acceptFiles, canSubmit, classifyFile, draftStatus, uploadErrorMessage, type PickedFile } from './attachments'
-import { fitGif, fitMedia, formatBytes, formatDuration, mediaFileUrl, playableDuration, splitAttachments, stickerFileUrl } from './attachments'
+import { fitGif, fitMedia, formatBytes, formatDuration, mediaFileUrl, groupAttachments, isTextFile, playableDuration, stickerFileUrl } from './attachments'
 
 const att = (kind: Attachment['kind']): Attachment => ({ id: kind, kind, content_type: 'x/y', filename: 'f', size_bytes: 1 })
 
@@ -29,10 +29,13 @@ describe('anexos', () => {
     expect(stickerFileUrl('https://a/api', 's/1', 't')).toBe('https://a/api/stickers/s%2F1/file?token=t')
     expect(stickerFileUrl('https://a/api', 's1')).toBe('https://a/api/stickers/s1/file')
   })
-  it('splitAttachments separa áudio do resto', () => {
-    const { visual, audios } = splitAttachments([att('image'), att('audio'), att('video')])
-    expect(visual.map((a) => a.kind)).toEqual(['image', 'video'])
-    expect(audios.map((a) => a.kind)).toEqual(['audio'])
+  it('groupAttachments põe cada tipo no seu lugar, sem perder o arquivo comum', () => {
+    const groups = groupAttachments([att('image'), att('audio'), att('file'), att('video')])
+    expect(Object.fromEntries(Object.entries(groups).map(([place, list]) => [place, list.map((a) => a.kind)]))).toEqual({ images: ['image'], videos: ['video'], audios: ['audio'], files: ['file'] })
+  })
+  it('isTextFile: só arquivo comum que o servidor viu como texto', () => {
+    expect(isTextFile({ kind: 'file', content_type: 'text/plain; charset=utf-8' })).toBe(true)
+    expect(isTextFile({ kind: 'file', content_type: 'application/pdf' })).toBe(false)
   })
 })
 

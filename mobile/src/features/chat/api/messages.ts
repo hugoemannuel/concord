@@ -11,7 +11,8 @@ export interface MessageAuthor extends CosmeticLook {
   is_bot?: boolean
 }
 
-export type AttachmentKind = 'image' | 'video' | 'audio'
+/** `file`: qualquer outro arquivo (PDF, zip, texto…), que aparece como cartão. */
+export type AttachmentKind = 'image' | 'video' | 'audio' | 'file'
 
 export interface Attachment {
   id: string
