@@ -1,5 +1,5 @@
-import { useId } from 'react'
 import { STATUS_META, type PresenceStatus } from '../../features/friends/lib/presenceStatus'
+import { STATUS_SHAPE } from './statusShape'
 
 /**
  * Ícone do status como no Discord: bolinha (online), lua (ausente), bolinha
@@ -15,25 +15,9 @@ function StatusIcon({
   size?: number
   className?: string
 }): React.JSX.Element {
-  const maskId = useId()
-  const color = STATUS_META[status].color
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 10 10"
-      aria-hidden="true"
-      className={`shrink-0 ${className}`}
-    >
-      <mask id={maskId}>
-        <circle cx="5" cy="5" r="5" fill="white" />
-        {status === 'idle' && <circle cx="2.5" cy="2.5" r="3.75" fill="black" />}
-        {status === 'dnd' && <rect x="2" y="4" width="6" height="2" rx="1" fill="black" />}
-        {(status === 'invisible' || status === 'offline') && (
-          <circle cx="5" cy="5" r="2.5" fill="black" />
-        )}
-      </mask>
-      <circle cx="5" cy="5" r="5" style={{ fill: color }} mask={`url(#${maskId})`} />
+    <svg width={size} height={size} viewBox="0 0 10 10" aria-hidden="true" className={`shrink-0 ${className}`}>
+      <path d={STATUS_SHAPE[status]} fillRule="evenodd" style={{ fill: STATUS_META[status].color }} />
     </svg>
   )
 }

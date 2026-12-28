@@ -38,7 +38,12 @@ func (a *app) wireAccountDeletion(passwords *auth.AccountHandler) {
 func (a *app) setDeletionFiles(deletion *accountdeletion.Service) {
 	dir := func(parts ...string) string { return filepath.Join(append([]string{a.uploadsDir}, parts...)...) }
 	profile := dir(user.ProfileMediaDir)
-	deletion.SetFiles(accountdeletion.KindProfile, mustStore(profile, "profile media dir"), mustStore(filepath.Join(profile, "static"), "profile media dir"))
+	deletion.SetFiles(
+		accountdeletion.KindProfile,
+		mustStore(profile, "profile media dir"),
+		mustStore(filepath.Join(profile, "static"), "profile media dir"),
+		mustStore(filepath.Join(profile, user.SmallMediaDir), "small profile media dir"),
+	)
 	deletion.SetFiles(accountdeletion.KindEntrance, mustStore(filepath.Join(profile, user.EntranceSound.Dir), "entrance sounds dir"))
 	deletion.SetFiles(accountdeletion.KindExit, mustStore(filepath.Join(profile, user.ExitSound.Dir), "exit sounds dir"))
 	deletion.SetFiles(accountdeletion.KindLive, mustStore(filepath.Join(profile, user.LiveSound.Dir), "live sounds dir"))

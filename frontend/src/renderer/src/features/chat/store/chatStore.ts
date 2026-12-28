@@ -23,13 +23,13 @@ import { IDLE_CHAT } from './chatIdle'
 import { clearDeletedReplyTarget, replacePoll, withUpdatedMessage } from '../lib/roomMessages'
 import { dispatchWsEvent } from './wsEvents/dispatch'
 import { chatListActions } from './chatListsLoad'
+import { cancelListsResync, scheduleListsResync } from './chatListsResync'
 import type { ChatWsContext } from './wsEvents/context'
 import { withMessagePage } from '../lib/messagePages'
 import { requestUpdateCheck } from '../../updates/lib/appUpdate'
 import type { ConversationSummary } from '../api/conversations'
 import { markConversationRead } from '../api/conversations'
 import { useServerStore } from '../../servers/store/serverStore'
-import { useFriendStore } from '../../friends/store/friendStore'
 import { useCallStore } from '../../call/store/callStore'
 import { useBoostStore } from '../../levels/store/boostStore'
 import { useLevelStore } from '../../levels/store/levelStore'
@@ -141,10 +141,6 @@ const openRooms = new Map<RoomKey, { loaded: boolean }>()
 
 /** Diz se a sala está aberta em algum ChatPane (usado pela navegação histórica). */
 export const isChatRoomOpen = (room: RoomKey): boolean => openRooms.has(room)
-
-/** Releitura de presença e listas depois de reconectar (ver resyncAfterReconnect). */
-const LISTS_RESYNC_DELAY_MS = 3000
-let listsResyncTimer: ReturnType<typeof setTimeout> | null = null
 
 /** O navegador avisa que a rede voltou: tenta o WS na hora, sem esperar o backoff. */
 const handleOnline = (): void => {
@@ -300,8 +296,7 @@ export const useChatStore = create<ChatState>()((set, get) => ({
     window.removeEventListener('online', handleOnline)
     window.removeEventListener('offline', handleOffline)
     useConnectionStore.getState().wsEvent({ type: 'stop' })
-    if (listsResyncTimer) clearTimeout(listsResyncTimer)
-    listsResyncTimer = null
+    cancelListsResync()
     get().reset()
     useLevelStore.getState().reset()
     useBoostStore.getState().reset()
@@ -528,28 +523,7 @@ export const useChatStore = create<ChatState>()((set, get) => ({
       }
     }
 
-    const refreshLists = async (): Promise<void> => {
-      if (!sameSession()) return
-      const servers = useServerStore.getState()
-      const currentServerId = servers.currentServer?.id
-      await Promise.all([
-        get().fetchConversations(),
-        get().fetchPresenceFor(Object.keys(get().presence)),
-        get().fetchChannelsForServers(Object.keys(get().channelsByServer)),
-        servers.fetchServers(),
-        currentServerId ? servers.fetchChannels(currentServerId) : Promise.resolve(),
-        useFriendStore.getState().loadAll(),
-        useLevelStore.getState().loadMe()
-      ])
-    }
-    // Presença e listas esperam os outros apps reconectarem também (no deploy
-    // todos caem juntos): lida cedo demais, a presença mostraria todo mundo
-    // offline por um instante.
-    if (listsResyncTimer) clearTimeout(listsResyncTimer)
-    listsResyncTimer = setTimeout(() => {
-      listsResyncTimer = null
-      void refreshLists()
-    }, LISTS_RESYNC_DELAY_MS)
+    scheduleListsResync(get)
     await Promise.all(rooms.map(resyncRoom))
   },
 

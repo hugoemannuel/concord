@@ -1,5 +1,55 @@
 @import './nameFonts.css';
 
+/* Degradê que anda (arco-íris, degradê animado, fogo e brilho). Mexer a posição de um
+   fundo recortado no texto redesenha a página a cada quadro, e numa lista com muita
+   gente isso pesa mais que todo o resto do app. Por isso há dois jeitos:
+   - em repouso, uma cópia do nome com o degradê adiantado aparece e some por cima
+     (só opacity, que a placa de vídeo faz sozinha);
+   - com o mouse ou o foco em cima, e no cartão de perfil (.name-full), o degradê
+     corre de verdade (--name-run). */
+:is(.name-rainbow, .name-flow, .name-fire, .name-shimmer),
+.name-typewriter {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+:is(.name-rainbow, .name-flow, .name-fire, .name-shimmer)::after {
+  content: attr(data-text);
+  content: attr(data-text) / '';
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: inherit;
+  pointer-events: none;
+  background-image: inherit;
+  background-size: inherit;
+  background-position: var(--name-ahead, 100% 0);
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: name-ahead var(--name-beat, 1.5s) ease-in-out infinite alternate;
+}
+:is(.name-rainbow, .name-flow, .name-fire, .name-shimmer):is(:hover, .name-full *),
+:is(button, .role-paint-host):is(:hover, :focus-visible, :focus-within) :is(.name-rainbow, .name-flow, .name-fire, .name-shimmer) {
+  animation: var(--name-run);
+}
+:is(.name-rainbow, .name-flow, .name-fire, .name-shimmer):is(:hover, .name-full *)::after,
+:is(button, .role-paint-host):is(:hover, :focus-visible, :focus-within) :is(.name-rainbow, .name-flow, .name-fire, .name-shimmer)::after {
+  display: none;
+}
+
+@keyframes name-ahead {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .name-rainbow {
   background-image: linear-gradient(
     90deg,
@@ -15,7 +65,9 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: name-rainbow 4s linear infinite;
+  /* Pouco adiante: a troca passa por cores vizinhas, sem acinzentar no meio. */
+  --name-ahead: 40% 0;
+  --name-run: name-rainbow 4s linear infinite;
 }
 
 .name-pulse {
@@ -59,13 +111,12 @@
   animation: name-rainbow 8s linear infinite;
 }
 
-/* Efeitos novos. Só CSS: transform/opacity quando dá (compositor), e os de
-   fundo recortado no texto (degradê, fogo, brilho) mexem só a posição do fundo,
-   como o arco-íris. Nada roda JS por quadro. */
+/* Efeitos novos. Só CSS, e em repouso só transform/opacity (o teste
+   endlessAnimations.test.ts cobra). Nada roda JS por quadro. */
 
 .name-flow {
   background-size: 200% 100%;
-  animation: name-rainbow 3s linear infinite;
+  --name-run: name-rainbow 3s linear infinite;
 }
 
 /* Neon pulsante: o brilho fixo no texto e uma cópia mais forte por cima que
@@ -88,8 +139,8 @@
   animation: name-glow 2.4s ease-in-out infinite;
 }
 
-/* Glitch: duas cópias (vermelha e ciano) deslocadas que piscam em fatias
-   num trecho curto do ciclo; o resto do tempo ficam escondidas. */
+/* Glitch: duas cópias (a metade de cima em vermelho, a de baixo em ciano) que piscam
+   deslocadas num trecho curto do ciclo; o resto do tempo ficam escondidas. */
 .name-glitch {
   position: relative;
 }
@@ -103,10 +154,12 @@
 }
 .name-glitch::before {
   color: #ff2a6d;
+  clip-path: inset(0 0 48% 0);
   animation: name-glitch-a 2.8s steps(1, end) infinite;
 }
 .name-glitch::after {
   color: #05d9e8;
+  clip-path: inset(52% 0 0 0);
   animation: name-glitch-b 2.8s steps(1, end) infinite;
 }
 
@@ -117,7 +170,9 @@
   background-clip: text;
   color: transparent;
   filter: drop-shadow(0 0 3px rgb(255 98 0 / 0.65));
-  animation: name-fire 1.4s linear infinite;
+  --name-ahead: 0 -100%;
+  --name-beat: 0.7s;
+  --name-run: name-fire 1.4s linear infinite;
 }
 
 .name-wave-ch {
@@ -129,7 +184,10 @@
 
 .name-shimmer {
   background-size: 250% 100%;
-  animation: name-shimmer 2.6s linear infinite;
+  background-position: 100% 0;
+  --name-ahead: 50% 0;
+  --name-beat: 1.3s;
+  --name-run: name-shimmer 2.6s linear infinite;
 }
 
 /* Brilhos: duas estrelinhas em volta do nome (só opacity/transform). */
@@ -158,10 +216,21 @@
   animation-delay: 0.9s;
 }
 
-/* Digitando: o nome aparece em passos (um por letra), para e recomeça. */
-.name-typewriter {
-  clip-path: inset(0 100% 0 0);
-  animation: name-type 4.5s steps(var(--name-steps, 8), end) infinite;
+/* Digitando: o nome aparece em passos (um por letra), para e recomeça. Uma janela
+   entra pela esquerda e o texto anda o mesmo tanto para o outro lado, então ele fica
+   parado e vai sendo descoberto. */
+.name-type-window,
+.name-type-window > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: 4.5s steps(var(--name-steps, 8), end) infinite;
+}
+.name-type-window {
+  animation-name: name-type-window;
+}
+.name-type-window > span {
+  animation-name: name-type-text;
 }
 
 .name-chrome {
@@ -201,22 +270,18 @@
   100% {
     opacity: 0;
     transform: none;
-    clip-path: none;
   }
   88% {
     opacity: 0.9;
     transform: translate(-2px, 0);
-    clip-path: inset(10% 0 55% 0);
   }
   92% {
     opacity: 0.9;
     transform: translate(2px, 1px);
-    clip-path: inset(60% 0 8% 0);
   }
   96% {
     opacity: 0.9;
     transform: translate(-1px, -1px);
-    clip-path: inset(30% 0 40% 0);
   }
 }
 
@@ -226,22 +291,18 @@
   100% {
     opacity: 0;
     transform: none;
-    clip-path: none;
   }
   88% {
     opacity: 0.9;
     transform: translate(2px, 0);
-    clip-path: inset(55% 0 12% 0);
   }
   92% {
     opacity: 0.9;
     transform: translate(-2px, -1px);
-    clip-path: inset(5% 0 70% 0);
   }
   96% {
     opacity: 0.9;
     transform: translate(1px, 1px);
-    clip-path: inset(40% 0 30% 0);
   }
 }
 
@@ -283,35 +344,43 @@
   }
 }
 
-@keyframes name-type {
+@keyframes name-type-window {
   0% {
-    clip-path: inset(0 100% 0 0);
+    transform: translateX(-100%);
   }
   60%,
   100% {
-    clip-path: inset(0 0 0 0);
+    transform: none;
+  }
+}
+
+@keyframes name-type-text {
+  0% {
+    transform: translateX(100%);
+  }
+  60%,
+  100% {
+    transform: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .role-paint:hover,
   :is(button, .role-paint-host):is(:hover, :focus-visible, :focus-within) .role-paint,
-  .name-rainbow,
   .name-pulse,
-  .name-flow,
-  .name-fire,
-  .name-shimmer,
   .name-wave-ch,
-  .name-typewriter,
+  .name-type-window,
+  .name-type-window > span,
   .name-glow::after,
   .name-sparkle::before,
   .name-sparkle::after {
     animation: none;
   }
   /* Parado: o nome inteiro, sem as cópias que piscam. */
-  .name-typewriter {
-    clip-path: none;
+  :is(.name-rainbow, .name-flow, .name-fire, .name-shimmer) {
+    --name-run: none !important;
   }
+  :is(.name-rainbow, .name-flow, .name-fire, .name-shimmer)::after,
   .name-glitch::before,
   .name-glitch::after {
     display: none;

@@ -1,38 +1,49 @@
 import { describe, expect, it } from 'vitest'
-import { snowflakes } from './snowflakes'
+import { snowStrips } from './snowflakes'
 
 describe('flocos de neve', () => {
-  it('devolve a quantidade pedida, sempre os mesmos (o desenho não muda a cada render)', () => {
-    const flakes = snowflakes(24)
-    expect(flakes).toHaveLength(24)
-    expect(snowflakes(24)).toEqual(flakes)
+  it('poucas faixas com vários flocos, sempre os mesmos (o desenho não muda a cada render)', () => {
+    const strips = snowStrips(6, 6)
+    expect(strips).toHaveLength(6)
+    expect(strips.every((s) => s.flakes.length === 6)).toBe(true)
+    expect(snowStrips(6, 6)).toEqual(strips)
+  })
+
+  it('cada faixa cai no seu ritmo, já no meio da queda', () => {
+    const strips = snowStrips(6, 6)
+    expect(new Set(strips.map((s) => s.duration)).size).toBe(6)
+    for (const s of strips) {
+      expect(s.duration).toBeGreaterThanOrEqual(9)
+      expect(s.duration).toBeLessThanOrEqual(20)
+      expect(s.delay).toBeGreaterThanOrEqual(0)
+      expect(s.delay).toBeLessThanOrEqual(s.duration)
+      expect(Math.abs(s.drift)).toBeLessThanOrEqual(40)
+    }
   })
 
   it('cada floco fica dentro da janela e é pequeno e translúcido', () => {
-    for (const f of snowflakes(40)) {
-      expect(f.left).toBeGreaterThanOrEqual(0)
-      expect(f.left).toBeLessThanOrEqual(100)
+    for (const f of snowStrips(6, 6).flatMap((s) => s.flakes)) {
+      for (const at of [f.left, f.top]) {
+        expect(at).toBeGreaterThanOrEqual(0)
+        expect(at).toBeLessThanOrEqual(100)
+      }
       expect(f.size).toBeGreaterThanOrEqual(2)
       expect(f.size).toBeLessThanOrEqual(5)
       expect(f.opacity).toBeGreaterThanOrEqual(0.35)
       expect(f.opacity).toBeLessThanOrEqual(0.8)
-      expect(f.duration).toBeGreaterThanOrEqual(9)
-      expect(f.duration).toBeLessThanOrEqual(20)
-      expect(f.delay).toBeGreaterThanOrEqual(0)
-      expect(f.delay).toBeLessThanOrEqual(f.duration)
-      expect(Math.abs(f.drift)).toBeLessThanOrEqual(40)
     }
   })
 
-  it('espalha os flocos pela largura toda', () => {
-    const lefts = snowflakes(30).map((f) => f.left)
-    expect(Math.min(...lefts)).toBeLessThan(10)
-    expect(Math.max(...lefts)).toBeGreaterThan(90)
-    expect(new Set(lefts).size).toBeGreaterThan(25)
+  it('cada faixa espalha os flocos pela largura toda', () => {
+    for (const { flakes } of snowStrips(6, 6)) {
+      const lefts = flakes.map((f) => f.left)
+      expect(Math.min(...lefts)).toBeLessThan(17)
+      expect(Math.max(...lefts)).toBeGreaterThan(83)
+    }
   })
 
-  it('zero ou negativo: nenhum floco', () => {
-    expect(snowflakes(0)).toEqual([])
-    expect(snowflakes(-3)).toEqual([])
+  it('zero ou negativo: nenhuma faixa', () => {
+    expect(snowStrips(0, 6)).toEqual([])
+    expect(snowStrips(-3, 6)).toEqual([])
   })
 })

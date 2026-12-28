@@ -3,6 +3,7 @@ import { useAuthStore } from '../../auth/store/authStore'
 import { sessionGuard } from '../../auth/lib/sessionGuard'
 import { listConversations } from '../api/conversations'
 import { sanitizeConversations } from '../lib/conversations'
+import { withPresence } from '../lib/presenceMaps'
 import type { PresenceMap } from '../../friends/api/presence'
 import { fetchActivities, fetchPresence } from '../../friends/api/presence'
 import { presenceStatusOf, type PresenceStatus } from '../../friends/lib/presenceStatus'
@@ -63,17 +64,9 @@ export function chatListActions(
       try {
         const map: PresenceMap = await fetchPresence(unique)
         if (!sameSession()) return
-        const presence: Record<string, boolean> = {}
         const statuses: Record<string, PresenceStatus> = {}
-        for (const [id, value] of Object.entries(map)) {
-          const status = presenceStatusOf(value, value === true)
-          statuses[id] = status
-          presence[id] = status !== 'offline'
-        }
-        set((state) => ({
-          presence: { ...state.presence, ...presence },
-          statuses: { ...state.statuses, ...statuses }
-        }))
+        for (const [id, value] of Object.entries(map)) statuses[id] = presenceStatusOf(value, value === true)
+        set((state) => withPresence(state, statuses))
         // Atividade vem à parte: backend antigo não tem a rota (erro = ignora).
         fetchActivities(unique)
           .then((activities) => {

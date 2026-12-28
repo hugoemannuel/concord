@@ -36,6 +36,19 @@ describe('profileMediaSrc', () => {
     )
   })
 
+  it('nas listas pede a versão pequena, menos do que está animando', () => {
+    const small = (url: string, animate: boolean): string | null =>
+      profileMediaSrc(url, '/api', { animate, small: true })
+    expect(small(`/api/profile-media/${ID}`, true)).toBe(`/api/profile-media/${ID}?size=96`)
+    expect(small(`/api/profile-media/a_${ID}`, false)).toBe(`/api/profile-media/a_${ID}/static?size=96`)
+    expect(small(`/api/profile-media/a_${ID}`, true)).toBe(`/api/profile-media/a_${ID}`)
+    // Só a mídia do perfil tem versão pequena.
+    expect(small('/api/bot-media/a_maestro', false)).toBe('/api/bot-media/a_maestro/static')
+    expect(small('/api/decorations/anel?v=1', false)).toBe('/api/decorations/anel?v=1')
+    expect(small('https://fora/x.png', false)).toBe('https://fora/x.png')
+    expect(small('blob:x', false)).toBe('blob:x')
+  })
+
   it('no navegador (base relativa) fica na mesma origem', () => {
     expect(profileMediaSrc(`/api/profile-media/a_${ID}`, '/api', { animate: false })).toBe(
       `/api/profile-media/a_${ID}/static`

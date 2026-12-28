@@ -28,6 +28,9 @@ func (a *app) wireRealtime() {
 			presence.GET("", wsHandler.Presence)
 			presence.GET("/", wsHandler.Presence)
 			presence.GET("/activities", wsHandler.Activities)
+			// Com ids demais para a URL (servidor grande), a lista vai no corpo.
+			presence.POST("", wsHandler.Presence)
+			presence.POST("/activities", wsHandler.Activities)
 		}
 		// Ticket de uso único para abrir o WebSocket (docs/adr/0046): o Bearer
 		// (conta ou visitante) é conferido no próprio handler.

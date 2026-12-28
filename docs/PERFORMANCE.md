@@ -227,6 +227,55 @@ Código novo que desenha em laço (canvas, rAF, vídeo) deve consultar esse stor
 - Com foco o app desenha como antes (animações, transições, GIFs): o pedido era
   segundo plano.
 
+## Servidor grande
+
+O app num servidor com centenas de pessoas, medido por `scripts/perf-big-server.mjs`. Ele sobe o backend e o app web
+compilado de um checkout, enche um servidor oficial (1.000 pessoas, 660 com foto, uma em cada seis com o nome animado, 75
+conectadas) e passa por cada cena. As decisões estão no [ADR 0152](adr/0152-servidor-grande-leve.md).
+
+```bash
+cd frontend && npx vite build --config vite.web.config.ts && cd ..
+# Um Postgres vazio por medição e uma pasta com fotos de exemplo (o começo do nome diz a faixa de tamanho: p, w, n, m, g, x).
+node scripts/perf-big-server.mjs --db <postgres vazio> --psql "<psql nesse banco>" --photos <pasta> --repo <checkout> --out depois.json
+node scripts/perf-big-server.mjs --compare antes.json depois.json
+```
+
+Windows, Chromium sem janela, processador 4× mais lento de propósito, mediana de 2 repetições. **Página ocupada** é tempo de
+processador, não de relógio: outro programa pesado aberto não muda o número. Primeira correção = só a parte visível da lista
+é desenhada (0.8.17); depois = o ADR 0152.
+
+| Medida | Antes | Primeira correção | Depois |
+|---|---|---|---|
+| Abrir o servidor: lista na tela | 6,6 s | 1,8 s | 1,5 s |
+| Abrir: fotos baixadas | 139 MB | 3,5 MB | 0,1 MB |
+| Abrir: maior travada | 1.279 ms | 366 ms | 193 ms |
+| Memória a mais no navegador | 305 MB | 31 MB | 18 MB |
+| Parado: página ocupada por segundo | 254 ms | 189 ms | 5 ms |
+| Alguém entra ou sai: página ocupada por aviso | 26 ms | 22 ms | 3 ms |
+| Conta nova no servidor: página ocupada | 95 ms | 91 ms | 29 ms |
+| Rolar a lista: página ocupada | 3.083 ms | 1.401 ms | 998 ms |
+| Digitar: página ocupada por tecla | 34 ms | 22 ms | 13 ms |
+| Todos reconectando juntos: pedidos por pessoa | 83 | 84 | 71 |
+
+O que não mudou: o tempo até a tecla aparecer (em velocidade normal, metade delas em cerca de 13 ms nas duas últimas
+versões) e o tempo de resposta do servidor com todos reconectando juntos (p95 em torno de 0,5 s).
+
+| Culpado | Evidência | Correção |
+|---|---|---|
+| Nomes animados | parado: 122 ms/s com eles, 4 ms/s com eles parados | cópia que aparece e some no lugar do degradê que anda (4 ms/s) |
+| Cada volta de animação acordando a página | neve: 66 ms/s, 2 ms/s sem ninguém escutando a volta | `shared/lib/quietAnimations.ts` |
+| Recorte (`<mask>`) no ícone de status | 2 camadas de tela por pessoa visível | ícone já desenhado com o furo |
+| Presente jogado pelo trenó | 12,5 ms/s por causa da `visibility` na animação | `visibility` à parte (0,3 ms/s) |
+| Foto original em 32 px | 3,5 MB para 27 fotos | versão de 96 px feita no servidor |
+
+Três armadilhas da medição, já resolvidas no script:
+
+- o inspetor do navegador encarece o `console.timeStamp` que o React chama em cada componente: um terço do tempo medido era
+  isso. Os números publicados antes desta seção estavam inflados;
+- com a presença quebrada, todo mundo offline deixa o app leve de mentira: o script recusa a medição se quem está conectado
+  não aparece online;
+- os 70 pedidos recusados na reconexão são do teste: o limite é por endereço, e ali todos saem do mesmo.
+
 ## Medir no Windows
 
 Parte do ganho só aparece no Windows: lá a janela minimizada ou coberta pelo jogo
