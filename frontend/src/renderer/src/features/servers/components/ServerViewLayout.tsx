@@ -47,8 +47,8 @@ function ServerViewLayout({
       className="grid h-full w-full grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_minmax(0,1fr)] overflow-hidden bg-primary backdrop-blur-2xl text-strong"
     >
       <header className={c.header}>
-        {/* relative: as fixadas abrem logo abaixo das ações. */}
-        <div className="relative flex h-14 min-w-0 flex-1 items-center gap-2 pl-4 pr-2">
+        {/* relative: as fixadas abrem logo abaixo das ações. @container: o convite adapta à barra real. */}
+        <div className="@container relative flex h-14 min-w-0 flex-1 items-center gap-2 pl-4 pr-2">
           {bar}
         </div>
         <div className={c.search}>{search}</div>

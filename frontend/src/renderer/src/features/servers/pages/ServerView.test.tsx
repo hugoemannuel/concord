@@ -3,9 +3,13 @@ import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
-// O chatStore de verdade puxa o resto do app (e o áudio).
+// O chatStore e o callStore de verdade puxam o resto do app (e o áudio).
 vi.mock('../../chat/store/chatStore', () => ({
   useChatStore: (sel: (s: unknown) => unknown) => sel({ fetchPresenceFor: () => {} })
+}))
+vi.mock('../../call/store/callStore', () => ({
+  useCallStore: (sel: (s: unknown) => unknown) =>
+    sel({ status: 'idle', type: null, channelId: null, callId: null })
 }))
 // As peças da tela têm testes próprios: aqui importa o que aparece e onde.
 vi.mock('../components/ServerMemberList', () => ({
@@ -25,8 +29,8 @@ vi.mock('../components/ChannelHeaderParts', () => ({
   ChannelTitle: ({ channel, fallback }: { channel?: { name: string }; fallback: string }) => (
     <h1>{channel?.name ?? fallback}</h1>
   ),
-  ChannelActions: (p: { hasChat: boolean; canInvite: boolean }) => (
-    <div data-acoes={p.hasChat ? 'texto' : 'voz'} data-convida={String(p.canInvite)} />
+  ChannelActions: (p: { hasChat: boolean; invite: { kind: string } }) => (
+    <div data-acoes={p.hasChat ? 'texto' : 'voz'} data-convida={String(p.invite.kind !== 'none')} />
   ),
   ServerSearch: () => <input data-busca="" />
 }))
@@ -135,6 +139,7 @@ describe('ServerView', () => {
     const html = render()
     expect(html).toContain('data-coluna-direita="members"')
     expect(html).toMatch(/<header class="col-span-2[^"]*grid-cols-subgrid/)
+    expect(html).toContain('<div class="@container relative flex h-14')
     expect(cellOf(html, 'data-busca')).toContain('lg:contain-inline-size')
     expect(cellOf(html, 'data-membros=""')).toContain('row-start-2')
   })
