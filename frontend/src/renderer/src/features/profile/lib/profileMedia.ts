@@ -17,20 +17,31 @@ function withStaticSuffix(url: string): string {
   return `${url.slice(0, qIndex)}/static${url.slice(qIndex)}`
 }
 
+/** Até este lado (px) a versão pequena de 96 px serve, mesmo em tela de alta densidade. */
+export const SMALL_MEDIA_MAX = 48
+
+/** Pede a versão pequena da foto. Um servidor antigo ignora o size e manda a original. */
+function withSmallSize(url: string): string {
+  return url.startsWith('/api/profile-media/') ? `${url}${url.includes('?') ? '&' : '?'}size=96` : url
+}
+
 /**
  * Endereço para o <img>. `animate: false` pede o quadro parado de uma mídia animada;
- * imagem que não anima (ou prévia local) volta como está. `apiBase` é o
+ * imagem que não anima (ou prévia local) volta como está. `small: true` pede a versão
+ * pequena, para as listas (o que está animando vem inteiro). `apiBase` é o
  * API_BASE_URL: "http://host/api" no desktop, "/api" no navegador (mesma
  * origem). A URL salva já começa com /api.
  */
 export function profileMediaSrc(
   url: string | null | undefined,
   apiBase: string,
-  { animate = true }: { animate?: boolean } = {}
+  { animate = true, small = false }: { animate?: boolean; small?: boolean } = {}
 ): string | null {
   if (!url) return null
   if (isLocal(url) || /^https?:\/\//.test(url)) return url
-  const path = !animate && isAnimatedMedia(url) ? withStaticSuffix(url) : url
+  const animated = isAnimatedMedia(url)
+  const still = !animate && animated ? withStaticSuffix(url) : url
+  const path = small && !(animate && animated) ? withSmallSize(still) : still
   const origin = /^https?:\/\//.test(apiBase) ? new URL(apiBase).origin : ''
   return `${origin}${path}`
 }

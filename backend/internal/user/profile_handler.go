@@ -26,6 +26,8 @@ type ProfileHandler struct {
 	maxBytes int64 // MaxProfileImageBytes; testes diminuem
 	// keeper: quem mais usa a mídia (perfis salvos). Nil = ninguém.
 	keeper MediaKeeper
+	// small: a versão pequena das fotos. Nil = só a original.
+	small *SmallMedia
 }
 
 func NewProfileHandler(service *ProfileService, store, static *media.Store, space spaceChecker) *ProfileHandler {
@@ -199,6 +201,9 @@ func (h *ProfileHandler) removeMedia(url *string) {
 	}
 	h.removeFile(h.store, id)
 	h.removeFile(h.static, id)
+	if h.small != nil {
+		h.small.remove(id)
+	}
 }
 
 func (h *ProfileHandler) removeFile(store *media.Store, id string) {

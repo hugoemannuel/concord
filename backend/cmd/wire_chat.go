@@ -91,6 +91,7 @@ func (a *app) wireChat() {
 	profileStatic := mustStore(filepath.Join(profileMediaDir, "static"), "profile media dir")
 	profileService := user.NewProfileService(a.userRepository, a.hub, relationship.NewRepository(a.db))
 	a.profileHandler = user.NewProfileHandler(profileService, profileMedia, profileStatic, a.uploadSpace)
+	a.profileHandler.SetSmall(user.NewSmallMedia(mustStore(filepath.Join(profileMediaDir, user.SmallMediaDir), "small profile media dir")))
 	a.wireSavedProfiles(profileService)
 	a.wireAppSounds()
 	a.wireAppThemes()

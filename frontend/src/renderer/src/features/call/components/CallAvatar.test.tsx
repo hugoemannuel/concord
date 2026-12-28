@@ -37,9 +37,9 @@ describe('CallAvatar', () => {
     state.speakingIds = ['outra-pessoa']
     const html = render()
 
-    expect(html).toContain(`${GIF}/static"`)
-    expect(html).toContain('group-hover:visible')
-    expect(html).toContain('group-focus-within:visible')
+    // O GIF só entra na página (e só é baixado) com o mouse ou o foco: useGroupHover.
+    expect(html).toContain(`${GIF}/static?size=96"`)
+    expect(html).not.toContain(`${GIF}"`)
   })
 
   it('app em segundo plano: parado mesmo falando, sem animar no hover', () => {
@@ -47,9 +47,8 @@ describe('CallAvatar', () => {
     state.speakingIds = ['u1']
     const html = render()
 
-    expect(html).toContain(`${GIF}/static"`)
+    expect(html).toContain(`${GIF}/static?size=96"`)
     expect(html).not.toContain(`${GIF}"`)
-    expect(html).not.toContain('group-hover')
   })
 
   it('imagem comum e inicial continuam iguais', () => {
@@ -58,7 +57,7 @@ describe('CallAvatar', () => {
     )
     const inicial = renderToStaticMarkup(<CallAvatar name="ana" size={24} />)
 
-    expect(png).toContain('/api/profile-media/uuid"')
+    expect(png).toContain('/api/profile-media/uuid?size=96"')
     expect(inicial).toContain('>A<')
   })
 })
