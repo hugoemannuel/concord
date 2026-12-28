@@ -45,7 +45,8 @@ export const CATEGORIES = [
     description: 'XP, conquistas, rank, música, palpites e partidas entre servidores.',
     articles: [
       { slug: 'niveis-xp-e-conquistas', title: 'Níveis, XP e conquistas' },
-      { slug: 'rank-global', title: 'Rank global' }
+      { slug: 'rank-global', title: 'Rank global' },
+      { slug: 'musica-na-call', title: 'Música na call com o Maestro' }
     ]
   }
 ]
