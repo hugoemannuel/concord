@@ -67,6 +67,6 @@ export function useResetOnSignOut(): void {
     useSearchStore.getState().clearJump()
     useActiveRoomStore.getState().reset()
     useTopicsStore.getState().reset()
-    useSelectedServerStore.getState().select(null)
+    useSelectedServerStore.getState().reset()
   }, [signedOut])
 }

@@ -88,6 +88,23 @@ describe('HomeScreen', () => {
     expect(channels).toHaveBeenCalledWith('s1')
   })
 
+  // Regressão: a cada reconexão (toda volta do segundo plano) a lista recarrega e tirava a pessoa das DMs.
+  it('nas DMs, recarregar os servidores não joga para o primeiro servidor', async () => {
+    await setup()
+    await screen.findByRole('button', { name: 'geral' })
+    await fireEvent.press(screen.getByRole('button', { name: 'Mensagens diretas' }))
+    await act(async () => useServersStore.getState().load())
+    expect(screen.getByLabelText('Encontre ou comece uma conversa')).toBeOnTheScreen()
+    expect(screen.queryByRole('button', { name: 'geral' })).toBeNull()
+  })
+
+  it('reabre no servidor em que a pessoa estava', async () => {
+    useSelectedServerStore.setState({ serverId: 's2', chosen: true })
+    await setup()
+    expect(await screen.findByRole('button', { name: 'avisos' })).toBeOnTheScreen()
+    expect(channels).not.toHaveBeenCalledWith('s1')
+  })
+
   it('tocar em outro servidor carrega os canais dele', async () => {
     await setup()
     await screen.findByRole('button', { name: 'geral' })

@@ -66,9 +66,11 @@ export function HomeScreen({ onOpenChannel, onOpenConversation, onOpenFriends, o
     void load()
   }, [load])
 
+  // Só com a lista carregada: antes disso ela está vazia, e a escolha guardada pareceria um servidor que sumiu.
+  const loaded = status === 'ready'
   useEffect(() => {
-    ensureSelection(servers.map((server) => server.id))
-  }, [servers, ensureSelection])
+    if (loaded) ensureSelection(servers.map((server) => server.id))
+  }, [loaded, servers, ensureSelection])
 
   const needsChannels = serverId !== null && channelsByServer[serverId] === undefined
   useEffect(() => {
