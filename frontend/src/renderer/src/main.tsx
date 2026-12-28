@@ -13,6 +13,7 @@ import { startWebAppIcon } from './features/appIcon/lib/webFavicon'
 import { startCustomThemes } from './features/appearance/lib/customThemesStart'
 import { startProfileSounds } from './features/call/lib/profileSoundStart'
 import { startScreenSounds } from './features/call/lib/screenSoundsStart'
+import { startAnnouncedLives } from './features/call/lib/announcedLivesStart'
 import { startAppSounds } from './features/appsounds/lib/appSoundsStart'
 import { startArrivalBadges } from './features/call/lib/arrivalEventsStart'
 import { startGroupCalls } from './features/call/lib/groupCallsStart'
@@ -60,6 +61,9 @@ startProfileSounds()
 
 // Sons da transmissão: live aberta, encerrada e alguém entrando nela.
 startScreenSounds()
+
+// Quem segue ao vivo enquanto troca de janela não sai da minha tela (docs/adr/0150).
+startAnnouncedLives()
 
 // Selo "Chegou" de quem entra no canal de voz.
 startArrivalBadges()

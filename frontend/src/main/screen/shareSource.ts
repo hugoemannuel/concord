@@ -13,7 +13,7 @@ export interface FindSourceDeps {
 }
 
 export interface ShareDeps extends FindSourceDeps {
-  /** Cada escolha começa do zero: nada do compartilhamento anterior. */
+  /** A fonte nova entra: o som da janela anterior (de outra live, ou desta) para. */
   stopWindowAudio: () => void
   startWindowAudio: (hwnd: string) => Promise<boolean>
   watchWindow: (sourceId: string) => void
@@ -59,11 +59,11 @@ function watchOrStop(source: Source, d: ShareDeps): void {
 export async function shareStreams(sourceId: string, d: ShareDeps): Promise<DisplayStreams | null> {
   try {
     const source = await findSource(sourceId, d)
-    d.stopWindowAudio()
     if (!source) {
       d.log(`fonte ${sourceId} não encontrada`)
       return null
     }
+    d.stopWindowAudio()
     const base = { sourceId: source.id, audioRequested: d.audioRequested, platform: d.platform }
     const mode = displayAudioMode({ ...base, windowAudioOk: await windowSound(source, d) })
     d.log(`compartilhando "${source.name}" (${source.id}): som = ${mode}`)

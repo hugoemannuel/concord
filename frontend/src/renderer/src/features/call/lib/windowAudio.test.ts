@@ -75,6 +75,19 @@ describe('windowAudio', () => {
     expect(stopApi).toHaveBeenCalledTimes(1)
   })
 
+  // Trocar de janela: o helper já captura o som da nova, e pará-lo calaria a live.
+  it('soltar só a faixa não para o helper', async () => {
+    const { mod, stopApi, track, ctx, node, emitPort } = await setupWindowAudio()
+    mod.notePickedSource('window:123:0')
+    emitPort({ close: vi.fn() })
+    const audio = await mod.takeWindowAudio()
+    audio!.detach()
+    expect(node.port.postMessage).toHaveBeenCalledWith('stop')
+    expect(track.stop).toHaveBeenCalledTimes(1)
+    expect(ctx.close).toHaveBeenCalledTimes(1)
+    expect(stopApi).not.toHaveBeenCalled()
+  })
+
   it('fecha porta e helper se addModule falhar', async () => {
     const { mod, stopApi, ctx, emitPort } = await setupWindowAudio({ addModuleFails: true })
     const port = { close: vi.fn() }

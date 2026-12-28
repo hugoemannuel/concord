@@ -1,4 +1,5 @@
 import { ConnectionState, Track } from 'livekit-client'
+import { liveAnnounced, onLivesAnnounced } from './announcedLives'
 import { receivesHevc, setHevcDropped } from './hevcReceive'
 import { RemoteSubscriptions, type RemoteParticipantLike } from './remoteSubscriptions'
 import { recoveryStep, type DecodeFailure, type ReserveState } from './screenDecodeRecovery'
@@ -28,6 +29,8 @@ export const RENEW_TIMEOUT_MS = 3000
 /** Quanto o quadro da live espera a imagem nova, em cada caminho. */
 const HOLD_RENEW_MS = 6000
 const HOLD_RECONNECT_MS = 12_000
+/** E quanto espera a janela nova, quando a pessoa troca a que transmite (ADR 0150). */
+export const SWITCH_HOLD_MS = 12_000
 
 export class ScreenReception {
   /** O que baixar de cada pessoa (tela só de quem assisto; vídeo pausado fora de vista). */
@@ -35,6 +38,7 @@ export class ScreenReception {
   private readonly watch: ScreenReceiveWatch
   private readonly held: HeldScreens
   private readonly stopPauseWatch: () => void
+  private readonly stopAnnounced: () => void
   /** O meu helper nativo na sala. */
   private ownScreen: string | null = null
   private watched: string[] = []
@@ -62,6 +66,10 @@ export class ScreenReception {
     this.watch.start()
     this.stopPauseWatch = watchVideoPause((pause) => {
       if (this.subscriptions.setPause(pause)) this.apply()
+    })
+    // A live que eu segurava acabou mesmo: sai da tela já.
+    this.stopAnnounced = onLivesAnnounced(() => {
+      if (!this.held.users().every(liveAnnounced)) refresh()
     })
   }
 
@@ -92,11 +100,16 @@ export class ScreenReception {
     this.apply()
   }
 
-  /** Quem parou de transmitir sai dos assistidos. */
-  prune(availableScreens: string[]): void {
-    this.watched = pruneWatched(this.watched, availableScreens)
-    this.held.keepOnly(availableScreens)
-    this.subscriptions.prune(availableScreens)
+  /**
+   * Quem parou de transmitir sai dos assistidos. Quem sumiu da sala mas segue ao vivo na
+   * chamada está trocando de janela: fica, à espera da nova (ADR 0150).
+   */
+  prune(availableScreens: string[], streams: Record<string, MediaStream>): void {
+    this.held.holdMissing(streams, this.watched.filter(liveAnnounced), SWITCH_HOLD_MS)
+    this.held.keepOnly([...availableScreens, ...this.watched.filter(liveAnnounced)])
+    const alive = [...availableScreens, ...this.held.users()]
+    this.watched = pruneWatched(this.watched, alive)
+    this.subscriptions.prune(alive)
   }
 
   /**
@@ -120,6 +133,7 @@ export class ScreenReception {
   stop(): void {
     this.watch.stop()
     this.stopPauseWatch()
+    this.stopAnnounced()
     this.held.keepOnly([])
   }
 

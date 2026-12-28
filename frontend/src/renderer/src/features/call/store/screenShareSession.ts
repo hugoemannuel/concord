@@ -1,5 +1,5 @@
 import { putScreenPreview } from '../api/calls'
-import { ScreenShareSetupError } from '../lib/displayMedia'
+import { createLiveCapture } from '../lib/liveCapture'
 import type { CallMedia } from '../lib/livekit'
 import { nativePreviewSnapshot } from '../lib/nativeLivePreview'
 import {
@@ -12,7 +12,9 @@ import {
   type NativeLiveOutcome
 } from '../lib/nativeLiveShare'
 import { askScreenQuality, getDisplayStream } from '../lib/rtc'
-import { notifyScreenShareEnded, releaseMediaStream, stopStreamTracks } from '../lib/screenCleanup'
+import { discardCapture, joinWindowSound } from '../lib/screenCapture'
+import { notifyScreenShareEnded } from '../lib/screenCleanup'
+import { explainPickFailure } from '../lib/screenPickFailure'
 import { createPreviewSender } from '../lib/screenPreviewFlow'
 import { sameScreenQuality, ScreenQualityQueue } from '../lib/screenQualityQueue'
 import {
@@ -22,12 +24,12 @@ import {
   type ScreenShareQuality
 } from '../lib/screenShareQuality'
 import { captureScreenPreview } from '../lib/screenSnapshot'
+import { registerSourceSwitch } from '../lib/screenSourceSwitch'
 import { streamBlockReason } from '../lib/voicePermissions'
 import {
   abortWindowAudio,
   notePickedSource,
   resetWindowAudio,
-  takeWindowAudio,
   type WindowAudio
 } from '../lib/windowAudio'
 import { showToast } from '../../../shared/store/toastStore'
@@ -36,9 +38,6 @@ import type { CallState } from './callStore'
 // A minha live na chamada em que estou, pelo motor nativo ou pelo Chromium:
 // escolher a tela, pôr no ar, trocar a qualidade e parar. Recebe do callStore só
 // o que usa; o estado que a UI lê continua lá.
-
-// Aviso com instruções de instalação (portal de tela no Linux): dá tempo de ler.
-const SETUP_TOAST_MS = 20000
 
 type Update = Partial<CallState> | ((state: CallState) => Partial<CallState>)
 
@@ -74,28 +73,18 @@ const sendScreenPreview = createPreviewSender({
   upload: putScreenPreview
 })
 
-function explainPickFailure(err: unknown): void {
-  // Ex.: Linux sem o xdg-desktop-portal: diz o que instalar.
-  if (err instanceof ScreenShareSetupError) showToast.error(err.message, SETUP_TOAST_MS)
-  // NotAllowedError: usuário cancelou o picker — sem toast.
-  else if ((err as DOMException)?.name !== 'NotAllowedError')
-    showToast.error('Não foi possível compartilhar a tela.')
-}
-
 export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
   const { get, set, media } = deps
-  /** A captura do Chromium (null na live nativa). */
-  let screen: MediaStream | null = null
+  /** A captura do Chromium (sem nada na live nativa). */
+  const capture = createLiveCapture({ media, stop: () => stop() })
   let pending = false
   /** O Chromium está assumindo a live nativa que caiu: para a sala, ela segue no ar. */
   let takingOver = false
-  // Som só da janela compartilhada (Windows), quando o helper nativo captura
-  let windowAudio: WindowAudio | null = null
 
   /** Trocas de qualidade da minha live (Chromium), uma de cada vez. */
   const qualities = new ScreenQualityQueue<CallMedia>({
     isCurrent: (request) =>
-      screen === request.stream &&
+      capture.stream() === request.stream &&
       media() === request.connection &&
       get().callId === request.callId,
     applied: (request) => {
@@ -132,7 +121,7 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
     } finally {
       takingOver = false
     }
-    if (screen) return
+    if (capture.stream()) return
     notifyScreenShareEnded()
     // Mesmo se a chamada foi refeita no meio: ela também ouviu que a live está no ar.
     if (get().isScreenSharing) markStopped()
@@ -140,11 +129,11 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
 
   /** A live nativa acabou sem eu pedir: parou de vez, ou volta pelo Chromium. */
   const onNativeEnded = (outcome: NativeLiveOutcome): void => {
-    if (outcome.next === 'chromium' && get().isScreenSharing && !screen)
+    if (outcome.next === 'chromium' && get().isScreenSharing && !capture.stream())
       return void takeOver(outcome)
     // Já parei: a fonte entregue ao Chromium não pode valer para a próxima live.
     if (outcome.next === 'chromium') notifyScreenShareEnded()
-    if (get().isScreenSharing && !screen) stop()
+    if (get().isScreenSharing && !capture.stream()) stop()
     if (outcome.next !== 'pickAgain') return
     showToast.error('A transmissão caiu. Escolha a tela de novo.')
     if (!outcome.needsClick) void start()
@@ -170,7 +159,11 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
       onEnded: onNativeEnded
     })
     if (result.status === 'fallback') return result.quality ?? quality
-    if (result.status === 'cancelled') return 'done'
+    if (result.status === 'cancelled') {
+      // Nada no ar: o som que uma live anterior tenha deixado aberto para aqui.
+      abortWindowAudio()
+      return 'done'
+    }
     if (isCurrent()) markSharing(result.quality, result.stream)
     else stopNativeLive(media())
     return 'done'
@@ -205,56 +198,6 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
     return takingOver && !now.isScreenSharing
   }
 
-  /** Janela no Windows: o som vem do helper (só o app da janela). false = não é mais para transmitir. */
-  const addWindowAudio = async (stream: MediaStream, callId: string | null): Promise<boolean> => {
-    const captured = await takeWindowAudio()
-    if (abandoned(callId)) {
-      captured?.stop()
-      stopStreamTracks(stream)
-      notifyScreenShareEnded()
-      return false
-    }
-    if (captured) {
-      // O som da janela substitui qualquer som de sistema da captura.
-      stream.getAudioTracks().forEach((t) => {
-        stream.removeTrack(t)
-        t.stop()
-      })
-      windowAudio = captured
-      stream.addTrack(captured.track)
-    }
-    return true
-  }
-
-  const publish = async (connection: CallMedia, stream: MediaStream): Promise<void> => {
-    const published = await connection.publishScreen(stream).then(
-      () => true,
-      () => false
-    )
-    if (screen !== stream) {
-      // Parei nesse meio tempo: o `unpublish` do `stop` ainda não a encontrava na sala (nem o
-      // vídeo, se foi só o som que falhou).
-      await connection.unpublish(stream).catch(() => {})
-    } else if (!published && media() === connection) {
-      // Se foi a sala que caiu no meio, a próxima conexão publica (`publishPending`).
-      showToast.error('Não foi possível transmitir a tela.')
-      stop()
-    }
-  }
-
-  /** A live pelo Chromium: no ar e publicada; parar pela barra do sistema encerra. */
-  const goLive = async (stream: MediaStream): Promise<void> => {
-    screen = stream
-    markSharing(streamQuality(stream), stream)
-    stream.getVideoTracks().forEach((track) => {
-      track.addEventListener('ended', () => {
-        if (get().isScreenSharing) stop()
-      })
-    })
-    const connection = media()
-    if (connection) await publish(connection, stream)
-  }
-
   const canStart = (): boolean => {
     const { status, canStream } = get()
     if (status !== 'active' || deps.busy() || pending) return false
@@ -272,30 +215,37 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
     pending = true
     try {
       const stream = await pickScreen(handedOver)
-      if (stream && (await addWindowAudio(stream, callId))) await goLive(stream)
+      if (!stream) return
+      const sound = await joinWindowSound(stream)
+      if (abandoned(callId)) return discardCapture(stream, sound)
+      markSharing(streamQuality(stream), stream)
+      await capture.putOnAir(stream, sound)
     } finally {
       pending = false
     }
   }
 
-  /** Larga a captura e tudo que anda junto com ela. */
-  const drop = (): MediaStream | null => {
-    const stream = screen
-    screen = null
+  /** Outra captura na mesma live: para a sala, ela não acabou. */
+  const replace = async (next: MediaStream, sound: WindowAudio | null): Promise<void> => {
     qualities.clear()
-    windowAudio?.stop()
-    windowAudio = null
-    return stream
+    set({
+      localScreenStream: next,
+      screenShareQuality: streamQuality(next),
+      pendingScreenQuality: null
+    })
+    pending = true
+    try {
+      await capture.putOnAir(next, sound)
+    } finally {
+      pending = false
+    }
   }
 
   const stop = (): void => {
-    if (!get().isScreenSharing && !screen) return
-    const stream = drop()
+    if (!get().isScreenSharing && !capture.stream()) return
+    qualities.clear()
     stopNativeLive(media())
-    if (stream) {
-      releaseMediaStream(media(), stream)
-      notifyScreenShareEnded()
-    }
+    capture.release(media())
     markStopped()
   }
 
@@ -318,12 +268,21 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
   const queueQuality = (quality: ScreenShareQuality): void => {
     const { status, isScreenSharing, pendingScreenQuality, screenShareQuality, callId } = get()
     const connection = media()
-    if (status !== 'active' || !isScreenSharing || !screen || !connection) return
+    const stream = capture.stream()
+    if (status !== 'active' || !isScreenSharing || !stream || !connection) return
     if (pending || deps.busy()) return
     if (sameScreenQuality(pendingScreenQuality ?? screenShareQuality, quality)) return
     set({ pendingScreenQuality: { ...quality } })
-    qualities.push({ stream: screen, connection, callId, quality: { ...quality } })
+    qualities.push({ stream, connection, callId, quality: { ...quality } })
   }
+
+  registerSourceSwitch({
+    ready: () => get().isScreenSharing && canStart(),
+    sharing: () => get().isScreenSharing,
+    capture: capture.stream,
+    quality: () => get().screenShareQuality,
+    replace
+  })
 
   return {
     start,
@@ -338,13 +297,13 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
 
     publishPending: async (connection, callId) => {
       followNativeLive(connection, callId)
-      if (screen) await publish(connection, screen)
+      await capture.publish(connection)
     },
 
     sendState: (callId) =>
       deps.announce(
         callId,
-        screen !== null || nativeLiveActive() || (takingOver && get().isScreenSharing)
+        capture.stream() !== null || nativeLiveActive() || (takingOver && get().isScreenSharing)
       ),
 
     sendPreview: (callId) => {
@@ -354,9 +313,8 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
     },
 
     release: () => {
-      const stream = drop()
-      if (stream) notifyScreenShareEnded()
-      stopStreamTracks(stream)
+      qualities.clear()
+      capture.release(null)
       stopNativeLive(null)
     }
   }

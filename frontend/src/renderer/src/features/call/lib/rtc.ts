@@ -100,6 +100,15 @@ export async function getDisplayStream(
   return stream
 }
 
+/**
+ * Outra fonte para a live no ar. No seletor do sistema vale a qualidade de agora (o menu ao
+ * lado já a troca); no modal do app, a que a pessoa deixar nele.
+ */
+export function getOtherDisplayStream(current: ScreenShareQuality | null): Promise<MediaStream> {
+  const system = usesNativePicker(IS_WEB, window.api?.screenShare?.flow)
+  return getDisplayStream(system ? current : null)
+}
+
 // Câmera local. Só vídeo — o microfone já vem de getAudioStream(). `deviceId`
 // '' = padrão do sistema; se a câmera escolhida sumiu, abre a padrão.
 export async function getCameraStream(deviceId = ''): Promise<MediaStream> {

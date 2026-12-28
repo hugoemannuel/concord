@@ -37,6 +37,22 @@ describe('HeldScreens', () => {
     expect(held.fill({})).toEqual({})
   })
 
+  it('holdMissing: só quem sumiu com imagem, uma vez, sem esticar o prazo', () => {
+    const expired = vi.fn()
+    const held = new HeldScreens(expired)
+    const before = { bia: stream('b'), caio: stream('c') }
+    held.fill(before)
+    held.holdMissing({ caio: before.caio }, ['bia', 'caio', 'davi'], 5000)
+    expect(held.users()).toEqual(['bia'])
+    vi.advanceTimersByTime(4000)
+    held.holdMissing({}, ['bia'], 5000)
+    vi.advanceTimersByTime(1000)
+    expect(expired).toHaveBeenCalledTimes(1)
+    // O prazo já passou: a imagem dela é passado.
+    held.holdMissing({}, ['bia'], 5000)
+    expect(held.users()).toEqual([])
+  })
+
   it('só segura quem ainda assisto', () => {
     const held = new HeldScreens(vi.fn())
     held.fill({ bia: stream('b'), caio: stream('c') })

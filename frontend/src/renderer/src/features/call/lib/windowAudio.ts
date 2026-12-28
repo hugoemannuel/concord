@@ -37,6 +37,8 @@ export function abortWindowAudio(): void {
 
 export interface WindowAudio {
   track: MediaStreamTrack
+  /** Solta só esta faixa: o main já captura o som de outra janela no lugar. */
+  detach: () => void
   stop: () => void
 }
 
@@ -59,13 +61,17 @@ export async function takeWindowAudio(): Promise<WindowAudio | null> {
     const [track] = destination.stream.getAudioTracks()
     track.contentHint = 'music'
     markWindowAudioTrack(track)
+    const detach = (): void => {
+      node.port.postMessage('stop')
+      node.disconnect()
+      track.stop()
+      void ctx.close()
+    }
     return {
       track,
+      detach,
       stop: () => {
-        node.port.postMessage('stop')
-        node.disconnect()
-        track.stop()
-        void ctx.close()
+        detach()
         window.api?.screenAudio?.stop()
       }
     }

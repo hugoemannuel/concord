@@ -1,3 +1,6 @@
+import ScreenShareControl, {
+  type ScreenShareTrigger
+} from '../../call/components/ScreenShareControl'
 import { useCallStore } from '../../call/store/callStore'
 import {
   CameraIcon,
@@ -17,6 +20,7 @@ function ControlButton({
   active = false,
   danger = false,
   disabled = false,
+  popup,
   onClick,
   children
 }: {
@@ -24,6 +28,8 @@ function ControlButton({
   active?: boolean
   danger?: boolean
   disabled?: boolean
+  /** O botão abre um painel: diz isso no lugar do ligado/desligado. */
+  popup?: ScreenShareTrigger['popup']
   onClick: () => void
   children: React.ReactNode
 }): React.JSX.Element {
@@ -37,7 +43,8 @@ function ControlButton({
       type="button"
       aria-label={label}
       title={label}
-      aria-pressed={danger ? undefined : active}
+      aria-pressed={danger || popup ? undefined : active}
+      {...popup}
       disabled={disabled}
       onClick={onClick}
       className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-subtle shadow-lg transition-colors focus-ring disabled:cursor-not-allowed disabled:opacity-40 ${tone}`}
@@ -57,7 +64,6 @@ function GuestCallControls({ onVolumes }: { onVolumes: () => void }): React.JSX.
   const canSpeak = useCallStore((s) => s.canSpeak)
   const canStream = useCallStore((s) => s.canStream)
   const cameraOn = useCallStore((s) => s.localCameraStream !== null)
-  const sharing = useCallStore((s) => s.isScreenSharing)
   const call = useCallStore.getState
 
   return (
@@ -85,14 +91,19 @@ function GuestCallControls({ onVolumes }: { onVolumes: () => void }): React.JSX.
       >
         {cameraOn ? <CameraIcon className="h-5 w-5" /> : <CameraOffIcon className="h-5 w-5" />}
       </ControlButton>
-      <ControlButton
-        label={sharing ? 'Parar transmissão' : 'Transmitir tela'}
-        active={sharing}
-        disabled={!canStream}
-        onClick={() => (sharing ? call().stopScreenShare() : void call().startScreenShare())}
-      >
-        <MonitorIcon className="h-5 w-5" />
-      </ControlButton>
+      <ScreenShareControl startLabel="Transmitir tela">
+        {({ label, sharing, disabled, onClick, popup }) => (
+          <ControlButton
+            label={label}
+            active={sharing}
+            disabled={disabled}
+            popup={popup}
+            onClick={onClick}
+          >
+            <MonitorIcon className="h-5 w-5" />
+          </ControlButton>
+        )}
+      </ScreenShareControl>
       <ControlButton label={GUEST_COPY.volumes} onClick={onVolumes}>
         <SlidersIcon className="h-5 w-5" />
       </ControlButton>

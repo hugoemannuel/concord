@@ -17,6 +17,8 @@ vi.mock('../hooks/useGuestCall', () => ({
 vi.mock('../../auth/hooks/useSessionConnection', () => ({ useSessionConnection: () => {} }))
 vi.mock('../../call/components/CallStage', () => ({ default: () => <div data-palco="" /> }))
 vi.mock('../../call/components/ScreenSharePrompt', () => ({ default: () => null }))
+vi.mock('../../call/components/LiveOptionsCard', () => ({ default: () => null }))
+vi.mock('../../call/lib/screenSourceSwitch', () => ({ switchScreenSource: () => {} }))
 vi.mock('../../call/hooks/useSpeaking', () => ({ default: () => new Set() }))
 const callState = {
   muted: false,
