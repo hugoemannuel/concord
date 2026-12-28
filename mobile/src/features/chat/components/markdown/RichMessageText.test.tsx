@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
-import { Linking, Text } from 'react-native'
+import { Linking, StyleSheet, Text } from 'react-native'
 import { RichMessageText } from './RichMessageText'
 
 jest.mock('../../store/mediaToken', () => ({ ensureMediaToken: jest.fn().mockResolvedValue('tk'), invalidateMediaToken: jest.fn() }))
@@ -46,5 +46,36 @@ describe('RichMessageText', () => {
   it('(editada) vai no fim do texto', async () => {
     await render(<RichMessageText message={msg('oi')} suffix={<Text> (editada)</Text>} />)
     expect(screen.getByText('oi', { exact: false })).toHaveTextContent('oi (editada)')
+  })
+
+  it('número comprido da lista fica numa linha só, à direita, e os itens começam na mesma coluna', async () => {
+    await render(<RichMessageText message={msg('99. noventa e nove\n100. cem\n101. cento e um')} />)
+    const styles = ['99.', '100.', '101.'].map((n) => {
+      const marker = screen.getByText(n)
+      expect(marker.props.numberOfLines).toBe(1)
+      return StyleSheet.flatten(marker.props.style)
+    })
+    for (const style of styles) {
+      expect(style).toMatchObject({ textAlign: 'right', flexShrink: 0 })
+      expect(style.width).toBeUndefined()
+      expect(style.minWidth).toBe(styles[0].minWidth)
+    }
+    expect(styles[0].minWidth).toBeGreaterThan(24)
+  })
+
+  it('código logo depois do marcador vira bloco, sem os ``` na tela', async () => {
+    await render(<RichMessageText message={msg('1. ```js\nconst a = 1\n```\n2. fim')} />)
+    expect(screen.getByText('const a = 1')).toBeOnTheScreen()
+    expect(screen.getByLabelText('Copiar código')).toBeOnTheScreen()
+    expect(screen.getByText('2.')).toBeOnTheScreen()
+    expect(screen.queryByText(/```/)).toBeNull()
+  })
+
+  it('citação com várias linhas e lista aninhada dentro dela', async () => {
+    await render(<RichMessageText message={msg('> linha um\n> \n> linha três\n> - a\n>   - b\nfora')} />)
+    expect(screen.getByText('linha um\n\nlinha três')).toBeOnTheScreen()
+    expect(screen.getByText('•')).toBeOnTheScreen()
+    expect(screen.getByText('◦')).toBeOnTheScreen()
+    expect(screen.getByText('fora')).toBeOnTheScreen()
   })
 })
