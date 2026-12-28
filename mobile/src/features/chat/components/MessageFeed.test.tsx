@@ -58,11 +58,21 @@ describe('MessageFeed', () => {
     expect(jumpButton()).toBeNull()
   })
 
-  it('no trecho antigo o botão busca o presente', async () => {
+  // Regressão: descia até o fim do trecho antigo e só depois pulava para as novas.
+  it('no trecho antigo o botão busca o presente e só então vai ao fim', async () => {
     const onReturnToPresent = jest.fn()
-    await open({ detached: true, missed: 5, onReturnToPresent })
+    const { scrollToOffset, update } = await open({ detached: true, missed: 5, onReturnToPresent })
     await fireEvent.press(screen.getByRole('button', { name: 'Voltar às mensagens recentes, 5 novas' }))
     expect(onReturnToPresent).toHaveBeenCalled()
+    expect(scrollToOffset).not.toHaveBeenCalled()
+    await update({ detached: false, missed: 0, messages: [msg(9), msg(8)] })
+    expect(scrollToOffset).toHaveBeenCalledWith({ offset: 0, animated: false })
+  })
+
+  it('desceu lendo até o presente: a lista não pula', async () => {
+    const { scrollToOffset, update } = await open({ detached: true })
+    await update({ detached: false })
+    expect(scrollToOffset).not.toHaveBeenCalled()
   })
 
   it('enviei: a conversa desce até a minha mensagem; a dos outros não mexe', async () => {

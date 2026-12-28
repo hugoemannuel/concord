@@ -35,11 +35,19 @@ export function useJumpToPresent<T>({ messages, meId, listRef, atEnd, detached, 
     listRef.current?.scrollToOffset({ offset: 0, animated: animatesToEnd(offset, height) })
   }, [listRef])
 
+  // Do trecho antigo, vai ao fim só quando as novas chegam: descer antes mostraria o fim do trecho no caminho.
+  const returning = useRef(false)
   const returnToPresent = useStableCallback(() => {
-    if (detached) onReturn()
-    scrollToEnd()
     setJump(JUMP_INITIAL)
+    returning.current = detached
+    if (detached) onReturn()
+    else scrollToEnd()
   })
+  useEffect(() => {
+    if (detached || !returning.current) return
+    returning.current = false
+    listRef.current?.scrollToOffset({ offset: 0, animated: false })
+  }, [detached, listRef])
 
   // Enviei (daqui ou de outro aparelho): a conversa desce até a minha mensagem, como no desktop.
   const mine = latest && latest.author_id === meId ? latest.id : null
