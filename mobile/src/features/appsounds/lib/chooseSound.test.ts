@@ -25,6 +25,6 @@ describe('chooseSound', () => {
 
   it('a tela só lista o que o app toca', () => {
     const ids = APP_SOUND_GROUPS.flatMap((g) => g.events.map((e) => e.id))
-    expect(ids).toEqual(['join', 'leave', 'userJoin', 'userLeave', 'mute', 'unmute', 'deafen', 'undeafen', 'liveStart', 'liveEnd', 'knock'])
+    expect(ids).toEqual(['ring', 'join', 'leave', 'userJoin', 'userLeave', 'mute', 'unmute', 'deafen', 'undeafen', 'liveStart', 'liveEnd', 'knock'])
   })
 })
