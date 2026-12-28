@@ -158,7 +158,7 @@ describe('bots do servidor', () => {
 })
 
 describe('meus bots', () => {
-  it('criar pede só o nome e abre a ficha; o que fica no computador está dito, com o link', async () => {
+  it('criar pede só o nome e abre a ficha', async () => {
     api.listMyBots.mockResolvedValue([])
     api.createBot.mockResolvedValue({ bot: fullBot(), token: 'sb_segredo' })
     await render(<BotsSection />)
@@ -169,26 +169,26 @@ describe('meus bots', () => {
     await press('Criar bot')
     expect(api.createBot).toHaveBeenCalledWith('Dado')
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/bots/[botId]', params: { botId: BOT_ID } })
-    expect(screen.getByRole('link', { name: 'app-salinha.bhrx.com.br' })).toBeOnTheScreen()
   })
 
-  const open = async () => {
+  const open = async (tab: string) => {
     api.listMyBots.mockResolvedValue([fullBot({ name: 'Dado', bio: '', description: '' })])
-    const props = { onBack: jest.fn(), onAdd: jest.fn() }
+    api.listInstallTargets.mockResolvedValue([])
+    const props = { onBack: jest.fn(), onAdd: jest.fn(), onRules: jest.fn() }
     const view = await render(<MyBotScreen botId={BOT_ID} {...props} />)
-    await screen.findByText('Perfil')
+    await fireEvent.press(await screen.findByRole('tab', { name: tab }))
     return { ...view, ...props }
   }
 
   it('foto salva na hora; nome no Salvar, só o que mudou', async () => {
     const file = { uri: 'file:///a.png', name: 'a.png', mimeType: 'image/png' }
     jest.mocked(pickProfileImage).mockResolvedValue({ file })
-    api.uploadBotAvatar.mockResolvedValue(fullBot({ name: 'Dado', bio: '', description: '', avatar_url: '/api/x' }))
+    api.uploadBotImage.mockResolvedValue(fullBot({ name: 'Dado', bio: '', description: '', avatar_url: '/api/x' }))
     api.updateBot.mockResolvedValue(fullBot({ name: 'Dadinho', bio: '', description: '' }))
-    await open()
-    expect(screen.getByRole('button', { name: 'Salvar' })).toBeDisabled()
+    await open('Perfil')
+    expect(screen.queryByRole('button', { name: 'Salvar' })).toBeNull()
     await press('Trocar foto')
-    await waitFor(() => expect(api.uploadBotAvatar).toHaveBeenCalledWith(BOT_ID, file))
+    await waitFor(() => expect(api.uploadBotImage).toHaveBeenCalledWith(BOT_ID, 'avatar', file))
     await fireEvent.changeText(screen.getByLabelText('Nome'), 'Dadinho')
     await press('Salvar')
     expect(api.updateBot).toHaveBeenCalledWith(BOT_ID, { name: 'Dadinho' })
@@ -196,15 +196,15 @@ describe('meus bots', () => {
 
   it('foto que não serve: diz o motivo e não manda', async () => {
     jest.mocked(pickProfileImage).mockResolvedValue({ error: 'A imagem pode ter até 10 MB.' })
-    await open()
+    await open('Perfil')
     await press('Trocar foto')
     await waitFor(() => expect(toast()).toBe('A imagem pode ter até 10 MB.'))
-    expect(api.uploadBotAvatar).not.toHaveBeenCalled()
+    expect(api.uploadBotImage).not.toHaveBeenCalled()
   })
 
   it('token novo aparece uma vez, dá para copiar, e some ao sair da ficha', async () => {
     api.newBotToken.mockResolvedValue({ token: 'sb_novo' })
-    const { unmount } = await open()
+    const { unmount } = await open('Avançado')
     expect(screen.queryByText('Guarde o token do bot')).toBeNull()
     await press('Gerar novo token')
     await press('Gerar novo')
@@ -217,7 +217,7 @@ describe('meus bots', () => {
 
   it('público, leitura e o que ele pede salvam na hora; o link se copia', async () => {
     api.updateBot.mockImplementation((_, patch) => Promise.resolve(fullBot({ name: 'Dado', ...patch } as never)))
-    await open()
+    await open('Acesso')
     await fireEvent(screen.getByLabelText('Ler todas as mensagens'), 'valueChange', true)
     await fireEvent.press(screen.getByRole('radio', { name: 'Dar cargos' }))
     await waitFor(() => expect(api.updateBot).toHaveBeenCalledWith(BOT_ID, { default_permissions: expect.any(Number) }))
@@ -227,12 +227,12 @@ describe('meus bots', () => {
   })
 
   it('apagar pede confirmação e volta para a lista; bot que não é meu não abre', async () => {
-    const { onBack } = await open()
+    const { onBack } = await open('Avançado')
+    await press('Apagar Dado')
     await press('Apagar bot')
-    await fireEvent.press(screen.getAllByRole('button', { name: 'Apagar bot' }).at(-1)!)
     await waitFor(() => expect(onBack).toHaveBeenCalled())
     expect(api.deleteBot).toHaveBeenCalledWith(BOT_ID)
-    await render(<MyBotScreen botId="outro" onBack={jest.fn()} onAdd={jest.fn()} />)
+    await render(<MyBotScreen botId="outro" onBack={jest.fn()} onAdd={jest.fn()} onRules={jest.fn()} />)
     expect(screen.getByText('Não foi possível abrir este bot.')).toBeOnTheScreen()
   })
 })

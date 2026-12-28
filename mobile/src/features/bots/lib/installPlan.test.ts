@@ -2,10 +2,20 @@ import { Perm } from '../../servers/lib/permissions'
 import type { InstallTarget } from '../api/bots'
 import { publicBot } from './botFixture'
 import { DEFAULT_BOT_PERMISSIONS } from './botPermissions'
-import { firstTarget, installPlan } from './installPlan'
+import { chosenTarget, firstTarget, installPlan } from './installPlan'
 
 const TALK = Perm.VIEW_CHANNEL | Perm.SEND_MESSAGES
 const target = (over: Partial<InstallTarget> = {}): InstallTarget => ({ id: 's1', name: 'Turma', icon_url: null, installed: false, permissions: TALK, ...over })
+
+describe('o servidor do começo rápido', () => {
+  it('o escolhido; sem escolha, o primeiro em que o bot já está ou o primeiro', () => {
+    const list = [target(), target({ id: 's2' }), target({ id: 's3', installed: true })]
+    expect(chosenTarget(list, 's2')?.id).toBe('s2')
+    expect(chosenTarget(list, null)?.id).toBe('s3')
+    expect(chosenTarget(list.slice(0, 2), 'saiu')?.id).toBe('s1')
+    expect([chosenTarget([], null), chosenTarget(null, 's1')]).toEqual([null, null])
+  })
+})
 
 describe('o que vai ser aceito ao instalar', () => {
   it('o que o bot pede, menos o que a pessoa não tem e o que ela tirou', () => {
