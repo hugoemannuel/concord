@@ -68,6 +68,8 @@ const handleDelete: WsHandler = (payload, ctx) => {
   const topics = useTopicStore.getState().forgetParent(channelId)
   ctx.set((state) => withoutChannelRoom(state, room, serverId))
   for (const id of [channelId, ...topics]) ctx.dropRoom(`channel:${id}`)
+  // Já sai da lista: até a busca voltar, abrir o servidor cairia de novo nele.
+  useServerStore.setState((s) => ({ channels: s.channels.filter((c) => c.id !== channelId) }))
   useServerStore.getState().fetchChannels(serverId)
   ctx.get().fetchChannelsForServers([serverId])
   if (wasOpen) router.navigate(`/servers/${serverId}`)

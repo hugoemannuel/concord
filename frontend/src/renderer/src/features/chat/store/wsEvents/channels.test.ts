@@ -2,14 +2,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ChatState } from '../chatStore'
 import type { ChatWsContext } from './context'
 
-const servers = vi.hoisted(() => ({ fetchChannels: vi.fn(), receiveChannelOrder: vi.fn() }))
+const servers = vi.hoisted(() => ({ fetchChannels: vi.fn(), receiveChannelOrder: vi.fn(), channels: [] as { id: string }[] }))
 const names = vi.hoisted(() => ({ invalidate: vi.fn() }))
 const nav = vi.hoisted(() => ({
   navigate: vi.fn(),
   state: { location: { pathname: '/friends' } }
 }))
 vi.mock('../../../servers/store/serverStore', () => ({
-  useServerStore: { getState: () => servers }
+  useServerStore: {
+    getState: () => servers,
+    setState: (next: (s: typeof servers) => Partial<typeof servers>) => Object.assign(servers, next(servers))
+  }
 }))
 vi.mock('../../../servers/store/channelNameStore', () => ({
   useChannelNameStore: { getState: () => names }
@@ -102,6 +105,18 @@ describe('eventos de canal', () => {
     expect(ctx.dropRoom).toHaveBeenCalledWith('channel:c1')
     expect(servers.fetchChannels).toHaveBeenCalledWith('s1')
     expect(nav.navigate).toHaveBeenCalledWith('/servers/s1')
+  })
+
+  // A lista nova demora: com o canal ainda nela, abrir o servidor voltava para ele, já apagado.
+  it('channel:delete tira o canal da lista antes de voltar ao servidor', () => {
+    nav.state.location.pathname = '/servers/s1/channels/c1'
+    servers.channels = [{ id: 'c1' }, { id: 'c2' }]
+    let listed: string[] = []
+    nav.navigate.mockImplementationOnce(() => {
+      listed = servers.channels.map((c) => c.id)
+    })
+    send('channel:delete', { server_id: 's1', channel_id: 'c1' }, fakeCtx({}).ctx)
+    expect(listed).toEqual(['c2'])
   })
 
   it('channel:delete leva os tópicos dele, mesmo com um aberto em tela cheia', () => {
