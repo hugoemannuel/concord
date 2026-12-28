@@ -53,6 +53,9 @@ var good = map[string]string{
 	"quinta às 18h":         `[` + ruleJSON(`{"type":"schedule","daily_at":"18:00","weekdays":[4]}`, `{"type":"send_message","channel_id":"`+aChannel+`","content":"futebol"}`) + `]`,
 	"só embed":              `[` + ruleJSON(join, `{"type":"dm","embeds":[{"title":"Oi, {usuario.nome}","color":"#ff0000","fields":[{"name":"a","value":"{servidor}"}]}]}`) + `]`,
 	"com botões":            `[` + ruleJSON(join, `{"type":"send_message","channel_id":"`+aChannel+`","content":"x","components":[{"type":1,"components":[{"type":2,"style":3,"label":"Quero","custom_id":"quero"},{"type":2,"style":5,"label":"Site","url":"https://ex.com"}]}]}`) + `]`,
+	"ticket":                `[` + ruleJSON(button, `{"type":"open_ticket","content":"Oi, {usuario}!","components":[{"type":1,"components":[{"type":2,"style":4,"label":"Fechar","custom_id":"fechar"}]}]}`) + `,` + ruleJSON(`{"type":"button","custom_id":"fechar"}`, `{"type":"close_ticket"}`) + `]`,
+	"ticket com equipe":     `[` + ruleJSON(command, `{"type":"open_ticket","role_ids":["`+aRole+`"],"embeds":[{"title":"Oi"}]}`) + `]`,
+	"só quem gerencia":      `[{"trigger":` + command + `,"conditions":{"managers_only":true},"actions":[` + reply + `]}]`,
 	"espera no máximo":      `[` + cooldown("86400") + `]`,
 	"opção com escolhas":    `[` + ruleJSON(`{"type":"command","name":"cor","description":"x","options":[{"name":"qual","description":"x","type":"string","required":true,"choices":[{"name":"Azul","value":"azul"}]}]}`, reply) + `]`,
 }
@@ -96,6 +99,10 @@ var bad = map[string]struct{ list, path string }{
 	"enabled em texto":            {`[{"enabled":"sim","trigger":` + join + `,"actions":[` + greet + `]}]`, "rules[0].enabled"},
 	"lista de escolha":            {`[` + ruleJSON(button, `{"type":"reply","content":"x","components":[{"type":1,"components":[{"type":3,"custom_id":"a","options":[{"label":"a","value":"a"}]}]}]}`) + `]`, "rules[0].actions[0].components"},
 	"botão sem custom_id nem url": {`[` + ruleJSON(button, `{"type":"reply","content":"x","components":[{"type":1,"components":[{"type":2,"label":"a"}]}]}`) + `]`, "rules[0].actions[0].components[0].components[0].custom_id"},
+	"ticket sem mensagem":         {`[` + ruleJSON(button, `{"type":"open_ticket"}`) + `]`, "rules[0].actions[0].content"},
+	"ticket com cargo torto":      {`[` + ruleJSON(button, `{"type":"open_ticket","content":"x","role_ids":["mod"]}`) + `]`, "rules[0].actions[0].role_ids[0]"},
+	"fechar com texto":            {`[` + ruleJSON(button, `{"type":"close_ticket","content":"x"}`) + `]`, "rules[0].actions[0].content"},
+	"managers_only em texto":      {`[{"trigger":` + button + `,"conditions":{"managers_only":"sim"},"actions":[` + reply + `]}]`, "rules[0].conditions.managers_only"},
 	"título longo no embed":       {`[` + ruleJSON(button, `{"type":"reply","embeds":[{"title":"`+strings.Repeat("a", 257)+`"}]}`) + `]`, "rules[0].actions[0].embeds[0].title"},
 }
 
@@ -115,6 +122,10 @@ var beyond = map[string]struct{ list, path string }{
 	"variável errada no sorteio":  {`[` + ruleJSON(button, `{"type":"random_reply","options":["a","{x}"]}`) + `]`, "rules[0].actions[0].options[1]"},
 	"canal em member_join":        {`[{"trigger":` + join + `,"conditions":{"channel_ids":["` + aChannel + `"]},"actions":[` + greet + `]}]`, "rules[0].conditions.channel_ids"},
 	"cargo em member_leave":       {`[{"trigger":{"type":"member_leave"},"conditions":{"role_ids":["` + aRole + `"]},"actions":[` + greet + `]}]`, "rules[0].conditions.role_ids"},
+	"ticket numa mensagem":        {`[` + ruleJSON(hears, `{"type":"open_ticket","content":"x"}`) + `]`, "rules[0].actions[0].type"},
+	"fechar no horário":           {`[` + ruleJSON(`{"type":"schedule","every_minutes":5}`, `{"type":"close_ticket"}`) + `]`, "rules[0].actions[0].type"},
+	"variável errada no ticket":   {`[` + ruleJSON(button, `{"type":"open_ticket","content":"{user}"}`) + `]`, "rules[0].actions[0].content"},
+	"managers_only na entrada":    {`[{"trigger":` + join + `,"conditions":{"managers_only":true},"actions":[` + greet + `]}]`, "rules[0].conditions.managers_only"},
 	"comando repetido":            {`[` + ruleJSON(command, reply) + `,` + ruleJSON(command, reply) + `]`, "rules[1].trigger.name"},
 	"botão repetido":              {`[` + ruleJSON(button, reply) + `,` + ruleJSON(button, reply) + `]`, "rules[1].trigger.custom_id"},
 	"id repetido":                 {`[{"id":"` + aRole + `","trigger":` + join + `,"actions":[` + greet + `]},{"id":"` + aRole + `","trigger":` + join + `,"actions":[` + greet + `]}]`, "rules[1].id"},

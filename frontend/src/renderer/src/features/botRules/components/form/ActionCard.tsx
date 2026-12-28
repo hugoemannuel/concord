@@ -9,6 +9,7 @@ import type { Places } from '../../lib/places'
 import { isMessage, type PreviewContext } from '../../lib/preview'
 import type { FieldErrors } from '../../lib/problems'
 import { variablesFor, type Variable } from '../../lib/variables'
+import Checklist from '../fields/Checklist'
 import EmojiField from '../fields/EmojiField'
 import PlaceSelect from '../fields/PlaceSelect'
 import TemplateField from '../fields/TemplateField'
@@ -91,6 +92,21 @@ function ActionBody(props: BodyProps): React.JSX.Element | null {
     case 'reply':
     case 'dm':
       return <MessageEditor action={action} variables={variables} serverId={places?.serverId} errors={errors} onChange={onChange} />
+    case 'open_ticket':
+      return (
+        <>
+          <Checklist
+            legend="Quem atende, além de quem abriu"
+            empty="Sem escolher, atende quem modera o servidor."
+            options={(places?.roles ?? []).map((r) => ({ id: r.id, label: r.name }))}
+            value={action.role_ids ?? []}
+            onChange={(role_ids) => onChange({ role_ids })}
+          />
+          <MessageEditor action={action} variables={variables} serverId={places?.serverId} errors={errors} onChange={onChange} />
+        </>
+      )
+    case 'close_ticket':
+      return <p className="text-ds-sm text-muted">O canal do ticket é apagado com as mensagens dele. Não dá para desfazer.</p>
     case 'random_reply':
       return <Phrases {...props} />
     case 'react':

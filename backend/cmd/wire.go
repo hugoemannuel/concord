@@ -32,6 +32,7 @@ import (
 	"gin-quickstart/backend/internal/platform/websocket"
 	"gin-quickstart/backend/internal/push"
 	"gin-quickstart/backend/internal/rankprivacy"
+	"gin-quickstart/backend/internal/readybot"
 	"gin-quickstart/backend/internal/role"
 	"gin-quickstart/backend/internal/server"
 	"gin-quickstart/backend/internal/serverranking"
@@ -76,6 +77,10 @@ type app struct {
 	interactions *interaction.Service
 	// botRules: o motor do bot sem código (wireBotRules).
 	botRules *botrules.Engine
+	// readyBots: os bots prontos da vitrine (wireReadyBots).
+	readyBots       *readybot.Service
+	botRulesService *botrules.Service
+	botInstaller    *botapp.Installer
 	// accountDeletion apaga uma conta (ou o usuário de um bot) com tudo o que é dela.
 	accountDeletion *accountdeletion.Service
 	// moderacao: avisos e punições a partir de uma denúncia (wireModeracao).
@@ -231,6 +236,7 @@ func wire(ctx context.Context, db *pgxpool.Pool) *app {
 	a.wireBotEvents()
 	a.wireBotCommands()
 	a.startBotRules()
+	a.wireReadyBots()
 	a.wireUpdates()
 	a.wireLiveObs()
 	a.wireServerObs()

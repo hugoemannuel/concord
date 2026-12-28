@@ -89,11 +89,23 @@ Até 50 regras por bot (10 delas de `schedule`), cada uma com um gatilho e de 1 
 | `react` | Reage à mensagem | `emoji` | `message`, `mention`, `reaction` |
 | `add_role`, `remove_role`, `toggle_role` | Dá, tira ou alterna um cargo | `role_id` | todos, menos `schedule` e `member_leave` |
 | `delete_message` | Apaga a mensagem que disparou | nenhum | `message`, `mention` |
+| `open_ticket` | Cria um canal privado para quem usou e a equipe, e manda nele a primeira mensagem | `content`, `embeds`, `components` e, se quiser, `role_ids` | `command`, `button` |
+| `close_ticket` | Apaga o canal do ticket, com as mensagens | nenhum | `command`, `button` |
 
 - No máximo uma resposta (`reply` ou `random_reply`) por regra.
 - `ephemeral: true` (só a pessoa vê) vale em `command` e `button`.
 - Botão ou comando que só mexe em cargo não precisa de `reply`: o bot diz sozinho, só para a pessoa, "Agora você tem o cargo X" ou "Você não tem mais o cargo X". Dar um cargo a quem já o tem não é erro.
 - `embeds` segue o formato dos [cartões](/dev/bots/#cartoes-embeds). `components` aceita botões, mas não listas. Todo botão com `custom_id` precisa de uma regra com o gatilho `button`.
+
+## Tickets
+
+O modelo pronto **Ticket** monta o atendimento inteiro: `/painel` põe o botão no canal, o botão abre o ticket, e dentro dele há outro para fechar. Na [vitrine](/dev/bots/) há um bot de ticket pronto, para só adicionar.
+
+- O canal se chama `ticket-` mais o @ da pessoa e nasce na mesma categoria do canal em que o botão está. Só ela, a equipe, o bot e quem é dono ou administrador do servidor entram.
+- A equipe são os cargos de `role_ids`. Sem o campo, são os cargos que moderam: os que têm **Gerenciar mensagens**, **Gerenciar canais** ou **Administrador**. Assim a mesma regra serve em qualquer servidor.
+- O bot precisa de **Gerenciar canais** e **Gerenciar cargos**. Com **Mencionar @all, @here e cargos**, ele chama a equipe na primeira mensagem.
+- Cada pessoa tem um ticket aberto por vez e abre até 5 por hora. São até 100 abertos por servidor.
+- `close_ticket` só funciona dentro de um ticket deste bot e não tem volta: pergunte antes, com um botão numa resposta `ephemeral`, como o modelo faz.
 
 ## Condições
 
@@ -103,6 +115,7 @@ Todas são opcionais, e `conditions` também.
 |---|---|---|
 | `channel_ids` | Só nestes canais (vazio: todos) | `member_join`, `member_leave`, `schedule` |
 | `role_ids` | Só para quem tem um destes cargos (vazio: todo mundo) | `member_join`, `member_leave`, `schedule` |
+| `managers_only` | `true`: só para quem tem **Gerenciar servidor** | `member_join`, `member_leave`, `schedule` |
 | `cooldown_seconds` | Espera entre um uso e outro no servidor, até 86400 | |
 
 ## Variáveis

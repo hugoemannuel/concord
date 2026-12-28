@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Button from '../../../../shared/ui/Button'
 import { SlidersIcon } from '../../../../shared/ui/icons'
+import { Toggle } from '../../../settings/components/Toggle'
 import type { BotRule, RuleConditions } from '../../api/rules'
 import { hasConditions } from '../../lib/catalog'
 import type { Places } from '../../lib/places'
@@ -32,7 +33,8 @@ export default function ConditionsFields({
   onChange: (conditions: RuleConditions) => void
 }): React.JSX.Element {
   const { conditions } = rule
-  const used = conditions.channel_ids.length + conditions.role_ids.length + conditions.cooldown_seconds > 0
+  const used =
+    conditions.channel_ids.length + conditions.role_ids.length + conditions.cooldown_seconds > 0 || Boolean(conditions.managers_only)
   const [open, setOpen] = useState(used)
   if (!open) {
     return (
@@ -46,6 +48,14 @@ export default function ConditionsFields({
     : [...WAITS, [conditions.cooldown_seconds, `${conditions.cooldown_seconds} segundos`] as const]
   return (
     <div className="flex min-w-0 flex-col gap-4">
+      {hasConditions(rule.trigger.type) && (
+        <Toggle
+          title="Só quem gerencia o servidor"
+          description="Os outros recebem um aviso e a regra não roda."
+          checked={conditions.managers_only ?? false}
+          onChange={() => onChange({ ...conditions, managers_only: !conditions.managers_only })}
+        />
+      )}
       {hasConditions(rule.trigger.type) && (
         <div className="grid gap-4 sm:grid-cols-2">
           <Checklist

@@ -28,6 +28,14 @@ describe('o que falta para funcionar', () => {
     expect(ids([hears], access({ asks }), PLACES)).toEqual(['reads', 'permissions'])
     expect(ids([hears], access({ asks, has: null }), null)).toEqual([])
   })
+  it('ticket: criar e apagar canal, e escolher quem entra', () => {
+    const open = rule({ trigger: { type: 'button', custom_id: 'b' }, actions: [{ type: 'open_ticket', content: 'oi' }] })
+    const [need] = needsOf([open], access(), PLACES)
+    expect(need.text).toBe('Faltam ao bot as permissões Gerenciar canais e Gerenciar cargos em Turma.')
+    expect(need.fix).toBe('Dar as permissões')
+    expect(neededPermissions([open])).toBe(Perm.MANAGE_CHANNELS | Perm.MANAGE_ROLES | Perm.SEND_MESSAGES)
+    expect(neededPermissions([{ ...open, actions: [{ type: 'close_ticket' }] }])).toBe(Perm.MANAGE_CHANNELS)
+  })
   it('regra desligada não pede nada', () => {
     expect(neededPermissions([{ ...hears, enabled: false }])).toBe(0)
     expect(ids([{ ...hears, enabled: false }], access(), PLACES)).toEqual([])

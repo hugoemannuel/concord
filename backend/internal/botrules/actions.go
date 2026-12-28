@@ -1,6 +1,7 @@
 package botrules
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -22,29 +23,37 @@ type execution struct {
 	out replier
 	// notes: o que mudou para a pessoa, para o botão que não tem resposta própria.
 	notes []string
+	// answered: a regra já respondeu a quem disparou.
+	answered bool
 }
 
 func (e *Engine) execution(occ *occurrence, out replier) *execution {
 	return &execution{values: &values{Engine: e, occ: occ, known: map[string]string{}}, out: out}
 }
 
-// inOrder põe a resposta por último: "Cargo dado!" só sai se o cargo foi dado.
+// inOrder põe a resposta depois do resto ("Cargo dado!" só sai se o cargo foi dado) e o
+// fechar o ticket no fim: ele leva o canal embora, com a resposta junto.
 func inOrder(actions []Action) []Action {
 	ordered := slices.Clone(actions)
-	slices.SortStableFunc(ordered, func(a, b Action) int {
-		switch {
-		case a.answers() == b.answers():
-			return 0
-		case a.answers():
-			return 1
-		}
-		return -1
-	})
+	slices.SortStableFunc(ordered, func(a, b Action) int { return cmp.Compare(a.turn(), b.turn()) })
 	return ordered
+}
+
+func (a Action) turn() int {
+	switch {
+	case a.Type == DoCloseTicket:
+		return 2
+	case a.answers():
+		return 1
+	}
+	return 0
 }
 
 // perform faz as ações e para na primeira que falha.
 func (x *execution) perform(ctx context.Context, actions []Action) error {
+	if err := explain(x.closable(ctx, actions)); err != nil {
+		return err
+	}
 	for _, a := range inOrder(actions) {
 		if err := explain(x.do(ctx, a)); err != nil {
 			return err
@@ -68,6 +77,10 @@ func (x *execution) do(ctx context.Context, a Action) error {
 		return x.changeRole(ctx, a)
 	case DoDeleteMessage:
 		return x.deleteMessage(ctx)
+	case DoOpenTicket:
+		return x.openTicket(ctx, a)
+	case DoCloseTicket:
+		return x.closeTicket(ctx)
 	}
 	return fmt.Errorf("ação desconhecida: %q", a.Type)
 }
@@ -76,6 +89,7 @@ func (x *execution) answer(ctx context.Context, a Action) error {
 	if a.Type == DoRandomReply {
 		a.Content = a.Options[rand.IntN(len(a.Options))]
 	}
+	x.answered = true
 	return x.out.reply(ctx, x.occ, x.body(ctx, a, x.occ.channelID), a.Ephemeral)
 }
 

@@ -101,6 +101,129 @@
     "conditions": {
       "channel_ids": [],
       "role_ids": [],
+      "cooldown_seconds": 0,
+      "managers_only": true
+    },
+    "name": "Mostrar o botão de ticket",
+    "trigger": {
+      "type": "command",
+      "name": "painel",
+      "description": "Põe neste canal o botão de abrir ticket"
+    },
+    "actions": [
+      {
+        "type": "reply",
+        "embeds": [
+          {
+            "title": "Precisa de ajuda?",
+            "color": "#5865f2",
+            "description": "Toque no botão para falar com a equipe. Abre um canal que só você e ela veem."
+          }
+        ],
+        "components": [
+          {
+            "type": 1,
+            "components": [
+              {
+                "type": 2,
+                "style": 1,
+                "label": "Abrir ticket",
+                "custom_id": "botao-exemplo-2"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "enabled": true,
+    "conditions": {
+      "channel_ids": [],
+      "role_ids": [],
+      "cooldown_seconds": 0
+    },
+    "name": "Abrir o ticket",
+    "trigger": {
+      "type": "button",
+      "custom_id": "botao-exemplo-2"
+    },
+    "actions": [
+      {
+        "type": "open_ticket",
+        "content": "Oi, {usuario}! Conte aqui o que você precisa e a equipe já responde.",
+        "components": [
+          {
+            "type": 1,
+            "components": [
+              {
+                "type": 2,
+                "style": 2,
+                "label": "Fechar ticket",
+                "custom_id": "botao-exemplo-3"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "enabled": true,
+    "conditions": {
+      "channel_ids": [],
+      "role_ids": [],
+      "cooldown_seconds": 0
+    },
+    "name": "Perguntar antes de fechar",
+    "trigger": {
+      "type": "button",
+      "custom_id": "botao-exemplo-3"
+    },
+    "actions": [
+      {
+        "type": "reply",
+        "ephemeral": true,
+        "content": "Fechar este ticket? O canal e as mensagens dele são apagados para todo mundo.",
+        "components": [
+          {
+            "type": 1,
+            "components": [
+              {
+                "type": 2,
+                "style": 4,
+                "label": "Fechar e apagar",
+                "custom_id": "botao-exemplo-4"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "enabled": true,
+    "conditions": {
+      "channel_ids": [],
+      "role_ids": [],
+      "cooldown_seconds": 0
+    },
+    "name": "Fechar o ticket",
+    "trigger": {
+      "type": "button",
+      "custom_id": "botao-exemplo-4"
+    },
+    "actions": [
+      {
+        "type": "close_ticket"
+      }
+    ]
+  },
+  {
+    "enabled": true,
+    "conditions": {
+      "channel_ids": [],
+      "role_ids": [],
       "cooldown_seconds": 60
     },
     "name": "Bom dia",

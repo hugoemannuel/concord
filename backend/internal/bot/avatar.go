@@ -22,6 +22,9 @@ const MaestroAvatarURL = avatarPath + "a_maestro"
 // SalinhaBotAvatarURL: a marca da Salinha sobre o degradê da marca.
 const SalinhaBotAvatarURL = avatarPath + "salinha-bot"
 
+// TicketAvatarURL: o bot de ticket pronto (readybot).
+const TicketAvatarURL = avatarPath + "ticket"
+
 type avatarFile struct {
 	name, contentType string
 }
@@ -35,6 +38,10 @@ var avatars = map[string][2]avatarFile{
 	"salinha-bot": {
 		{"avatars/salinha-bot.png", "image/png"},
 		{"avatars/salinha-bot.png", "image/png"},
+	},
+	"ticket": {
+		{"avatars/ticket.png", "image/png"},
+		{"avatars/ticket.png", "image/png"},
 	},
 }
 

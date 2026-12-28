@@ -11,6 +11,7 @@ import (
 	"gin-quickstart/backend/internal/permission"
 	"gin-quickstart/backend/internal/richmessage"
 	"gin-quickstart/backend/internal/role"
+	"gin-quickstart/backend/internal/ticket"
 )
 
 // fault é uma falha da regra: quem cuida do bot precisa mexer em algo. Fica na
@@ -61,6 +62,11 @@ var failures = []struct {
 	{friendship.ErrCannotMessage, &hiccup{noDM}},
 	{friendship.ErrBlocked, &hiccup{noDM}},
 	{friendship.ErrBotUser, &hiccup{noDM}},
+	{ticket.ErrMissingPermissions, &fault{"Faltam ao bot as permissões Gerenciar canais e Gerenciar cargos."}},
+	{ticket.ErrTooMany, &hiccup{"Há tickets demais abertos neste servidor. Tente de novo mais tarde."}},
+	{ticket.ErrTooFast, &hiccup{"Você abriu tickets demais. Tente de novo daqui a pouco."}},
+	{ticket.ErrBusy, &hiccup{"Seu ticket já está sendo aberto."}},
+	{ticket.ErrNotTicket, &hiccup{"Isto só funciona dentro de um ticket."}},
 	{interaction.ErrNotFound, &hiccup{"O tempo de resposta acabou."}},
 	{interaction.ErrAlreadyAnswered, &hiccup{"Esta interação já foi respondida."}},
 }
@@ -71,6 +77,7 @@ func explain(err error) error {
 	var h *hiccup
 	var invalid *richmessage.Error
 	var limit *interaction.LimitError
+	var open *ticket.AlreadyOpenError
 	switch {
 	case err == nil:
 		return nil
@@ -78,6 +85,8 @@ func explain(err error) error {
 		return err
 	case errors.As(err, &invalid):
 		return &fault{"A mensagem não pôde sair: " + invalid.Error()}
+	case errors.As(err, &open):
+		return &hiccup{"Você já tem um ticket aberto: #" + fromPerson(open.Channel) + "."}
 	case errors.As(err, &limit):
 		return &hiccup{"O bot está respondendo rápido demais. Espere um pouco."}
 	}

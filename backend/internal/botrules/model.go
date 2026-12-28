@@ -69,9 +69,13 @@ const (
 	DoToggleRole    = "toggle_role"
 	DoDeleteMessage = "delete_message"
 	DoRandomReply   = "random_reply"
+	DoOpenTicket    = "open_ticket"
+	DoCloseTicket   = "close_ticket"
 )
 
-var actionTypes = []string{DoReply, DoSendMessage, DoDM, DoReact, DoAddRole, DoRemoveRole, DoToggleRole, DoDeleteMessage, DoRandomReply}
+var actionTypes = []string{
+	DoReply, DoSendMessage, DoDM, DoReact, DoAddRole, DoRemoveRole, DoToggleRole, DoDeleteMessage, DoRandomReply, DoOpenTicket, DoCloseTicket,
+}
 
 // Rule é uma regra como a API a mostra e recebe.
 type Rule struct {
@@ -111,6 +115,9 @@ type Trigger struct {
 type Conditions struct {
 	ChannelIDs []string `json:"channel_ids"`
 	RoleIDs    []string `json:"role_ids"`
+	// ManagersOnly: só quem tem Gerenciar servidor. Vale em qualquer servidor, sem
+	// depender do id de um cargo.
+	ManagersOnly bool `json:"managers_only,omitempty"`
 	// CooldownSeconds: a espera entre um uso e outro da regra no mesmo servidor.
 	CooldownSeconds int `json:"cooldown_seconds"`
 }
@@ -126,6 +133,8 @@ type Action struct {
 	Emoji      string              `json:"emoji,omitempty"`
 	RoleID     string              `json:"role_id,omitempty"`
 	Options    []string            `json:"options,omitempty"`
+	// RoleIDs: quem atende o ticket. Vazio: os cargos que moderam o servidor.
+	RoleIDs []string `json:"role_ids,omitempty"`
 }
 
 // answers: é a resposta a quem disparou.
