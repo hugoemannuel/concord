@@ -64,7 +64,7 @@ function Loaded({ server }: { server: Server }) {
       renderItem={({ item: m }) => (
         <LinkRow title={personName(m)} detail={`@${m.username} · entrou em ${dateLabel(m.joined_at)}`} left={<Avatar name={personName(m)} uri={m.avatar_url} size={32} />} onPress={() => router.push(accountRoute(m.id))} />
       )}
-      ListFooterComponent={server.members > members.length ? <Notice>Mostrando os {members.length} primeiros.</Notice> : null}
+      ListFooterComponent={server.members > members.length ? <Notice>Mostrando os {members.length} primeiros.</Notice> : undefined}
     />
   )
 }

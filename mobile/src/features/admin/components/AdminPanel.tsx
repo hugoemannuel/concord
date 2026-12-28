@@ -4,6 +4,8 @@ import { ApmTab } from '../../apm/components/ApmTab'
 import { TabStrip } from '../../team/components/kit/TabStrip'
 import { XpEventsTab } from '../../xpEvents/components/admin/XpEventsTab'
 import { AuditTab } from './audit/AuditTab'
+import { ApoioTab } from './envios/ApoioTab'
+import { ComunicadosTab } from './envios/ComunicadosTab'
 import { OverviewTab } from './overview/OverviewTab'
 import { ServersTab } from './servers/ServersTab'
 import { UsersTab } from './users/UsersTab'
@@ -13,7 +15,9 @@ const TABS: { id: string; label: string; Component: ComponentType }[] = [
   { id: 'visao-geral', label: 'Visão geral', Component: OverviewTab },
   { id: 'usuarios', label: 'Usuários', Component: UsersTab },
   { id: 'servidores', label: 'Servidores', Component: ServersTab },
+  { id: 'comunicados', label: 'Comunicados', Component: ComunicadosTab },
   { id: 'avisos', label: 'Avisos', Component: AvisosTab },
+  { id: 'apoio', label: 'Apoio', Component: ApoioTab },
   { id: 'auditoria', label: 'Auditoria', Component: AuditTab },
   { id: 'desempenho', label: 'Desempenho', Component: ApmTab },
   { id: 'eventos-xp', label: 'Eventos de XP', Component: XpEventsTab }

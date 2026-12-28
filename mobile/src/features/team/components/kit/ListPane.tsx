@@ -26,7 +26,7 @@ export function ListPane<T>({ items, keyOf, renderItem, header, empty, busy, onR
       keyExtractor={keyOf}
       renderItem={({ item }) => renderItem(item)}
       keyboardShouldPersistTaps="handled"
-      ListHeaderComponent={header ? <View style={styles.header}>{header}</View> : null}
+      ListHeaderComponent={header ? <View style={styles.header}>{header}</View> : undefined}
       ListEmptyComponent={empty}
       refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} colors={[colors.brand]} progressBackgroundColor={colors.bgFloating} />}
     />
