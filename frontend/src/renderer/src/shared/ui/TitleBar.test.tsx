@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { HELP_URL } from '../lib/helpUrl'
 import TitleBar from './TitleBar'
 
 const mainCss = readFileSync(new URL('../../assets/main.css', import.meta.url), 'utf8')
@@ -23,5 +24,16 @@ describe('TitleBar', () => {
     const html = renderToStaticMarkup(<TitleBar />)
     expect(html).toMatch(/^<div[^>]*class="[^"]*\bapp-drag\b/)
     expect(mainCss).toMatch(/\.app-drag\s*\{\s*-webkit-app-region:\s*drag;?\s*\}/)
+  })
+
+  it('mostra o link clicável da Central de Ajuda ao lado dos botões da janela', () => {
+    const html = renderToStaticMarkup(<TitleBar />)
+    expect(html).toContain(`href="${HELP_URL}"`)
+    expect(html).toContain('target="_blank"')
+    expect(html).toContain('rel="noopener noreferrer"')
+    expect(html).toContain('aria-label="Central de Ajuda"')
+    expect(html).toContain('title="Central de Ajuda"')
+    expect(html).toMatch(/<a[^>]*class="[^"]*\bapp-no-drag\b[^"]*\bfocus-ring\b/)
+    expect(mainCss).toMatch(/\.app-no-drag\s*\{\s*-webkit-app-region:\s*no-drag;?\s*\}/)
   })
 })
