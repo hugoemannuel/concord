@@ -11,6 +11,7 @@ import LevelUpBurst from '../../levels/components/LevelUpBurst'
 import Avatar from '../../../shared/ui/Avatar'
 import { useUserLook } from '../../profile/store/profileStore'
 import ResizeHandle from '../../../shared/ui/ResizeHandle'
+import WindowedRows from '../../../shared/ui/WindowedRows'
 import { useResizableWidth } from '../../../shared/hooks/useResizableWidth'
 import { groupMembers } from '../lib/memberGroups'
 import { memberLookMap, type RoleIconView } from '../lib/memberLook'
@@ -28,6 +29,9 @@ import type { Server } from '../api/servers'
 import OwnerCrown from './OwnerCrown'
 import RoleIcon from './RoleIcon'
 import UserServerTag from '../../serverprofile/components/ServerTagChip'
+
+/** Altura de uma linha (px): o avatar de 32 ou as duas linhas de texto, mais a borda interna. */
+const MEMBER_ROW_HEIGHT = 42
 
 interface MemberRowProps {
   userId: string
@@ -199,29 +203,33 @@ export function ServerMemberGroups({ server }: { server: Server }): React.JSX.El
               {group.title} — {group.members.length}
             </p>
             <div className={`flex flex-col gap-1 ${offline ? 'opacity-70' : ''}`}>
-              {group.members.map((m) => {
-                const look = memberRowLook(m, { me, offline })
-                return (
-                  <MemberRow
-                    key={m.user_id}
-                    userId={m.user_id}
-                    displayName={look.displayName}
-                    nickname={m.nickname}
-                    nameStyle={m.name_style}
-                    avatarUrl={m.avatar_url}
-                    nameplateUrl={m.nameplate_url}
-                    decorationUrl={m.avatar_decoration_url}
-                    handle={look.handle}
-                    colorClass={look.colorClass}
-                    nameClass={look.nameClass}
-                    paint={looks.get(m.user_id)?.paint}
-                    iconRole={looks.get(m.user_id)?.iconRole}
-                    online={!offline}
-                    isBot={!!m.is_bot}
-                    isOwner={m.user_id === server.owner_id}
-                  />
-                )
-              })}
+              <WindowedRows
+                rows={group.members}
+                rowHeight={MEMBER_ROW_HEIGHT}
+                renderRow={(m) => {
+                  const look = memberRowLook(m, { me, offline })
+                  return (
+                    <MemberRow
+                      key={m.user_id}
+                      userId={m.user_id}
+                      displayName={look.displayName}
+                      nickname={m.nickname}
+                      nameStyle={m.name_style}
+                      avatarUrl={m.avatar_url}
+                      nameplateUrl={m.nameplate_url}
+                      decorationUrl={m.avatar_decoration_url}
+                      handle={look.handle}
+                      colorClass={look.colorClass}
+                      nameClass={look.nameClass}
+                      paint={looks.get(m.user_id)?.paint}
+                      iconRole={looks.get(m.user_id)?.iconRole}
+                      online={!offline}
+                      isBot={!!m.is_bot}
+                      isOwner={m.user_id === server.owner_id}
+                    />
+                  )
+                }}
+              />
             </div>
           </div>
         )
