@@ -17,7 +17,7 @@ export const CATEGORIES = [
   {
     id: 'conta',
     title: 'Configurações de conta',
-    description: 'Conta, perfis, aparência, áudio, notificações e app desktop.',
+    description: 'Conta, perfis, aparência, áudio, notificações, pontos e app desktop.',
     articles: [
       { slug: 'minha-conta-e-seguranca', title: 'Minha conta e segurança' },
       { slug: 'perfis', title: 'Perfis' },
@@ -37,6 +37,15 @@ export const CATEGORIES = [
       { slug: 'cargos-e-permissoes', title: 'Cargos e permissões' },
       { slug: 'membros-convites-e-moderacao', title: 'Membros, convites e moderação' },
       { slug: 'eventos-bots-e-plugins', title: 'Eventos, bots, webhooks e plugins' }
+    ]
+  },
+  {
+    id: 'diversao',
+    title: 'Jogos, níveis e diversão',
+    description: 'XP, conquistas, rank, música, palpites e partidas entre servidores.',
+    articles: [
+      { slug: 'niveis-xp-e-conquistas', title: 'Níveis, XP e conquistas' },
+      { slug: 'rank-global', title: 'Rank global' }
     ]
   }
 ]
