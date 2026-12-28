@@ -28,11 +28,16 @@ var (
 
 // store é o que o serviço usa do banco (Repository).
 type store interface {
-	// LatestDrawn: o último sorteado (cancelado ou não; nil = nenhum).
-	LatestDrawn(ctx context.Context) (*Event, error)
+	// LatestNonCancelledDrawn: o último sorteado não cancelado (nil = nenhum).
+	LatestNonCancelledDrawn(ctx context.Context) (*Event, error)
+	// LatestStartedDrawn: o último sorteado que já começou (âncora do minGap).
+	LatestStartedDrawn(ctx context.Context, now time.Time) (*Event, error)
 	// Pending: os não cancelados que ainda não acabaram.
 	Pending(ctx context.Context, now time.Time) ([]Event, error)
+	FindByID(ctx context.Context, id int64) (*Event, error)
+	History(ctx context.Context, now time.Time, limit int) ([]Event, error)
 	Insert(ctx context.Context, e Event) (Event, error)
+	Update(ctx context.Context, e Event) (Event, error)
 	Cancel(ctx context.Context, id int64) error
 }
 
@@ -49,6 +54,7 @@ type Service struct {
 	rng   RNG
 	loc   *time.Location
 	now   func() time.Time
+	audit auditor
 	// every: de quanto em quanto tempo o Run confere (tickEvery; os testes encurtam).
 	every time.Duration
 
@@ -84,7 +90,11 @@ func (s *Service) Run(ctx context.Context) {
 func (s *Service) tick(ctx context.Context) {
 	s.tickMu.Lock()
 	defer s.tickMu.Unlock()
-	if err := s.Refresh(ctx); err != nil {
+	s.refreshAndAnnounceLocked(ctx)
+}
+
+func (s *Service) refreshAndAnnounceLocked(ctx context.Context) {
+	if err := s.refreshLocked(ctx); err != nil {
 		log.Printf("[xpevent] agendamento: %v", err)
 	}
 	s.announce()
@@ -92,15 +102,29 @@ func (s *Service) tick(ctx context.Context) {
 
 // Refresh garante o próximo sorteado gravado e recarrega o agendado.
 func (s *Service) Refresh(ctx context.Context) error {
+	s.tickMu.Lock()
+	defer s.tickMu.Unlock()
+	return s.refreshLocked(ctx)
+}
+
+func (s *Service) refreshLocked(ctx context.Context) error {
 	now := s.now()
-	last, err := s.store.LatestDrawn(ctx)
+	last, err := s.store.LatestNonCancelledDrawn(ctx)
 	if err != nil {
 		return fmt.Errorf("último sorteado: %w", err)
 	}
-	// O próximo é sorteado assim que o último começa: durante um evento já
-	// existe o seguinte para mostrar.
+	// O próximo é sorteado assim que o último começa (ou se o futuro foi
+	// cancelado): durante um evento já existe o seguinte para mostrar.
 	if last == nil || !last.StartsAt.After(now) {
-		if _, err := s.store.Insert(ctx, Draw(s.rng, nextEarliest(now, last), s.loc)); err != nil {
+		anchor, err := s.store.LatestStartedDrawn(ctx, now)
+		if err != nil {
+			return fmt.Errorf("âncora do sorteio: %w", err)
+		}
+		existing, err := s.store.Pending(ctx, now)
+		if err != nil {
+			return fmt.Errorf("agendados: %w", err)
+		}
+		if _, err := s.store.Insert(ctx, DrawAvoiding(s.rng, nextEarliest(now, anchor), s.loc, existing)); err != nil {
 			return fmt.Errorf("gravar sorteio: %w", err)
 		}
 	}
@@ -160,12 +184,12 @@ func (s *Service) Active() ActiveView {
 	return view
 }
 
-// eventKey identifica o evento nos avisos ("" = nenhum).
+// eventKey identifica o evento e a duração nos avisos ("" = nenhum).
 func eventKey(e *Event) string {
 	if e == nil {
 		return ""
 	}
-	return fmt.Sprintf("%s@%d", e.Kind, e.StartsAt.Unix())
+	return fmt.Sprintf("%s@%d@%d", e.Kind, e.StartsAt.Unix(), e.EndsAt.Unix())
 }
 
 // announce avisa todo mundo quando o evento valendo ou o próximo muda. O
@@ -182,34 +206,39 @@ func (s *Service) announce() {
 	}
 }
 
-// Start dispara um evento agora (time tech), pelo tempo pedido.
+// Start dispara um evento agora (compatibilidade sem ator).
 func (s *Service) Start(ctx context.Context, kind Kind, d time.Duration) (Event, error) {
-	if !kind.valid() || d <= 0 || d > maxManual {
-		return Event{}, ErrInvalid
-	}
-	now := s.now()
-	ev := newEvent(kind, now, now.Add(d))
-	ev.Manual = true
-	ev, err := s.store.Insert(ctx, ev)
-	if err != nil {
-		return Event{}, fmt.Errorf("gravar disparo: %w", err)
-	}
-	s.tick(ctx)
-	return ev, nil
+	return s.StartBy(ctx, "", kind, d)
 }
 
-// CancelActive encerra o evento valendo agora (time tech).
+// StartBy dispara um evento agora (time tech), gravando quem fez na auditoria.
+func (s *Service) StartBy(ctx context.Context, actorID string, kind Kind, d time.Duration) (Event, error) {
+	ev, err := s.Schedule(ctx, actorID, ScheduleInput{Kind: kind, Duration: d})
+	if err != nil {
+		return Event{}, err
+	}
+	return Event{
+		ID:       ev.ID,
+		Kind:     ev.Kind,
+		Percent:  ev.Percent,
+		StartsAt: ev.StartsAt,
+		EndsAt:   ev.EndsAt,
+		Manual:   ev.Manual,
+	}, nil
+}
+
+// CancelActive encerra o evento valendo agora (compatibilidade sem ator).
 func (s *Service) CancelActive(ctx context.Context) error {
+	return s.CancelActiveBy(ctx, "")
+}
+
+// CancelActiveBy encerra o evento valendo agora (time tech), gravando quem fez.
+func (s *Service) CancelActiveBy(ctx context.Context, actorID string) error {
+	s.tickMu.Lock()
+	defer s.tickMu.Unlock()
 	cur, ok := s.current(s.now())
 	if !ok {
 		return ErrNoActive
 	}
-	if cur.ID == 0 {
-		return ErrHoliday
-	}
-	if err := s.store.Cancel(ctx, cur.ID); err != nil {
-		return fmt.Errorf("cancelar: %w", err)
-	}
-	s.tick(ctx)
-	return nil
+	return s.cancelByIDLocked(ctx, actorID, cur.ID)
 }

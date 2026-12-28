@@ -14,25 +14,68 @@ type fakeStore struct {
 	err    error
 }
 
-func (f *fakeStore) LatestDrawn(_ context.Context) (*Event, error) {
+func (f *fakeStore) LatestNonCancelledDrawn(_ context.Context) (*Event, error) {
 	var last *Event
 	for i := range f.events {
 		e := f.events[i]
-		if !e.Manual && (last == nil || e.StartsAt.After(last.StartsAt)) {
-			last = &e
+		if !e.Manual && e.CancelledAt == nil && (last == nil || e.StartsAt.After(last.StartsAt)) {
+			c := e
+			last = &c
 		}
 	}
 	return last, f.err
 }
 
+func (f *fakeStore) LatestStartedDrawn(_ context.Context, now time.Time) (*Event, error) {
+	var last *Event
+	for i := range f.events {
+		e := f.events[i]
+		if !e.Manual && !e.StartsAt.After(now) && (last == nil || e.StartsAt.After(last.StartsAt)) {
+			c := e
+			last = &c
+		}
+	}
+	return last, f.err
+}
+
+func (f *fakeStore) FindByID(_ context.Context, id int64) (*Event, error) {
+	if f.err != nil {
+		return nil, f.err
+	}
+	for i := range f.events {
+		if f.events[i].ID == id {
+			c := f.events[i]
+			return &c, nil
+		}
+	}
+	return nil, nil
+}
+
 func (f *fakeStore) Pending(_ context.Context, now time.Time) ([]Event, error) {
 	var out []Event
 	for _, e := range f.events {
-		if e.EndsAt.After(now) && e.ID > 0 {
+		if e.EndsAt.After(now) && e.CancelledAt == nil && e.ID > 0 {
 			out = append(out, e)
 		}
 	}
 	return out, f.err
+}
+
+func (f *fakeStore) History(_ context.Context, now time.Time, limit int) ([]Event, error) {
+	if f.err != nil {
+		return nil, f.err
+	}
+	var out []Event
+	for i := len(f.events) - 1; i >= 0; i-- {
+		e := f.events[i]
+		if !e.EndsAt.After(now) || e.CancelledAt != nil {
+			out = append(out, e)
+			if len(out) == limit {
+				break
+			}
+		}
+	}
+	return out, nil
 }
 
 func (f *fakeStore) Insert(_ context.Context, e Event) (Event, error) {
@@ -45,13 +88,30 @@ func (f *fakeStore) Insert(_ context.Context, e Event) (Event, error) {
 	return e, nil
 }
 
-func (f *fakeStore) Cancel(_ context.Context, id int64) error {
-	for i, e := range f.events {
-		if e.ID == id {
-			f.events[i].ID = -id // some das pendentes
+func (f *fakeStore) Update(_ context.Context, e Event) (Event, error) {
+	if f.err != nil {
+		return Event{}, f.err
+	}
+	for i := range f.events {
+		if f.events[i].ID == e.ID && f.events[i].CancelledAt == nil {
+			f.events[i] = e
+			return e, nil
 		}
 	}
-	return f.err
+	return Event{}, ErrNotFound
+}
+
+func (f *fakeStore) Cancel(_ context.Context, id int64) error {
+	if f.err != nil {
+		return f.err
+	}
+	now := time.Now()
+	for i, e := range f.events {
+		if e.ID == id && e.CancelledAt == nil {
+			f.events[i].CancelledAt = &now
+		}
+	}
+	return nil
 }
 
 type fakePub struct{ sent []ActiveView }
@@ -129,7 +189,8 @@ func TestMultiplierEActive(t *testing.T) {
 	}
 }
 
-// Feriado vale 3x sem nada gravado; disparo manual ganha dele.
+// Feriado vale 3x sem nada gravado; Start bloqueia colisão com feriado, mas
+// current() mantém a prioridade defensiva manual > feriado > sorteado em memória.
 func TestCurrentPrioridade(t *testing.T) {
 	loc := saoPaulo()
 	now := time.Date(2026, 12, 25, 15, 0, 0, 0, loc)
@@ -138,9 +199,15 @@ func TestCurrentPrioridade(t *testing.T) {
 	if got := s.Multiplier(now); got != 300 {
 		t.Errorf("Natal = %d, quero 300", got)
 	}
-	if _, err := s.Start(ctx, KindMaratona, time.Hour); err != nil {
-		t.Fatal(err)
+	if _, err := s.Start(ctx, KindMaratona, time.Hour); !errors.Is(err, ErrConflict) {
+		t.Errorf("start no feriado = %v, quero ErrConflict", err)
 	}
+	s.mu.Lock()
+	s.pending = []Event{
+		{ID: 1, Kind: KindHappyHour, Percent: 200, StartsAt: now.Add(-time.Hour), EndsAt: now.Add(time.Hour)},
+		{ID: 2, Kind: KindMaratona, Percent: 200, StartsAt: now.Add(-time.Minute), EndsAt: now.Add(time.Hour), Manual: true},
+	}
+	s.mu.Unlock()
 	if cur, ok := s.current(now); !ok || cur.Kind != KindMaratona || !cur.Manual {
 		t.Errorf("atual = %+v", cur)
 	}
