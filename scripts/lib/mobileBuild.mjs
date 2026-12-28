@@ -101,7 +101,18 @@ export function versionCodeFrom(gitCountOutput) {
 }
 
 // Conteúdo do android.json publicado ao lado do APK: o app compara o versionCode com o dele.
-export const updateManifest = (versionCode, apkUrl) => ({ versionCode, apk: apkUrl })
+// minVersionCode: abaixo dela o app bloqueia até atualizar (ADR 0154); 0 = ninguém é obrigado.
+export const updateManifest = (versionCode, apkUrl, minVersionCode = 0) => ({
+  versionCode,
+  apk: apkUrl,
+  ...(minVersionCode > 0 ? { minVersionCode } : {})
+})
+
+// A mínima do android.json: --obrigatoria sobe para a versão publicada agora; sem ela, vale a do anterior
+// (publicar uma versão opcional não pode desobrigar quem ainda não fez a obrigatória).
+export function minVersionFor({ required, versionCode, previous }) {
+  return required ? versionCode : Math.min(previous?.minVersionCode ?? 0, versionCode)
+}
 
 // Argumentos do robocopy que espelha o app na pasta curta. A pasta android gerada fica de fora pelo caminho (na
 // origem e no destino, que o /MIR limparia): pelo nome, iriam junto os módulos nativos de modules/<nome>/android.
