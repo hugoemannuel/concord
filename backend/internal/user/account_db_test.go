@@ -84,4 +84,29 @@ func TestAccountRepositoryDB(t *testing.T) {
 	if err != nil || u.Email != myName+"@novo.com" || u.EmailVerifiedAt != nil {
 		t.Fatalf("e-mail novo perde a confirmação: %+v, %v", u, err)
 	}
+
+	// SetUsernameAdmin ignora o cooldown e preserva username_changed_at.
+	changedAtBefore := u.UsernameChangedAt
+	u, err = repo.SetUsernameAdmin(ctx, me, myName+"_adm")
+	if err != nil || u.Username != myName+"_adm" || !u.UsernameChangedAt.Equal(*changedAtBefore) {
+		t.Fatalf("SetUsernameAdmin = %+v, %v (antes=%v)", u, err, changedAtBefore)
+	}
+	// SetEmailAdmin com verified=true marca confirmado; com verified=false no mesmo
+	// endereço (outra caixa) mantém; em outro endereço limpa confirmação.
+	u, err = repo.SetEmailAdmin(ctx, me, myName+"@adm.com", true)
+	if err != nil || u.Email != myName+"@adm.com" || u.EmailVerifiedAt == nil {
+		t.Fatalf("SetEmailAdmin verified=true = %+v, %v", u, err)
+	}
+	u, err = repo.SetEmailAdmin(ctx, me, strings.ToUpper(myName)+"@ADM.COM", false)
+	if err != nil || u.EmailVerifiedAt == nil {
+		t.Fatalf("SetEmailAdmin mesma conta outra caixa = %+v, %v", u, err)
+	}
+	u, err = repo.SetEmailAdmin(ctx, me, myName+"@outro.com", false)
+	if err != nil || u.EmailVerifiedAt != nil {
+		t.Fatalf("SetEmailAdmin novo endereço pendente = %+v, %v", u, err)
+	}
+	u, err = repo.UpdateDisplayName(ctx, me, "Nome Novo")
+	if err != nil || u.DisplayName != "Nome Novo" {
+		t.Fatalf("UpdateDisplayName = %+v, %v", u, err)
+	}
 }

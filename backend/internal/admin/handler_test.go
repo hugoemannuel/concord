@@ -9,12 +9,14 @@ import (
 	"testing"
 
 	"gin-quickstart/backend/internal/platform/authctx"
+	"gin-quickstart/backend/internal/user"
 
 	"github.com/gin-gonic/gin"
 )
 
 const (
 	euID     = "1111aaaa-1111-1111-1111-111111111111"
+	colegaID = "44444444-4444-4444-4444-444444444444"
 	anaID    = "22222222-2222-2222-2222-222222222222"
 	serverID = "33333333-3333-3333-3333-333333333333"
 )
@@ -46,13 +48,16 @@ type testServer struct {
 func newTestServer(t *testing.T, accounts *fakeAccounts, servers fakeServers) *testServer {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
-	team := NewTeam([]string{euID})
+	team := NewTeam([]string{euID, colegaID})
 	owners, rec, audit := &fakeOwners{changed: true}, &fakeRecorder{}, &fakeAudit{}
 	live := fakeLive{}
 	h := NewHandler(
 		NewDashboard(&fakeCounts{}, live, "v1"),
 		NewAccounts(accounts, live, team, func(c string, _ int) string { return c }),
-		NewActions(accounts, ActionOwners{Emails: owners, Sessions: owners, Suspensions: owners, Founders: owners, Passwords: owners, TypingPhrases: owners}, rec, team),
+		NewActions(accounts, ActionOwners{
+			Emails: owners, Sessions: owners, Suspensions: owners, Founders: owners, Passwords: owners, TypingPhrases: owners,
+			AccountEdits: owners, DisplayNames: owners, ProfileCleaners: owners, EmailVerifier: owners,
+		}, rec, team),
 		servers, audit,
 	)
 	r := gin.New()
@@ -215,5 +220,72 @@ func TestFiltroDaAuditoriaPorPessoaEmOutraCaixa(t *testing.T) {
 	s.do(euID, http.MethodGet, "/api/admin/auditoria?ator=AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA", "")
 	if s.audit.got.ActorID != "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa" {
 		t.Fatalf("ator = %q", s.audit.got.ActorID)
+	}
+}
+
+func TestRotasDeEdicaoELimpezaDeUsuario(t *testing.T) {
+	cases := []struct {
+		name   string
+		method string
+		path   string
+		body   string
+		call   string
+	}{
+		{"username", http.MethodPatch, "username", `{"username":"ana_nova","motivo":"ajuste"}`, "username"},
+		{"nome", http.MethodPatch, "nome", `{"display_name":"Ana Nova","motivo":"ajuste"}`, "nome"},
+		{"email", http.MethodPatch, "email", `{"email":"ana@novo.com","verificado":true,"encerrar_sessoes":false}`, "alterar_email"},
+		{"limpar perfil", http.MethodPost, "limpar-perfil", `{"itens":["avatar","bio"],"motivo":"regra"}`, "limpar_perfil"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			s := newTestServer(t, &fakeAccounts{}, fakeServers{})
+			w := s.do(euID, tc.method, "/api/admin/usuarios/"+anaID+"/"+tc.path, tc.body)
+			if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"changed":true`) {
+				t.Fatalf("%s %s: %d %s", tc.method, tc.path, w.Code, w.Body.String())
+			}
+			if len(s.owners.calls) != 1 || s.owners.calls[0] != tc.call {
+				t.Fatalf("calls = %v, quer [%s]", s.owners.calls, tc.call)
+			}
+			// JSON inválido devolve 400.
+			if w := s.do(euID, tc.method, "/api/admin/usuarios/"+anaID+"/"+tc.path, `{`); w.Code != http.StatusBadRequest {
+				t.Fatalf("JSON inválido = %d, quer 400", w.Code)
+			}
+		})
+	}
+}
+
+func TestErrosDasRotasDeEdicaoDeUsuario(t *testing.T) {
+	// 409 com mensagem do domínio (username em uso).
+	s := newTestServer(t, &fakeAccounts{}, fakeServers{})
+	s.owners.err = user.ErrUsernameTaken
+	w := s.do(euID, http.MethodPatch, "/api/admin/usuarios/"+anaID+"/username", `{"username":"bruno"}`)
+	if w.Code != http.StatusConflict || !strings.Contains(w.Body.String(), user.ErrUsernameTaken.Error()) {
+		t.Fatalf("409 username: %d %s", w.Code, w.Body.String())
+	}
+
+	// 400 com mensagem do domínio (username reservado).
+	s = newTestServer(t, &fakeAccounts{}, fakeServers{})
+	s.owners.err = user.ErrUsernameReserved
+	w = s.do(euID, http.MethodPatch, "/api/admin/usuarios/"+anaID+"/username", `{"username":"everyone"}`)
+	if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), user.ErrUsernameReserved.Error()) {
+		t.Fatalf("400 reservado: %d %s", w.Code, w.Body.String())
+	}
+
+	// 403 ao tentar alterar e-mail da própria conta ou de outra conta do time.
+	s = newTestServer(t, &fakeAccounts{}, fakeServers{})
+	w = s.do(euID, http.MethodPatch, "/api/admin/usuarios/"+euID+"/email", `{"email":"x@y.com","verificado":true}`)
+	if w.Code != http.StatusForbidden || !strings.Contains(w.Body.String(), ErrSelf.Error()) {
+		t.Fatalf("403 self email: %d %s", w.Code, w.Body.String())
+	}
+	w = s.do(euID, http.MethodPatch, "/api/admin/usuarios/"+colegaID+"/email", `{"email":"x@y.com","verificado":true}`)
+	if w.Code != http.StatusForbidden || !strings.Contains(w.Body.String(), ErrTeamEmailTarget.Error()) {
+		t.Fatalf("403 team email: %d %s", w.Code, w.Body.String())
+	}
+
+	// 400 para limpar-perfil com lista vazia.
+	s = newTestServer(t, &fakeAccounts{}, fakeServers{})
+	w = s.do(euID, http.MethodPost, "/api/admin/usuarios/"+anaID+"/limpar-perfil", `{"itens":[]}`)
+	if w.Code != http.StatusBadRequest {
+		t.Fatalf("400 limpar-perfil vazio: %d %s", w.Code, w.Body.String())
 	}
 }

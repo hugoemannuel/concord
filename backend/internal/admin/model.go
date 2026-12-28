@@ -21,9 +21,32 @@ var (
 	// ErrTeamTarget: a senha provisória é conhecida do time inteiro; numa
 	// conta do time ela abriria o próprio painel.
 	ErrTeamTarget = errors.New("não dá para resetar a senha de uma conta do time: use o \"esqueci a senha\"")
+	// ErrTeamEmailTarget: trocar o e-mail de alguém do time abriria o fluxo de
+	// "esqueci a senha" sobre a conta do painel.
+	ErrTeamEmailTarget = errors.New("não dá para alterar o e-mail de uma conta do time pelo painel")
 	// ErrInvalid: pedido com campo fora do limite.
 	ErrInvalid = errors.New("pedido inválido")
+	// ErrConflict: valor já usado por outra conta (@ ou e-mail).
+	ErrConflict = errors.New("já está em uso")
 )
+
+// clientError carrega um erro sentinela (para status HTTP e errors.Is)
+// preservando a mensagem de domínio que o cliente precisa ver.
+type clientError struct {
+	sentinel error
+	cause    error
+}
+
+func (e *clientError) Error() string   { return e.cause.Error() }
+func (e *clientError) Unwrap() []error { return []error{e.sentinel, e.cause} }
+
+func validationError(err error) error {
+	return &clientError{sentinel: ErrInvalid, cause: err}
+}
+
+func conflictError(err error) error {
+	return &clientError{sentinel: ErrConflict, cause: err}
+}
 
 // PageSize: linhas por página nas buscas de contas e de servidores.
 const PageSize = 25
@@ -83,6 +106,15 @@ type UserPage struct {
 	HasMore bool      `json:"has_more"`
 }
 
+// UserProfileSummary: resumo do perfil global para conferência antes de limpar.
+type UserProfileSummary struct {
+	HasAvatar    bool   `json:"has_avatar"`
+	HasBanner    bool   `json:"has_banner"`
+	Bio          string `json:"bio"`
+	StatusText   string `json:"status_text"`
+	TypingPhrase string `json:"typing_phrase"`
+}
+
 // UserDetail: o detalhe da conta (o único lugar com o e-mail).
 type UserDetail struct {
 	Person
@@ -93,14 +125,15 @@ type UserDetail struct {
 	Removed         bool       `json:"removed"`
 	IsBot           bool       `json:"is_bot"`
 	// CommunityBot: bot de alguém, que o time pode suspender.
-	CommunityBot bool          `json:"community_bot"`
-	Team         bool          `json:"team"`
-	Founder      bool          `json:"founder"`
-	Online       bool          `json:"online"`
-	Servers      []UserServer  `json:"servers"`
-	ServersTotal int           `json:"servers_total"`
-	Badges       []UserBadge   `json:"badges"`
-	LastDevice   *DeviceAccess `json:"last_device"`
+	CommunityBot bool               `json:"community_bot"`
+	Team         bool               `json:"team"`
+	Founder      bool               `json:"founder"`
+	Online       bool               `json:"online"`
+	Profile      UserProfileSummary `json:"profile"`
+	Servers      []UserServer       `json:"servers"`
+	ServersTotal int                `json:"servers_total"`
+	Badges       []UserBadge        `json:"badges"`
+	LastDevice   *DeviceAccess      `json:"last_device"`
 }
 
 type UserServer struct {

@@ -43,12 +43,13 @@ func (a *app) wireRealtime() {
 // wireAccount: login, cadastro, e-mails da conta e troca de @/e-mail.
 func (a *app) wireAccount() {
 	appURL := envOr("APP_URL", "http://localhost:5173")
-	emailService := auth.NewEmailService(a.authRepository, a.userService, a.authService, mailer.FromEnv(), appURL)
-	go auth.NewEmailReminderJob(a.authRepository, emailService).Run(a.ctx)
-	authHandler := auth.AuthHandler(a.authService, a.userService).WithEmail(emailService).WithPunishments(a.activePunishment)
+	a.emailService = auth.NewEmailService(a.authRepository, a.userService, a.authService, mailer.FromEnv(), appURL)
+	go auth.NewEmailReminderJob(a.authRepository, a.emailService).Run(a.ctx)
+	authHandler := auth.AuthHandler(a.authService, a.userService).WithEmail(a.emailService).WithPunishments(a.activePunishment)
 	authHandler.OnRegistered(a.oficial.Enroll)
 	// Trocar @, e-mail e senha em Minha conta: o @ novo vai para todos pelo hub.
-	accountHandler := auth.NewAccountHandler(authHandler, a.userService, user.NewAccountService(a.userRepository, a.hub)).
+	a.accountService = user.NewAccountService(a.userRepository, a.hub)
+	accountHandler := auth.NewAccountHandler(authHandler, a.userService, a.accountService).
 		WithPasswords(auth.NewPasswords(a.userService, a.authService))
 	a.route(func(_ *gin.Engine, api *gin.RouterGroup) {
 		auth.AuthRoutes(api, authHandler, a.authMiddleware)
