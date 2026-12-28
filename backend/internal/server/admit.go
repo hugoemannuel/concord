@@ -51,6 +51,24 @@ type JoinStep func(ctx context.Context, tx pgx.Tx, serverID, userID string) erro
 // SetJoinStep registra o passo da entrada (só no boot).
 func (s *Service) SetJoinStep(step JoinStep) { s.joinStep = step }
 
+// AddJoinStep encadeia mais um passo da entrada (só no boot), na ordem dada.
+func (s *Service) AddJoinStep(step JoinStep) {
+	if step == nil {
+		return
+	}
+	prev := s.joinStep
+	if prev == nil {
+		s.joinStep = step
+		return
+	}
+	s.joinStep = func(ctx context.Context, tx pgx.Tx, serverID, userID string) error {
+		if err := prev(ctx, tx, serverID, userID); err != nil {
+			return err
+		}
+		return step(ctx, tx, serverID, userID)
+	}
+}
+
 // admit: spend (nil = nada a gastar) roda na transação que grava o membro.
 func (s *Service) admit(ctx context.Context, serverID, userID string, spend func(pgx.Tx) error) error {
 	member, err := s.enter(ctx, serverID, userID, spend)

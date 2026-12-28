@@ -126,6 +126,7 @@ const FIELDS: Record<string, { label: string; format: (v: unknown) => string }> 
   color_secondary: { label: 'Segunda cor', format: color },
   hoist: { label: 'Mostrar separado', format: yesNo },
   mentionable: { label: 'Qualquer pessoa pode mencionar', format: yesNo },
+  auto_assign: { label: 'Atribuir a novos membros', format: yesNo },
   nick: { label: 'Apelido', format: (v) => (v ? String(v) : 'sem apelido') },
   channel: { label: 'Canal', format: text },
   category: { label: 'Categoria', format: text },

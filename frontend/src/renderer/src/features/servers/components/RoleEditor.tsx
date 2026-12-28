@@ -4,7 +4,8 @@ import { useServerAccess } from '../hooks/useServerAccess'
 import { useRoleEdits } from '../hooks/useRoleEdits'
 import { showToast } from '../../../shared/store/toastStore'
 import { actionErrorMessage } from '../lib/permissionErrors'
-import { canGrant, type Role } from '../lib/permissions'
+import { canGrant, Perm, type Role } from '../lib/permissions'
+import { adminPermBlockedReason } from '../lib/roleAutoAssign'
 import { isManagedRole } from '../lib/roleList'
 import Button from '../../../shared/ui/Button'
 import ConfirmModal from '../../friends/components/ConfirmModal'
@@ -145,6 +146,7 @@ export default function RoleEditor({
   const { draft, dirty, saving, change, save, reset } = useRoleEdits(serverId, role)
 
   const manageable = access.canManage(role)
+  const canAdmin = access.isOwner || access.can(Perm.ADMINISTRATOR)
   const activeTab = role.is_default ? 'permissions' : tab
 
   return (
@@ -162,7 +164,14 @@ export default function RoleEditor({
 
       <fieldset disabled={!manageable} className="min-w-0 border-0 p-0">
         {activeTab === 'display' && (
-          <RoleDisplayTab serverId={serverId} role={role} draft={draft} onChange={change} />
+          <RoleDisplayTab
+            serverId={serverId}
+            role={role}
+            draft={draft}
+            onChange={change}
+            canAdmin={canAdmin}
+            manageable={manageable}
+          />
         )}
 
         {activeTab === 'permissions' && (
@@ -170,6 +179,7 @@ export default function RoleEditor({
             value={draft.permissions}
             onChange={(value) => change('permissions', value)}
             canToggle={(bit) => manageable && canGrant(access.perms, bit)}
+            adminBlockedReason={adminPermBlockedReason(draft.autoAssign)}
           />
         )}
       </fieldset>
