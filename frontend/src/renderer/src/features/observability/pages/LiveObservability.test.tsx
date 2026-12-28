@@ -49,4 +49,15 @@ describe('LiveObservability', () => {
     expect(render('/observabilidade/lives')).toContain('href="/admin"')
     isTeam = false
   })
+  it('o cabeçalho e a área principal não cortam controles nem usam tokens legados', () => {
+    isTeam = true
+    const html = render('/observabilidade/lives')
+    isTeam = false
+    expect(html).toContain('max-w-7xl')
+    expect(html).toContain('max-w-full')
+    expect(html).toMatch(/role="group"[^>]*aria-label="Período"[^>]*flex-wrap/)
+    expect(html).toMatch(/<button[^>]*whitespace-nowrap[^>]*>3 dias</)
+    expect(html).not.toContain('text-gray-100')
+    expect(html).not.toContain('text-base')
+  })
 })

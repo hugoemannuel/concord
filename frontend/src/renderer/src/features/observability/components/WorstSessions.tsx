@@ -14,28 +14,28 @@ function WorstItem({ row }: { row: WorstRow }): React.JSX.Element {
   const quality = qualityLine(row)
   const media = mediaLine(row)
   return (
-    <li className="flex flex-col gap-2 rounded-lg bg-surface p-3">
+    <li className="flex min-w-0 flex-col gap-2 rounded-lg bg-surface p-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <span className="text-ds-md font-medium text-strong">
+        <span className="min-w-0 break-words text-ds-md font-medium text-strong">
           {row.username || '—'} · {kindLabel(row.kind)}
         </span>
-        <span className="text-ds-sm text-gray-400">
+        <span className="min-w-0 break-words text-ds-sm text-muted">
           {durationLabel(row.duration_seconds)} · {row.codec || '—'} · {row.os || '—'} ·{' '}
           {platformLabel(row)}
         </span>
       </div>
       {row.kind !== 'call' && (
-        <p className="text-ds-sm text-gray-300">
+        <p className="break-words text-ds-sm text-secondary">
           Abaixo do alvo {pctLabel(row.below_ratio)} · {numberLabel(row.freezes_per_min)}{' '}
           congel./min · perda {numberLabel(row.loss_pct)}% · {row.gpu || 'placa desconhecida'}
         </p>
       )}
-      {quality && <p className="text-ds-sm text-secondary">{quality}</p>}
-      {media && <p className="text-ds-sm text-secondary">{media}</p>}
+      {quality && <p className="break-words text-ds-sm text-secondary">{quality}</p>}
+      {media && <p className="break-words text-ds-sm text-secondary">{media}</p>}
       {row.reasons.length > 0 && (
         <ul className="flex flex-wrap gap-1.5">
           {row.reasons.map((reason) => (
-            <li key={reason} className="rounded-full bg-fg/10 px-2 py-0.5 text-ds-sm text-gray-200">
+            <li key={reason} className="rounded-full bg-fg/10 px-2 py-0.5 text-ds-sm text-normal">
               {reason}
             </li>
           ))}

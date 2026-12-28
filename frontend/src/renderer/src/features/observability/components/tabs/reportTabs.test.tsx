@@ -156,6 +156,7 @@ describe('abas do relatório das lives', () => {
     for (const text of ['Lives recentes', 'ana', 'CPU 40%', 'Piores lives e por quê', 'bia']) {
       expect(html).toContain(text)
     }
+    expect(html).toContain('aria-label="Lives recentes"')
     expect(html).toContain('Decodificando no processador')
     expect(html).not.toContain('caio')
     expect(html).not.toContain('Pico de saída')
@@ -289,6 +290,9 @@ describe('abas do relatório das lives', () => {
     ]) {
       expect(breakdown).toContain(text)
     }
+    // Tabelas de 6 colunas com mediana não cabem lado a lado: uma por linha.
+    expect(breakdown).not.toContain('lg:grid-cols-2')
+    expect(breakdown).toContain('aria-label="Sistema"')
     const events = render(EventsTab, ready())
     expect(events).toContain('Qualidade caiu')
     expect(events).toContain('0 → 1 (cpu)')

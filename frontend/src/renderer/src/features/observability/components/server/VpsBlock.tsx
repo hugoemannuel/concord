@@ -114,7 +114,7 @@ function TablesTable({
 }): React.JSX.Element | null {
   if (!tables.length) return null
   return (
-    <ScrollTable head={['Maiores tabelas', 'Tamanho']}>
+    <ScrollTable label="Maiores tabelas" head={['Maiores tabelas', 'Tamanho']}>
       {tables.map((t) => (
         <tr key={t.name}>
           <td>{t.name}</td>

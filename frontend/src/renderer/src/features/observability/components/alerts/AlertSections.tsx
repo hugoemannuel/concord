@@ -62,7 +62,10 @@ function History({ rows }: { rows: AlertRow[] }): React.JSX.Element {
       {rows.length === 0 ? (
         <Empty>Nenhum alerta no período.</Empty>
       ) : (
-        <ScrollTable head={['Início', 'Regra', 'Canal', 'Gravidade', 'Duração', 'Detalhe']}>
+        <ScrollTable
+          label="Histórico"
+          head={['Início', 'Regra', 'Canal', 'Gravidade', 'Duração', 'Detalhe']}
+        >
           {rows.map((r) => (
             <tr key={r.id}>
               <td>{timeLabel(r.started_at)}</td>
@@ -93,7 +96,7 @@ function LastSummary({ at }: { at: string | null | undefined }): React.JSX.Eleme
 /** A aba Alertas pronta: o que está disparado, a recorrência e o histórico. */
 export function AlertSections({ report }: { report: AlertReport }): React.JSX.Element {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-6">
       {!report.enabled && (
         <p className="text-ds-sm text-muted">
           Os alertas estão desligados neste servidor (ALERTS_SERVER_ID vazio). Veja docs/HOSPEDAGEM.md.
