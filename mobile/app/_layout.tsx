@@ -29,6 +29,7 @@ import { startErrorReports } from '../src/features/errorReports/lib/errorReportS
 import { useCallTelemetry } from '../src/features/observability/hooks/useCallTelemetry'
 import { registerCallService } from '../src/features/call/lib/notifeeForeground'
 import { useNotificationTap } from '../src/features/notifications/hooks/useNotificationTap'
+import { useTrayCleanup } from '../src/features/notifications/hooks/useTrayCleanup'
 import { usePersonalNotesLive } from '../src/features/personalNotes/hooks/usePersonalNotesLive'
 import { usePushRegistration } from '../src/features/notifications/hooks/usePushRegistration'
 import { useThemeSync } from '../src/features/appearance/hooks/useThemeSync'
@@ -73,6 +74,7 @@ function Gate() {
   usePushRegistration()
   useStartupPermissions()
   useNotificationTap()
+  useTrayCleanup()
   useCallEvents()
   useGroupCallsLive()
   useMusicEvents()

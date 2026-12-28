@@ -6,7 +6,9 @@ import { useServersStore } from '../../servers/store/serversStore'
 
 const mockPush = jest.fn()
 const mockCurrentRoute = jest.fn()
-const mockNavigation = { current: { getCurrentRoute: () => mockCurrentRoute() } }
+const mockDispatch = jest.fn()
+let mockScreens: object[] = []
+const mockNavigation = { current: { getCurrentRoute: () => mockCurrentRoute(), getRootState: () => ({ key: 'raiz', routes: mockScreens }), dispatch: mockDispatch } }
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }), useNavigationContainerRef: () => mockNavigation }))
 
 let mockTapListener: ((d: Record<string, unknown> | undefined) => void) | null = null
@@ -41,6 +43,7 @@ import { useNotificationTap } from './useNotificationTap'
 beforeEach(() => {
   jest.clearAllMocks()
   mockTapListener = null
+  mockScreens = []
   mockReplyListener = null
   mockTakeLaunchTap.mockResolvedValue(undefined)
   useAuthStore.setState({ status: 'signedIn' })
@@ -54,6 +57,18 @@ describe('useNotificationTap', () => {
       pathname: '/dm/[conversationId]',
       params: { conversationId: 'c1', name: 'Ana', type: 'dm' }
     })
+  })
+
+  // Regressão: cada toque empilhava mais uma tela da mesma conversa.
+  it('a conversa já está aberta: não abre outra por cima; coberta por outra tela, volta para ela', async () => {
+    await renderHook(() => useNotificationTap())
+    const data = { type: 'dm', conversation_id: 'c1', name: 'Ana' }
+    mockScreens = [{ name: 'index' }, { name: 'dm/[conversationId]', params: { conversationId: 'c1' } }]
+    act(() => mockTapListener?.(data))
+    mockScreens = [...mockScreens, { name: 'perfil/[id]', params: { id: 'u1' } }]
+    act(() => mockTapListener?.(data))
+    expect(mockPush).not.toHaveBeenCalled()
+    expect(mockDispatch.mock.calls).toEqual([[{ type: 'POP', payload: { count: 1 }, target: 'raiz' }]])
   })
 
   it('grupo ligando: abre a conversa e, se ainda toca, a tela de atender', async () => {
