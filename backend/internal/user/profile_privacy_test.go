@@ -37,7 +37,7 @@ func TestGetProfileSemVinculoEscondeUsername(t *testing.T) {
 }
 
 func TestGetProfileComVinculoMostraUsername(t *testing.T) {
-	for _, k := range []relationship.Kind{relationship.Friend, relationship.SharedServer} {
+	for _, k := range []relationship.Kind{relationship.Friend, relationship.SharedServer, relationship.OfficialServer} {
 		e := newProfileEnv(t)
 		e.links.kinds[otherID] = k
 		_, p := getProfile(t, e, otherID)

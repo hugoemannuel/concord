@@ -1,4 +1,4 @@
-import { friendButtonOf, isStranger, relationOf } from './relationship'
+import { canMessage, friendButtonOf, isStranger, relationOf } from './relationship'
 
 const lists = {
   friends: [{ id: 'f1', username: 'bia', display_name: 'Bia' }],
@@ -30,6 +30,15 @@ describe('relationship', () => {
   it('sem vínculo nenhum (aberto pelo ranking) é estranho', () => {
     expect(isStranger('none')).toBe(true)
     expect(isStranger('shared_server')).toBe(false)
+    expect(isStranger('official_server')).toBe(false)
     expect(isStranger(undefined)).toBe(false)
+  })
+
+  it('só o servidor oficial em comum: mensagem direta só depois da amizade', () => {
+    expect(canMessage('official_server', 'none')).toBe(false)
+    expect(canMessage('official_server', 'outgoing')).toBe(false)
+    expect(canMessage('official_server', 'friend')).toBe(true)
+    expect(canMessage('shared_server', 'none')).toBe(true)
+    expect(canMessage(undefined, 'none')).toBe(true)
   })
 })

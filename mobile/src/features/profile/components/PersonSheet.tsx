@@ -17,7 +17,8 @@ interface PersonSheetProps {
   profile: ProfileData
   serverId?: string
   relation: FriendRelation
-  onCall: () => void
+  /** Sem ela (não dá para abrir conversa com a pessoa), o menu não oferece "Ligar". */
+  onCall?: () => void
   onClose: () => void
 }
 
@@ -59,7 +60,7 @@ export function PersonSheet({ profile, serverId, relation, onCall, onClose }: Pe
             <MenuItem icon="lock-open-outline" label="Desbloquear" onPress={closeThen(unblock)} />
           ) : (
             <>
-              {profile.is_bot ? null : <MenuItem icon="call-outline" label="Ligar" onPress={closeThen(onCall)} />}
+              {profile.is_bot || !onCall ? null : <MenuItem icon="call-outline" label="Ligar" onPress={closeThen(onCall)} />}
               {relation === 'friend' ? <MenuItem icon="person-remove-outline" label="Remover amigo" tone="danger" onPress={() => setPanel({ kind: 'remove' })} /> : null}
               <MenuItem icon="ban-outline" label="Bloquear" tone="danger" onPress={() => setPanel({ kind: 'block' })} />
             </>

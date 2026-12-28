@@ -39,3 +39,7 @@ export function friendButtonOf(relation: FriendRelation, hasUsername: boolean): 
 
 /** Sem vínculo (nem amizade nem servidor em comum): o cartão fica sem os atalhos de mensagem e amizade. */
 export const isStranger = (relationship: ProfileRelationship | undefined): boolean => relationship === 'none'
+
+/** Dá para mandar mensagem direta: quem só divide o servidor oficial comigo, só depois de aceitar a amizade. */
+export const canMessage = (link: ProfileRelationship | undefined, relation: FriendRelation): boolean =>
+  relation === 'friend' || (link !== 'official_server' && link !== 'none')
