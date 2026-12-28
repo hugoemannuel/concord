@@ -30,9 +30,9 @@ var inviteTools = []tool{
 	{name: "nome_do_convite", title: "Nome do link de convite", desc: "Escolhe o nome do link (/convite/turma-da-bia) ou tira. Até 5 trocas por dia. Pede Gerenciar servidor.", effect: destroys,
 		params: []param{serverID, text("name", "3 a 25 letras minúsculas, números e hífen.").max(25), flag("remove", "")},
 		routes: []string{"GET " + aServer + "/invite-name/check", "PUT " + aServer + "/invite-name", "DELETE " + aServer + "/invite-name"}, run: nameInvite},
-	{name: "ver_pedidos_de_entrada", title: "Ver pedidos de entrada", desc: "Lista quem pediu para entrar no servidor. Pede Gerenciar servidor.", params: []param{serverID}, routes: []string{"GET " + aServer + "/join-requests"},
+	{name: "ver_pedidos_de_entrada", title: "Ver pedidos de entrada", desc: "Lista quem pediu para entrar no servidor. Pede Administrador.", params: []param{serverID}, routes: []string{"GET " + aServer + "/join-requests"},
 		shape: each(keep("id", "user_id", "username", "display_name", "created_at", "conduct_records"))},
-	{name: "responder_pedido_de_entrada", title: "Responder pedido de entrada", desc: "Aprova ou recusa um pedido de entrada. Recusado, só pede de novo em 24 h.", effect: writes, params: []param{serverID, id("request_id", "").must(), flag("approve", "").must()},
+	{name: "responder_pedido_de_entrada", title: "Responder pedido de entrada", desc: "Aprova ou recusa um pedido de entrada. Recusado, só pede de novo em 24 h. Pede Administrador.", effect: writes, params: []param{serverID, id("request_id", "").must(), flag("approve", "").must()},
 		routes: []string{"POST " + aServer + "/join-requests/{request_id}/approve", "POST " + aServer + "/join-requests/{request_id}/decline"}, run: choose("approve"), shape: done},
 }
 

@@ -307,7 +307,7 @@ func TestWithdrawApagaRegistroEImagens(t *testing.T) {
 }
 
 func TestRequestHistorySoComPedidoPendente(t *testing.T) {
-	perms := fakePerms{"s2/admin": permission.ManageServer, "s2/mod": permission.BanMembers}
+	perms := fakePerms{"s2/admin": permission.Administrator, "s2/gerente": permission.ManageServer, "s2/mod": permission.BanMembers}
 	requests := fakeRequests{
 		pending: map[string]bool{"s2/pessoa": true},
 		byID:    map[string]string{"req1": "s2/pessoa", "req-velho": "s2/outra", "req-de-s3": "s3/pessoa"},
@@ -320,8 +320,10 @@ func TestRequestHistorySoComPedidoPendente(t *testing.T) {
 	if err != nil || len(got) != 1 {
 		t.Fatalf("pedido pendente: %v, %v", got, err)
 	}
-	if _, err := e.svc.RequestHistory(ctx, "s2", "mod", "req1"); !errors.Is(err, permission.ErrMissingPermission) {
-		t.Errorf("sem Gerenciar servidor: err = %v", err)
+	for _, actor := range []string{"gerente", "mod"} {
+		if _, err := e.svc.RequestHistory(ctx, "s2", actor, "req1"); !errors.Is(err, permission.ErrMissingPermission) {
+			t.Errorf("%s sem Administrador: err = %v", actor, err)
+		}
 	}
 	for _, req := range []string{"req-velho", "req-de-s3", "nada"} {
 		if _, err := e.svc.RequestHistory(ctx, "s2", "admin", req); !errors.Is(err, ErrNotFound) {
@@ -333,7 +335,7 @@ func TestRequestHistorySoComPedidoPendente(t *testing.T) {
 func TestAuthorizeProof(t *testing.T) {
 	perms := fakePerms{
 		"s1/expulsador": permission.KickMembers, "s1/membro": permission.SendMessages,
-		"s2/admin": permission.ManageServer, "s2/membro": permission.SendMessages,
+		"s2/admin": permission.Administrator, "s2/gerente": permission.ManageServer, "s2/membro": permission.SendMessages,
 	}
 	requests := fakeRequests{pending: map[string]bool{"s2/pessoa": true}}
 	e := newEnv(perms, requests)
@@ -352,7 +354,8 @@ func TestAuthorizeProof(t *testing.T) {
 		{"s2", "admin", "p1", true},            // pedido pendente da pessoa
 		{"s2", "admin", "p-oculta", false},     // oculto some para os outros
 		{"s2", "admin", "p-sem-pedido", false}, // sem pedido pendente
-		{"s2", "membro", "p1", false},          // sem Gerenciar servidor
+		{"s2", "gerente", "p1", false},         // só Gerenciar servidor, sem Administrador
+		{"s2", "membro", "p1", false},          // sem Administrador
 		{"s3", "admin", "p1", false},           // nem é membro
 		{"s1", "expulsador", "nada", false},
 	}

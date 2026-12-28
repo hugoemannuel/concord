@@ -42,7 +42,7 @@ func (s *Service) CountPending(ctx context.Context, userID string) (map[string]i
 }
 
 // Counts: GET /join-requests/counts. {servidor: pendentes}, só dos servidores em
-// que a pessoa tem Gerenciar servidor (o selo na barra de servidores).
+// que a pessoa tem Administrador (o selo na barra de servidores).
 func (h *Handler) Counts(c *gin.Context) {
 	userID, _ := authctx.UserID(c)
 	counts, err := h.svc.CountPending(c.Request.Context(), userID)
@@ -50,7 +50,7 @@ func (h *Handler) Counts(c *gin.Context) {
 		if err != nil {
 			break
 		}
-		denied := h.perms.Require(c.Request.Context(), serverID, userID, permission.ManageServer)
+		denied := h.perms.Require(c.Request.Context(), serverID, userID, permission.Administrator)
 		if denied == nil {
 			continue
 		}

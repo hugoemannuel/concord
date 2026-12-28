@@ -25,10 +25,16 @@ func (f *fakeStore) CountPending(context.Context, string) (map[string]int, error
 }
 
 // permsPorServidor: o erro de cada servidor; sem entrada, pode.
-type permsPorServidor map[string]error
+type permsPorServidor struct {
+	errors map[string]error
+	want   int64
+}
 
-func (p permsPorServidor) Require(_ context.Context, serverID, _ string, _ int64) error {
-	return p[serverID]
+func (p permsPorServidor) Require(_ context.Context, serverID, _ string, want int64) error {
+	if p.want != 0 && want != p.want {
+		return permission.ErrMissingPermission
+	}
+	return p.errors[serverID]
 }
 
 func contar(t *testing.T, perms permsPorServidor) (int, map[string]int) {
@@ -49,15 +55,21 @@ func contar(t *testing.T, perms permsPorServidor) (int, map[string]int) {
 	return w.Code, got
 }
 
-func TestContagemSoDosServidoresQueAPessoaGerencia(t *testing.T) {
-	code, got := contar(t, permsPorServidor{"alheio": permission.ErrMissingPermission})
+func TestContagemSoDosServidoresQueAPessoaAdministra(t *testing.T) {
+	code, got := contar(t, permsPorServidor{
+		errors: map[string]error{"alheio": permission.ErrMissingPermission},
+		want:   permission.Administrator,
+	})
 	if code != http.StatusOK || !reflect.DeepEqual(got, map[string]int{"meu": 2}) {
 		t.Fatalf("%d %v; quer 200 e só o meu servidor, com 2", code, got)
 	}
 }
 
 func TestContagemNaoEscondeFalhaDaPermissao(t *testing.T) {
-	if code, _ := contar(t, permsPorServidor{"alheio": errors.New("banco fora")}); code != http.StatusInternalServerError {
+	if code, _ := contar(t, permsPorServidor{
+		errors: map[string]error{"alheio": errors.New("banco fora")},
+		want:   permission.Administrator,
+	}); code != http.StatusInternalServerError {
 		t.Fatalf("status = %d, quer 500", code)
 	}
 }
