@@ -53,6 +53,7 @@ roda no `affected-tests.mjs pr` e barra o diff que piora alguma regra.
 | `CloseButton` | = `IconButton` com o X; `label` padrão "Fechar" | Fechar modal, toast, aviso; remover anexo, cargo, resposta |
 | `Switch` | `checked`, `onChange`, `label`, `disabled` | Liga/desliga. Bloqueado é `disabled`, não `pointer-events-none` (o teclado ainda alcança) |
 | `Modal` | `open`, `title`, `onClose`, `wide`, `xl`, `bare` + `labelledBy` | Todo diálogo (nada de `fixed inset-0` próprio). Traz foco preso, Esc, o cabeçalho único (título `text-ds-lg` + `CloseButton`). `bare`: sem cabeçalho nem padding, o conteúdo faz o layout e o X fica no canto (ex.: `BadgesModal`) |
+| `HoverCard` | `label`, `summary`, `card`, `side`: right (padrão), bottom; o filho recebe `{ describedBy, open, toggle }` | Explicação mais longa que uma dica: abre no mouse, no foco e, com `toggle` no `onClick`, no toque. Informação só: o que ela diz também precisa ter um caminho no toque |
 | `SectionHeader` | `as` (h2/h3/h4/p/legend), `icon?`, `count?`, `id`, `className` (só espaçamento) | Todo título de seção em maiúsculas ("FAVORITOS", "ONLINE — 3"): um estilo só, `text-ds-xs font-semibold uppercase tracking-wide text-muted` |
 | `PreviewText` (`features/chat/components`) | `preview: { icon, text }` (de `chat/lib/preview`) | Prévia de mensagem (resposta, fixada, busca): o ícone do tipo desenhado, nunca emoji no texto |
 | `Input` | atributos de `<input>` | Campo de texto |

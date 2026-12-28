@@ -37,6 +37,8 @@ export type AuditAction =
   | 'member.ban'
   | 'member.unban'
   | 'member.nickname'
+  | 'join_request.approve'
+  | 'join_request.decline'
   | 'voice.mute'
   | 'voice.deafen'
   | 'voice.move'

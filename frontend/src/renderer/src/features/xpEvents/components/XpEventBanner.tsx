@@ -4,7 +4,7 @@ import { natalBoostPercent, type BoostStatus } from '../../seasonal/lib/natalBoo
 import { natalSeasonOpen } from '../../seasonal/lib/natalSeason'
 import { useNatalGiftsStore } from '../../seasonal/store/natalGiftsStore'
 import { useXpEventSync } from '../hooks/useXpEventSync'
-import { isLive, type XpEvent } from '../lib/xpEvents'
+import { liveXpEvent, type XpEvent } from '../lib/xpEvents'
 import { useXpEventStore } from '../store/xpEventStore'
 import XpEventBannerView from './XpEventBannerView'
 import XpNextEventBannerView from './XpNextEventBannerView'
@@ -23,7 +23,7 @@ interface BannerSwitchProps {
  */
 export function BannerSwitch({ active, next, gifts = null }: BannerSwitchProps): React.JSX.Element | null {
   const now = useNow(1000)
-  const live = [active, next].find((e): e is XpEvent => isLive(e, now))
+  const live = liveXpEvent(active, next, now)
   if (live) return <XpEventBannerView event={live} now={now} bonus={natalBoostPercent(gifts, now)} />
   if (next && now < Date.parse(next.starts_at)) return <XpNextEventBannerView event={next} />
   return null

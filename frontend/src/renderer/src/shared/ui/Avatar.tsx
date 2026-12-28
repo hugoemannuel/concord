@@ -182,6 +182,7 @@ function AvatarBody({
     return (
       <>
         <img
+          loading="lazy"
           src={still}
           alt=""
           draggable={false}

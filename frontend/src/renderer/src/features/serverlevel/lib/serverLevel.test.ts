@@ -4,6 +4,7 @@ import {
   levelUpMessage,
   parseLevelUp,
   parseProgress,
+  remainingText,
   serverLevelPercent,
   weekBreakdown
 } from './serverLevel'
@@ -43,6 +44,16 @@ describe('serverLevelPercent', () => {
         xp_for_next: 1000
       })
     ).toBe(45)
+  })
+})
+
+describe('remainingText', () => {
+  const at = (into: number): string =>
+    remainingText({ server_id: 's', level: 3, xp: 0, xp_into_level: into, xp_for_next: 2250 })
+  it('quanto falta para o próximo nível', () => {
+    expect(at(50)).toBe('Faltam 2.200 XP para o nível 4')
+    expect(at(2249)).toBe('Falta 1 XP para o nível 4')
+    expect(at(9999)).toBe('Faltam 0 XP para o nível 4')
   })
 })
 

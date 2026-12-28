@@ -3,8 +3,10 @@ package music
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -36,6 +38,7 @@ type ytThumb struct {
 
 type ytInfo struct {
 	ID         string     `json:"id"`
+	URL        string     `json:"url"`
 	Title      string     `json:"title"`
 	Track      string     `json:"track"`
 	Artist     string     `json:"artist"`
@@ -81,59 +84,66 @@ func mapYTError(stderr string, err error) error {
 			return fmt.Errorf("%w: %s", ErrPrivate, strings.TrimSpace(stderr))
 		}
 	}
+	if strings.Contains(s, "not a bot") {
+		return fmt.Errorf("%w: %w: %s", ErrUnavailable, ErrRefused, strings.TrimSpace(stderr))
+	}
 	return fmt.Errorf("%w: %v: %s", ErrUnavailable, err, strings.TrimSpace(stderr))
 }
 
-// toTrack: "Art Track" (canal "X - Topic") é capa fixa, sem vídeo de verdade.
-func toTrack(i ytInfo) Track {
-	title := i.Title
-	if i.Track != "" {
-		title = i.Track
-	}
-	channel := i.Channel
-	if channel == "" {
-		channel = i.Uploader
-	}
-	artist := i.Artist
-	if artist == "" {
-		artist = strings.TrimSuffix(channel, " - Topic")
-	}
-	isTopic := strings.HasSuffix(channel, " - Topic")
-	hasVideo := !isTopic
-	if len(i.Formats) > 0 {
-		hasVideo = false
-		for _, f := range i.Formats {
-			if f.VCodec != "" && f.VCodec != "none" && f.Height > 0 {
-				hasVideo = !isTopic
-				break
-			}
+// firstOf: o primeiro texto preenchido.
+func firstOf(values ...string) string {
+	for _, v := range values {
+		if v != "" {
+			return v
 		}
 	}
-	thumb := i.Thumbnail
-	if thumb == "" && len(i.Thumbnails) > 0 {
-		thumb = i.Thumbnails[len(i.Thumbnails)-1].URL
+	return ""
+}
+
+// hasMovingImage: "Art Track" (canal "X - Topic") é capa fixa, sem vídeo de verdade. Sem a
+// lista de formatos (resultado de busca) vale só o canal.
+func (i ytInfo) hasMovingImage(channel string) bool {
+	if strings.HasSuffix(channel, " - Topic") {
+		return false
 	}
-	if thumb == "" {
-		thumb = "https://i.ytimg.com/vi/" + i.ID + "/hqdefault.jpg"
+	return len(i.Formats) == 0 || slices.ContainsFunc(i.Formats, func(f ytFormat) bool {
+		return f.VCodec != "" && f.VCodec != "none" && f.Height > 0
+	})
+}
+
+func (i ytInfo) thumbnail() string {
+	last := ""
+	if len(i.Thumbnails) > 0 {
+		last = i.Thumbnails[len(i.Thumbnails)-1].URL
 	}
+	return firstOf(i.Thumbnail, last, "https://i.ytimg.com/vi/"+i.ID+"/hqdefault.jpg")
+}
+
+func toTrack(i ytInfo) Track {
+	channel := firstOf(i.Channel, i.Uploader)
 	var dur int64
 	if i.Duration != nil {
 		dur = int64(*i.Duration * 1000)
 	}
 	return Track{
 		VideoID:    i.ID,
-		Title:      title,
-		Artist:     artist,
+		Title:      firstOf(i.Track, i.Title),
+		Artist:     firstOf(i.Artist, strings.TrimSuffix(channel, " - Topic")),
 		Channel:    channel,
-		Thumbnail:  thumb,
+		Thumbnail:  i.thumbnail(),
 		DurationMs: dur,
 		IsLive:     i.IsLive || i.LiveStatus == "is_live" || i.LiveStatus == "is_upcoming",
-		HasVideo:   hasVideo,
+		HasVideo:   i.hasMovingImage(channel),
 	}
 }
 
 func (y *YTDLP) Resolve(ctx context.Context, url string) (Track, error) {
 	info, err := y.json(ctx, "-J", "--skip-download", "--no-playlist", url)
+	if errors.Is(err, ErrRefused) {
+		if t, ok := y.resolveBySearch(ctx, url); ok {
+			return t, nil
+		}
+	}
 	if err != nil {
 		return Track{}, err
 	}
@@ -176,9 +186,14 @@ func (y *YTDLP) Playlist(ctx context.Context, url string, max int) (string, []Tr
 }
 
 func (y *YTDLP) download(ctx context.Context, format, suffix, videoID, dir string) (string, error) {
+	return y.downloadURL(ctx, format, suffix, videoID, dir, videoURL(videoID))
+}
+
+// downloadURL baixa url para o arquivo de cache da faixa videoID.
+func (y *YTDLP) downloadURL(ctx context.Context, format, suffix, videoID, dir, url string) (string, error) {
 	args := append(y.base(), "-f", format, "--no-playlist",
 		"-o", filepath.Join(dir, videoID+suffix+".%(ext)s"),
-		"--print", "after_move:filepath", videoURL(videoID))
+		"--print", "after_move:filepath", url)
 	stdout, stderr, err := y.run(ctx, y.bin, args...)
 	if err != nil {
 		return "", mapYTError(string(stderr), err)

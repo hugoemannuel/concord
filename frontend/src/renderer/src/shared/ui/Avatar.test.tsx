@@ -44,6 +44,13 @@ describe('Avatar dos bots', () => {
 })
 
 describe('Avatar com moldura', () => {
+  it('a foto só é baixada perto da tela (lista longa não pede todas de uma vez)', () => {
+    const html = renderToStaticMarkup(
+      <Avatar name="Ana" size={32} avatarUrl="/api/profile-media/x" />
+    )
+    expect(html).toMatch(/<img[^>]*loading="lazy"/)
+  })
+
   it('sem moldura não desenha nada a mais', () => {
     const html = renderToStaticMarkup(<Avatar name="Mugis" size={32} />)
     expect(html).not.toContain('data-decoration')

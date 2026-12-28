@@ -27,7 +27,10 @@ import { useServerLevelModalStore } from '../store/serverLevelModalStore'
 import ServerLevelChip from './ServerLevelChip'
 import ServerLevelCard from './ServerLevelCard'
 import ServerLevelDetails from './ServerLevelDetails'
+import ServerLevelHeaderChip from './ServerLevelHeaderChip'
 import ServerLevelModal from './ServerLevelModal'
+import ServerXpExplain from './ServerXpExplain'
+import ServerXpRules from './ServerXpRules'
 
 const progress = { server_id: 's1', level: 3, xp: 1300, xp_into_level: 50, xp_for_next: 2250 }
 
@@ -96,6 +99,39 @@ describe('nível do servidor na tela', () => {
     expect(html).toContain('Últimos 7 dias')
     expect(html.indexOf('Tempo em call')).toBeLessThan(html.indexOf('Mensagens'))
     expect(html).toContain('160 XP')
+  })
+
+  it('detalhamento explica cada fonte com o valor e o limite, e quem não conta', () => {
+    useServerLevelStore.setState({ byServer: { s1: progress }, week: { s1: [] } })
+    const html = renderToStaticMarkup(<ServerLevelDetails serverId="s1" />)
+    expect(html).toContain('Faltam 2.200 XP para o nível 4')
+    expect(html).toMatch(/Figurinhas adicionadas<\/th><td[^>]*>10 cada<\/td><td[^>]*>50<\/td>/)
+    expect(html).toMatch(/Tempo em call<\/th><td[^>]*>1 por min<\/td><td[^>]*>120<\/td>/)
+    expect(html).toContain('Bots e visitantes não contam')
+    // Regra antiga (2026-12-27): e-mail sem confirmar não tira mais ninguém da conta.
+    expect(html).not.toContain('e-mail')
+  })
+
+  it('cartão do menu e selo do cabeçalho são descritos pelo que falta', () => {
+    useServerLevelStore.getState().apply(progress)
+    const described = (html: string): string | undefined =>
+      new RegExp(
+        `<span id="${/aria-describedby="([^"]+)"/.exec(html)?.[1]}" hidden="">([^<]*)</span>`
+      ).exec(html)?.[1]
+    const card = renderToStaticMarkup(<ServerLevelCard serverId="s1" onOpen={() => {}} />)
+    expect(described(card)).toBe('Faltam 2.200 XP para o nível 4.')
+    const chip = renderToStaticMarkup(<ServerLevelHeaderChip serverId="s1" />)
+    expect(described(chip)).toBe('Faltam 2.200 XP para o nível 4.')
+    expect(chip).toContain('aria-label="Ver animação do nível do servidor"')
+    // A dica do sistema ficaria por cima do cartão.
+    expect(chip).not.toContain('title=')
+    expect(renderToStaticMarkup(<ServerLevelHeaderChip serverId="s2" />)).toBe('')
+  })
+
+  it('o cartão que abre no mouse usa a mesma explicação do detalhamento', () => {
+    const html = renderToStaticMarkup(<ServerXpExplain progress={progress} />)
+    expect(html).toContain('Faltam 2.200 XP para o nível 4')
+    expect(html).toContain(renderToStaticMarkup(<ServerXpRules level={3} />))
   })
 
   it('detalhamento sem dados mostra o carregando', () => {

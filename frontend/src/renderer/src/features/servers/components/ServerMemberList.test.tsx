@@ -83,6 +83,19 @@ describe('ServerMemberList', () => {
     expect(html).toContain('data-alca')
   })
 
+  // Regressão: no servidor oficial (800+ pessoas) a lista montava todo mundo e baixava todas as fotos.
+  it('servidor cheio: conta todos, mas só monta quem está perto da tela', () => {
+    vi.stubGlobal('IntersectionObserver', class {})
+    useServerStore.setState({
+      currentMembers: Array.from({ length: 800 }, (_, i) => ({ user_id: `u${i}`, username: `u${i}`, role_ids: [] })) as never
+    })
+    const html = render()
+    vi.unstubAllGlobals()
+    expect(html).toContain('Offline — 800')
+    expect(html.match(/data-status/g)).toBeNull()
+    expect(html.match(/height:916px/g)).toHaveLength(40)
+  })
+
   it('o dono tem a coroa ao lado do nome, sem cor própria', () => {
     const html = render()
     expect(html.match(/aria-label="Dono do servidor"/g)).toHaveLength(1)

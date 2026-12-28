@@ -45,9 +45,10 @@ export function formatVoiceTime(seconds: number): string {
   return rest > 0 ? `${hours} h ${rest} min` : `${hours} h`
 }
 
-/** Minutos de call que faltam para o próximo nível (10 XP por minuto). */
+/** XP de um minuto completo de call, sem bônus. */
 export const XP_PER_MINUTE = 10
 
-export function minutesToNext(intoLevel: number, forNext: number): number {
-  return Math.max(0, Math.ceil((forNext - intoLevel) / XP_PER_MINUTE))
+/** Minutos de call que faltam para o próximo nível. */
+export function minutesToNext(intoLevel: number, forNext: number, xpPerMinute = XP_PER_MINUTE): number {
+  return Math.max(0, Math.ceil((forNext - intoLevel) / xpPerMinute))
 }

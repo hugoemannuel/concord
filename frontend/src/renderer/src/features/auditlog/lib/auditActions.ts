@@ -117,6 +117,16 @@ const ACTIONS: Record<AuditAction, ActionInfo> = {
   'member.ban': { label: 'Membro banido', tone: 'delete', sentence: '{a} baniu {t}' },
   'member.unban': { label: 'Membro desbanido', tone: 'create', sentence: '{a} desbaniu {t}' },
   'member.nickname': { label: 'Apelido alterado', tone: 'update', sentence: '{a} mudou o apelido de {t}' },
+  'join_request.approve': {
+    label: 'Pedido de entrada aceito',
+    tone: 'create',
+    sentence: '{a} aceitou o pedido de entrada de {t}'
+  },
+  'join_request.decline': {
+    label: 'Pedido de entrada recusado',
+    tone: 'delete',
+    sentence: '{a} recusou o pedido de entrada de {t}'
+  },
   'voice.mute': {
     label: 'Silenciado na voz',
     tone: 'update',
@@ -214,7 +224,16 @@ export const ACTION_GROUPS: { label: string; actions: AuditAction[] }[] = [
   },
   {
     label: 'Membros',
-    actions: ['member.join', 'member.leave', 'member.kick', 'member.ban', 'member.unban', 'member.nickname']
+    actions: [
+      'member.join',
+      'join_request.approve',
+      'join_request.decline',
+      'member.leave',
+      'member.kick',
+      'member.ban',
+      'member.unban',
+      'member.nickname'
+    ]
   },
   { label: 'Voz', actions: ['voice.mute', 'voice.deafen', 'voice.move', 'voice.disconnect', 'voice.castigo', 'voice.castigo.lift'] },
   { label: 'Mensagens', actions: ['message.delete', 'message.pin', 'message.unpin', 'message.purge'] },

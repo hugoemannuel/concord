@@ -90,6 +90,10 @@ const (
 	WebhookToken  Action = "webhook.token"
 	WebhookDelete Action = "webhook.delete"
 
+	// Pedido de entrada pelo rank: quem aceitou ou recusou (internal/joinrequest).
+	JoinRequestApprove Action = "join_request.approve"
+	JoinRequestDecline Action = "join_request.decline"
+
 	ReportResolve Action = "report.resolve"
 	ReportDismiss Action = "report.dismiss"
 )
@@ -102,6 +106,7 @@ var Actions = []Action{
 	CategoryCreate, CategoryUpdate, CategoryDelete,
 	RoleCreate, RoleUpdate, RoleDelete, RoleReorder, MemberRoleAdd, MemberRoleRemove,
 	MemberJoin, MemberLeave, MemberKick, MemberBan, MemberUnban, MemberNickname,
+	JoinRequestApprove, JoinRequestDecline,
 	VoiceMute, VoiceDeafen, VoiceMove, VoiceDisconnect, VoiceCastigo, VoiceCastigoLift,
 	MessageDelete, MessagePin, MessageUnpin, MessagePurge,
 	EmojiCreate, EmojiUpdate, EmojiDelete, StickerCreate, StickerUpdate, StickerDelete, SoundCreate, SoundUpdate, SoundDelete,

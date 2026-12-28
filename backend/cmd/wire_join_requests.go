@@ -16,6 +16,7 @@ func (a *app) wireJoinRequests(ranking *serverranking.Service) {
 	requests := joinrequest.NewRepository(a.db)
 	svc := joinrequest.NewService(requests, members, a.serverService, ranking, a.hub)
 	svc.SetConductCounter(a.wireConduta(requests))
+	svc.SetAudit(a.audit)
 	handler := joinrequest.NewHandler(svc, a.permissionService)
 	a.route(func(_ *gin.Engine, api *gin.RouterGroup) {
 		joinrequest.Routes(api, handler, a.authMiddleware)
