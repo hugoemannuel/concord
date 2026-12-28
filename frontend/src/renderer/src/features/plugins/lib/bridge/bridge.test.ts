@@ -27,24 +27,34 @@ interface Page {
   hello: (over?: Partial<{ source: unknown; origin: string; data: unknown }>) => void
   start: () => StartMessage | undefined
   starts: () => number
-  ask: (metodo: string, params?: unknown, instancia?: string) => Promise<Record<string, unknown>>
+  ask: (metodo: string, params?: unknown) => Promise<Record<string, unknown>>
   heard: Record<string, unknown>[]
   bridge: Bridge
   port: () => MessagePort
 }
 
 const open: Bridge[] = []
-const tick = (ms = 5): Promise<void> => new Promise((r) => setTimeout(r, ms))
+/** Espera a página ouvir o que falta, o quanto a máquina ocupada demorar (o limite é o do teste). */
+const until = (ok: () => boolean): Promise<void> =>
+  vi.waitFor(() => expect(ok()).toBe(true), { timeout: 4000, interval: 5 })
 
 /** Uma página de plugin de mentira, do outro lado de um MessageChannel de verdade. */
 function page(permissions: PluginPermission[], host = fakeHost(), origin = 'null', onLeft?: () => void): Page {
   const listeners = new Set<(e: unknown) => void>()
   const got: { msg: StartMessage; alvo: string; port: MessagePort }[] = []
   const heard: Record<string, unknown>[] = []
+  const waiting = new Map<unknown, (reply: Record<string, unknown>) => void>()
+  let closed: Promise<Record<string, unknown>>
   const frame = {
     postMessage: (msg: StartMessage, alvo: string, ports: MessagePort[]) => {
       got.push({ msg, alvo, port: ports[0] })
-      ports[0].onmessage = (e) => heard.push(e.data as Record<string, unknown>)
+      ports[0].onmessage = (e) => {
+        const reply = e.data as Record<string, unknown>
+        heard.push(reply)
+        waiting.get(reply.id)?.(reply)
+      }
+      // Fechada a porta, não chega mais nada: é assim que se sabe, sem esperar, que não há resposta.
+      closed = new Promise((r) => ports[0].addEventListener('close', () => r({ semResposta: true })))
     }
   }
   const bridge = createBridge({
@@ -71,11 +81,11 @@ function page(permissions: PluginPermission[], host = fakeHost(), origin = 'null
       listeners.forEach((fn) =>
         fn({ source: frame, origin: 'null', data: { salinha: 1, tipo: 'pronto' }, ...over })
       ),
-    ask: async (metodo, params, instancia = got[0].msg.instancia) => {
+    ask: (metodo, params) => {
       const mine = ++id
-      got[0].port.postMessage({ instancia, id: mine, metodo, params })
-      await tick()
-      return heard.find((h) => h.id === mine) ?? { semResposta: true }
+      const reply = new Promise<Record<string, unknown>>((r) => waiting.set(mine, r))
+      got[0].port.postMessage({ instancia: got[0].msg.instancia, id: mine, metodo, params })
+      return Promise.race([reply, closed])
     }
   }
 }
@@ -166,11 +176,13 @@ describe('pedidos', () => {
   it('outra instância ou pedido torto fica sem resposta', async () => {
     const p = page(['contexto'])
     p.hello()
-    expect(await p.ask('contexto', {}, 'outra')).toEqual({ semResposta: true })
+    p.port().postMessage({ instancia: 'outra', id: 99, metodo: 'contexto', params: {} })
     p.port().postMessage('contexto')
     p.port().postMessage({ instancia: p.start()?.instancia, id: 'x', metodo: 'contexto' })
-    await tick()
-    expect(p.heard).toHaveLength(0)
+    // A porta entrega em ordem: respondido este, os de cima já passaram e ficaram sem resposta.
+    const certo = await p.ask('contexto')
+    expect(certo.ok).toBe(true)
+    expect(p.heard).toEqual([certo])
   })
 
   it('método desconhecido, até os nomes que todo objeto tem', async () => {
@@ -212,7 +224,9 @@ describe('pedidos', () => {
     p.hello()
     const instancia = p.start()?.instancia
     for (let i = 0; i < 1000; i++) p.port().postMessage({ instancia, id: i, metodo: 'x' })
-    await tick(50)
+    await until(() => p.heard.length >= 300)
+    // Folga para uma resposta a mais aparecer; máquina lenta aqui não reprova.
+    await new Promise((r) => setTimeout(r, 50))
     expect(p.heard).toHaveLength(300)
   })
 
@@ -236,7 +250,8 @@ describe('eventos', () => {
       p.bridge.emit('mensagem', { texto: 'oi' })
       p.bridge.emit('tema', theme)
     }
-    await tick()
+    // O 'tema' sai por último: chegou, o que veio antes já chegou.
+    await until(() => [sem, com].every((p) => p.heard.at(-1)?.evento === 'tema'))
     expect(sem.heard.map((h) => h.evento)).toEqual(['tema'])
     expect(com.heard.map((h) => h.evento)).toEqual(['mensagem', 'tema'])
   })
