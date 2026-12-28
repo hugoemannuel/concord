@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, spacing } from '../../../../shared/theme/tokens'
 import { IconButton } from '../../../../shared/ui/IconButton'
 import { KeyboardScreen } from '../../../../shared/ui/KeyboardScreen'
@@ -10,6 +10,7 @@ import type { ServerSettingsSectionId } from '../../lib/serverSettingsNav'
 import { BansSection } from './BansSection'
 import { MembersSection } from './MembersSection'
 import { OverviewSection } from './OverviewSection'
+import { SettingsBody } from './SettingsBody'
 import { RolesSection } from '../roles/RolesSection'
 import { JoinRequestsSection } from '../../../joinrequests/components/JoinRequestsSection'
 import { ServerReportsSection } from '../../../reports/components/ServerReportsSection'
@@ -79,10 +80,10 @@ export function ServerSettingsSectionScreen({ serverId, id, onBack }: { serverId
           {section?.label ?? 'Configurações do servidor'}
         </Text>
       </View>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <SettingsBody ownList={section?.id === 'members'}>
         {render?.({ serverId, access })}
         {section ? null : <Text style={styles.empty}>Você não tem acesso a esta seção.</Text>}
-      </ScrollView>
+      </SettingsBody>
     </KeyboardScreen>
   )
 }
@@ -91,6 +92,5 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bgPrimary },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm },
   title: { flex: 1, color: colors.textStrong, fontSize: fontSize.lg, fontWeight: '700' },
-  content: { padding: spacing.lg, gap: spacing.lg },
   empty: { color: colors.textMuted, fontSize: fontSize.md }
 })
