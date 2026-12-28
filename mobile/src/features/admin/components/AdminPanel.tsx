@@ -1,5 +1,6 @@
 import { useState, type ComponentType } from 'react'
 import { AvisosTab } from '../../announcements/components/admin/AvisosTab'
+import { ApmTab } from '../../apm/components/ApmTab'
 import { TabStrip } from '../../team/components/kit/TabStrip'
 import { XpEventsTab } from '../../xpEvents/components/admin/XpEventsTab'
 import { AuditTab } from './audit/AuditTab'
@@ -14,6 +15,7 @@ const TABS: { id: string; label: string; Component: ComponentType }[] = [
   { id: 'servidores', label: 'Servidores', Component: ServersTab },
   { id: 'avisos', label: 'Avisos', Component: AvisosTab },
   { id: 'auditoria', label: 'Auditoria', Component: AuditTab },
+  { id: 'desempenho', label: 'Desempenho', Component: ApmTab },
   { id: 'eventos-xp', label: 'Eventos de XP', Component: XpEventsTab }
 ]
 
