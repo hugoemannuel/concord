@@ -1,9 +1,11 @@
+import { Ionicons } from '@expo/vector-icons'
 import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { clampTo } from '../../../../shared/lib/sliderValue'
 import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../../shared/theme/tokens'
 import { Slider } from '../../../../shared/ui/Slider'
 import { StyledName } from '../../../profile/components/name/StyledName'
+import type { IconName } from '../../../profile/lib/effectIcons'
 import type { NameStyle } from '../../../profile/lib/nameStyle'
 
 export { ColorField, PALETTE } from '../../../../shared/ui/colorPicker/ColorField'
@@ -30,6 +32,16 @@ export interface ChipOption {
   label: string
   /** O rótulo já mostra a opção (o nome da fonte escrito nela, o do efeito com ele). */
   nameStyle?: Partial<NameStyle>
+  icon?: IconName
+  /** Graus que o ícone gira (as setas de direção são a mesma, girada). */
+  turn?: number
+  /** Só o ícone aparece; o rótulo fica para o leitor de tela. */
+  iconOnly?: boolean
+}
+
+function ChipLabel({ option }: { option: ChipOption }) {
+  if (option.nameStyle) return <StyledName name={option.label} nameStyle={option.nameStyle} style={styles.chipText} />
+  return option.iconOnly ? null : <Text style={styles.chipText}>{option.label}</Text>
 }
 
 /** Escolha de uma opção entre várias, em fichas que quebram de linha (o "ChipGroup" do desktop). */
@@ -45,7 +57,8 @@ export function ChipGroup({ label, options, value, onPick }: { label: string; op
           onPress={() => onPick(o.id)}
           style={[styles.chip, value === o.id && styles.chipOn]}
         >
-          {o.nameStyle ? <StyledName name={o.label} nameStyle={o.nameStyle} style={styles.chipText} /> : <Text style={styles.chipText}>{o.label}</Text>}
+          {o.icon ? <Ionicons name={o.icon} size={16} color={colors.textSecondary} style={o.turn ? { transform: [{ rotate: `${o.turn}deg` }] } : undefined} /> : null}
+          <ChipLabel option={o} />
         </Pressable>
       ))}
     </View>
@@ -90,7 +103,7 @@ const styles = StyleSheet.create({
   description: { color: colors.textMuted, fontSize: fontSize.xs },
   subLabel: { color: colors.textSecondary, fontSize: 11, fontWeight: '700', textTransform: 'uppercase' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  chip: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: veil(0.05) },
+  chip: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: veil(0.05) },
   chipOn: { borderColor: colors.brand, backgroundColor: 'rgba(88,101,242,0.15)' },
   chipText: { color: colors.textStrong, fontSize: fontSize.sm },
   range: { gap: spacing.xs },

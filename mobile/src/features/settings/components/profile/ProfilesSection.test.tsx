@@ -131,6 +131,22 @@ describe('ProfilesSection', () => {
     await waitFor(() => expect(updateProfile).toHaveBeenCalledWith(expect.objectContaining({ profile_theme: expect.objectContaining({ effect: 'fire', border: 'neon' }) })))
   })
 
+  it('textura, borda e ajustes do efeito mudam a prévia antes de aplicar', async () => {
+    await render(<ProfilesSection />)
+    await tile('Mudar o tema do perfil')
+    const preview = within(screen.getByLabelText('Prévia'))
+    await fireEvent(preview.getByTestId('profile-card'), 'layout', { nativeEvent: { layout: { width: 300, height: 400 } } })
+    const HIDDEN = { includeHiddenElements: true }
+    await fireEvent.press(screen.getByRole('radio', { name: 'Pontos' }))
+    expect(preview.getByTestId('skia-Path', HIDDEN)).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('radio', { name: 'Neon' }))
+    expect(preview.getByTestId('card-glow', HIDDEN)).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('radio', { name: 'Chuva' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Mais opções' }))
+    await fireEvent.press(screen.getByRole('radio', { name: 'Só o banner' }))
+    expect(preview.getByTestId('card-effect', HIDDEN)).toHaveStyle({ bottom: 400 - 108 })
+  })
+
   it('o efeito e a fonte do nome aparecem na prévia antes de aplicar', async () => {
     await render(<ProfilesSection />)
     await tile('Editar nome de exibição e estilo')

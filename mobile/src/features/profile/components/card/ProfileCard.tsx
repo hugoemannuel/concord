@@ -5,9 +5,10 @@ import type { PresenceStatus } from '../../../friends/lib/presenceStatus'
 import { cardLook, needsFrame, type CardLook } from '../../lib/cardLook'
 import type { ProfileData } from '../../lib/profileTypes'
 import { CardFrame } from './CardFrame'
+import { CardGlow } from './CardGlow'
 import { EffectCanvas } from './EffectCanvas'
 import { CardAvatar } from './CardAvatar'
-import { CardBanner } from './CardBanner'
+import { BANNER_HEIGHT, CardBanner } from './CardBanner'
 import { CardBio } from './CardBio'
 import { CardLinks, openExternal } from './CardLinks'
 import { CardInfoBox } from './CardInfoBox'
@@ -103,7 +104,9 @@ export function ProfileCard({ profile, status, onOpenLink = openExternal, server
   const onLayout = ({ nativeEvent: { layout } }: LayoutChangeEvent): void =>
     setSize((prev) => (prev.width === layout.width && prev.height === layout.height ? prev : { width: layout.width, height: layout.height }))
   return (
-    <View testID="profile-card" onLayout={onLayout} style={[styles.card, surfaceStyle(look, framed)]}>
+    <View testID="profile-card-shell" style={styles.shell}>
+      {look.border.glow ? <CardGlow glow={look.border.glow} /> : null}
+      <View testID="profile-card" onLayout={onLayout} style={[styles.card, surfaceStyle(look, framed)]}>
       {framed ? <CardFrame look={look} layer="background" width={size.width} height={size.height} /> : null}
       <CardBanner url={profile.banner_url} color={profile.banner_color} />
       <View style={styles.avatar}>
@@ -131,6 +134,7 @@ export function ProfileCard({ profile, status, onOpenLink = openExternal, server
           />
         ) : null}
         <CardNames
+          userId={preview || serverId ? undefined : profile.id}
           displayName={profile.display_name}
           username={profile.username}
           nameStyle={profile.name_style}
@@ -146,13 +150,15 @@ export function ProfileCard({ profile, status, onOpenLink = openExternal, server
         <CardDetails profile={profile} look={look} serverId={serverId} preview={preview} onOpenLink={onOpenLink} />
       </View>
       {framed ? <CardFrame look={look} layer="border" width={size.width} height={size.height} /> : null}
-      {measured && look.effect ? <EffectCanvas effect={look.effect.id} params={look.effect.params} width={size.width} height={size.height} /> : null}
+      {measured && look.effect ? <EffectCanvas fx={look.effect} width={size.width} height={size.height} bannerHeight={BANNER_HEIGHT} /> : null}
+      </View>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  card: { width: '100%', maxWidth: MAX_CARD_WIDTH, alignSelf: 'center', borderRadius: radius.lg, overflow: 'hidden' },
+  shell: { width: '100%', maxWidth: MAX_CARD_WIDTH, alignSelf: 'center' },
+  card: { width: '100%', borderRadius: radius.lg, overflow: 'hidden' },
   avatarLeft: { flexDirection: 'row', alignItems: 'flex-start', flexShrink: 1 },
   avatar: { marginTop: -44, paddingHorizontal: spacing.lg, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
   level: { marginTop: 56 },
