@@ -3,7 +3,6 @@ import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-nativ
 import { usePullToRefresh } from '../../../shared/hooks/usePullToRefresh'
 import { colors, fontSize, MAX_CONTENT_WIDTH, spacing } from '../../../shared/theme/tokens'
 import { LoadFailed } from '../../../shared/ui/LoadFailed'
-import { PullRefresh } from '../../../shared/ui/PullRefresh'
 import { unarchiveWithToast } from '../store/archiveActions'
 import { useArchivedProposalStore } from '../store/archivedProposalStore'
 import { useProposalStore } from '../store/proposalStore'
@@ -58,7 +57,7 @@ export function ArchivedTab({ onOpen }: { onOpen: (id: string) => void }) {
         ListFooterComponent={<ArchivedMore />}
         onEndReached={moreFailed ? undefined : () => void store().loadMore()}
         onEndReachedThreshold={0.5}
-        refreshControl={<PullRefresh {...pull} />}
+        refreshControl={pull}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.list}
       />

@@ -3,7 +3,7 @@ import { ApiError } from '../../../shared/api/client'
 import { useNetworkStore } from '../../../shared/store/networkStore'
 import { useToastStore } from '../../../shared/store/toastStore'
 import { useAuthStore } from '../../auth/store/authStore'
-import { createProposalComment, listProposalComments, listProposals } from '../api/proposals'
+import { createProposalComment, deleteProposal, listProposalComments, listProposals, setProposalStatus } from '../api/proposals'
 import { commentFixture, proposalFixture } from '../lib/proposalFixture'
 import { useCommentStore } from '../store/commentStore'
 import { useMentionStore } from '../store/mentionStore'
@@ -82,6 +82,24 @@ describe('ProposalDetailScreen', () => {
     await open()
     await act(async () => useProposalStore.setState({ proposals: [] }))
     expect(onBack).toHaveBeenCalled()
+  })
+
+  it('time tech: pega o card, move pela folha e só exclui depois de confirmar', async () => {
+    const mine = { ...card, github_issue_url: 'https://github.com/x/y/issues/7', github_issue_number: 7 }
+    useProposalStore.setState({ proposals: [mine], isTech: true })
+    jest.mocked(listProposals).mockResolvedValue({ proposals: [mine], is_tech: true })
+    jest.mocked(setProposalStatus).mockResolvedValue(mine)
+    await open()
+    expect(screen.getByText('Issue #7 no GitHub')).toBeOnTheScreen()
+    await press('Quero desenvolver')
+    expect(jest.mocked(setProposalStatus).mock.lastCall?.slice(0, 2)).toEqual(['p1', 'in_progress'])
+    await press('Mover para…')
+    await act(async () => fireEvent.press(screen.getByRole('menuitem', { name: 'Concluído' })))
+    expect(jest.mocked(setProposalStatus).mock.lastCall?.slice(0, 2)).toEqual(['p1', 'done'])
+    expect(screen.queryByRole('menuitem', { name: 'Concluído' })).toBeNull()
+    await press('Excluir')
+    expect(deleteProposal).not.toHaveBeenCalled()
+    expect(screen.getByText('Excluir proposta?')).toBeOnTheScreen()
   })
 
   it('link antigo: diz que ela não está mais no quadro', async () => {

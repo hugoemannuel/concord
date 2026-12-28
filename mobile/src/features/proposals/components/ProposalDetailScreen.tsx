@@ -7,7 +7,6 @@ import { colors, fontSize, MAX_CONTENT_WIDTH, spacing } from '../../../shared/th
 import { IconButton } from '../../../shared/ui/IconButton'
 import { KeyboardScreen } from '../../../shared/ui/KeyboardScreen'
 import { LoadFailed } from '../../../shared/ui/LoadFailed'
-import { PullRefresh } from '../../../shared/ui/PullRefresh'
 import { useAuthStore } from '../../auth/store/authStore'
 import type { Proposal, ProposalComment } from '../api/proposals'
 import { useCommentActions } from '../hooks/useCommentActions'
@@ -115,7 +114,7 @@ function Conversation({ proposal, isTech, onEdit }: { proposal: Proposal; isTech
           list.current?.scrollToOffset({ offset: averageItemLength * index, animated: false })
           setTimeout(() => list.current?.scrollToIndex({ index, viewPosition: 0.5, animated: true }), 100)
         }}
-        refreshControl={<PullRefresh {...pull} />}
+        refreshControl={pull}
         keyboardShouldPersistTaps="handled"
         style={styles.list}
         contentContainerStyle={styles.content}

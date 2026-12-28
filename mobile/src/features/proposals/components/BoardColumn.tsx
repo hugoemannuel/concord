@@ -1,7 +1,6 @@
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { usePullToRefresh } from '../../../shared/hooks/usePullToRefresh'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
-import { PullRefresh } from '../../../shared/ui/PullRefresh'
 import type { ProposalBoardState } from '../hooks/useProposalBoard'
 import type { BoardColumnView } from '../lib/boardView'
 import { useProposalStore } from '../store/proposalStore'
@@ -34,7 +33,7 @@ export function BoardColumn({ column, query, viewer, board, onOpen }: BoardColum
         </View>
       }
       ListEmptyComponent={<Text style={styles.empty}>{query ? `Nada encontrado para “${query}”.` : 'Nenhuma proposta aqui.'}</Text>}
-      refreshControl={<PullRefresh {...pull} />}
+      refreshControl={pull}
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={styles.list}
     />
