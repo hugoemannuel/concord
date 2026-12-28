@@ -4,6 +4,7 @@ import { useAuthStore } from '../../auth/store/authStore'
 import { useBoasVindasStore } from '../../boasvindas/store/boasVindasStore'
 import { useActiveRoomStore } from '../../chat/store/activeRoomStore'
 import { useConversationsStore } from '../../chat/store/conversationsStore'
+import { useSeenUntilStore } from '../../chat/store/seenUntilStore'
 import { useUnreadStore } from '../../chat/store/unreadStore'
 import { resetEventAccessStore } from '../../events/store/eventAccessStore'
 import { useFriendsStore } from '../../friends/store/friendsStore'
@@ -56,6 +57,7 @@ export function useResetOnSignOut(): void {
     usePresenceStore.getState().reset()
     useFriendsStore.getState().reset()
     useUnreadStore.getState().reset()
+    useSeenUntilStore.getState().reset()
     useProfileCardStore.getState().reset()
     useLevelStore.getState().reset()
     useBadgeStore.getState().reset()

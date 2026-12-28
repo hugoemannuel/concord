@@ -2,11 +2,14 @@ import { act, renderHook } from '@testing-library/react-native'
 import { realtime } from '../../../shared/api/realtime'
 import type { WsEvent } from '../../../shared/api/ws'
 import { useAuthStore } from '../../auth/store/authStore'
+import { searchMessages } from '../../search/api/search'
+import type { Channel } from '../../servers/api/channels'
 import { useServersStore } from '../../servers/store/serversStore'
 import type { ConversationSummary } from '../api/conversations'
 import type { Message } from '../api/messages'
 import { useActiveRoomStore } from '../store/activeRoomStore'
 import { useConversationsStore } from '../store/conversationsStore'
+import { useSeenUntilStore } from '../store/seenUntilStore'
 import { useUnreadStore } from '../store/unreadStore'
 import { useUnreadLive } from './useUnreadLive'
 import { useNotifySettingsStore } from '../../notifications/store/notifySettingsStore'
@@ -15,10 +18,15 @@ let wsHandler: (event: WsEvent) => void = () => {}
 jest.mock('../../../shared/api/ws', () => ({
   onWsEvent: jest.fn((l: (e: WsEvent) => void) => ((wsHandler = l), () => {}))
 }))
+let mockOpen: () => void = () => {}
+jest.mock('expo-secure-store')
 jest.mock('../../../shared/api/realtime', () => ({
-  realtime: { subscribe: jest.fn() },
-  onRealtimeReconnect: jest.fn(() => () => {})
+  realtime: { subscribe: jest.fn(), unsubscribe: jest.fn(), isConnected: () => false },
+  onRealtimeReconnect: jest.fn(() => () => {}),
+  onRealtimeOpen: jest.fn((l: () => void) => ((mockOpen = l), () => {}))
 }))
+jest.mock('../../search/api/search', () => ({ searchMessages: jest.fn() }))
+jest.mock('../../notifications/hooks/useNotifySettingsLive', () => ({ notifySettingsReady: () => true }))
 
 const conv = (id: string, unread = 0): ConversationSummary => ({
   id,
@@ -45,6 +53,7 @@ describe('useUnreadLive', () => {
     jest.clearAllMocks()
     useAuthStore.setState({ status: 'signedIn', user: { id: 'eu', username: 'eu', display_name: 'Eu', email: 'e@x.co' } })
     useUnreadStore.setState(useUnreadStore.getInitialState(), true)
+    useSeenUntilStore.setState({ byServer: {} })
     useActiveRoomStore.setState({ active: null })
     useServersStore.setState({ ...useServersStore.getInitialState(), servers: [{ id: 's1', name: 'A', owner_id: 'u' }] })
     useConversationsStore.setState({ ...useConversationsStore.getInitialState(), conversations: [conv('d1')], load })
@@ -54,6 +63,44 @@ describe('useUnreadLive', () => {
     await renderHook(() => useUnreadLive())
     expect(load).toHaveBeenCalled()
     expect(realtime.subscribe).toHaveBeenCalledWith('server:s1')
+  })
+
+  // Regressão: o app seguia recebendo (e contando) as mensagens de um servidor que a pessoa deixou.
+  it('saiu de um servidor: sai da sala dele e esquece as não lidas; a sala dos outros continua', async () => {
+    useServersStore.setState({ status: 'ready', servers: [{ id: 's1', name: 'A', owner_id: 'u' }, { id: 's2', name: 'B', owner_id: 'u' }] })
+    await renderHook(() => useUnreadLive())
+    await emit(message({ channel_id: 'c1' }), { server_id: 's1' })
+    await act(async () => useServersStore.getState().removeServer('s1'))
+    expect(jest.mocked(realtime.unsubscribe).mock.calls).toEqual([['server:s1']])
+    expect(useUnreadStore.getState()).toMatchObject({ byChannel: {}, byServer: {} })
+    expect(useSeenUntilStore.getState().byServer).toEqual({})
+  })
+
+  it('canal apagado com não lida: a bolinha do servidor apaga junto', async () => {
+    const channel = { id: 'c1', server_id: 's1', name: 'geral', type: 'text' } as Channel
+    useServersStore.setState({ channelsByServer: { s1: [channel] } })
+    await renderHook(() => useUnreadLive())
+    await emit(message({ channel_id: 'c1' }), { server_id: 's1' })
+    await act(async () => useServersStore.setState({ channelsByServer: { s1: [] } }))
+    expect(useUnreadStore.getState().byServer.s1).toBeUndefined()
+  })
+
+  it('escrevi no canal pelo computador: a bolinha dele apaga', async () => {
+    await renderHook(() => useUnreadLive())
+    await emit(message({ channel_id: 'c1' }), { server_id: 's1' })
+    await emit(message({ id: 'm2', channel_id: 'c1', author_id: 'eu' }), { server_id: 's1' })
+    expect(useUnreadStore.getState().byServer.s1).toBeUndefined()
+  })
+
+  // Regressão: em segundo plano a conexão fecha; ao voltar, os canais não mostravam o que chegou.
+  it('a conexão abriu: conta o que chegou nos canais com o app fechado, menos os tópicos que eu não sigo', async () => {
+    useSeenUntilStore.setState({ byServer: { s1: '2026-10-28T11:00:00Z' } })
+    const missed = (id: string, over: object) => ({ ...message({ id, created_at: '2026-10-28T12:00:00Z' }), ...over })
+    const results = [missed('m1', { channel_id: 'c1' }), missed('m2', { channel_id: 't1', topic_parent_id: 'c1' }), missed('m3', { channel_id: 't2', topic_parent_id: 'c1', content: 'oi @eu' })]
+    jest.mocked(searchMessages).mockResolvedValue({ results, total: 3, total_capped: false, offset: 0, limit: 50 })
+    await renderHook(() => useUnreadLive())
+    await act(async () => mockOpen())
+    expect(useUnreadStore.getState()).toMatchObject({ byChannel: { c1: 1, t2: 1 }, byServer: { s1: 2 }, mentionsByServer: { s1: 1 } })
   })
 
   it('DM nova de outra pessoa com o chat fechado: +1 não lida', async () => {
