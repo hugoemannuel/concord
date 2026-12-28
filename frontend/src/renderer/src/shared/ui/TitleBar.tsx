@@ -1,5 +1,6 @@
 import { useLayoutEffect, type ReactNode } from 'react'
-import { SalinhaMarkIcon } from './icons'
+import { HELP_URL } from '../lib/helpUrl'
+import { HelpCircleIcon, SalinhaMarkIcon } from './icons'
 
 const HEIGHT = '32px'
 
@@ -34,6 +35,16 @@ function TitleBar({ center }: { center?: ReactNode }): React.JSX.Element {
       <div className="absolute inset-y-0 left-[140px] right-[140px] flex items-center justify-center">
         {center}
       </div>
+      <a
+        href={HELP_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Central de Ajuda"
+        title="Central de Ajuda"
+        className="app-no-drag focus-ring relative z-10 ml-auto flex h-6 w-6 items-center justify-center rounded-md text-muted transition-colors hover:bg-fg/10 hover:text-strong"
+      >
+        <HelpCircleIcon size={16} />
+      </a>
     </div>
   )
 }
