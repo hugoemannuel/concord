@@ -26,7 +26,7 @@ Use a barra **Buscar** dentro da tela de Amigos para filtrar rapidamente por nom
 
 Você também pode adicionar alguém diretamente clicando no avatar da pessoa em qualquer servidor em comum e escolhendo **Adicionar amigo** no cartão de perfil.
 
-> No servidor oficial da Salinha também dá para pedir amizade pelo cartão de perfil. Como todo mundo participa dele, a mensagem direta só é liberada depois que a pessoa aceita o pedido ou se vocês tiverem outro servidor em comum.
+> No servidor oficial da Salinha também dá para pedir amizade pelo cartão de perfil. Como todo mundo participa dele, a mensagem direta só é liberada depois que a pessoa aceita o pedido ou se vocês tiverem outro servidor em comum. A exceção é o admin, dono do servidor oficial: qualquer pessoa pode mandar mensagem para ele.
 
 ## Mensagens diretas (DMs)
 

@@ -2,6 +2,7 @@ package call
 
 import (
 	"context"
+	"errors"
 	"log"
 	"time"
 
@@ -12,6 +13,14 @@ import (
 )
 
 // Começar uma chamada de DM 1:1. Extraído do service.go (god service) e quebrado em passos pequenos.
+
+// ErrBlocked: a DM não pode tocar para esta pessoa.
+var ErrBlocked = errors.New("Você não pode ligar para esta pessoa.")
+
+// SetBlockedCheck liga a checagem de quem pode ligar para quem na DM.
+func (s *Service) SetBlockedCheck(check func(ctx context.Context, fromID string, toID string) (bool, error)) {
+	s.blockedCheck = check
+}
 
 // dmCalleeOf: quem é chamado numa DM 1:1. Grupo, quem não é da conversa e o Salinha Bot (só leitura) não ligam.
 func dmCalleeOf(conv *conversation.Conversation, initiatorID string) (string, error) {

@@ -101,7 +101,7 @@ export function versionCodeFrom(gitCountOutput) {
 }
 
 // Conteúdo do android.json publicado ao lado do APK: o app compara o versionCode com o dele.
-// minVersionCode: abaixo dela o app bloqueia até atualizar (ADR 0154); 0 = ninguém é obrigado.
+// minVersionCode: abaixo dela o app bloqueia até atualizar (ADR 0158); 0 = ninguém é obrigado.
 export const updateManifest = (versionCode, apkUrl, minVersionCode = 0) => ({
   versionCode,
   apk: apkUrl,

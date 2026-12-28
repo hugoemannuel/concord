@@ -55,6 +55,9 @@ func (s *Snapshot) ByRoles(userID string) int64 { return s.ungated(userID) }
 
 // refusal: por que userID não pode algo no servidor.
 func (s *Snapshot) refusal(userID string) error {
+	if s.Suspended {
+		return ErrServerSuspended
+	}
 	if s.RulesPending(userID) {
 		return ErrRulesPending
 	}
@@ -63,6 +66,9 @@ func (s *Snapshot) refusal(userID string) error {
 
 // require: perms (de userID, no servidor ou num canal) têm todos os bits de want.
 func (s *Snapshot) require(userID string, perms, want int64) error {
+	if s.Suspended {
+		return ErrServerSuspended
+	}
 	if !s.IsMember(userID) {
 		return ErrNotMember
 	}

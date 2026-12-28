@@ -28,4 +28,9 @@ describe('AvisoCard', () => {
   it('o texto não vira HTML', () => {
     expect(render({ text: '<b>oi</b>' })).toContain('&lt;b&gt;oi')
   })
+
+  it('mostra o selo discreto quando informado', () => {
+    expect(render({ badge: 'Aviso da equipe' })).toContain('Aviso da equipe')
+    expect(render({ badge: null })).not.toContain('Aviso da equipe')
+  })
 })

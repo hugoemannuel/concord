@@ -9,6 +9,7 @@ import (
 	"gin-quickstart/backend/internal/message"
 	"gin-quickstart/backend/internal/permission"
 	"gin-quickstart/backend/internal/server"
+	"gin-quickstart/backend/internal/ticket"
 	"gin-quickstart/backend/internal/user"
 )
 
@@ -54,6 +55,14 @@ type DMs interface {
 	GetOrCreateWith(ctx context.Context, userID, otherUserID string) (*conversation.Conversation, error)
 }
 
+// Tickets abre e fecha os canais de atendimento (ticket.Service).
+type Tickets interface {
+	Open(ctx context.Context, r ticket.Request) (ticket.Opened, error)
+	Check(ctx context.Context, botID, channelID string) error
+	Close(ctx context.Context, botID, channelID string) error
+	Undo(ctx context.Context, botID, channelID string) error
+}
+
 type Members interface {
 	FindMemberByUserID(ctx context.Context, serverID, userID string) (*server.ServerMember, error)
 }
@@ -80,6 +89,7 @@ type Deps struct {
 	Messages Messages
 	Roles    Roles
 	DMs      DMs
+	Tickets  Tickets
 	Members  Members
 	Users    Users
 	Presence Presence

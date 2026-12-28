@@ -116,6 +116,35 @@ func TestChannelReorderOnlyShowsVisibleChannels(t *testing.T) {
 	}
 }
 
+// Apagar um canal privado (um ticket fechado) só avisa quem o via: para os outros ele não
+// existia. Quem via é perguntado antes de apagar.
+func TestChannelDeleteOnlyTellsWhoSawIt(t *testing.T) {
+	snap := visibilitySnapshot()
+	h, clients := hubWithServerMembers(snap, "dono", "vip", "ana")
+	for _, c := range clients {
+		events(c)
+	}
+	viewers := h.ChannelViewers("s1", "segredo")
+	delete(snap.Channels, "segredo")
+	h.PublishChannelDelete(channel.DeleteEvent{ServerID: "s1", ChannelID: "segredo", Viewers: viewers})
+	if got := events(clients["ana"]); len(got) != 0 {
+		t.Errorf("ana recebeu %v", got)
+	}
+	// Sem saber quem via, avisa todos: pior seria o canal apagado continuar na lista.
+	h.PublishChannelDelete(channel.DeleteEvent{ServerID: "s1", ChannelID: "geral"})
+	if got := events(clients["ana"]); len(got) != 1 {
+		t.Errorf("ana recebeu %v", got)
+	}
+	for _, user := range []string{"dono", "vip"} {
+		if got := events(clients[user]); len(got) != 2 {
+			t.Errorf("%s recebeu %v", user, got)
+		}
+	}
+	if NewHub().ChannelViewers("s1", "geral") != nil {
+		t.Error("sem as permissões não dá para saber quem via")
+	}
+}
+
 func TestRevalidateRemovesWhoLostTheCategoryFromTheRoom(t *testing.T) {
 	closed := permission.Overwrite{TargetType: permission.TargetRole, TargetID: "everyone", Deny: permission.ViewChannel}
 	snap := visibilitySnapshot().

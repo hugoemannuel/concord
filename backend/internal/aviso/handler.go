@@ -52,6 +52,7 @@ var domainReplies = []struct {
 	{ErrInvalid, http.StatusBadRequest},
 	{ErrForbidden, http.StatusForbidden},
 	{ErrNotFound, http.StatusNotFound},
+	{ErrTargetNotFound, http.StatusNotFound},
 	{errNotImage, http.StatusUnsupportedMediaType},
 }
 

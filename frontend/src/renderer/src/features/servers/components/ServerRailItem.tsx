@@ -41,6 +41,7 @@ interface ServerRailItemProps {
   name: string
   iconUrl?: string | null
   isActive: boolean
+  suspended?: boolean
   view: ServerRailView
   /** Quem está em call no servidor (cartão do hover); sem call, vazio. */
   people?: VoiceMember[]
@@ -59,6 +60,7 @@ function ServerRailItem({
   name,
   iconUrl,
   isActive,
+  suspended = false,
   view,
   people = NO_PEOPLE,
   dragging = false,
@@ -82,6 +84,7 @@ function ServerRailItem({
 
   const shownAnchor = hideCard ? null : anchor
   const touchLock = handlesTouchDrag ? 'select-none [-webkit-touch-callout:none]' : ''
+  const label = suspended ? `${name} (suspenso)` : name
 
   return (
     <div
@@ -111,18 +114,18 @@ function ServerRailItem({
         // Teclado: aparece no foco; clique com mouse também foca, mas aí não é focus-visible.
         onFocus={(e) => e.currentTarget.matches(':focus-visible') && !hideCard && setAnchor(e.currentTarget)}
         onBlur={() => setAnchor(null)}
-        aria-label={name}
+        aria-label={label}
         aria-describedby={shownAnchor ? cardId : undefined}
         className={`group/btn relative flex h-12 w-12 items-center justify-center font-bold text-ds-md transition-[border-radius,background-color,color,box-shadow,opacity] duration-200 cursor-pointer overflow-hidden ${itemButtonLook(isActive, view.dimmed, dropZone)}`}
       >
         <ServerIcon name={name} iconUrl={iconUrl} size="fill" fallbackClassName="" pinned />
       </button>
-      <ServerRailBadges view={view} />
+      <ServerRailBadges view={view} suspended={suspended} />
       {shownAnchor && (
         <ServerHoverCard
           id={cardId}
           anchor={shownAnchor}
-          name={name}
+          name={label}
           people={people}
           onClose={() => setAnchor(null)}
         />

@@ -11,12 +11,13 @@ const row: ServerRow = {
   owner: { id: 'u1', username: 'ana', display_name: 'Ana', avatar_url: '' },
   members: 12,
   level: 3,
-  created_at: '2026-01-01T12:00:00Z'
+  created_at: '2026-01-01T12:00:00Z',
+  suspended_at: '2026-12-28T15:00:00Z'
 }
 const list = pageLoaded(startSearch<ServerRow>(''), '', 1, [row], false)
 vi.mock('../../hooks/useServers', () => ({
-  useServerSearch: () => ({ list, loadMore: () => {}, reload: () => {} }),
-  useServerDetail: () => ({ state: { status: 'error', error: new Error('x') }, reload: () => {} })
+  useServerSearch: () => ({ list, loadMore: () => {}, reload: () => {}, patch: () => {}, remove: () => {} }),
+  useServerDetail: () => ({ state: { status: 'error', error: new Error('x') }, busy: false, reload: () => {} })
 }))
 
 import ServersTab from './ServersTab'
@@ -33,6 +34,7 @@ describe('ServersTab', () => {
     const html = render('/admin/servidores')
     expect(html).toContain('placeholder="Nome do servidor, dono ou id"')
     expect(html).toContain('Clube')
+    expect(html).toContain('Suspenso')
     expect(html).toMatch(/@ana · 12 membros · Nível 3 · criado em \d\d\/\d\d\/2026/)
     expect(html).not.toContain('Carregar mais')
   })

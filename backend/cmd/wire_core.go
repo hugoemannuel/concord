@@ -11,6 +11,7 @@ import (
 	"gin-quickstart/backend/internal/channelcategory"
 	"gin-quickstart/backend/internal/conversation"
 	"gin-quickstart/backend/internal/friendship"
+	"gin-quickstart/backend/internal/oficial"
 	"gin-quickstart/backend/internal/permission"
 	"gin-quickstart/backend/internal/platform/websocket"
 	"gin-quickstart/backend/internal/push"
@@ -69,7 +70,9 @@ func (a *app) wireCore() {
 	serverRepository := server.ServerRepository(a.db)
 	// Cache de permissões sem TTL: entrar no servidor, sair e apagá-lo invalidam.
 	serverRepository.SetPermissionCache(a.permissionService)
+	a.serverRepository = serverRepository
 	a.serverService = server.ServerService(serverRepository, a.hub, a.roleRepository)
+	a.serverService.SetSuspensionHooks(a.permissionService, a.hub.RevalidateServer)
 	a.serverService.AddJoinStep(a.roleRepository.AssignAutoRoles)
 	// Online na prévia do link de convite (invisível conta como offline).
 	a.serverService.SetPresence(a.hub.PresenceMap)
@@ -107,6 +110,8 @@ func (a *app) wireCore() {
 	a.friendshipService.SetServers(a.serverService, func(ctx context.Context, x, y string) (any, error) {
 		return a.serverService.MutualServers(ctx, x, y)
 	})
+
+	a.friendshipService.SetAdmin(oficial.NewRepository(a.db))
 
 	a.route(func(_ *gin.Engine, api *gin.RouterGroup) {
 		user.UserRoutes(api, user.UserHandler(a.userService), a.authMiddleware)

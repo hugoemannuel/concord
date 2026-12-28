@@ -28,6 +28,9 @@ var (
 	ErrInvalid = errors.New("pedido inválido")
 	// ErrConflict: valor já usado por outra conta (@ ou e-mail).
 	ErrConflict = errors.New("já está em uso")
+	// ErrOfficialServer: o servidor oficial da Salinha não pode ser suspenso,
+	// apagado nem ter a posse transferida pelo painel (ADR 0144).
+	ErrOfficialServer = errors.New("o servidor oficial da Salinha não pode sofrer esta ação")
 )
 
 // clientError carrega um erro sentinela (para status HTTP e errors.Is)
@@ -160,13 +163,15 @@ type DeviceAccess struct {
 
 // ServerRow: um servidor na busca.
 type ServerRow struct {
-	ID        string    `json:"id"`
-	Name      string    `json:"name"`
-	IconURL   string    `json:"icon_url"`
-	Owner     Person    `json:"owner"`
-	Members   int64     `json:"members"`
-	Level     *int      `json:"level"`
-	CreatedAt time.Time `json:"created_at"`
+	ID          string     `json:"id"`
+	Name        string     `json:"name"`
+	IconURL     string     `json:"icon_url"`
+	Owner       Person     `json:"owner"`
+	Members     int64      `json:"members"`
+	Level       *int       `json:"level"`
+	Official    bool       `json:"official"`
+	SuspendedAt *time.Time `json:"suspended_at"`
+	CreatedAt   time.Time  `json:"created_at"`
 }
 
 type ServerPage struct {
@@ -174,13 +179,26 @@ type ServerPage struct {
 	HasMore bool        `json:"has_more"`
 }
 
-// ServerDetail: canais, membros (até MembersLimit) e convites ativos em número.
+// ServerProfileSummary: resumo do visual e cartão do servidor para conferência antes de limpar.
+type ServerProfileSummary struct {
+	HasIcon     bool   `json:"has_icon"`
+	Description string `json:"description"`
+	HasBanner   bool   `json:"has_banner"`
+	HasStrip    bool   `json:"has_strip"`
+	TagName     string `json:"tag_name"`
+}
+
+// ServerDetail: canais, membros (até MembersLimit), perfil e convites ativos.
 type ServerDetail struct {
 	ServerRow
-	Channels       []ServerChannel `json:"channels"`
-	MembersList    []ServerMember  `json:"members_list"`
-	InvitesPending int64           `json:"invites_pending"`
-	HasInviteLink  bool            `json:"has_invite_link"`
+	SuspendedReason   string               `json:"suspended_reason"`
+	Channels          []ServerChannel      `json:"channels"`
+	MembersList       []ServerMember       `json:"members_list"`
+	InvitesPending    int64                `json:"invites_pending"`
+	HasInviteLink     bool                 `json:"has_invite_link"`
+	ActiveInviteLinks int64                `json:"active_invite_links"`
+	HasInviteName     bool                 `json:"has_invite_name"`
+	Profile           ServerProfileSummary `json:"profile"`
 }
 
 type ServerChannel struct {
@@ -191,7 +209,19 @@ type ServerChannel struct {
 
 type ServerMember struct {
 	Person
+	IsBot    bool      `json:"is_bot"`
 	JoinedAt time.Time `json:"joined_at"`
+}
+
+// ServerTarget: o que as travas e a auditoria precisam saber do servidor-alvo.
+type ServerTarget struct {
+	ID            string
+	Name          string
+	OwnerID       string
+	OwnerUsername string
+	Official      bool
+	Suspended     bool
+	IconURL       string
 }
 
 // MembersLimit: membros listados no detalhe do servidor.

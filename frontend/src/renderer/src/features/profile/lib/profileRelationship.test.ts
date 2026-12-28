@@ -38,6 +38,11 @@ describe('canMessage', () => {
     expect(canMessage('official_server', 'friend')).toBe(true)
   })
 
+  it('o dono do servidor oficial recebe de qualquer pessoa, e o cartão mostra os atalhos', () => {
+    expect(canMessage('official_owner', 'none')).toBe(true)
+    expect(isStranger('official_owner')).toBe(false)
+  })
+
   it('nos outros vínculos nada muda, nem antes de o perfil chegar', () => {
     expect(canMessage('shared_server', 'none')).toBe(true)
     expect(canMessage('friend', 'friend')).toBe(true)

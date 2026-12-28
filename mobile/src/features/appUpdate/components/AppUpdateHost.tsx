@@ -7,7 +7,7 @@ import { AppUpdatePrompt } from './AppUpdatePrompt'
 import { RequiredUpdateSheet } from './RequiredUpdateSheet'
 
 /**
- * Aviso "Atualizar / Agora não" e o erro do download (ADR 0084), ou o bloqueio da versão obrigatória (ADR 0154),
+ * Aviso "Atualizar / Agora não" e o erro do download (ADR 0084), ou o bloqueio da versão obrigatória (ADR 0158),
  * que espera a chamada acabar. Fica no layout raiz, junto do
  * useAppUpdate: confere logado ou não, e sair/entrar na conta não conta como abrir o app de novo.
  */

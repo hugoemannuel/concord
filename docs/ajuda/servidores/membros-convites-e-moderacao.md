@@ -91,6 +91,15 @@ Encontrou um servidor com conteúdo que não deveria estar na Salinha? A denúnc
 
 Escolha o motivo e envie. Quem administra o servidor não vê quem denunciou. Você pode ter uma denúncia em análise por servidor de cada vez, e as opções não aparecem para o dono no próprio servidor.
 
+### Servidor suspenso pela equipe da Salinha
+
+Quando a equipe da Salinha suspende um servidor, o acesso a canais, mensagens, chamadas e convites é bloqueado na hora (quem estiver numa chamada daquele servidor sai automaticamente):
+
+- O servidor continua visível na sua barra lateral com um aviso de suspensão.
+- Ao abrir o servidor, todos os membros veem o motivo informado pela equipe.
+- Membros comuns podem usar o botão **Sair do servidor** para removê-lo da barra lateral.
+- Se a equipe reativar o servidor depois, canais, mensagens e cargos voltam ao normal.
+
 ### Registro de auditoria
 
 A seção **Registro de auditoria** (exige **Ver registro de auditoria**, que vem desligada no `@everyone`) mantém o histórico dos **últimos 90 dias** de ações administrativas e de moderação — como alterações de cargos e canais, expulsões, banimentos, castigos e mudanças no servidor — permitindo filtrar por autor e tipo de ação.

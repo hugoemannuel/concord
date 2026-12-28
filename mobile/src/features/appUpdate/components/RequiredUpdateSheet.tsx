@@ -4,7 +4,7 @@ import { Button } from '../../../shared/ui/Button'
 import { ModalSheet } from '../../../shared/ui/ModalSheet'
 import type { UpdateStatus } from '../store/appUpdateStore'
 
-/** Bloqueia o app (sem X, sem Voltar, sem tocar fora) até atualizar, como no desktop (ADR 0154). */
+/** Bloqueia o app (sem X, sem Voltar, sem tocar fora) até atualizar, como no desktop (ADR 0158). */
 export function RequiredUpdateSheet({ status, onUpdate }: { status: UpdateStatus; onUpdate: () => void }) {
   return (
     <ModalSheet title="Atualização obrigatória">

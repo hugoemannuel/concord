@@ -103,6 +103,13 @@ describe('ProfileActions', () => {
     expect(screen.getByRole('menuitem', { name: 'Bloquear' })).toBeOnTheScreen()
   })
 
+  it('dono do servidor oficial: qualquer pessoa manda mensagem, mas não liga', async () => {
+    await render(<ProfileActions profile={{ ...bia, relationship: 'official_owner' }} {...props} />)
+    expect(screen.getByRole('button', { name: 'Enviar mensagem' })).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('button', { name: 'Mais' }))
+    expect(screen.queryByRole('menuitem', { name: 'Ligar' })).toBeNull()
+  })
+
   it('bot da comunidade: mensagem e mais, sem amizade', async () => {
     await render(<ProfileActions profile={{ ...bia, is_bot: true }} {...props} />)
     expect(screen.getByRole('button', { name: 'Enviar mensagem' })).toBeOnTheScreen()

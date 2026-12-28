@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import type { Aviso } from '../api/avisos'
-import { avisoSeenId, avisoStatus, destinationTarget, draftProblem, EMPTY_DRAFT, nextAviso, resolveTarget } from './avisos'
+import {
+  avisoBadgeLabel,
+  avisoConfirmCopy,
+  avisoInputFromDraft,
+  avisoSeenId,
+  avisoStatus,
+  avisoTargetSummary,
+  destinationTarget,
+  draftProblem,
+  EMPTY_DRAFT,
+  nextAviso,
+  resolveTarget
+} from './avisos'
 
 const now = new Date('2026-12-11T12:00:00Z')
 const aviso = (id: string, over: Partial<Aviso> = {}): Aviso => ({
@@ -69,5 +81,45 @@ describe('avisoStatus', () => {
     expect(avisoStatus(aviso('a'), now)).toBe('live')
     expect(avisoStatus(aviso('a', { expires_at: '2026-12-11T11:00:00Z' }), now)).toBe('expired')
     expect(avisoStatus(aviso('a', { ended_at: '2026-12-11T11:00:00Z' }), now)).toBe('ended')
+  })
+})
+
+describe('destinatário do aviso', () => {
+  const base = { ...EMPTY_DRAFT, title: 'Ação necessária', text: 'Troque sua foto.' }
+
+  it('exige escolher usuário ou servidor quando o escopo não é todos', () => {
+    expect(draftProblem({ ...base, target: { type: 'usuario', id: '', label: '' } })).toBe('Escolha um usuário.')
+    expect(draftProblem({ ...base, target: { type: 'servidor', id: '', label: '' } })).toBe('Escolha um servidor.')
+    expect(draftProblem({ ...base, target: { type: 'usuario', id: 'u1', label: '@ana' } })).toBeNull()
+    expect(draftProblem({ ...base, target: { type: 'servidor', id: 's1', label: 'Clube' } })).toBeNull()
+  })
+
+  it('monta payload com target_type e target_id', () => {
+    expect(avisoInputFromDraft({ ...base, target: { type: 'usuario', id: 'u1', label: '@ana' } })).toMatchObject({
+      title: 'Ação necessária',
+      text: 'Troque sua foto.',
+      target_type: 'usuario',
+      target_id: 'u1',
+      button_label: '',
+      button_target: ''
+    })
+    expect(avisoInputFromDraft(base)).toMatchObject({ target_type: 'todos', target_id: '' })
+  })
+
+  it('gera selo discreto, resumo no histórico e textos de confirmação', () => {
+    expect(avisoBadgeLabel({ target_type: 'todos' })).toBeNull()
+    expect(avisoBadgeLabel({ target_type: 'usuario', target_label: '@ana' })).toBe('Aviso da equipe')
+    expect(avisoBadgeLabel({ target_type: 'servidor', target_label: 'Clube' })).toBe('Aviso para Clube')
+    expect(avisoBadgeLabel({ target_type: 'servidor' })).toBe('Aviso para o servidor')
+
+    expect(avisoTargetSummary({ target_type: 'todos' })).toBe('Todos')
+    expect(avisoTargetSummary({ target_type: 'usuario', target_label: '@ana' })).toBe('@ana')
+    expect(avisoTargetSummary({ target_type: 'usuario' })).toBe('Usuário')
+    expect(avisoTargetSummary({ target_type: 'servidor', target_label: 'Clube' })).toBe('Servidor: Clube')
+    expect(avisoTargetSummary({ target_type: 'servidor' })).toBe('Servidor')
+
+    expect(avisoConfirmCopy({ type: 'todos' }).heading).toBe('Enviar para todo mundo?')
+    expect(avisoConfirmCopy({ type: 'usuario', id: 'u1', label: '@ana' }).heading).toBe('Enviar aviso para @ana?')
+    expect(avisoConfirmCopy({ type: 'servidor', id: 's1', label: 'Clube' }).heading).toBe('Enviar aviso para Clube?')
   })
 })

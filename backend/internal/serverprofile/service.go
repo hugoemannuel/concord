@@ -103,7 +103,7 @@ func (s *Service) Card(ctx context.Context, serverID, viewerID, inviteCode strin
 		return nil, err
 	}
 	locked := &Card{ServerID: serverID, Locked: true}
-	if facts == nil {
+	if facts == nil || facts.Suspended {
 		return locked, nil
 	}
 	member, invited, err := s.store.CanSeePrivate(ctx, serverID, viewerID)

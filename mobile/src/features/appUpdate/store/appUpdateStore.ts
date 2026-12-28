@@ -7,7 +7,7 @@ interface AppUpdateState {
   status: UpdateStatus
   /** Versão nova oferecida com o app aberto ("Atualizar / Agora não"). */
   offer: UpdateManifest | null
-  /** Versão obrigatória: o app fica bloqueado até instalar (ADR 0154). */
+  /** Versão obrigatória: o app fica bloqueado até instalar (ADR 0158). */
   required: UpdateManifest | null
   /** APK baixado esperando abrir o instalador (fica aqui durante uma chamada). */
   readyUri: string | null

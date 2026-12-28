@@ -4,7 +4,7 @@
 export interface UpdateManifest {
   versionCode: number
   apk: string
-  /** Abaixo desta versão o app só volta a funcionar atualizado (ADR 0154). Sem ela, a atualização é opcional. */
+  /** Abaixo desta versão o app só volta a funcionar atualizado (ADR 0158). Sem ela, a atualização é opcional. */
   minVersionCode?: number
 }
 

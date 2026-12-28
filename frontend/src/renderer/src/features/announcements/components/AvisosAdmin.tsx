@@ -4,6 +4,8 @@ import AvisoConfirmations, { type PendingAction } from './AvisoConfirmations'
 import AvisoCard from './AvisoCard'
 import AvisoForm from './AvisoForm'
 import AvisoHistory from './AvisoHistory'
+import AvisoTargetPicker from './AvisoTargetPicker'
+import { avisoBadgeLabel } from '../lib/avisos'
 import { useAvisosAdmin } from '../hooks/useAvisosAdmin'
 import { useImagePreview } from '../hooks/useImagePreview'
 
@@ -18,6 +20,10 @@ function AvisosAdmin(): React.JSX.Element {
   const { draft } = admin
   const imageSrc = useImagePreview(admin.image)
   const [pending, setPending] = useState<PendingAction | null>(null)
+  const previewBadge = avisoBadgeLabel({
+    target_type: draft.target.type,
+    target_label: draft.target.type === 'todos' ? '' : draft.target.label
+  })
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-8">
@@ -27,11 +33,14 @@ function AvisosAdmin(): React.JSX.Element {
           <AvisoForm
             draft={draft}
             onChange={admin.change}
+            targetSlot={
+              <AvisoTargetPicker target={draft.target} onChange={(target) => admin.change({ target })} />
+            }
             image={admin.image}
             onPickImage={admin.pickImage}
             problem={admin.problem}
             sending={admin.sending}
-            onSubmit={() => setPending({ kind: 'send', title: draft.title.trim() })}
+            onSubmit={() => setPending({ kind: 'send', title: draft.title.trim(), target: draft.target })}
           />
         </section>
         <section className="flex min-w-0 flex-col gap-4">
@@ -39,6 +48,7 @@ function AvisosAdmin(): React.JSX.Element {
           {/* Só para ver: os botões da prévia não recebem clique nem foco. */}
           <div inert className="w-full max-w-md rounded-xl border border-subtle bg-modal p-6">
             <AvisoCard
+              badge={previewBadge}
               title={draft.title || 'Título'}
               text={draft.text || 'Texto'}
               imageSrc={imageSrc}

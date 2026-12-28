@@ -13,6 +13,10 @@ export interface Server {
   primary_channel_id?: string | null
   /** O servidor oficial da Salinha, em que toda conta nasce (ADR 0144). */
   official?: boolean
+  /** Data de suspensão pela equipe da Salinha (null ou ausente = ativo). */
+  suspended_at?: string | null
+  /** Motivo da suspensão informado pela equipe e visível aos membros. */
+  suspended_reason?: string
   created_at?: string
   updated_at?: string
 }
