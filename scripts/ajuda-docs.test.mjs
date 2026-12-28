@@ -83,6 +83,16 @@ test('busca: sem acento, todas as palavras e trecho contextual', () => {
   assert.match(snippet('Um texto comprido antes de chegar na palavra que interessa aqui', 'palavra'), /^….*palavra/)
 })
 
+test('toda imagem de /ajuda aponta para um arquivo existente', () => {
+  const htmlPages = Object.entries(generated).filter(([file]) => file.endsWith('.html'))
+  for (const [file, html] of htmlPages) {
+    for (const [, src] of html.matchAll(/<img[^>]+src="([^"]+)"/g)) {
+      if (!src.startsWith('/ajuda/')) continue
+      assert.ok(existsSync(path.join(ROOT, 'site', src)), `${file}: imagem ${src} não existe`)
+    }
+  }
+})
+
 test('site/ajuda está em dia com docs/ajuda', () => {
   assert.deepEqual(stale().map(([file]) => file), [], 'rode node scripts/ajuda-docs.mjs')
 })

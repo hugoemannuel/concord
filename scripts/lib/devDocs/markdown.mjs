@@ -8,7 +8,7 @@ export const slugify = (text) =>
   plainText(text).toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
 /** O texto sem marcação (busca, índice, título da aba). */
-export const plainText = (md) => md.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[`*]/g, '')
+export const plainText = (md) => md.replace(/!\[[^\]]*\]\([^)]+\)/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[`*]/g, '')
 
 /** Marcação dentro de uma linha. O código sai primeiro, para nada mexer dentro dele. */
 export function inline(md) {
@@ -29,6 +29,15 @@ function take(lines, at, keep) {
 
 const FENCE = /^```(\S*)(?:\s+(.+))?$/
 const ITEM = /^(\s*)(?:[-*]|(\d+)\.)\s+(.*)$/
+const IMAGE = /^!\[([^\]]*)\]\(([^)\s]+)\)$/
+
+function figure(line) {
+  const [, rawAlt, rawSrc] = IMAGE.exec(line)
+  const alt = escapeHtml(rawAlt)
+  const src = escapeHtml(rawSrc)
+  const caption = alt ? `<figcaption>${alt}</figcaption>` : ''
+  return `<figure class="print"><img src="${src}" alt="${alt}" loading="lazy" decoding="async">${caption}</figure>`
+}
 
 const cells = (line) => line.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map((c) => c.trim().replaceAll('\\|', '|'))
 
@@ -83,6 +92,7 @@ const RULES = [
     const [body, end] = take(lines, at, (l) => l.startsWith('|'))
     return [table(body), end]
   }],
+  [IMAGE, (lines, at) => [figure(lines[at]), at + 1]],
   [ITEM, (lines, at) => {
     const [body, end] = take(lines, at, (l, i) => ITEM.test(l) || /^ {2,}\S/.test(l) || (l === '' && /^ {2,}\S/.test(lines[i + 1] ?? '')))
     return [list(body), end]

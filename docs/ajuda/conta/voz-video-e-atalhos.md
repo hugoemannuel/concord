@@ -27,6 +27,8 @@ Escolha como o microfone abre durante uma chamada:
 
 A opção **Ouvir mensagens de TTS** controla se você quer escutar em voz alta as mensagens enviadas com `/tts` no servidor ou na conversa direta da chamada em que você estiver conectado. Se desligar, as mensagens continuam aparecendo normalmente no chat.
 
+![Configurações de Voz e áudio com dispositivos, modo de entrada e supressão de ruído](/ajuda/imagens/config-voz-audio.webp)
+
 ## Vídeo
 
 Acesse **Configurações do aplicativo** → **Vídeo** para configurar sua webcam:
@@ -38,9 +40,13 @@ Acesse **Configurações do aplicativo** → **Vídeo** para configurar sua webc
 
 > **Privacidade:** a separação do fundo do vídeo roda inteiramente no seu computador — a imagem original da sua câmera não sai do seu aparelho.
 
+![Configurações de Vídeo com seleção de câmera, prévia e fundos virtuais](/ajuda/imagens/config-video.webp)
+
 ## Atalhos
 
 Acesse **Configurações do aplicativo** → **Atalhos** para ver e personalizar as combinações de teclas da Salinha, organizadas em **Navegação**, **Voz** e **Chat**.
+
+![Tela de Atalhos de teclado personalizáveis](/ajuda/imagens/config-atalhos.webp)
 
 ### Principais atalhos padrão
 

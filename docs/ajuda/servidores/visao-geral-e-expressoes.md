@@ -50,6 +50,8 @@ Por padrão, membros podem usar emojis e figurinhas de outros servidores dos qua
 
 As figurinhas dos pacotes oficiais do app não pertencem a nenhum servidor e continuam liberadas mesmo quando essa permissão está desligada.
 
+![Seção Emojis nas configurações do servidor](/ajuda/imagens/servidor-emojis.webp)
+
 ## Estatísticas, Nível, Rank global e Salinhas em Jogo
 
 Na parte final do menu de configurações ficam as seções de acompanhamento e participação da comunidade:

@@ -13,6 +13,8 @@ Abra o servidor desejado, clique no nome dele no topo da lista de canais e selec
 
 > Quem já faz parte do servidor aparece marcado como **Já é membro** na lista do modal, evitando envios repetidos.
 
+![Modal Convidar amigos com link próprio, código, link com validade e lista de amigos](/ajuda/imagens/modal-convite.webp)
+
 ## Como entrar em um servidor por convite
 
 Você pode entrar de duas formas:

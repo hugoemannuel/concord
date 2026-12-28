@@ -26,9 +26,13 @@ Na área **Sons**, você personaliza os áudios que o app toca para você (ningu
 
 Logo abaixo, você também encontra a lista de canais e servidores silenciados para gerenciar suas exceções em um só lugar.
 
+![Configurações de Notificações com alertas, pacotes de sons e ajuste por evento](/ajuda/imagens/config-notificacoes.webp)
+
 ## Privacidade e segurança
 
 Acesse **Configurações de usuário** → **Privacidade e segurança** para controlar quem pode interagir com você. Todas as opções salvam automaticamente.
+
+![Configurações de Privacidade e segurança](/ajuda/imagens/config-privacidade.webp)
 
 ### Quem pode te enviar pedido de amizade
 
