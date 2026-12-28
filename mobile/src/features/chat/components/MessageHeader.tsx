@@ -61,7 +61,7 @@ export function MessageHeader({ message, name, timeZone, onOpenProfile }: Messag
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   name: { flexShrink: 1 },
-  author: { fontSize: fontSize.md, fontWeight: '700' },
+  author: { color: colors.textStrong, fontSize: fontSize.md, fontWeight: '700' },
   time: { color: colors.textFaint, fontSize: fontSize.xs },
   pinned: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   pinnedText: { color: colors.textWarning, fontSize: fontSize.xs, fontWeight: '500' }

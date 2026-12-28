@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { useNameMotionStore } from '../../hooks/nameClock'
+import { colors } from '../../../../shared/theme/tokens'
 import { NAME_EFFECTS, resolveNameStyle } from '../../lib/nameStyle'
 import { useNameFontStore } from '../../store/nameFontStore'
 import { useNameStyleStore } from '../../store/nameStyleStore'
@@ -21,6 +22,12 @@ describe('StyledName', () => {
   it('sem estilo é o texto de sempre, com a cor de quem está em volta', async () => {
     await render(<StyledName name="Ana" style={base} />)
     expect(styleOf('Ana')).toMatchObject(base)
+  })
+
+  // Regressão: no chat, quem não tinha cor de cargo ficava com o nome preto no fundo escuro.
+  it('sem cor nenhuma usa a do tema, nunca o preto do Android', async () => {
+    await render(<StyledName name="Ana" style={{ fontSize: 16 }} />)
+    expect(styleOf('Ana').color).toBe(colors.textStrong)
   })
 
   it('a fonte escolhida entra quando termina de carregar', async () => {
