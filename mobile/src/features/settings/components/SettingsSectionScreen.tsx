@@ -11,7 +11,7 @@ import { PrivacySection } from './privacy/PrivacySection'
 import { BotsSection } from '../../bots/components/settings/BotsSection'
 import { UserPluginsNote } from '../../plugins/components/PluginNotes'
 import { CreditosSection } from '../../creditos/components/CreditosSection'
-import { GameAccountsSection } from '../../riot/components/GameAccountsSection'
+import { ContasDeJogoSection } from '../../jogos/components/ContasDeJogoSection'
 import { AppSettingsSection } from '../../appUpdate/components/AppSettingsSection'
 import { NotificationsSection } from '../../notifications/components/NotificationsSection'
 import { VoiceSettingsSection } from '../../voice/components/VoiceSettingsSection'
@@ -20,7 +20,7 @@ import { VoiceSettingsSection } from '../../voice/components/VoiceSettingsSectio
 const CONTENT: Record<SettingsSectionId, ComponentType<{ initialServerId?: string }>> = {
   account: MyAccountSection,
   creditos: CreditosSection,
-  games: GameAccountsSection,
+  games: ContasDeJogoSection,
   profiles: ProfilesSection,
   privacy: PrivacySection,
   plugins: UserPluginsNote,
