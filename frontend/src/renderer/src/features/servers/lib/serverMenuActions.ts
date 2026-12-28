@@ -1,4 +1,5 @@
 import type { ChannelType } from '../api/channels'
+import type { ServerReportTarget } from '../../reports/lib/reportMeta'
 import type { ServerMember } from '../api/servers'
 import type { ServerMenuItem } from './serverMenu'
 import { serverDisplayName } from './serverNames'
@@ -16,7 +17,7 @@ export interface NicknameRequest {
 /** Tudo de que as ações do menu precisam; o hook liga cada uma ao store real. */
 export interface ServerMenuDeps {
   /** O servidor do menu (o clicado no trilho, ou o aberto no menu de dentro). */
-  server: { id: string; name: string }
+  server: { id: string; name: string; icon_url?: string }
   user: { id: string; username?: string; display_name?: string } | undefined
   /** Membros DESTE servidor (não os do aberto). */
   members: ServerMember[]
@@ -40,6 +41,7 @@ export interface ServerMenuDeps {
   openSettings: (section?: ServerSettingsSectionId) => void
   openCreateChannel: (type: ChannelType) => void
   toggleHideMuted: (userId: string, serverId: string) => void
+  openReport: (target: Omit<ServerReportTarget, 'kind'>) => void
 }
 
 export type ServerMenuActions = Record<
@@ -89,6 +91,7 @@ export function buildServerMenuActions(d: ServerMenuDeps): ServerMenuActions {
     // A tela das boas-vindas vive na do servidor aberto.
     boasVindas: () => d.onServer(() => d.openBoasVindas(id)),
     publishMatch: () => d.openPublishMatch(id),
+    report: () => d.openReport({ focus: 'conduct', serverId: id, name: d.server.name, iconUrl: d.server.icon_url }),
     leave: () => d.askConfirm('leave'),
     delete: () => d.askConfirm('delete-server')
   }

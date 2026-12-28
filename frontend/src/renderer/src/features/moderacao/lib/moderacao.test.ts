@@ -20,6 +20,13 @@ describe('mensagem pronta', () => {
     expect(textAfterRule('', 'outro', 'odio', 'message')).toBe(readyText('odio', 'message'))
   })
 
+  it('servidor: fala do servidor, com o nome dele, e troca junto com o motivo', () => {
+    const violencia = readyText('violencia', 'server', 'Clube $1')
+    expect(violencia).toContain('O seu servidor “Clube $1”')
+    expect(textAfterRule(violencia, 'violencia', 'odio', 'server', 'Clube $1')).toBe(readyText('odio', 'server', 'Clube $1'))
+    expect(readyText('outro', 'server', 'Clube')).toBe('')
+  })
+
   it('nunca apaga o que o time escreveu', () => {
     expect(textAfterRule('meu texto', 'violencia', 'odio', 'profile')).toBe('meu texto')
   })

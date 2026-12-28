@@ -51,14 +51,15 @@ function ItemsField({
 
 export function NoticeForm({ report, busy, onCancel, run }: ActionFormProps): React.JSX.Element {
   const kind = report.target_type
+  const serverName = report.evidence_snapshot.server?.name
   const [rule, setRule] = useState<RuleId>('violencia')
-  const [text, setText] = useState(readyText('violencia', kind))
+  const [text, setText] = useState(readyText('violencia', kind, serverName))
   const [items, setItems] = useState(() => reportedItems(report))
   const [days, setDays] = useState(3)
-  const ready = readyText(rule, kind)
+  const ready = readyText(rule, kind, serverName)
   return (
     <ActionForm
-      title="Avisar a pessoa"
+      title={kind === 'server' ? 'Avisar o dono do servidor' : 'Avisar a pessoa'}
       hint="Vai na DM do Salinha Bot. Quem denunciou não é revelado. No fim do prazo nada acontece sozinho: a denúncia volta para “Em aberto” e você decide."
       submit="Enviar aviso"
       busy={busy}
@@ -73,7 +74,7 @@ export function NoticeForm({ report, busy, onCancel, run }: ActionFormProps): Re
         value={rule}
         options={RULE_IDS.map((value) => ({ value, label: RULES[value].label }))}
         onChange={(to) => {
-          setText(textAfterRule(text, rule, to, kind))
+          setText(textAfterRule(text, rule, to, kind, serverName))
           setRule(to)
         }}
       />

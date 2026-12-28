@@ -9,6 +9,7 @@ import type {
 } from '../api/reports'
 import { categoryLabel, isSensitiveCategory, REPORT_MAX_DETAILS, reportBadge } from '../lib/reportMeta'
 import SensitiveImage from './SensitiveImage'
+import ServerEvidence from './ServerEvidence'
 
 function SafeLinksList({ links }: { links?: string[] }): React.JSX.Element | null {
   if (!links?.length) return null
@@ -204,6 +205,13 @@ function ReportEvidenceCard({
       )}
       {report.evidence_snapshot.profile && (
         <ProfileEvidence profile={report.evidence_snapshot.profile} sensitive={sensitive} />
+      )}
+      {report.evidence_snapshot.server && (
+        <ServerEvidence
+          server={report.evidence_snapshot.server}
+          sensitive={sensitive}
+          exists={Boolean(report.server_id)}
+        />
       )}
 
       {(onJumpToMessage || onDeleteMessage) && (
