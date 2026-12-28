@@ -9,6 +9,7 @@ import { useUnreadStore } from '../../chat/store/unreadStore'
 import { resetEventAccessStore } from '../../events/store/eventAccessStore'
 import { useFriendsStore } from '../../friends/store/friendsStore'
 import { usePresenceStore } from '../../friends/store/presenceStore'
+import { usePalpitesStore } from '../../palpites/store/palpitesStore'
 import { usePendingCountsStore } from '../../joinrequests/store/pendingCountsStore'
 import { useBadgeStore } from '../../levels/store/badgeStore'
 import { useLevelStore } from '../../levels/store/levelStore'
@@ -42,6 +43,7 @@ export function useResetOnSignOut(): void {
     useSalinhasStore.getState().reset()
     resetProposals()
     resetCreditos()
+    usePalpitesStore.getState().reset()
     usePendingCountsStore.getState().reset()
     useServerLevelStore.getState().reset()
     useSavedProfilesStore.getState().reset()

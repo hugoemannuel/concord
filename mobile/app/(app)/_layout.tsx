@@ -5,6 +5,7 @@ import { AgendaSync } from '../../src/features/agenda/components/AgendaSync'
 import { AnnouncementHost } from '../../src/features/announcements/components/AnnouncementHost'
 import { ApoioGate } from '../../src/features/apoio/components/ApoioGate'
 import { CreditosGate } from '../../src/features/creditos/components/CreditosGate'
+import { PalpitesGate } from '../../src/features/palpites/components/PalpitesGate'
 import { AppUpdateBanner } from '../../src/features/appUpdate/components/AppUpdateBanner'
 import { BotsHost } from '../../src/features/botMessages/components/BotsHost'
 import { BoasVindasHost } from '../../src/features/boasvindas/components/BoasVindasHost'
@@ -47,6 +48,8 @@ export default function AppLayout() {
       <ApoioGate />
       {/* Saldo de pontos em tempo real e "Você ganhou um presente!". */}
       <CreditosGate />
+      {/* Palpites das lives (prévia do time): o painel e o aviso de palpite aberto. */}
+      <PalpitesGate />
       {/* Novidades que abrem uma vez por aparelho (ADR 0092). */}
       <AnnouncementHost />
       {/* O dia de Natal e a virada do ano, em tela cheia, uma vez por conta (ADR 0123). */}
