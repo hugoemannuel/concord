@@ -7,12 +7,12 @@ import {
   ACCEPT_ATTRIBUTE,
   canSubmit,
   draftStatus,
-  sendErrorMessage,
   uploadErrorMessage
 } from '../../chat/lib/attachments'
 import { applyMention, mentionQuery, mentionSuggestions } from '../../chat/lib/mentions'
 import { MAX_COMMENT, mentionIdsIn } from '../lib/proposals'
 import { commentButtonLabel, commentPlaceholder } from '../lib/commentComposer'
+import { commentError } from '../lib/proposalErrors'
 import type { PublicUser } from '../../auth/store/authStore'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useProposalStore } from '../store/proposalStore'
@@ -31,17 +31,6 @@ const SEARCH_DELAY_MS = 200
 // Os anexos do comentário sobem para a rota própria das propostas (a "sala" do rascunho é a proposta).
 const uploadForComment: DraftUploader = (_proposalId, file, meta, opts) =>
   uploadCommentAttachment(file, meta, opts)
-
-function commentError(err: unknown): string {
-  if (err instanceof ApiError) {
-    if (err.code === 'rate_limited') return 'Calma! Você está comentando rápido demais.'
-    if (err.status === 400 && err.message === 'invalid reply') {
-      return 'O comentário que você respondia não existe mais.'
-    }
-    if (err.status === 400) return sendErrorMessage(err.status, err.message)
-  }
-  return err instanceof Error && err.message ? err.message : 'Não foi possível comentar.'
-}
 
 /**
  * Caixa de comentário com autocomplete do "@", resposta a outro comentário e

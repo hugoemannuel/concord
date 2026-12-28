@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ApiError } from '../../../shared/api/client'
 import type { ProposalImage } from '../api/proposals'
 import { uploadProposalImage } from '../api/proposals'
+import { proposalImageError } from '../lib/proposalErrors'
 import { pickImageFiles, proposalImageSrc } from '../lib/proposals'
 import { showToast } from '../../../shared/store/toastStore'
 
@@ -14,14 +14,6 @@ export interface ImageDraft {
   /** 0..1 enquanto sobe. */
   progress: number
   error?: string
-}
-
-function uploadError(err: unknown): string {
-  if (err instanceof ApiError) {
-    if (err.status === 413) return 'A imagem tem mais de 8 MB.'
-    if (err.status === 415) return 'Tipo de imagem não suportado.'
-  }
-  return 'Não foi possível enviar a imagem.'
 }
 
 /**
@@ -90,7 +82,7 @@ export function useProposalImages(initial: ProposalImage[] = []): {
           .then((img) => patch(draft.key, { id: img.id, progress: 1 }))
           .catch((err) => {
             if (controller.signal.aborted) return
-            patch(draft.key, { error: uploadError(err) })
+            patch(draft.key, { error: proposalImageError(err) })
           })
           .finally(() => controllers.current.delete(draft.key))
       }

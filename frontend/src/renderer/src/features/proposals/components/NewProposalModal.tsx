@@ -1,13 +1,12 @@
 import { useRef, useState } from 'react'
-import { ApiError } from '../../../shared/api/client'
 import type { Proposal } from '../api/proposals'
 import {
   IMAGE_ACCEPT,
   MAX_DESCRIPTION,
   MAX_IMAGES,
-  MAX_OPEN_PER_USER,
   MAX_TITLE
 } from '../lib/proposals'
+import { saveProposalError } from '../lib/proposalErrors'
 import { useProposalStore } from '../store/proposalStore'
 import { showToast } from '../../../shared/store/toastStore'
 import Button from '../../../shared/ui/Button'
@@ -21,17 +20,6 @@ interface NewProposalModalProps {
   onClose: () => void
   /** Presente: edita esta proposta em vez de criar uma nova. */
   proposal?: Proposal
-}
-
-function errorMessage(err: unknown, editing: boolean): string {
-  if (err instanceof ApiError) {
-    if (err.code === 'too_many_open') {
-      return `Você já tem ${MAX_OPEN_PER_USER} propostas em votação. Espere uma terminar para criar outra.`
-    }
-    if (err.status === 403) return 'Você não pode editar esta proposta.'
-  }
-  if (err instanceof Error && err.message) return err.message
-  return editing ? 'Não foi possível salvar a proposta.' : 'Não foi possível criar a proposta.'
 }
 
 function ProposalForm({
@@ -66,7 +54,7 @@ function ProposalForm({
       }
       onClose()
     } catch (err) {
-      showToast.error(errorMessage(err, editing))
+      showToast.error(saveProposalError(err, editing))
     } finally {
       setSaving(false)
     }
