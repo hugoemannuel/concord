@@ -38,6 +38,8 @@ var errorCodes = []struct {
 	{ErrInvalidColor, http.StatusBadRequest, "invalid"},
 	{ErrInvalidOrder, http.StatusBadRequest, "invalid"},
 	{ErrInvalidEmoji, http.StatusBadRequest, "invalid_emoji"},
+	{ErrAutoAssignAdminOnly, http.StatusForbidden, "auto_assign_admin_only"},
+	{ErrAutoAssignAdminRole, http.StatusBadRequest, "auto_assign_admin_role"},
 }
 
 // errorStatus: status e código HTTP de um erro do domínio (500 se não é um deles).

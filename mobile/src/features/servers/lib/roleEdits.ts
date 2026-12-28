@@ -15,6 +15,7 @@ export interface RoleEdits {
   colorSecondary?: number | null
   hoist?: boolean
   mentionable?: boolean
+  autoAssign?: boolean
   permissions?: number
 }
 
@@ -26,6 +27,7 @@ export interface RoleDraft {
   colorSecondary: number | null
   hoist: boolean
   mentionable: boolean
+  autoAssign: boolean
   permissions: number
 }
 
@@ -38,6 +40,7 @@ export function roleDraft(role: Role, edits: RoleEdits): RoleDraft {
     colorSecondary: edits.colorSecondary ?? role.color_secondary ?? null,
     hoist: edits.hoist ?? Boolean(role.hoist),
     mentionable: edits.mentionable ?? Boolean(role.mentionable),
+    autoAssign: edits.autoAssign ?? Boolean(role.auto_assign),
     permissions: edits.permissions ?? role.permissions
   }
 }
@@ -49,6 +52,7 @@ export function roleInputFor(role: Role, draft: RoleDraft): RoleInput {
   if (colorChanged(role, draft)) Object.assign(input, colorInput(draft))
   if (draft.hoist !== Boolean(role.hoist)) input.hoist = draft.hoist
   if (draft.mentionable !== Boolean(role.mentionable)) input.mentionable = draft.mentionable
+  if (draft.autoAssign !== Boolean(role.auto_assign)) input.auto_assign = draft.autoAssign
   if (draft.permissions !== role.permissions) input.permissions = draft.permissions
   return input
 }

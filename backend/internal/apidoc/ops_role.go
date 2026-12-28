@@ -14,6 +14,7 @@ var (
 		oneOf("color_style", "gradient pede color e color_secondary; holographic tem cores próprias.", role.StyleSolid, role.StyleGradient, role.StyleHolographic),
 		integer("color_secondary", "A segunda cor do degradê.").min(0).max(0xFFFFFF), flag("hoist", "Mostra quem tem o cargo separado na lista de membros."),
 		permBits, flag("mentionable", "Qualquer pessoa pode mencionar o cargo."),
+		flag("auto_assign", "Atribui o cargo automaticamente a novos membros (só Administrador; incompatível com permissão de Administrador)."),
 	}
 	roleIconFile = []field{file("file", "PNG, JPEG ou WebP sem animação, quadrada, até 256 px e 256 KB.").must()}
 )

@@ -1,0 +1,1 @@
+ALTER TABLE xp_events DROP COLUMN IF EXISTS title;

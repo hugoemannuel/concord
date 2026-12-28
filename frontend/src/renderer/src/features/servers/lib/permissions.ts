@@ -115,6 +115,8 @@ export interface Role {
   bot_id?: string | null
   /** Qualquer pessoa pode mencionar o cargo no chat (ADR 0065). */
   mentionable?: boolean
+  /** Novos membros recebem este cargo ao entrar (issue #975). */
+  auto_assign?: boolean
 }
 
 export type OverwriteTarget = 'role' | 'member'
@@ -339,6 +341,9 @@ const PERMISSION_ERROR_MESSAGES: Record<string, string> = {
   everyone_role: 'O cargo @everyone não pode ser renomeado, movido nem apagado.',
   bot_role: 'O cargo Bots é fixo do servidor e não pode ser apagado, movido nem atribuído a outros usuários.',
   managed_role: 'Este cargo é de um bot: ninguém mais o recebe, e ele sai junto com o bot.',
+  auto_assign_admin_only: 'Apenas administradores podem configurar a atribuição automática de cargos.',
+  auto_assign_admin_role:
+    'Cargos com permissão de Administrador não podem ser atribuídos automaticamente.',
   too_many_roles: 'O servidor atingiu o limite de cargos.',
   role_not_found: 'Esse cargo não existe mais.',
   member_not_found: 'Essa pessoa não está mais no servidor.',

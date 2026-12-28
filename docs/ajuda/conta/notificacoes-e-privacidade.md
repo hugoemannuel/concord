@@ -51,7 +51,7 @@ A opção **Permitir DMs de membros de servidores** define se pessoas que não s
 
 Nesta mesma tela, você também pode:
 
-- Controlar a visibilidade dos seus **Ranks**;
+- Em **Aparecer nos ranks**, escolher se seu nome e sua foto aparecem nos rankings; desligado, você continua na mesma posição, mas aparece como **Pessoa oculta** (veja [Rank global](/ajuda/diversao/rank-global/));
 - Configurar o acesso a **Canais 18+**;
 - Gerenciar opções do seu **Histórico** de mensagens.
 
@@ -69,3 +69,5 @@ No aplicativo desktop, acesse **Configurações de usuário** → **Atividade** 
 - **Quando a Salinha reconhecer um jogo ou app novo:** escolha entre **Mostrar na hora** ou **Deixar escondido até eu ligar**.
 
 > **Privacidade:** somente jogos e aplicativos conhecidos são detectados, e tudo o que você esconde nessa tela nem sai do seu computador.
+
+Para pedir músicas na chamada e usar o player da Salinha, veja [Música na call com o Maestro](/ajuda/diversao/musica-na-call/).

@@ -9,9 +9,13 @@ Para conversar, abra qualquer canal de texto (`#`) de um servidor ou uma mensage
 Ao passar o mouse sobre uma mensagem (ou tocar e segurar no celular), você acessa ações rápidas:
 
 - **Responder**: cita a mensagem original para manter o contexto da conversa.
-- **Reagir**: adiciona emojis diretamente na mensagem.
+- **Reagir**: adiciona emojis diretamente na mensagem (e super reações, quando houver).
 - **Editar**: corrige o texto de mensagens enviadas por você.
-- **Favoritar**: salva mensagens importantes na sua lista de favoritos para consultar depois.
+- **Encaminhar**: envia a mensagem para outra conversa ou canal, mostrando a origem.
+- **Favoritar**: salva mensagens importantes na sua lista de favoritas para consultar depois.
+- **Me lembrar**: agenda um lembrete pessoal para aquela mensagem.
+- **Copiar texto**: copia o conteúdo da mensagem.
+- **Fixar mensagem**: fixa no topo do canal (quando você tem permissão).
 - **Apagar**: remove a mensagem da conversa.
 
 ## Formatação de texto
@@ -54,3 +58,29 @@ Quando a conversa pede mais privacidade ou menos acúmulo de histórico:
 
 - **Buscar mensagens**: use o campo de busca no topo do canal ou da DM para localizar palavras, links ou mensagens de um autor específico.
 - **Modo lento**: alguns canais de servidor podem ter um intervalo mínimo entre uma mensagem e outra para manter o chat organizado. Quando estiver ativo, um aviso discreto aparece abaixo do campo de texto mostrando o tempo de espera.
+
+## Favoritas, lembretes e mensagens agendadas
+
+Na tela inicial, clique em **Favoritas** na barra lateral para abrir a sua área de itens guardados. Ela tem três abas: **Favoritas**, **Lembretes** e **Agendadas**. Tudo ali é pessoal: só você vê.
+
+### Favoritas
+
+No menu de uma mensagem, escolha **Favoritar** para guardá-la. A opção vira **Remover das favoritas** quando a mensagem já está salva. Na aba **Favoritas**, clique em um item para ir direto à mensagem original no canal ou na DM, ou use a estrela para tirá-lo da lista. Se você perder o acesso à conversa, o item aparece como **Mensagem indisponível** e ainda pode ser removido.
+
+### Lembretes
+
+No menu de uma mensagem, escolha **Me lembrar** (ou **Mudar lembrete**, se já houver um). A janela **Me lembrar desta mensagem** oferece atalhos — **Em 20 minutos**, **Em 1 hora**, **Em 3 horas**, **Amanhã às 9 h** e **Próxima semana** — ou uma data e hora livres, com limite de 1 ano. O lembrete é só seu: quando chegar a hora, a Salinha avisa e o toque abre a mensagem; se ela tiver sido apagada ou você não tiver mais acesso, o aviso também explica.
+
+Na aba **Lembretes** de **Favoritas**, você vê os próximos lembretes e os que já avisaram, pode abrir a mensagem, usar **Mudar horário** (ou **Lembrar de novo**) e **Apagar lembrete**. Lembretes que já avisaram somem da lista depois de 30 dias.
+
+![Aba Lembretes de Favoritas com mensagem, horário do aviso e opções Mudar horário e apagar](/ajuda/imagens/favoritas-lembretes.webp)
+
+### Mensagens agendadas
+
+Para escrever agora e enviar depois, digite o texto no campo de mensagem e clique no ícone de relógio **Enviar depois** (ele aparece quando há texto no campo). A janela **Enviar depois** mostra a prévia do texto e oferece atalhos — **Em 1 hora**, **Hoje à noite**, **Amanhã às 9 h** e **Segunda às 9 h** — ou outra data e hora, com limite de 30 dias. Não dá para agendar mensagens com anexos.
+
+Quando chegar o horário, a mensagem é enviada como uma mensagem normal. Permissões, modo lento e bloqueios são conferidos na hora do envio, não quando você agendou. Se não puder sair (por exemplo, você perdeu o acesso ao canal ou o canal foi apagado), ela aparece em **Agendadas** com o aviso **Não foi enviada** e o motivo.
+
+Na aba **Agendadas** de **Favoritas**, você pode **Mudar horário**, **Enviar agora**, **Editar texto** ou **Apagar mensagem agendada**. As mensagens que não saíram somem da lista depois de 30 dias.
+
+![Aba Agendadas de Favoritas com mensagens para o #geral e botões Mudar horário e Enviar agora](/ajuda/imagens/favoritas-agendadas.webp)
