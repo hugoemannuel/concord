@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'rea
 import Animated, { FadeOut, SlideOutDown } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useKeyboardOverlap } from '../../hooks/useKeyboardOverlap'
-import { colors, spacing } from '../../theme/tokens'
+import { colors, spacing, surfaceFill } from '../../theme/tokens'
 import { ErrorBoundary } from '../ErrorBoundary'
 import { SheetDragArea } from './SheetDragArea'
 import { SheetPortal } from './sheetHost'
@@ -42,7 +42,7 @@ function SheetFrame({ closeLabel, onClose, header, height, maxHeight = '90%', st
       <Animated.View exiting={SlideOutDown.duration(SHEET_OUT.duration)} style={[styles.slot, size]}>
         <Animated.View
           onLayout={onSheetLayout}
-          style={[styles.sheet, height !== undefined && styles.fill, { paddingBottom: typing ? spacing.md : Math.max(spacing.md, insets.bottom) }, style, sheetStyle]}
+          style={[styles.sheet, surfaceFill, height !== undefined && styles.fill, { paddingBottom: typing ? spacing.md : Math.max(spacing.md, insets.bottom) }, style, sheetStyle]}
         >
           <SheetDragArea motion={motion} onClose={onClose}>
             {header}

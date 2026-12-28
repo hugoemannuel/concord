@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons'
 import type { ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { fontSize, radius, spacing } from '../../../../shared/theme/tokens'
+import { colors, fontSize, radius, spacing } from '../../../../shared/theme/tokens'
 import { roleColorCss } from '../../../servers/lib/permissions'
 import { OWNER_COLOR, type CardInfo } from '../../lib/cardInfo'
 import type { CardLook } from '../../lib/cardLook'
+import { LiveBadge } from '../live/LiveBadge'
 
 function Section({ title, look, children }: { title: string; look: CardLook; children: ReactNode }) {
   return (
@@ -59,8 +60,29 @@ function Since({ info, look }: { info: CardInfo; look: CardLook }) {
   )
 }
 
-/** A caixa do cartão (o CardInfo do desktop): cargos (com a coroa do dono), nível de voz e desde quando. */
-export function CardInfoBox({ info, look }: { info: CardInfo; look: CardLook }) {
+export interface CardVoiceInfo {
+  /** Nome do canal de voz. */
+  name: string
+  /** Transmitindo agora. */
+  live: boolean
+}
+
+function Voice({ voice, look }: { voice: CardVoiceInfo; look: CardLook }) {
+  return (
+    <Section title="Em call" look={look}>
+      <View style={styles.voice}>
+        <Ionicons name="volume-high" size={14} color={colors.green} />
+        <Text style={[styles.text, styles.voiceName, { color: look.textColor }]} numberOfLines={1}>
+          {voice.name}
+        </Text>
+        {voice.live ? <LiveBadge /> : null}
+      </View>
+    </Section>
+  )
+}
+
+/** A caixa do cartão (o CardInfo do desktop): cargos (com a coroa do dono), nível de voz, desde quando e em que call. */
+export function CardInfoBox({ info, look, voice }: { info: CardInfo; look: CardLook; voice?: CardVoiceInfo | null }) {
   return (
     <View testID="card-info" style={[styles.box, { backgroundColor: `${look.textColor}0f` }]}>
       <Roles info={info} look={look} />
@@ -72,6 +94,7 @@ export function CardInfoBox({ info, look }: { info: CardInfo; look: CardLook }) 
         </Section>
       ) : null}
       <Since info={info} look={look} />
+      {voice ? <Voice voice={voice} look={look} /> : null}
     </View>
   )
 }
@@ -81,6 +104,8 @@ const styles = StyleSheet.create({
   section: { gap: 4 },
   title: { fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
   text: { fontSize: fontSize.xs, lineHeight: 18 },
+  voice: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  voiceName: { flexShrink: 1 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   crown: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: 200, paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radius.pill },

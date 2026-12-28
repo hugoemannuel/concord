@@ -1,3 +1,4 @@
+import { isNatalTheme } from '../../../shared/theme/tokens'
 import { useApoioStore } from '../../apoio/store/apoioStore'
 import { announcesRetro, useRetrospectivaStore } from '../../retrospectiva/store/retrospectivaStore'
 import type { AnnouncementContext } from '../lib/types'
@@ -6,5 +7,5 @@ import type { AnnouncementContext } from '../lib/types'
 export function useAnnouncementContext(accountCreatedAt?: string): AnnouncementContext {
   const apoioOpen = useApoioStore((s) => Boolean(s.view?.open))
   const retrospectivaOpen = useRetrospectivaStore(announcesRetro)
-  return { apoioOpen, retrospectivaOpen, accountCreatedAt }
+  return { natalOn: isNatalTheme, apoioOpen, retrospectivaOpen, accountCreatedAt }
 }

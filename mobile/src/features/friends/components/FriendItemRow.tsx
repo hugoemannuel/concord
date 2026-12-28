@@ -49,6 +49,8 @@ export const FriendItemRow = memo(function FriendItemRow({ item, on }: { item: F
   return (
     <FriendRow
       name={person.display_name}
+      userId={person.id}
+      nameStyle={person.name_style}
       avatarUri={person.avatar_url}
       decorationUrl={person.avatar_decoration_url}
       subtitle={presence ? STATUS_LABEL[presence] : subtitle}

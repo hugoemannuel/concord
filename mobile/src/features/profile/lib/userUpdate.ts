@@ -4,6 +4,7 @@ import { useConversationsStore } from '../../chat/store/conversationsStore'
 import { useFriendsStore } from '../../friends/store/friendsStore'
 import { withMemberProfile } from '../../memberProfiles/lib/memberProfile'
 import { useServerMembersStore } from '../../servers/store/serverMembersStore'
+import { useNameStyleStore } from '../store/nameStyleStore'
 import { useProfileCardStore } from '../store/profileCardStore'
 import type { NameStyle } from './nameStyle'
 import type { ProfileData } from './profileTypes'
@@ -61,6 +62,7 @@ function applyToCard(profile: ProfileData, look: Look): void {
 
 export function applyUserUpdate(profile: ProfileData): void {
   const look = lookOf(profile)
+  if (profile.name_style) useNameStyleStore.getState().put(profile.id, profile.name_style)
   applyToSession(profile, look)
   applyToFriends(profile.id, look)
   applyToConversations(profile.id, look)

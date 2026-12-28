@@ -1,5 +1,5 @@
 import { ActivityIndicator, StyleSheet, Text } from 'react-native'
-import { colors, darkColors, fontSize, MIN_TOUCH, radius, spacing } from '../theme/tokens'
+import { brandFill, colors, darkColors, fontSize, MIN_TOUCH, radius, spacing } from '../theme/tokens'
 import { RIPPLE_ON_COLOR, Touchable } from './Touchable'
 
 // contrast: ação principal sem a cor da marca (clara, texto escuro), como no desktop.
@@ -51,7 +51,7 @@ export function Button({ title, label, onPress, variant = 'primary', loading = f
       disabled={inactive}
       onPress={onPress}
       ripple={RIPPLE[variant]}
-      style={[styles.button, { backgroundColor: BACKGROUND[variant] }, inactive && styles.inactive]}
+      style={[styles.button, { backgroundColor: BACKGROUND[variant] }, variant === 'primary' && brandFill, inactive && styles.inactive]}
     >
       {loading ? (
         <ActivityIndicator color={TEXT[variant]} />

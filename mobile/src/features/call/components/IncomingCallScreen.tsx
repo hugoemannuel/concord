@@ -3,6 +3,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { Button } from '../../../shared/ui/Button'
+import { StyledName } from '../../profile/components/name/StyledName'
 import { useIncomingCaller } from '../hooks/useIncomingCaller'
 
 interface IncomingCallScreenProps {
@@ -14,14 +15,12 @@ interface IncomingCallScreenProps {
 export function IncomingCallScreen({ onAccept, onDecline }: IncomingCallScreenProps) {
   const caller = useIncomingCaller()
   if (!caller) return null
-  const { name, picture, decorationUrl, hint } = caller
+  const { name, nameLook, picture, decorationUrl, hint } = caller
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.who}>
         <Avatar name={name} uri={picture} size={112} animated decorationUrl={decorationUrl} />
-        <Text style={styles.name} numberOfLines={2}>
-          {name}
-        </Text>
+        <StyledName name={name} {...nameLook} numberOfLines={2} style={styles.name} />
         <Text style={styles.hint}>{hint}</Text>
       </View>
       <View style={styles.actions}>

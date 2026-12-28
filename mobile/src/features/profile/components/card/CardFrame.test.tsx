@@ -1,6 +1,5 @@
 import { render, screen, within } from '@testing-library/react-native'
 import { cardLook } from '../../lib/cardLook'
-import { PRIDE_STRIPES } from '../../lib/profilePride'
 import { CardFrame } from './CardFrame'
 
 // As camadas do cartão ficam ocultas do leitor de tela de propósito: os testes as procuram assim mesmo.
@@ -41,6 +40,19 @@ describe('CardFrame: camada do fundo', () => {
     expect(screen.queryByTestId('card-frame-background', HIDDEN)).toBeNull()
   })
 
+  it('textura: desenhada por cima do fundo, com a cor do texto', async () => {
+    const look = cardLook({ background: 'solid', background_colors: ['#112233'], texture: 'dots' })
+    await drawBackground(look)
+    expect(screen.getByTestId('skia-Path', HIDDEN).props).toMatchObject({ color: look.textColor, strokeCap: 'round' })
+    expect(background()).toBeUndefined()
+  })
+
+  it('granulado: ruído em tom de cinza', async () => {
+    await drawBackground(cardLook({ texture: 'grain' }))
+    expect(screen.getByTestId('skia-FractalNoise', HIDDEN)).toBeOnTheScreen()
+    expect(screen.getByTestId('skia-ColorMatrix', HIDDEN)).toBeOnTheScreen()
+  })
+
   it('a camada do fundo nunca desenha a borda', async () => {
     await drawBackground(cardLook({ background: 'pride', border: 'rainbow' }))
     expect(border()).toBeUndefined()
@@ -48,12 +60,12 @@ describe('CardFrame: camada do fundo', () => {
 })
 
 describe('CardFrame: camada da borda (fica por cima do banner)', () => {
-  it('arco-íris: contorno com as seis faixas da bandeira, por dentro do cartão', async () => {
+  it('arco-íris: as cores em volta do cartão, com o contorno por dentro dele', async () => {
     await drawBorder(cardLook({ border: 'rainbow', border_width: 4 }))
     const rect = border()!
     // O traço é centrado na linha, então o retângulo entra metade da espessura para a borda não vazar.
     expect(rect.props).toMatchObject({ style: 'stroke', strokeWidth: 4, x: 2, y: 2, width: W - 4, height: H - 4 })
-    expect(within(rect).getByTestId('skia-LinearGradient', HIDDEN).props.colors).toEqual(PRIDE_STRIPES)
+    expect(within(rect).getByTestId('skia-SweepGradient', HIDDEN).props).toMatchObject({ c: { x: W / 2, y: H / 2 }, colors: expect.arrayContaining(['#ff4d4d', '#4dc3ff']) })
   })
 
   it('degradê: as duas cores do tema', async () => {
@@ -66,6 +78,11 @@ describe('CardFrame: camada da borda (fica por cima do banner)', () => {
     const rect = border()!
     expect(rect.props.color).toBe('#ec4899')
     expect(within(rect).queryByTestId('skia-LinearGradient', HIDDEN)).toBeNull()
+  })
+
+  it('"Girar" numa cor sólida: anel com o reflexo branco', async () => {
+    await drawBorder(cardLook({ border: 'solid', border_colors: ['#ec4899'], border_animation: 'spin' }))
+    expect(within(border()!).getByTestId('skia-SweepGradient', HIDDEN).props.colors).toContain('#ffffff')
   })
 
   it('sem borda: nada a desenhar', async () => {

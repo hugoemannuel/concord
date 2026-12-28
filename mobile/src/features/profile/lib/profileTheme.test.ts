@@ -4,12 +4,11 @@ import {
   DEFAULT_PROFILE_THEME,
   PROFILE_BACKGROUNDS,
   PROFILE_BORDERS,
-  PROFILE_EFFECTS,
-  effectDef,
   resolveProfileTheme,
   withBackground,
   withBorder
 } from './profileTheme'
+import { effectDef, PROFILE_EFFECTS } from './effectCatalog'
 import { DEFAULT_EXTRAS, PROFILE_BORDER_ANIMATIONS, PROFILE_TEXTURES } from './profileThemeExtras'
 
 // Lê as listas e as contagens de cor do Go: mudou só de um lado, quebra aqui.

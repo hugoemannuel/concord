@@ -33,6 +33,21 @@ montados na importação de cerca de 400 arquivos.
 
 - Componente novo usa os tokens e `veil`, nunca `rgba(255,255,255,…)` solto. Tela que é escura em qualquer tema
   (mídia em tela cheia, contas) usa `darkColors` ou `night`.
-- Degradê, vidro, efeito, fonte e imagem dos temas da conta só aparecem no desktop. Editar um tema pelo app preserva
-  esses campos.
 - Precisa de APK novo: o `userInterfaceStyle` é nativo.
+
+## Atualização (2026-12-28): o tema próprio inteiro
+
+O editor do app passou a ter tudo que o do desktop tem (degradê, brilho, vidro, efeito animado, imagem de fundo, cantos,
+densidade e fonte), e o app passou a desenhar. O que é diferente do desktop, e por quê:
+
+- O que o tema tem além das cores vai numa segunda chave do `expo-secure-store` (`salinha.theme.extras`): cada valor deve
+  ficar abaixo de 2 KB. Cantos e densidade mudam os tokens `radius` e `spacing`; o alvo de toque (`MIN_TOUCH`) não muda.
+- A arte (imagem, brilho, efeito) fica atrás da lista de canais, das mensagens diretas e do chat (`ThemePanel`), com o
+  painel translúcido que o gerador de paleta calcula. As outras telas e as folhas são opacas, como as Configurações do
+  desktop. Com fundo de servidor, vale o do servidor.
+- O vidro é só transparência: desfocar o que está atrás de uma tela inteira a cada quadro pesa demais no celular.
+- **Fonte da interface**: o React Native não tem fonte padrão em JS. `appearance/lib/interfaceFont` troca os getters `Text`
+  e `TextInput` do pacote `react-native` antes da primeira tela. Só acontece com um tema que escolheu fonte; a alternativa
+  era trocar o import de texto em cerca de 400 arquivos. Se uma versão do React Native deixar de exportar por getters, o
+  teste do módulo acusa e o app abre com a letra do aparelho.
+- O editor mostra a prévia num pedaço do app, e não no app inteiro: as cores só trocam ao reiniciar.

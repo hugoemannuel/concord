@@ -1,9 +1,12 @@
 import { colors, isLightTheme } from '../../../shared/theme/tokens'
+import { cardBorder, type CardBorder } from './cardBorder'
+import { effectDef } from './effectCatalog'
+import { fxLook, type FxLook } from './effectLook'
 import { canvasScene } from './effects'
 import type { EffectParams } from './effects/types'
 import { DARK_INK, LIGHT_INK, pickInk, type Ink } from './profileInk'
-import { PRIDE_PALETTE, PRIDE_STRIPES } from './profilePride'
-import { effectDef, resolveProfileTheme, type ProfileTheme } from './profileTheme'
+import { PRIDE_PALETTE } from './profilePride'
+import { resolveProfileTheme, type ProfileTheme } from './profileTheme'
 import { effectParams } from './profileThemeExtras'
 
 export interface CardBackground {
@@ -13,17 +16,17 @@ export interface CardBackground {
   angle: number
 }
 
-export interface CardBorder {
-  kind: 'none' | 'solid' | 'neon' | 'rainbow' | 'gradient'
-  colors: string[]
-  width: number
+/** Um efeito pronto para desenhar. */
+export interface EffectFx {
+  id: string
+  params: EffectParams
+  look: FxLook
 }
 
 /**
  * Como o cartão aparece com o tema. Os campos planos (`borderWidth`, `backgroundColor`...) são os estilos do
  * React Native e servem de fallback (degradê vira a primeira cor); `background`, `border` e `effect` dizem
- * o desenho de verdade, que o Skia faz (CardFrame e EffectCanvas). O brilho do neon e a animação da borda
- * chegam no PR 2c.
+ * o desenho de verdade, que o Skia faz (CardFrame e EffectCanvas).
  */
 export interface CardLook {
   borderWidth: number
@@ -35,14 +38,10 @@ export interface CardLook {
   mutedColor: string
   background: CardBackground
   border: CardBorder
+  /** Id da textura por cima do fundo ('none' = sem). */
+  texture: string
   /** Efeito animado do tema, ou null (sem efeito, desconhecido ou "none"). */
-  effect: { id: string; params: EffectParams } | null
-}
-
-function borderOf(theme: ProfileTheme): CardBorder {
-  if (theme.border === 'none') return { kind: 'none', colors: [], width: 0 }
-  const colors = theme.border === 'rainbow' ? PRIDE_STRIPES : theme.border_colors
-  return { kind: theme.border as CardBorder['kind'], colors, width: theme.border_width }
+  effect: EffectFx | null
 }
 
 function backgroundOf(theme: ProfileTheme): CardBackground {
@@ -50,19 +49,22 @@ function backgroundOf(theme: ProfileTheme): CardBackground {
   return { kind, colors: backgroundPalette(theme), angle: theme.background_angle }
 }
 
-function effectOf(theme: ProfileTheme): CardLook['effect'] {
+/** O efeito a desenhar (também o do fundo do app); null = nenhum. */
+export function effectFx(theme: ProfileTheme): EffectFx | null {
   const def = effectDef(theme.effect)
   if (def.id === 'none' || !canvasScene(def.id)) return null
-  return { id: def.id, params: effectParams(theme, def.color ?? '#ffffff') }
+  const params = effectParams(theme, def.color ?? '#ffffff')
+  return { id: def.id, params, look: fxLook(def, theme, params.color) }
 }
 
-/** Só degradê e arco-íris precisam do quadro do Skia; cor sólida e neon seguem nos estilos do React Native. */
+/** Degradê, arco-íris, textura e borda que gira precisam do quadro do Skia; o resto segue nos estilos do React Native. */
 export function needsFrame(look: CardLook): boolean {
   return (
     look.background.kind === 'gradient' ||
     look.background.kind === 'pride' ||
+    look.texture !== 'none' ||
     look.border.kind === 'gradient' ||
-    look.border.kind === 'rainbow'
+    look.border.ring !== null
   )
 }
 
@@ -81,7 +83,7 @@ function inkOf(palette: string[]): Pick<CardLook, 'ink' | 'textColor' | 'mutedCo
 export function cardLook(raw: Partial<ProfileTheme> | null | undefined): CardLook {
   const theme = resolveProfileTheme(raw)
   const palette = backgroundPalette(theme)
-  const border = borderOf(theme)
+  const border = cardBorder(theme)
   return {
     borderWidth: border.width,
     borderColor: border.colors[0] ?? 'transparent',
@@ -89,6 +91,7 @@ export function cardLook(raw: Partial<ProfileTheme> | null | undefined): CardLoo
     ...inkOf(palette),
     background: backgroundOf(theme),
     border,
-    effect: effectOf(theme)
+    texture: theme.texture,
+    effect: effectFx(theme)
   }
 }

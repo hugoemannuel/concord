@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useState } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { useAuthStore } from '../../auth/store/authStore'
@@ -11,6 +11,7 @@ import type { VoiceRosterMember } from '../../call/lib/voiceRoster'
 import { useSpeakingStore } from '../../call/store/speakingStore'
 import { GuestBadge } from '../../guests/components/GuestBadge'
 import { GUEST_COPY } from '../../guests/lib/guestCopy'
+import { StyledName } from '../../profile/components/name/StyledName'
 import { useOpenProfile } from '../../profile/hooks/useOpenProfile'
 
 /** O ícone que mostra o estado da voz: ensurdecido pesa mais que silenciado; o do servidor fica em vermelho. */
@@ -45,9 +46,7 @@ export function VoiceMemberRow({ member, channelId, serverId }: { member: VoiceR
         <View style={[styles.ring, speaking && styles.speaking]}>
           <Avatar name={member.display_name} uri={member.avatar_url} size={24} decorationUrl={member.avatar_decoration_url} />
         </View>
-        <Text style={[styles.name, speaking && styles.nameSpeaking]} numberOfLines={1}>
-          {member.display_name}
-        </Text>
+        <StyledName name={member.display_name} userId={member.id} nameStyle={member.name_style} style={[styles.name, speaking && styles.nameSpeaking]} />
         {member.guest ? <GuestBadge /> : null}
         <View style={styles.badges}>
           <ArrivalBadge channelId={channelId} userId={member.id} />

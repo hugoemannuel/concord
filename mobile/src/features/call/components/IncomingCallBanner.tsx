@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { Button } from '../../../shared/ui/Button'
+import { StyledName } from '../../profile/components/name/StyledName'
 import { useIncomingCaller } from '../hooks/useIncomingCaller'
 import { callController } from '../lib/callRuntime'
 
@@ -21,9 +22,7 @@ export function IncomingCallBanner() {
       <View style={styles.who}>
         <Avatar name={caller.name} uri={caller.picture} size={40} />
         <View style={styles.texts}>
-          <Text style={styles.name} numberOfLines={1}>
-            {caller.name}
-          </Text>
+          <StyledName name={caller.name} {...caller.nameLook} style={styles.name} />
           <Text style={styles.hint} numberOfLines={2}>
             {caller.hint}
           </Text>

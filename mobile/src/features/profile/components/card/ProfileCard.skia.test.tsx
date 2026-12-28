@@ -58,9 +58,22 @@ describe('ProfileCard: fundo, borda e efeito do tema (Skia)', () => {
     expect(useEffectPicture).not.toHaveBeenCalled()
     await layout(300, 500)
     expect(effect()).toBeOnTheScreen()
-    expect(jest.mocked(useEffectPicture).mock.calls.at(-1)).toEqual(['fire', expect.objectContaining({ color: '#ff7a1a' }), 300, 500, 'run'])
+    expect(jest.mocked(useEffectPicture).mock.calls.at(-1)).toEqual([expect.objectContaining({ id: 'fire', params: expect.objectContaining({ color: '#ff7a1a' }) }), 300, 500, 'run'])
     await layout(280, 520)
-    expect(jest.mocked(useEffectPicture).mock.calls.at(-1)?.slice(2, 4)).toEqual([280, 520])
+    expect(jest.mocked(useEffectPicture).mock.calls.at(-1)?.slice(1, 3)).toEqual([280, 520])
+  })
+
+  it('efeito só no banner, meio transparente: a camada fica na altura da faixa', async () => {
+    await render(<ProfileCard profile={card({ effect: 'fire', effect_area: 'banner', effect_opacity: 40 })} />)
+    await layout(300, 500)
+    expect(jest.mocked(useEffectPicture).mock.calls.at(-1)?.slice(1, 3)).toEqual([300, 108])
+    expect(effect()).toHaveStyle({ bottom: 392, opacity: 0.4 })
+  })
+
+  it('neon: brilha em volta do cartão, sem cobrir nada dele', async () => {
+    await render(<ProfileCard profile={card({ border: 'neon', border_colors: ['#ec4899'] })} />)
+    expect(screen.getByTestId('card-glow-pulse', HIDDEN)).toHaveStyle({ boxShadow: expect.stringContaining('#ec4899') })
+    expect(screen.getByTestId('card-glow', HIDDEN).props.pointerEvents).toBe('none')
   })
 
   it.each(['none', 'fogos', 'toString'])('efeito "%s": nenhum canvas', async (id) => {

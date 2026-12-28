@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { Banner } from '../../../shared/ui/Banner'
 import { friendName } from '../../personalNotes/lib/friendNames'
+import { peerNameStyle } from '../../personalNotes/lib/friendNameStyle'
 import { useFriendNicknameStore } from '../../personalNotes/store/friendNicknameStore'
 import { getOrCreateConversationWith, type ConversationPerson } from '../api/conversations'
 import { ConversationRow } from './ConversationRow'
@@ -28,7 +29,14 @@ export function OfferedFriends({ friends, onOpenConversation }: { friends: Conve
     <View>
       <Text style={styles.section}>Amigos</Text>
       {friends.map((friend) => (
-        <ConversationRow key={friend.id} title={friendName(friend, nicknames)} avatarUri={friend.avatar_url} decorationUrl={friend.avatar_decoration_url} onPress={() => void open(friend)} />
+        <ConversationRow
+          key={friend.id}
+          title={friendName(friend, nicknames)}
+          titleStyle={peerNameStyle(friend, nicknames)}
+          avatarUri={friend.avatar_url}
+          decorationUrl={friend.avatar_decoration_url}
+          onPress={() => void open(friend)}
+        />
       ))}
       {failed ? <Banner message="Não foi possível abrir a conversa." /> : null}
     </View>

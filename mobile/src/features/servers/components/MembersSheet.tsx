@@ -9,15 +9,17 @@ import { Nameplate } from '../../../shared/ui/Nameplate'
 import { ActivityLine } from '../../activity/components/ActivityLine'
 import { useActivities } from '../../activity/hooks/useActivities'
 import { Button } from '../../../shared/ui/Button'
+import { serverNameStyle } from '../../memberProfiles/lib/serverNameStyle'
+import { StyledName } from '../../profile/components/name/StyledName'
 import { STATUS_COLOR, STATUS_LABEL } from '../../friends/lib/presenceStatus'
 import { usePresenceStore } from '../../friends/store/presenceStore'
 import { UserServerTag } from '../../serverprofile/components/ServerTagChip'
 import { getServerDetail, type Role, type ServerDetail, type ServerMember } from '../api/members'
 import { groupMembers } from '../lib/memberGroups'
+import { roleInk } from '../lib/roleInk'
 import { memberLook } from '../lib/roleLook'
 import { ListSheet } from './members/ListSheet'
 import { RoleIcon } from './roles/RoleIcon'
-import { RoleName } from './roles/RoleName'
 
 interface MembersSheetProps {
   serverId: string
@@ -52,7 +54,7 @@ const MemberRow = memo(function MemberRow({ member, roles, owner, onOpen }: Memb
       </View>
       <View style={styles.texts}>
         <View style={styles.nameLine}>
-          <RoleName name={name} role={look.colorRole} style={styles.name} numberOfLines={1} />
+          <StyledName name={name} {...serverNameStyle(member)} roleColors={roleInk(look.colorRole)} style={styles.name} />
           <UserServerTag userId={member.is_bot ? undefined : member.user_id} still />
           <RoleIcon role={look.iconRole} />
           {owner ? (
