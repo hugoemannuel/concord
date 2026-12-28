@@ -18,6 +18,7 @@ import { UnsyncedDot } from './list/UnsyncedDot'
 import { IconButton } from '../../../shared/ui/IconButton'
 import { useMutedChannels } from '../../notifications/hooks/useMutedChannels'
 import { useNotifySettingsStore } from '../../notifications/store/notifySettingsStore'
+import { ServerLevelChip } from '../../serverlevel/components/ServerLevelChip'
 import { ServerBackdrop } from '../../serverprofile/components/ServerBackdrop'
 import { useServerInk } from '../../serverprofile/hooks/useServerLook'
 import { ServerHeaderArt } from '../../serverprofile/components/ServerHeaderArt'
@@ -142,6 +143,7 @@ export function ChannelList({ serverId, serverName, onOpenMenu, channels, layout
         </Pressable>
         {serverId ? (
           <>
+            <ServerLevelChip serverId={serverId} />
             <EventsButton serverId={serverId} {...eventRooms(channels, onJoinVoice)} />
             <IconButton
               icon={serverMuted ? 'notifications-off-outline' : 'notifications-outline'}
