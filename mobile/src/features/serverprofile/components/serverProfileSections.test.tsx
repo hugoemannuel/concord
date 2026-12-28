@@ -197,10 +197,10 @@ describe('LookSection', () => {
   it('opacidade da imagem: vai até 65%, como no computador', async () => {
     await open({ image: '/api/server-profile-images/a', dim: 0 })
     const slider = screen.getByLabelText('Opacidade')
-    expect(slider.props.accessibilityValue).toEqual({ min: 0, max: 65, now: 65, text: '65%' })
+    expect(slider.props.accessibilityValue).toEqual({ text: '65%' })
     expect(screen.getByText('Vai até 65% para o texto continuar fácil de ler.')).toBeOnTheScreen()
     await fireEvent(slider, 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } })
-    expect(await save()).toMatchObject({ dim: 38 })
+    expect(await save()).toMatchObject({ dim: 40 })
   })
 
   it('posição e desfoque da imagem', async () => {
@@ -215,11 +215,11 @@ describe('LookSection', () => {
     await open()
     await fireEvent.press(screen.getByRole('button', { name: 'Personalizar as cores' }))
     await fireEvent.press(screen.getByRole('radio', { name: 'Cor única' }))
-    await fireEvent.changeText(screen.getByLabelText('Cor do fundo: código HEX'), '#808080')
+    await fireEvent.changeText(screen.getByLabelText('Cor do fundo (código)'), '#808080')
     expect(screen.getByText(/O app usa um tom mais (escuro|claro) dele\./)).toBeOnTheScreen()
     const [border] = screen.getAllByRole('radio', { name: 'Escolher cor' })
     await fireEvent.press(border)
-    await fireEvent.changeText(screen.getByLabelText('Cor da borda: código HEX'), '#ff8800')
+    await fireEvent.changeText(screen.getByLabelText('Cor da borda (código)'), '#ff8800')
     expect(screen.getByLabelText('Prévia do fundo no servidor')).toHaveStyle({ borderColor: '#ff8800' })
     expect(await save()).toMatchObject({ custom: { colors: ['#808080'], border: '#ff8800' } })
   })

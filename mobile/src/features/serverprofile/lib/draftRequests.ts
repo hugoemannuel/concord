@@ -27,7 +27,7 @@ export async function pickAndUpload(serverId: string, use: ArtUse): Promise<Uplo
       showToast(ready.problem, 'error')
       return null
     }
-    return await uploadServerProfileImage(serverId, ready.file, ready.still)
+    return await uploadServerProfileImage(serverId, ready.file)
   } catch (err) {
     showToast(actionErrorMessage(err, 'Não foi possível enviar a imagem. Tente de novo.'), 'error')
     return null

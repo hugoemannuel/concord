@@ -18,7 +18,7 @@ export function ImageControls({ theme, onChange }: { theme: ServerTheme; onChang
   return (
     <View style={styles.controls}>
       <View>
-        <SliderField label="Opacidade" value={opacity} min={0} max={MAX_OPACITY} display={`${opacity}%`} onChange={(next) => onChange({ ...theme, dim: 100 - next })} />
+        <SliderField label="Opacidade" value={opacity} min={0} max={MAX_OPACITY} step={5} display={`${opacity}%`} onChange={(next) => onChange({ ...theme, dim: 100 - next })} />
         <Text style={styles.hint}>Vai até {MAX_OPACITY}% para o texto continuar fácil de ler.</Text>
       </View>
       <SliderField label="Desfoque" value={blur} min={0} max={IMAGE_BLUR_MAX} display={blur === 0 ? 'Desligado' : `${blur} px`} onChange={(next) => onChange(withCustom(theme, { blur: next }))} />

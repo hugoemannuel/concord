@@ -1,6 +1,6 @@
-// Cópia do desktop (shared/lib/hsv.ts), sem as teclas: aqui a área e a barra são de toque, medidas de 0 a 1.
+// Cópia do desktop (shared/lib/hsv.ts): aqui não há teclado; no lugar dele, as ações do leitor de tela.
 // As contas do seletor de cor (shared/ui/colorPicker): hex ↔ HSV, o que a pessoa
-// cola no campo HEX, o teclado na área de saturação e brilho e o ponteiro. Puro.
+// cola no campo HEX, os passos da área de saturação e brilho e o dedo. Puro.
 
 /** Matiz 0–360, saturação e brilho 0–1. */
 export interface Hsv {
@@ -47,11 +47,31 @@ export function hsvToHex({ h, s, v }: Hsv): string {
   return `#${[f(5), f(3), f(1)].map((c) => Math.round(c * 255).toString(16).padStart(2, '0')).join('')}`
 }
 
-/** Ponto do dedo na área (0 a 1) → saturação (esquerda→direita) e brilho (baixo→cima). */
-export const areaFromPoint = (x: number, y: number): { s: number; v: number } => ({ s: round2(clamp01(x)), v: round2(1 - clamp01(y)) })
+export type AreaAxis = 's' | 'v'
+const AREA_STEP = 0.05
+const HUE_STEP = 10
 
-/** Ponto do dedo na barra de matiz (0 a 1) → 0–359. */
-export const hueFromPoint = (x: number): number => Math.round(clamp01(x) * 359)
+/** Um passo do leitor de tela na saturação ou no brilho. */
+export function stepArea(hsv: Hsv, axis: AreaAxis, sign: 1 | -1): Hsv {
+  return { ...hsv, [axis]: round2(clamp01(hsv[axis] + sign * AREA_STEP)) }
+}
+
+/** Um passo do leitor de tela na barra de matiz, dando a volta no círculo. */
+export function stepHue(hue: number, sign: 1 | -1): number {
+  return (Math.round(hue) + sign * HUE_STEP + 360) % 360
+}
+
+/** Onde o dedo está na área → saturação (esquerda→direita) e brilho (baixo→cima). */
+export function areaFromPoint(x: number, y: number, size: { width: number; height: number }): { s: number; v: number } {
+  const s = size.width > 0 ? clamp01(x / size.width) : 0
+  const v = size.height > 0 ? 1 - clamp01(y / size.height) : 1
+  return { s: round2(s), v: round2(v) }
+}
+
+/** Onde o dedo está na barra de matiz → 0–359. */
+export function hueFromPoint(x: number, width: number): number {
+  return width <= 0 ? 0 : Math.round(clamp01(x / width) * 359)
+}
 
 /** "50%" para o leitor de tela. */
-export const percent = (n: number): string => `${Math.round(n * 100)}%`
+export const percent = (n: number): `${number}%` => `${Math.round(n * 100)}%`

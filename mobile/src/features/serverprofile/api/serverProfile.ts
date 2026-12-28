@@ -139,9 +139,9 @@ export interface UploadedImage {
 }
 
 /** Com o quadro parado junto, a imagem pode animar (só o banner anima). */
-export function uploadServerProfileImage(serverId: string, file: UploadFile, still?: UploadFile): Promise<UploadedImage> {
+export function uploadServerProfileImage(serverId: string, file: UploadFile): Promise<UploadedImage> {
   const path = `/servers/${serverId}/profile/image`
-  return uploadFile<UploadedImage>(still ? `${path}?use=banner` : path, file, {}, still ? { extra: { static: still } } : {}, PROFILE_IMAGE_ERRORS)
+  return uploadFile<UploadedImage>(file.still ? `${path}?use=banner` : path, file, {}, {}, PROFILE_IMAGE_ERRORS)
 }
 
 export async function getMemberGames(serverId: string): Promise<ServerGame[]> {

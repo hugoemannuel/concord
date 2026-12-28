@@ -52,7 +52,7 @@ export function FillControls<T extends Fill>({ label, value, onChange }: { /** O
       {gradient ? (
         <>
           <ArrowGrid label="Direção do degradê" options={DIRECTIONS} value={String(angle)} columns={4} onPick={(id) => onChange(withAngle(value, Number(id)))} />
-          <SliderField label="Ângulo" value={angle} min={0} max={359} display={`${angle}°`} onChange={(next) => onChange(withAngle(value, next))} />
+          <SliderField label="Ângulo" value={angle} min={0} max={359} step={5} display={`${angle}°`} onChange={(next) => onChange(withAngle(value, next))} />
         </>
       ) : null}
     </View>

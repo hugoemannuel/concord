@@ -30,13 +30,12 @@ describe('pickAndUpload', () => {
 
   it('GIF do banner: sem recorte nem compressão, com o quadro parado junto', async () => {
     pick({ uri: 'f.gif', fileName: 'f.gif', mimeType: 'image/gif', fileSize: 10, width: 4, height: 3 })
-    const file = { uri: 'f.gif', name: 'f.gif', mimeType: 'image/gif' }
-    const still = { uri: 's.jpg', name: 's.jpg', mimeType: 'image/jpeg' }
-    jest.mocked(prepareArt).mockResolvedValueOnce({ file, still })
+    const file = { uri: 'f.gif', name: 'f.gif', mimeType: 'image/gif', still: { uri: 's.jpg', name: 's.jpg', mimeType: 'image/jpeg' } }
+    jest.mocked(prepareArt).mockResolvedValueOnce({ file })
     jest.mocked(uploadServerProfileImage).mockResolvedValueOnce({ url: '/img', animated: true })
     expect(await pickAndUpload('s1', 'banner')).toEqual({ url: '/img', animated: true })
     expect(ImagePicker.launchImageLibraryAsync).toHaveBeenCalledWith(expect.objectContaining({ allowsEditing: false, quality: 1 }))
-    expect(uploadServerProfileImage).toHaveBeenCalledWith('s1', file, still)
+    expect(uploadServerProfileImage).toHaveBeenCalledWith('s1', file)
   })
 
   it('devolve o endereço da imagem; falha no envio avisa', async () => {

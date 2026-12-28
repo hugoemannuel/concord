@@ -15,7 +15,7 @@ beforeEach(() => {
 
 describe('prepareArt', () => {
   it('GIF no banner vai inteiro, com o quadro parado junto', async () => {
-    expect(await prepareArt(gif(), 'banner')).toEqual({ file: gif(), still: drawn })
+    expect(await prepareArt(gif(), 'banner')).toEqual({ file: { ...gif(), still: drawn } })
     expect(redrawImage).toHaveBeenCalledWith('file:///a.gif', { width: 1280, height: 720 })
   })
 

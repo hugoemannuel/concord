@@ -14,7 +14,7 @@ export interface PickedImage extends UploadFile {
   height: number
 }
 
-export type PreparedArt = { file: UploadFile; still?: UploadFile } | { problem: string }
+export type PreparedArt = { file: UploadFile } | { problem: string }
 
 /** O banner tem 96 px de altura no cartão: isto sobra até em tela densa. */
 const FRAME_MAX = { width: 1280, height: 720 }
@@ -42,5 +42,5 @@ export async function prepareArt(image: PickedImage, use: ArtUse): Promise<Prepa
   const animated = isAnimatedImage(image)
   if (use === 'still' || !animated) return prepareStill(image, use, animated)
   if (image.size > MAX_PROFILE_IMAGE_BYTES) return { problem: fileTooLarge(MAX_PROFILE_IMAGE_BYTES, 'essa imagem animada', image.size) }
-  return { file: image, still: await redrawImage(image.uri, FRAME_MAX) }
+  return { file: { ...image, still: await redrawImage(image.uri, FRAME_MAX) } }
 }
