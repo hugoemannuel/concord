@@ -1,10 +1,10 @@
 import { useDeferredValue, useMemo, useState } from 'react'
-import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { colors, fontSize, MAX_CONTENT_WIDTH, spacing } from '../../../../shared/theme/tokens'
 import { Button } from '../../../../shared/ui/Button'
 import { ConfirmSheet } from '../../../../shared/ui/ConfirmSheet'
 import { IconButton } from '../../../../shared/ui/IconButton'
+import { FullSheet } from '../../../../shared/ui/sheet/FullSheet'
 import { cleanName, type CustomTheme } from '../../lib/customThemes'
 import { adjustmentNotice } from '../../lib/editorText'
 import { buildPalette, type Palette } from '../../lib/palette'
@@ -73,7 +73,6 @@ function Footer({ draft, palette, inCall, onSaved, onRemove }: ThemeEditorProps 
 }
 
 function Editor({ draft, onClose, onRemove, ...rest }: ThemeEditorProps & { draft: Draft; onClose: () => void; onRemove: () => void }) {
-  const { top, bottom } = useSafeAreaInsets()
   const { height } = useWindowDimensions()
   const update = useThemeEditorStore((s) => s.update)
   // Arrastar uma cor muda o rascunho muitas vezes por segundo: a prévia acompanha quando der, sem travar o dedo.
@@ -82,27 +81,39 @@ function Editor({ draft, onClose, onRemove, ...rest }: ThemeEditorProps & { draf
   const theme = useMemo(() => paletteTheme(shown, palette), [shown, palette])
   const group = { draft, update }
   return (
-    <Modal visible animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={[styles.screen, { paddingTop: top }]}>
-        <View style={styles.content}>
-          <Header draft={draft} onClose={onClose} />
-          <View style={styles.demo}>
-            <ThemeDemo theme={theme} height={Math.min(DEMO_MAX, height * 0.24)} />
-          </View>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.groups}>
-            <StartGroup {...group} />
-            <ColorsGroup {...group} palette={palette} />
-            <EffectsGroup {...group} scheme={palette.scheme} />
-            <BackdropGroup {...group} />
-            <ImageGroup {...group} scheme={palette.scheme} />
-            <ShapeGroup {...group} />
-          </ScrollView>
-          <View style={{ paddingBottom: bottom }}>
-            <Footer draft={draft} palette={palette} onRemove={onRemove} {...rest} />
-          </View>
+    <FullSheet onClose={onClose}>
+      <View style={styles.content}>
+        <Header draft={draft} onClose={onClose} />
+        <View style={styles.demo}>
+          <ThemeDemo theme={theme} height={Math.min(DEMO_MAX, height * 0.24)} />
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.groups}>
+          <StartGroup {...group} />
+          <ColorsGroup {...group} palette={palette} />
+          <EffectsGroup {...group} scheme={palette.scheme} />
+          <BackdropGroup {...group} />
+          <ImageGroup {...group} scheme={palette.scheme} />
+          <ShapeGroup {...group} />
+        </ScrollView>
+        <Footer draft={draft} palette={palette} onRemove={onRemove} {...rest} />
+      </View>
+    </FullSheet>
+  )
+}
+
+/** As perguntas antes de perder algo: por cima do editor, que continua como estava se a pessoa desistir. */
+function LeaveQuestion({ asking, draft, onStay, onLeave }: { asking: 'remove' | 'leave'; draft: Draft; onStay: () => void; onLeave: () => void }) {
+  if (asking === 'remove') {
+    return (
+      <ConfirmSheet title={`Apagar "${draft.name}"?`} confirmLabel="Apagar tema" onClose={onStay} onConfirm={async () => void ((await useCustomThemesStore.getState().remove(draft.id)) && onLeave())}>
+        O tema some da sua conta em todos os aparelhos.
+      </ConfirmSheet>
+    )
+  }
+  return (
+    <ConfirmSheet title="Sair sem salvar?" confirmLabel="Sair sem salvar" onClose={onStay} onConfirm={async () => onLeave()}>
+      As mudanças neste tema se perdem.
+    </ConfirmSheet>
   )
 }
 
@@ -113,29 +124,23 @@ export function ThemeEditorHost({ onSaved, ...rest }: ThemeEditorProps) {
   const [asking, setAsking] = useState<'remove' | 'leave' | null>(null)
   const close = useThemeEditorStore((s) => s.close)
   if (!draft) return null
-  if (asking === 'remove') {
-    return (
-      <ConfirmSheet title={`Apagar "${draft.name}"?`} confirmLabel="Apagar tema" onClose={() => setAsking(null)} onConfirm={async () => void ((await useCustomThemesStore.getState().remove(draft.id)) && close())}>
-        O tema some da sua conta em todos os aparelhos.
-      </ConfirmSheet>
-    )
-  }
-  if (asking === 'leave') {
-    return (
-      <ConfirmSheet title="Sair sem salvar?" confirmLabel="Sair sem salvar" onClose={() => setAsking(null)} onConfirm={async () => close()}>
-        As mudanças neste tema se perdem.
-      </ConfirmSheet>
-    )
-  }
   const saved = (theme: CustomTheme): void => {
     close()
     onSaved(theme)
   }
-  return <Editor draft={draft} onClose={() => (changed ? setAsking('leave') : close())} onRemove={() => setAsking('remove')} onSaved={saved} {...rest} />
+  const leave = (): void => {
+    setAsking(null)
+    close()
+  }
+  return (
+    <>
+      <Editor draft={draft} onClose={() => (changed ? setAsking('leave') : close())} onRemove={() => setAsking('remove')} onSaved={saved} {...rest} />
+      {asking ? <LeaveQuestion asking={asking} draft={draft} onStay={() => setAsking(null)} onLeave={leave} /> : null}
+    </>
+  )
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bgPrimary },
   content: { flex: 1, width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', paddingLeft: spacing.lg, paddingRight: spacing.xs, paddingVertical: spacing.xs },
   title: { flex: 1, color: colors.textStrong, fontSize: fontSize.lg, fontWeight: '700' },

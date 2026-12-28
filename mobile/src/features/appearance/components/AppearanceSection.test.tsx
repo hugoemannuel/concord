@@ -129,6 +129,18 @@ describe('AppearanceSection', () => {
     expect(useThemeEditorStore.getState().history).toBeNull()
   })
 
+  it('desistir de sair volta ao editor como estava, com o grupo aberto', async () => {
+    await render(<AppearanceSection />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Criar tema' }))
+    await openGroup('Forma e fonte')
+    await fireEvent.press(screen.getByRole('radio', { name: 'Compacta' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.getByText('Sair sem salvar?')).toBeOnTheScreen()
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Cancelar' }).at(-1)!)
+    expect(screen.queryByText('Sair sem salvar?')).toBeNull()
+    expect(screen.getByRole('radio', { name: 'Compacta' })).toBeSelected()
+  })
+
   it('o Natal só aparece na temporada; em uso, mostra as opções e a volta para o tema de antes', async () => {
     await render(<AppearanceSection />)
     expect(screen.queryByRole('radio', { name: 'Natal' })).toBeNull()
