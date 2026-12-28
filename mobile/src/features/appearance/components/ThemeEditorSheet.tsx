@@ -70,7 +70,7 @@ export function ThemeEditorSheet({ theme, isNew, onSaved, onClose }: ThemeEditor
       <SelectField label="Começar de" options={STARTS} value="" onChange={start} />
       <View style={styles.fields}>
         {FIELDS.map(([field, label]) => (
-          <ColorField key={`${field}-${draft[field]}`} label={label} value={draft[field]} onChange={(color) => setDraft((d) => ({ ...d, [field]: color }))} />
+          <ColorField key={field} label={label} value={draft[field]} onChange={(color) => setDraft((d) => ({ ...d, [field]: color }))} />
         ))}
       </View>
       <Text style={styles.hint}>As cores são ajustadas para o texto ficar legível. Degradês, efeitos e imagem de fundo se editam e aparecem no computador.</Text>

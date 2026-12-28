@@ -123,6 +123,16 @@ describe('ProfilesSection', () => {
     await waitFor(() => expect(updateProfile).toHaveBeenCalledWith(expect.objectContaining({ profile_theme: expect.objectContaining({ effect: 'fire', border: 'neon' }) })))
   })
 
+  it('o código da cor acompanha a predefinição escolhida', async () => {
+    await render(<ProfilesSection />)
+    await tile('Mudar o tema do perfil')
+    await fireEvent.press(screen.getByRole('radio', { name: 'Neon' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Cor do neon' }))
+    const neon = screen.getByLabelText('Cor do neon (código)').props.value
+    await fireEvent.press(screen.getByRole('radio', { name: 'Brasa' }))
+    expect(screen.getByLabelText('Cor do neon (código)').props.value).not.toBe(neon)
+  })
+
   it('avatar: escolhe no seletor, sobe e atualiza a conta; cancelar não faz nada', async () => {
     jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValueOnce({ canceled: true, assets: null } as never)
     await render(<ProfilesSection />)

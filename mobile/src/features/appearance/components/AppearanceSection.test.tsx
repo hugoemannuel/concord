@@ -44,6 +44,15 @@ describe('AppearanceSection', () => {
     expect(screen.getByRole('button', { name: 'Aplicar tema' })).toBeEnabled()
   })
 
+  it('escolher uma cor não fecha o seletor nem perde as outras escolhas', async () => {
+    await render(<AppearanceSection />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Criar tema' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Fundo' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Fundo: #7c3aed' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Fundo: #111827' }))
+    expect(screen.getByLabelText('Fundo (código)').props.value).toBe('#111827')
+  })
+
   it('falha ao salvar avisa e não deixa um tema fantasma na lista', async () => {
     jest.mocked(saveAppThemes).mockRejectedValue(new Error('offline'))
     await render(<AppearanceSection />)
