@@ -22,7 +22,7 @@ func (a *app) wireApmObs() {
 
 	team := admin.NewTeam(envList("TECH_TEAM_USER_IDS"))
 	ingest := apmobs.NewIngestHandler(repo)
-	report := apmobs.NewReportHandler(repo)
+	report := apmobs.NewReportHandler(apmobs.NewReports(repo))
 	a.route(func(_ *gin.Engine, api *gin.RouterGroup) {
 		apmobs.IngestRoutes(api, ingest, a.authMiddleware)
 		apmobs.AdminRoutes(api, report, a.authMiddleware, admin.RequireTeam(team))

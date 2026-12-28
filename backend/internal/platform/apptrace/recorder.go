@@ -229,6 +229,3 @@ func (e *EndpointStat) merge(o EndpointStat) {
 	e.MaxMs = max(e.MaxMs, o.MaxMs)
 	e.Buckets = MergeCounts(e.Buckets, o.Buckets)
 }
-
-// TakeEndpoints devolve só as rotas do minuto.
-func (r *Recorder) TakeEndpoints(limit int) []EndpointStat { return r.TakeMinute(limit).Endpoints }
