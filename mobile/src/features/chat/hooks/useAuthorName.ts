@@ -14,9 +14,9 @@ export function authorNameOf(message: Authored, nicknames: Nicknames | undefined
   return friendName({ id: message.author_id ?? '', ...message.author }, message.webhook_id ? undefined : nicknames)
 }
 
-/** O nome de quem escreveu. Fora do chat aberto (sem o contexto dele) um canal mostra o nome de sempre. */
-export function useAuthorName(message: Authored | undefined): string {
+/** O nome de quem escreveu. Fora do chat aberto (sem o contexto dele), quem chama passa os apelidos do servidor. */
+export function useAuthorName(message: Authored | undefined, nicknames?: Nicknames): string {
   const friendNickname = useFriendNickname(message?.conversation_id ? message.author_id : undefined)
-  const serverNicknames = useMessageTextInfo()?.nicknames
-  return friendNickname || authorNameOf(message ?? {}, message?.conversation_id ? undefined : serverNicknames)
+  const chatNicknames = useMessageTextInfo()?.nicknames
+  return friendNickname || authorNameOf(message ?? {}, message?.conversation_id ? undefined : (nicknames ?? chatNicknames))
 }

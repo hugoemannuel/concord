@@ -4,6 +4,7 @@ import { ChatTop, searchScopeOf } from './ChatTop'
 import { useNotifySettingsStore } from '../../notifications/store/notifySettingsStore'
 import { fetchPresence } from '../../friends/api/presence'
 import { useConversationsStore } from '../store/conversationsStore'
+import { useServerMembersStore } from '../../servers/store/serverMembersStore'
 import type { PinnedMessage } from '../../pins/api/pins'
 
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
@@ -67,5 +68,15 @@ describe('ChatTop', () => {
     expect(await screen.findByText('@ana · Não perturbe')).toBeOnTheScreen()
     await rerender(<ChatTop {...base} kind="conversation" id="g1" title="Turma" prefix="" />)
     expect(screen.queryByText(/ana ·/)).toBeNull()
+  })
+
+  it('fixadas: o autor e quem fixou aparecem com o apelido do servidor', async () => {
+    const pin = { id: 'm9', author_id: 'u1', author: { id: 'u1', username: 'ana', display_name: 'Ana' }, content: 'regras', created_at: '', pinned_at: '', pinned_by_id: 'u2', pinned_by: { id: 'u2', username: 'bia', display_name: 'Bia' } } as PinnedMessage
+    jest.mocked(listChannelPins).mockResolvedValueOnce([pin, { ...pin, id: 'm8' }])
+    useServerMembersStore.setState({ byServer: { s1: [{ user_id: 'u1', nickname: 'Capitã' }, { user_id: 'u2', nickname: 'Xerife' }] } } as never)
+    await render(<ChatTop {...base} kind="channel" id="c1" serverId="s1" />)
+    expect(await screen.findByLabelText('Mensagem fixada de Capitã: regras')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('button', { name: '+1 fixada: ver todas' }))
+    expect(screen.getAllByText('Xerife')).toHaveLength(2)
   })
 })
