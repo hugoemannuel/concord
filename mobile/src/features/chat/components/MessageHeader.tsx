@@ -1,5 +1,4 @@
 import { StyleSheet, Text, View } from 'react-native'
-import { legible } from '../../../shared/theme/legible'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { AuthorTag } from '../../botMessages/components/AuthorTag'
 import { authorTag } from '../../botMessages/lib/richMessage'
@@ -7,6 +6,7 @@ import { ExpiryMark } from '../../disappearing/components/ExpiryMark'
 import { ProfileTap } from '../../profile/components/ProfileTap'
 import { UserServerTag } from '../../serverprofile/components/ServerTagChip'
 import { RoleIcon } from '../../servers/components/roles/RoleIcon'
+import { RoleName } from '../../servers/components/roles/RoleName'
 import type { Message } from '../api/messages'
 import { timeLabel } from '../lib/dayLabel'
 import { useMessageTextInfo } from './markdown/messageTextContext'
@@ -30,7 +30,7 @@ export function MessageHeader({ message, name, timeZone, onOpenProfile }: Messag
     <View style={styles.head}>
       <View style={styles.name}>
         <ProfileTap userId={personId} label={name} onOpen={onOpenProfile}>
-          <Text style={[styles.author, look?.color ? { color: legible(look.color) } : null]}>{name}</Text>
+          <RoleName name={name} role={look?.colorRole} style={styles.author} />
         </ProfileTap>
       </View>
       <UserServerTag userId={personId} />

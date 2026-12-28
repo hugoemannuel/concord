@@ -59,13 +59,13 @@ describe('MessageItem', () => {
 
   it('em canal: o nome na cor do cargo e o ícone dele ao lado', async () => {
     const iconRole = { id: 'r', name: 'Artistas', position: 1, is_default: false, icon_emoji: '\u{1F3A8}' }
-    const info = { labels: {}, roleColors: {}, mentionsMe: () => false, looks: new Map([['u1', { color: '#5865f2', iconRole }]]) }
+    const info = { labels: {}, roleColors: {}, mentionsMe: () => false, looks: new Map([['u1', { colorRole: { ...iconRole, color: 0x3498db }, iconRole }]]) }
     await render(
       <MessageTextContext.Provider value={info}>
         <MessageItem item={item()} timeZone="UTC" />
       </MessageTextContext.Provider>
     )
-    expect(screen.getByText('Ana Mobile')).toHaveStyle({ color: '#5865f2' })
+    expect(screen.getByText('Ana Mobile')).toHaveStyle({ color: '#3498db' })
     expect(screen.getByLabelText('Cargo: Artistas')).toBeOnTheScreen()
   })
 

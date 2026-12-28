@@ -39,17 +39,49 @@ async function firstFrame(uri: string): Promise<SkImage> {
   return image
 }
 
-/** Um JPEG novo com a imagem (o primeiro quadro, se ela anima) reduzida para caber em `max`. */
-export async function redrawImage(uri: string, max: { width: number; height: number }): Promise<UploadFile & { size: number }> {
-  const image = await firstFrame(uri)
-  const { width, height } = fitWithin(image.width(), image.height(), max)
+interface Size {
+  width: number
+  height: number
+}
+
+/** O pedaço da imagem que entra no desenho. */
+interface Piece extends Size {
+  x: number
+  y: number
+}
+
+/** Desenha o pedaço num tamanho novo e devolve os bytes no formato pedido. */
+function drawPiece(image: SkImage, from: Piece, { width, height }: Size, format: ImageFormat): Uint8Array {
   const surface = Skia.Surface.Make(width, height)
   if (!surface) throw new Error('Não foi possível ler a imagem.')
-  surface.getCanvas().drawImageRect(image, Skia.XYWHRect(0, 0, image.width(), image.height()), Skia.XYWHRect(0, 0, width, height), Skia.Paint())
-  const bytes = surface.makeImageSnapshot().encodeToBytes(ImageFormat.JPEG, JPEG_QUALITY)
-  const name = `fundo-${Date.now()}.jpg`
+  surface.getCanvas().drawImageRect(image, Skia.XYWHRect(from.x, from.y, from.width, from.height), Skia.XYWHRect(0, 0, width, height), Skia.Paint())
+  return surface.makeImageSnapshot().encodeToBytes(format, JPEG_QUALITY)
+}
+
+async function saveInCache(name: string, mimeType: string, bytes: Uint8Array): Promise<UploadFile & { size: number }> {
   const file = new File(Paths.cache, name)
   file.create({ overwrite: true })
   await file.write(bytes)
-  return { uri: file.uri, name, mimeType: 'image/jpeg', size: bytes.length }
+  return { uri: file.uri, name, mimeType, size: bytes.length }
+}
+
+/** Um JPEG novo com a imagem (o primeiro quadro, se ela anima) reduzida para caber em `max`. */
+export async function redrawImage(uri: string, max: Size): Promise<UploadFile & { size: number }> {
+  const image = await firstFrame(uri)
+  const whole = { x: 0, y: 0, width: image.width(), height: image.height() }
+  const bytes = drawPiece(image, whole, fitWithin(whole.width, whole.height, max), ImageFormat.JPEG)
+  return saveInCache(`fundo-${Date.now()}.jpg`, 'image/jpeg', bytes)
+}
+
+/** O maior quadrado do meio da imagem. */
+export function middleSquare(width: number, height: number): Piece {
+  const side = Math.min(width, height)
+  return { x: (width - side) / 2, y: (height - side) / 2, width: side, height: side }
+}
+
+/** Um PNG quadrado (guarda a transparência) com o meio da imagem, no tamanho `side`. */
+export async function squareImage(uri: string, side: number): Promise<UploadFile & { size: number }> {
+  const image = await firstFrame(uri)
+  const bytes = drawPiece(image, middleSquare(image.width(), image.height()), { width: side, height: side }, ImageFormat.PNG)
+  return saveInCache(`icone-${Date.now()}.png`, 'image/png', bytes)
 }

@@ -2,7 +2,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { mockHardwareBack } from '../../../../../tests/mocks/hardwareBack'
 import { useAuthStore } from '../../../auth/store/authStore'
 import { useToastStore } from '../../../../shared/store/toastStore'
-import { addMemberRole, deleteRole, removeRoleIcon, setRoleEmoji, updateRole } from '../../api/roles'
+import { addMemberRole, deleteRole, removeRoleIcon, setRoleEmoji, updateRole, uploadRoleIcon } from '../../api/roles'
+import { pickRoleIcon } from '../../lib/pickRoleIcon'
 import { Perm } from '../../lib/permissions'
 import { useServerMembersStore } from '../../store/serverMembersStore'
 import { useServerRolesStore } from '../../store/serverRolesStore'
@@ -12,7 +13,9 @@ import { RoleEditorScreen } from './RoleEditorScreen'
 jest.mock('expo-router', () => ({ useIsFocused: () => true, useRouter: () => ({ push: jest.fn() }) }))
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 jest.mock('../../api/members', () => ({ getServerDetail: jest.fn(() => new Promise(() => {})) }))
+jest.mock('../../lib/pickRoleIcon', () => ({ pickRoleIcon: jest.fn() }))
 jest.mock('../../api/roles', () => ({
+  uploadRoleIcon: jest.fn(),
   listServerRoles: jest.fn(() => new Promise(() => {})),
   updateRole: jest.fn(),
   setRoleEmoji: jest.fn(),
@@ -79,6 +82,29 @@ describe('RoleEditorScreen', () => {
     expect(await screen.findByLabelText('Cargo: Mods')).toBeOnTheScreen()
     await fireEvent.press(screen.getByRole('button', { name: 'Tirar ícone' }))
     await waitFor(() => expect(removeRoleIcon).toHaveBeenCalledWith('s1', 'mods'))
+  })
+
+  it('ícone por imagem: envia a escolhida; a que não serve diz o motivo', async () => {
+    const file = { uri: 'file:///a.png', name: 'a.png', mimeType: 'image/png' }
+    jest.mocked(pickRoleIcon).mockResolvedValueOnce({ error: 'Use uma imagem PNG, JPEG ou WebP.' }).mockResolvedValueOnce({ file })
+    jest.mocked(uploadRoleIcon).mockResolvedValue({ ...mods, icon_url: '/api/role-icons/x' })
+    await render(<RoleEditorScreen serverId="s1" roleId="mods" onBack={jest.fn()} />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar imagem' }))
+    await waitFor(() => expect(useToastStore.getState().current?.text).toBe('Use uma imagem PNG, JPEG ou WebP.'))
+    expect(uploadRoleIcon).not.toHaveBeenCalled()
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar imagem' }))
+    await waitFor(() => expect(uploadRoleIcon).toHaveBeenCalledWith('s1', 'mods', file))
+    expect(await screen.findByLabelText('Cargo: Mods')).toBeOnTheScreen()
+  })
+
+  it('cor livre: fora das prontas, pelo código, com a prévia no nome', async () => {
+    jest.mocked(updateRole).mockResolvedValue({ ...mods, color: 0xff8800 })
+    await render(<RoleEditorScreen serverId="s1" roleId="mods" onBack={jest.fn()} />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Escolher outra cor' }))
+    await fireEvent.changeText(screen.getByLabelText(/código/i), '#ff8800')
+    await waitFor(() => expect(screen.getByText('Mods')).toHaveStyle({ color: '#ff8800' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar alterações' }))
+    await waitFor(() => expect(updateRole).toHaveBeenCalledWith('s1', 'mods', { color: 0xff8800 }))
   })
 
   it('ícone recusado: o motivo em português', async () => {

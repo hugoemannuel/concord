@@ -1,7 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useCallback, useEffect, useState } from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
-import { legible } from '../../../shared/theme/legible'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { Nameplate } from '../../../shared/ui/Nameplate'
@@ -16,6 +15,7 @@ import { getServerDetail, type ServerDetail, type ServerMember } from '../api/me
 import { groupMembers } from '../lib/memberGroups'
 import { memberLook, type MemberLook } from '../lib/roleLook'
 import { RoleIcon } from './roles/RoleIcon'
+import { RoleName } from './roles/RoleName'
 
 interface MembersSheetProps {
   serverId: string
@@ -39,9 +39,7 @@ function MemberRow({ member, look, status, owner, onPress }: { member: ServerMem
       </View>
       <View style={styles.texts}>
         <View style={styles.nameLine}>
-          <Text numberOfLines={1} style={[styles.name, look.color ? { color: legible(look.color) } : null]}>
-            {name}
-          </Text>
+          <RoleName name={name} role={look.colorRole} style={styles.name} numberOfLines={1} />
           <UserServerTag userId={member.is_bot ? undefined : member.user_id} still />
           <RoleIcon role={look.iconRole} />
           {owner ? (
