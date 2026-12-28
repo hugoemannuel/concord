@@ -1,7 +1,9 @@
 import { useAuthStore } from '../../auth/store/authStore'
 import { useVoiceModerationOf } from '../hooks/useVoiceModeration'
 import { useCallSessionStore } from '../store/callSessionStore'
+import { voiceSpotOf, type VoiceSpot } from '../lib/voiceModeration'
 import { useParticipantsStore, voiceOf } from '../store/participantsStore'
+import { useVoiceListStore } from '../store/voiceListStore'
 import { VoiceModerationSection } from './VoiceModerationSection'
 
 interface CallVoiceModerationProps {
@@ -11,13 +13,21 @@ interface CallVoiceModerationProps {
   onDone: () => void
 }
 
-/** A moderação de voz na folha de alguém da call do servidor em que estou (o estado vem da própria call). */
-export function CallVoiceModeration({ serverId, userId, name, onDone }: CallVoiceModerationProps) {
+/** Na chamada em que estou o estado da voz vem dela mesma, que muda na hora. */
+function useSpotInMyCall(userId: string): VoiceSpot | null {
   const callId = useCallSessionStore((s) => s.callId)
   const channelId = useCallSessionStore((s) => s.channelId)
+  const here = useParticipantsStore((s) => s.people.some((p) => p.id === userId))
   const voice = useParticipantsStore((s) => voiceOf(s.voice, userId))
+  return callId && channelId && here ? { callId, channelId, voice } : null
+}
+
+/** A moderação de voz na folha de alguém da minha chamada ou de outro canal de voz do servidor aberto. */
+export function CallVoiceModeration({ serverId, userId, name, onDone }: CallVoiceModerationProps) {
   const meId = useAuthStore((s) => s.user?.id)
-  const spot = callId && channelId && userId !== meId ? { callId, channelId, voice } : null
+  const inMyCall = useSpotInMyCall(userId)
+  const calls = useVoiceListStore((s) => s.calls)
+  const spot = userId === meId ? null : (inMyCall ?? voiceSpotOf(Object.values(calls), userId))
   const moderation = useVoiceModerationOf(serverId, userId, spot)
   if (!moderation.spot) return null
   return <VoiceModerationSection spot={moderation.spot} userId={userId} name={name} powers={moderation.powers} targets={moderation.targets} onDone={onDone} />

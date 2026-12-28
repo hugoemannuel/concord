@@ -1,9 +1,14 @@
 import { Ionicons } from '@expo/vector-icons'
-import { StyleSheet, Text, View } from 'react-native'
-import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
+import { useState } from 'react'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
+import { useAuthStore } from '../../auth/store/authStore'
 import { LiveTag } from '../../call/components/LiveTag'
+import { UserAudioSheet } from '../../call/components/UserAudioSheet'
 import type { VoiceRosterMember } from '../../call/lib/voiceRoster'
+import { useSpeakingStore } from '../../call/store/speakingStore'
+import { useOpenProfile } from '../../profile/hooks/useOpenProfile'
 
 /** O ícone que mostra o estado da voz: ensurdecido pesa mais que silenciado; o do servidor fica em vermelho. */
 function voiceIcon(member: VoiceRosterMember): { name: keyof typeof Ionicons.glyphMap; label: string; color: string } | null {
@@ -13,23 +18,44 @@ function voiceIcon(member: VoiceRosterMember): { name: keyof typeof Ionicons.gly
   return null
 }
 
-/** Uma pessoa embaixo do canal de voz: foto (o GIF fica parado na lista), nome e microfone/fone. */
-export function VoiceMemberRow({ member }: { member: VoiceRosterMember }) {
+/**
+ * Uma pessoa embaixo do canal de voz: foto (o GIF fica parado na lista), nome, microfone/fone e o anel de quem fala
+ * (só sabemos no canal em que estou). Tocar abre o volume e a moderação dela; em mim, o meu perfil.
+ */
+export function VoiceMemberRow({ member, serverId }: { member: VoiceRosterMember; serverId: string }) {
+  const [open, setOpen] = useState(false)
+  const openProfile = useOpenProfile(serverId)
+  const isMe = useAuthStore((s) => s.user?.id === member.id)
+  const speaking = useSpeakingStore((s) => s.speaking.includes(member.id))
   const icon = voiceIcon(member)
-  const label = [member.display_name, icon?.label, member.live && 'ao vivo'].filter(Boolean).join(', ')
+  const label = [member.display_name, speaking && 'falando', icon?.label, member.live && 'ao vivo'].filter(Boolean).join(', ')
   return (
-    <View accessible accessibilityLabel={label} style={styles.row}>
-      <Avatar name={member.display_name} uri={member.avatar_url} size={24} decorationUrl={member.avatar_decoration_url} />
-      <Text style={styles.name} numberOfLines={1}>
-        {member.display_name}
-      </Text>
-      {member.live ? <LiveTag /> : null}
-      {icon ? <Ionicons name={icon.name} size={14} color={icon.color} /> : null}
-    </View>
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        onPress={() => (isMe ? openProfile(member.id) : setOpen(true))}
+        style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      >
+        <View style={[styles.ring, speaking && styles.speaking]}>
+          <Avatar name={member.display_name} uri={member.avatar_url} size={24} decorationUrl={member.avatar_decoration_url} />
+        </View>
+        <Text style={[styles.name, speaking && styles.nameSpeaking]} numberOfLines={1}>
+          {member.display_name}
+        </Text>
+        {member.live ? <LiveTag /> : null}
+        {icon ? <Ionicons name={icon.name} size={14} color={icon.color} /> : null}
+      </Pressable>
+      {open ? <UserAudioSheet user={member} serverId={serverId} onClose={() => setOpen(false)} /> : null}
+    </>
   )
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 32, paddingLeft: spacing.xxl + spacing.sm, paddingRight: spacing.sm },
-  name: { flex: 1, color: colors.textSecondary, fontSize: fontSize.sm, fontWeight: '500' }
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: MIN_TOUCH, marginLeft: spacing.xxl, paddingHorizontal: spacing.sm, borderRadius: radius.md },
+  pressed: { backgroundColor: colors.bgAccent },
+  ring: { borderRadius: radius.pill, borderWidth: 2, borderColor: 'transparent' },
+  speaking: { borderColor: colors.green },
+  name: { flex: 1, color: colors.textSecondary, fontSize: fontSize.sm, fontWeight: '500' },
+  nameSpeaking: { color: colors.textStrong }
 })
