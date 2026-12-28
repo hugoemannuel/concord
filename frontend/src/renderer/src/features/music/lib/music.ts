@@ -53,6 +53,13 @@ export const T20 = {
   seeMore: (hidden: number): string => `Ver mais (${hidden})`,
   seeLess: 'Ver menos'
 }
+/** A música que toca no player do YouTube (YouTubeMusicCard). */
+export const T21 = {
+  drag: 'Arraste para mover',
+  stop: 'Parar de ouvir',
+  resume: 'Voltar a ouvir',
+  blocked: 'Dê play no vídeo para ouvir junto.'
+}
 /** Bloco "Como usar" do cartão de perfil do Maestro (acompanha o /help do backend). */
 export const MAESTRO_HOWTO = {
   title: 'Como usar',

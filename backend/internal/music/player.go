@@ -25,8 +25,10 @@ type Notifier interface {
 }
 
 type PlayerDeps struct {
-	Source      Source
-	Prepare     func(ctx context.Context, path string, at time.Duration) (io.ReadCloser, error)
+	Source  Source
+	Prepare func(ctx context.Context, path string, at time.Duration) (io.ReadCloser, error)
+	// Embeddable: o vídeo abre no player oficial do YouTube (embed.go); nil = nunca.
+	Embeddable  func(ctx context.Context, videoID string) bool
 	NewOutput   func(ctx context.Context, callID, channelID string, src FrameSource) (Output, error)
 	Notify      Notifier
 	Now         func() time.Time
@@ -174,7 +176,7 @@ func (p *Player) handleEvent(e MixEvent) {
 		}
 		p.now = it
 		// Retomada: a faixa "começou" ResumeAt atrás (a barra do painel já andada).
-		p.nowStarted = p.deps.Now().Add(-it.ResumeAt)
+		p.nowStarted = p.deps.Now().Add(it.startDelay() - it.ResumeAt)
 		p.nextTag = ""
 		p.skipped = ""
 		p.votes.Reset()

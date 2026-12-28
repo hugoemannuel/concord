@@ -4,6 +4,7 @@ export const MAESTRO_NAME = 'Maestro'
 
 /** O Maestro entra na sala de mídia com a identidade `bot-music:<canal>` (bot.Identity no backend). */
 export const isMaestroIdentity = (id: string): boolean => id.startsWith('bot-music:')
+export const maestroIdentity = (channelId: string): string => `bot-music:${channelId}`
 
 /** Mensagem do Maestro ("music") ou a lista de comandos fixada ("music_commands"). */
 export const isMaestroMessageKind = (kind: string | null | undefined): boolean => kind === 'music' || kind === 'music_commands'
@@ -23,6 +24,12 @@ export const T18_TAG = 'BOT'
 export const T20 = {
   seeMore: (hidden: number): string => `Ver mais (${hidden})`,
   seeLess: 'Ver menos'
+}
+/** A música que toca no player do YouTube (YouTubeMusicDock). */
+export const T21 = {
+  stop: 'Parar de ouvir',
+  resume: 'Voltar a ouvir',
+  blocked: 'Dê play no vídeo para ouvir junto.'
 }
 /** Quantas músicas da fila o painel mostra antes do "Ver mais". */
 export const QUEUE_PREVIEW = 3
