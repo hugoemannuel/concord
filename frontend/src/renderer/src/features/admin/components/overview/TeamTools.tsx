@@ -26,19 +26,23 @@ export function TeamTools(): React.JSX.Element {
           </li>
         ))}
       </ul>
-      <h3 className="text-ds-sm font-semibold text-strong">Só pela API, ainda sem tela</h3>
-      <ul className="flex flex-col gap-2">
-        {API_ONLY_TOOLS.map((t) => (
-          <li key={t.label} className="flex flex-col gap-1 rounded-lg bg-surface p-3">
-            <span className="text-ds-sm text-normal">{t.label}</span>
-            {t.routes.map((r) => (
-              <code key={r} className="break-all text-ds-xs text-muted">
-                {r}
-              </code>
+      {API_ONLY_TOOLS.length > 0 && (
+        <>
+          <h3 className="text-ds-sm font-semibold text-strong">Só pela API, ainda sem tela</h3>
+          <ul className="flex flex-col gap-2">
+            {API_ONLY_TOOLS.map((t) => (
+              <li key={t.label} className="flex flex-col gap-1 rounded-lg bg-surface p-3">
+                <span className="text-ds-sm text-normal">{t.label}</span>
+                {t.routes.map((r) => (
+                  <code key={r} className="break-all text-ds-xs text-muted">
+                    {r}
+                  </code>
+                ))}
+              </li>
             ))}
-          </li>
-        ))}
-      </ul>
+          </ul>
+        </>
+      )}
     </section>
   )
 }

@@ -19,10 +19,18 @@ const ACTIONS: Record<string, string> = {
   'denuncia.reativacao': 'reativou (denúncia)',
   'denuncia.reabertura': 'reabriu a denúncia',
   'comunicado.testar': 'mandou um comunicado só para si',
-  'comunicado.enviar': 'mandou um comunicado'
+  'comunicado.enviar': 'mandou um comunicado',
+  'xp_event.agendar': 'agendou um evento de XP',
+  'xp_event.alterar': 'alterou um evento de XP',
+  'xp_event.cancelar': 'cancelou um evento de XP'
 }
 
-const TARGET_TYPES: Record<string, string> = { usuario: 'Conta', servidor: 'Servidor', comunicado: 'Comunicado' }
+const TARGET_TYPES: Record<string, string> = {
+  usuario: 'Conta',
+  servidor: 'Servidor',
+  comunicado: 'Comunicado',
+  evento_xp: 'Evento de XP'
+}
 
 export function actionLabel(action: string): string {
   return ACTIONS[action] ?? action
