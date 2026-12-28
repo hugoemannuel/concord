@@ -4,7 +4,7 @@ import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/th
 import { IconButton } from '../../../shared/ui/IconButton'
 import { Input } from '../../../shared/ui/Input'
 import { ModalSheet } from '../../../shared/ui/ModalSheet'
-import { stepVolume, volumePercent } from '../../call/lib/userVolume'
+import { VolumeSlider } from '../../call/components/VolumeSlider'
 import { useCallSessionStore } from '../../call/store/callSessionStore'
 import type { SoundboardSound } from '../api/soundboard'
 import { triggerSound } from '../lib/soundboardEvents'
@@ -55,16 +55,9 @@ function VolumeRow() {
   const volume = useSoundboardStore((s) => s.volume)
   const setVolume = useSoundboardStore((s) => s.setVolume)
   return (
-    <View style={styles.volume} accessible accessibilityRole="adjustable" accessibilityLabel="Volume da mesa" accessibilityValue={{ text: volumePercent(volume) }}>
+    <View style={styles.volume}>
       <Text style={styles.sectionTitle}>Volume da mesa</Text>
-      <View style={styles.volumeRow}>
-        <IconButton icon="remove" label="Diminuir volume da mesa" onPress={() => setVolume(stepVolume(volume, -1))} />
-        <View style={styles.track}>
-          <View style={[styles.fill, { width: `${volume * 100}%` }]} />
-        </View>
-        <IconButton icon="add" label="Aumentar volume da mesa" onPress={() => setVolume(stepVolume(volume, 1))} />
-        <Text style={styles.percent}>{volumePercent(volume)}</Text>
-      </View>
+      <VolumeSlider label="Volume da mesa" value={volume} onChange={setVolume} />
     </View>
   )
 }
@@ -109,9 +102,5 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
   soundName: { color: colors.textNormal, fontSize: fontSize.xs, fontWeight: '600', maxWidth: '100%' },
   empty: { color: colors.textMuted, fontSize: fontSize.sm },
-  volume: { gap: spacing.sm },
-  volumeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  track: { flex: 1, height: 8, borderRadius: radius.pill, backgroundColor: colors.bgAccent, overflow: 'hidden' },
-  fill: { height: '100%', backgroundColor: colors.brand },
-  percent: { width: 48, textAlign: 'right', color: colors.textNormal, fontSize: fontSize.sm, fontVariant: ['tabular-nums'] }
+  volume: { gap: spacing.sm }
 })

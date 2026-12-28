@@ -1,6 +1,7 @@
 import type { CallQuality } from './connectionQuality'
 import type { MicProcessing } from './micProcessing'
 import type { PublishAllowed } from './publishPermissions'
+import type { RemoteVolumes } from './userVolume'
 
 /**
  * `replaced`: a mesma conta entrou na chamada em outro aparelho e o LiveKit tirou este (DUPLICATE_IDENTITY).
@@ -21,8 +22,8 @@ export interface CallMedia {
   setMicProcessing(options: MicProcessing): Promise<void>
   /** Liga ou desliga o áudio que chega (fone). */
   setListening(on: boolean): void
-  /** Volume (0 a 1) de uma pessoa, só para mim; o fone desligado continua silenciando todo mundo. */
-  setUserVolume(userId: string, volume: number): void
+  /** O volume de cada voz e de cada transmissão, só para mim; o fone desligado continua silenciando todo mundo. */
+  setVolumes(volumes: RemoteVolumes): void
   /** Liga ou desliga a transmissão da minha tela (o sistema pede a permissão de captura); rejeita se ela for negada. */
   setScreenShareEnabled(on: boolean): Promise<void>
   /**

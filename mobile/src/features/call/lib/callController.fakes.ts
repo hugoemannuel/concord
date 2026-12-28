@@ -30,7 +30,7 @@ export function rig(over: Partial<ControllerDeps> = {}) {
     setMicEnabled: jest.fn().mockResolvedValue(undefined),
     setMicProcessing: jest.fn().mockResolvedValue(undefined),
     setListening: jest.fn(),
-    setUserVolume: jest.fn(),
+    setVolumes: jest.fn(),
     setScreenShareEnabled: jest.fn().mockResolvedValue(undefined),
     shareScreenAudio: jest.fn().mockResolvedValue(true),
     setCameraEnabled: jest.fn().mockResolvedValue(undefined),

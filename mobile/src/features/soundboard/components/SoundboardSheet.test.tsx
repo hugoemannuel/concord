@@ -57,9 +57,12 @@ describe('SoundboardSheet', () => {
     expect(screen.getByText('Nenhum som por aqui. Os sons são enviados pelo app do computador.')).toBeOnTheScreen()
   })
 
-  it('volume em passos de 10%', async () => {
+  it('o volume da mesa muda no controle, sem passar de 100%', async () => {
+    useSoundboardStore.setState({ volume: 0.9 })
     await render(<SoundboardSheet onClose={jest.fn()} />)
-    await fireEvent.press(screen.getByLabelText('Aumentar volume da mesa'))
-    expect(useSoundboardStore.getState().volume).toBe(0.9)
+    const slider = screen.getByRole('adjustable', { name: 'Volume da mesa' })
+    await fireEvent(slider, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } })
+    await fireEvent(slider, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } })
+    expect(useSoundboardStore.getState().volume).toBe(1)
   })
 })

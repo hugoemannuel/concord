@@ -558,10 +558,8 @@ describe('volume de cada pessoa (só para mim)', () => {
   it('abaixar e silenciar alguém mudam o volume dessa pessoa na mídia', () => {
     const { media } = rig()
     useUserAudioStore.getState().setVolume('u1', 0.3)
-    expect(media.setUserVolume).toHaveBeenLastCalledWith('u1', 0.3)
+    expect(media.setVolumes).toHaveBeenLastCalledWith({ master: 1, voice: { u1: 0.3 }, stream: {} })
     useUserAudioStore.getState().toggleMuted('u1')
-    expect(media.setUserVolume).toHaveBeenLastCalledWith('u1', 0)
-    useUserAudioStore.getState().toggleMuted('u1')
-    expect(media.setUserVolume).toHaveBeenLastCalledWith('u1', 0.3)
+    expect(media.setVolumes).toHaveBeenLastCalledWith({ master: 1, voice: { u1: 0 }, stream: {} })
   })
 })

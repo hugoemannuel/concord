@@ -9,7 +9,6 @@ import { useParticipantsStore, voiceOf } from '../store/participantsStore'
 import { usePublishStore } from '../store/publishStore'
 import { useConnectionQualityStore } from '../store/connectionQualityStore'
 import { useSpeakingStore } from '../store/speakingStore'
-import { useUserAudioStore } from '../store/userAudioStore'
 import { callErrorMessage, groupCallErrorMessage, refusalMessage } from './callErrors'
 import type { MediaConnection } from './callMedia'
 import { resyncCall } from './callResync'
@@ -22,8 +21,8 @@ import { mergeMediaPeers } from './mediaPeers'
 import type { PublishAllowed } from './publishPermissions'
 import { createScreenShareControl } from './screenShareControl'
 import { playSound } from './sounds/soundPlayer'
-import { outputVolume } from './userVolume'
 import { effectiveAudio } from './voiceState'
+import { bindVolumes } from './volumeSync'
 
 export type { ControllerDeps }
 
@@ -72,12 +71,7 @@ export function createCallController(deps: ControllerDeps) {
   deps.media.onPeers((peers) => onPeers(peers))
   deps.media.onPermissions((allowed) => onPermissions(allowed))
   deps.media.onQuality((id, quality) => useConnectionQualityStore.getState().set(id, quality))
-  // Volume e silenciar de cada pessoa (só para mim): manda para a mídia só quem mudou.
-  useUserAudioStore.subscribe(({ settings }, prev) => {
-    for (const [userId, audio] of Object.entries(settings)) {
-      if (audio !== prev.settings[userId]) deps.media.setUserVolume(userId, outputVolume(audio))
-    }
-  })
+  const unbindVolumes = bindVolumes(deps.media)
 
   /** A sala de mídia manda quem está nela: o Maestro entra e sai da lista por aqui. */
   function onPeers(peers: Record<string, string>): void {
@@ -340,6 +334,7 @@ export function createCallController(deps: ControllerDeps) {
   function dispose(): void {
     teardown.dispose()
     screen.dispose()
+    unbindVolumes()
   }
 
   return { joinChannel, callDm, joinGroup, connectIfNeeded, acceptIncoming, declineIncoming, leave, applyAudio, followMove, dispose, toggleScreenShare: screen.toggleScreenShare, watchScreen: screen.watchScreen, toggleCamera: camera.toggleCamera, flipCamera: camera.flipCamera }

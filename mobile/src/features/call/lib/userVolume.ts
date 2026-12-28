@@ -1,10 +1,19 @@
-/** Volume e "silenciar" de uma pessoa da chamada, só para mim (como no Discord e no desktop). Volume de 0 a 1. */
+/** Volume e "silenciar" de uma pessoa da chamada, só para mim (como no Discord e no desktop). */
 export interface UserAudio {
+  /** 0 a 2 (1 = 100%): acima de 100% é reforço, para quem fala baixo. */
   volume: number
   muted: boolean
 }
 
+/** Teto do volume de uma pessoa e da transmissão dela: 200%. */
+export const USER_VOLUME_MAX = 2
+
 export const DEFAULT_USER_AUDIO: UserAudio = { volume: 1, muted: false }
+
+const STREAM_PREFIX = 'screen:'
+
+/** Chave do som da transmissão de alguém: tem o volume dela, separado do da voz. */
+export const streamAudioKey = (userId: string): string => `${STREAM_PREFIX}${userId}`
 
 /** Volume que de fato sai no alto-falante para essa pessoa. */
 export function outputVolume(audio: UserAudio | undefined): number {
@@ -12,11 +21,41 @@ export function outputVolume(audio: UserAudio | undefined): number {
   return muted ? 0 : volume
 }
 
-export const clampVolume = (volume: number): number => Math.min(1, Math.max(0, volume))
+export const clampVolume = (volume: number, max = 1): number => Math.min(max, Math.max(0, volume))
 
 /** Um passo (de 10%) para cima (`1`) ou para baixo (`-1`). */
-export function stepVolume(volume: number, direction: 1 | -1): number {
-  return clampVolume(Math.round(volume * 10 + direction) / 10)
+export function stepVolume(volume: number, direction: 1 | -1, max = 1): number {
+  return clampVolume(Math.round(volume * 10 + direction) / 10, max)
 }
 
 export const volumePercent = (volume: number): string => `${Math.round(volume * 100)}%`
+
+/** O volume de cada som que chega. Quem não está na lista sai em 100%. */
+export interface RemoteVolumes {
+  /** Volume geral de saída, por cima do de cada um. */
+  master: number
+  /** Voz, por pessoa. */
+  voice: Record<string, number>
+  /** Som da transmissão, por quem transmite. */
+  stream: Record<string, number>
+}
+
+interface VolumeInput {
+  settings: Record<string, UserAudio>
+  master: number
+  /** Transmissões no ar e a única que eu quero ouvir (null = todas). */
+  sharers: string[]
+  soloId: string | null
+}
+
+/** Junta o que eu escolhi para cada pessoa, para cada transmissão e o "Ouvir só esta live". */
+export function remoteVolumes({ settings, master, sharers, soloId }: VolumeInput): RemoteVolumes {
+  const voice: Record<string, number> = {}
+  const stream: Record<string, number> = {}
+  for (const [key, audio] of Object.entries(settings)) {
+    if (key.startsWith(STREAM_PREFIX)) stream[key.slice(STREAM_PREFIX.length)] = outputVolume(audio)
+    else voice[key] = outputVolume(audio)
+  }
+  if (soloId !== null) for (const id of sharers) if (id !== soloId) stream[id] = 0
+  return { master, voice, stream }
+}

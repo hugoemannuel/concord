@@ -12,11 +12,15 @@ import { bindVoiceProcessing } from './voiceProcessingSync'
 import { findChannelCallId, setKnockDeps } from './knockFlow'
 import { playSound } from './sounds/soundPlayer'
 import { trackCallClock } from '../store/callClockStore'
+import { useUserAudioStore } from '../store/userAudioStore'
 
 // A sonda da telemetria anota em que etapa a entrada falhou e quando a voz caiu (docs/adr/0070).
 const media = connectionProbe.media(createLiveKitMedia())
 // Configurações > Voz e áudio valem desde a primeira captura e mudam na hora, até no meio da chamada.
 bindVoiceProcessing(media)
+// O volume de cada pessoa e o meu mudo ficam salvos no aparelho: quem fechou o app mudo volta mudo.
+void useUserAudioStore.getState().hydrate()
+void useVoiceControlsStore.getState().hydrate()
 // O cronômetro da chamada segue as fases da sessão (minimizar a tela não reinicia).
 trackCallClock()
 

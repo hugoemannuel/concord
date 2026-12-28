@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
+import { useScreenShareStore } from '../store/screenShareStore'
 import { useUserAudioStore } from '../store/userAudioStore'
 import { UserAudioSheet } from './UserAudioSheet'
 
@@ -11,15 +12,28 @@ const audio = () => useUserAudioStore.getState().get('u1')
 describe('UserAudioSheet', () => {
   beforeEach(() => useUserAudioStore.getState().reset())
 
-  it('abaixa e aumenta de 10 em 10% e mostra a porcentagem', async () => {
+  it('arrastar muda o volume, de 0 a 200%, e mostra a porcentagem', async () => {
     await render(<UserAudioSheet user={ana} onClose={jest.fn()} />)
     expect(screen.getByText('100%')).toBeOnTheScreen()
-    await fireEvent.press(screen.getByRole('button', { name: 'Diminuir volume' }))
-    await fireEvent.press(screen.getByRole('button', { name: 'Diminuir volume' }))
-    expect(audio().volume).toBe(0.8)
-    expect(screen.getByText('80%')).toBeOnTheScreen()
-    await fireEvent.press(screen.getByRole('button', { name: 'Aumentar volume' }))
-    expect(audio().volume).toBe(0.9)
+    const slider = screen.getByRole('adjustable', { name: 'Volume de Ana' })
+    await fireEvent(slider, 'layout', { nativeEvent: { layout: { width: 200 } } })
+    await fireEvent(slider, 'responderGrant', { nativeEvent: { locationX: 40 } })
+    expect(audio().volume).toBe(0.4)
+    await fireEvent(slider, 'responderMove', { nativeEvent: { locationX: 400 } })
+    expect(audio().volume).toBe(2)
+    expect(screen.getByText('200%')).toBeOnTheScreen()
+  })
+
+  it('quem está ao vivo ganha o volume da transmissão, separado da voz', async () => {
+    useScreenShareStore.getState().setSharers(['u1'])
+    await render(<UserAudioSheet user={ana} onClose={jest.fn()} />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Silenciar transmissão para você' }))
+    expect(useUserAudioStore.getState().get('screen:u1').muted).toBe(true)
+    expect(audio().muted).toBe(false)
+    // Subir o volume de uma transmissão silenciada volta a ouvir.
+    await fireEvent(screen.getByRole('adjustable', { name: /Volume da transmissão/ }), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } })
+    expect(useUserAudioStore.getState().get('screen:u1')).toEqual({ volume: 1.1, muted: false })
+    useScreenShareStore.getState().reset()
   })
 
   it('silencia só para mim e desfaz', async () => {

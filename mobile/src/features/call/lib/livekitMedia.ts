@@ -15,21 +15,23 @@ import { createScreenAudioShare } from './screenAudioShare'
 import { mediaOwner } from './screenIdentity'
 import { createScreenTracks } from './screenTracks'
 import { disableVideoStartBitrate } from './startBitrate'
+import type { RemoteVolumes } from './userVolume'
 
 // Os arquivos do app que falam com o SDK do LiveKit (ADR 0023): este, livekitScreen.tsx (que só desenha a
 // transmissão) e livekitScreenAudio.ts (o som da minha tela). Este fica fora da cobertura do Jest (módulo nativo): a
 // lógica toda está no callController e em remoteScreens.ts,
 // testado com uma CallMedia falsa. Provado no aparelho (PR B); a transmissão de tela ainda não (ADR 0027).
 
-// Volume de cada pessoa escolhido por mim (0 a 1); quem não está aqui fica em 1.
-const userVolumes = new Map<string, number>()
+// O que eu escolhi para cada voz e cada transmissão (até 200%); quem não está aqui fica em 100%.
+let volumes: RemoteVolumes = { master: 1, voice: {}, stream: {} }
 
 /** Volume 0 silencia quem chega (voz e transmissão) sem sair da sala: é o "fone" do painel do usuário. Com fone, vale o de cada pessoa. */
 const setRemoteVolume = (room: Room, listening: boolean): void => {
   room.remoteParticipants.forEach((p) => {
-    const volume = listening ? (userVolumes.get(mediaOwner(p.identity)) ?? 1) : 0
-    p.setVolume(volume)
-    p.setVolume(volume, Track.Source.ScreenShareAudio)
+    const master = listening ? volumes.master : 0
+    const id = mediaOwner(p.identity)
+    p.setVolume(master * (volumes.voice[id] ?? 1))
+    p.setVolume(master * (volumes.stream[id] ?? 1), Track.Source.ScreenShareAudio)
   })
 }
 
@@ -267,8 +269,8 @@ export function createLiveKitMedia(): CallMedia {
       listening = on
       if (room) setRemoteVolume(room, on)
     },
-    setUserVolume(userId, volume) {
-      userVolumes.set(userId, volume)
+    setVolumes(next) {
+      volumes = next
       if (room) setRemoteVolume(room, listening)
     },
     onSpeakers(listener) {
