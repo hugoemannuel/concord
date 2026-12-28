@@ -7,6 +7,7 @@ import { useAuthStore } from '../../auth/store/authStore'
 import { PresenceDot } from '../../friends/components/PresenceDot'
 import { CHOSEN_STATUS_META, presenceOfMe } from '../../friends/lib/presenceStatus'
 import { VoiceControls } from '../../voice/components/VoiceControls'
+import { StyledName } from './name/StyledName'
 
 interface UserPanelProps {
   onOpenSettings: () => void
@@ -28,9 +29,7 @@ export function UserPanel({ onOpenSettings, onOpenProfile }: UserPanelProps) {
             </View>
           </View>
           <View style={styles.names}>
-            <Text style={styles.name} numberOfLines={1}>
-              {user.display_name}
-            </Text>
+            <StyledName name={user.display_name} nameStyle={user.name_style} style={styles.name} />
             <Text style={styles.username} numberOfLines={1}>
               @{user.username}
             </Text>

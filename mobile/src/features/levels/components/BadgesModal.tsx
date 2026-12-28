@@ -1,8 +1,10 @@
-import { useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { useEffect, useState } from 'react'
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../shared/theme/tokens'
+import { Button } from '../../../shared/ui/Button'
 import { Sheet } from '../../../shared/ui/sheet/Sheet'
 import { SheetHeader } from '../../../shared/ui/sheet/SheetHeader'
+import { useAuthStore } from '../../auth/store/authStore'
 import type { Badge } from '../api/badges'
 import { badgeLabel, selectedBadge, visibleBadges } from '../lib/badges'
 import { HIDDEN_BADGES_HINT, hiddenBadgesTitle } from '../lib/hiddenBadges'
@@ -10,43 +12,68 @@ import { useBadgeStore, type BadgesModalTarget } from '../store/badgeStore'
 import { BadgeDetail } from './BadgeDetail'
 import { BadgeIcon } from './BadgeIcon'
 
+/** O que já foi conquistado, em grade; vazio e carregando também. */
+function EarnedGrid({ badges, loading, self, selected, onSelect }: { badges: Badge[]; loading: boolean; self: boolean; selected?: string; onSelect: (category: string) => void }) {
+  if (loading) return <ActivityIndicator accessibilityLabel="Carregando os badges" color={colors.brand} />
+  if (badges.length === 0) return <Text style={styles.empty}>{self ? 'Nenhum badge ainda. Eles aparecem conforme você usa a Salinha.' : 'Nenhum badge ainda.'}</Text>
+  return (
+    <View style={styles.grid}>
+      {badges.map((b) => (
+        <Pressable
+          key={b.category}
+          accessibilityRole="button"
+          accessibilityLabel={badgeLabel(b)}
+          accessibilityState={{ selected: selected === b.category }}
+          onPress={() => onSelect(b.category)}
+          style={[styles.cell, selected === b.category && styles.cellOn]}
+        >
+          <BadgeIcon category={b.category} tier={b.tier} rarity={b.rarity} size={40} value={b.value} />
+        </Pressable>
+      ))}
+    </View>
+  )
+}
+
 function ModalBody({ target }: { target: BadgesModalTarget }) {
   const entry = useBadgeStore((s) => s.byUser[target.userId])
   const [picked, setPicked] = useState<{ target: BadgesModalTarget; category: string } | null>(null)
   const visible = visibleBadges(entry?.badges)
   const current = selectedBadge(visible, target, picked)
   const hidden = hiddenBadgesTitle(entry?.hiddenRemaining)
-  const self = entry?.badges.some((b) => b.value !== undefined) ?? false
+  const me = useAuthStore((s) => s.user)
+  const self = me?.id === target.userId
+  const [settled, setSettled] = useState(false)
+  useEffect(() => {
+    let live = true
+    setSettled(false)
+    void useBadgeStore.getState().ensureBadges(target.userId).then(() => live && setSettled(true))
+    return () => {
+      live = false
+    }
+  }, [target.userId])
+  const viewMine = (): void => {
+    if (me) useBadgeStore.getState().openModal({ userId: me.id, name: me.display_name || me.username })
+  }
   return (
-    <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
-      {visible.length === 0 ? <Text style={styles.empty}>Nenhum badge ainda.</Text> : null}
-      <View style={styles.grid}>
-        {visible.map((b) => (
-          <Pressable
-            key={b.category}
-            accessibilityRole="button"
-            accessibilityLabel={badgeLabel(b)}
-            accessibilityState={{ selected: current?.category === b.category }}
-            onPress={() => setPicked({ target, category: b.category })}
-            style={[styles.cell, current?.category === b.category && styles.cellOn]}
-          >
-            <BadgeIcon category={b.category} tier={b.tier} rarity={b.rarity} size={40} value={b.value} />
-          </Pressable>
-        ))}
-      </View>
-      {current ? <BadgeDetail badge={current} self={self} ownerName={target.name} /> : null}
-      {hidden ? (
-        <View style={styles.hidden}>
-          <View style={styles.hiddenIcon}>
-            <Text style={styles.hiddenMark}>?</Text>
+    <>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+        <Text style={styles.empty}>{self ? 'Os badges aparecem conforme você usa a Salinha.' : `Explore os badges de ${target.name} ou veja os seus.`}</Text>
+        <EarnedGrid badges={visible} loading={!entry && !settled} self={self} selected={current?.category} onSelect={(category) => setPicked({ target, category })} />
+        {current ? <BadgeDetail badge={current} self={self} ownerName={target.name} streak={entry?.streak} /> : null}
+        {hidden ? (
+          <View style={styles.hidden}>
+            <View style={styles.hiddenIcon}>
+              <Text style={styles.hiddenMark}>?</Text>
+            </View>
+            <View style={styles.hiddenTexts}>
+              <Text style={styles.hiddenTitle}>{hidden}</Text>
+              <Text style={styles.hiddenHint}>{HIDDEN_BADGES_HINT}</Text>
+            </View>
           </View>
-          <View style={styles.hiddenTexts}>
-            <Text style={styles.hiddenTitle}>{hidden}</Text>
-            <Text style={styles.hiddenHint}>{HIDDEN_BADGES_HINT}</Text>
-          </View>
-        </View>
-      ) : null}
-    </ScrollView>
+        ) : null}
+      </ScrollView>
+      {!self && me ? <Button title="Ver seus badges" variant="secondary" onPress={viewMine} /> : null}
+    </>
   )
 }
 
@@ -54,9 +81,10 @@ function ModalBody({ target }: { target: BadgesModalTarget }) {
 export function BadgesModal() {
   const target = useBadgeStore((s) => s.modal)
   const close = useBadgeStore((s) => s.closeModal)
+  const self = useAuthStore((s) => s.user?.id === target?.userId)
   if (!target) return null
   return (
-    <Sheet closeLabel="Fechar badges" onClose={close} header={<SheetHeader title={`Badges de ${target.name}`} onClose={close} />}>
+    <Sheet closeLabel="Fechar badges" onClose={close} header={<SheetHeader title={self ? 'Seus badges' : `Badges de ${target.name}`} onClose={close} />}>
       <ModalBody target={target} />
     </Sheet>
   )

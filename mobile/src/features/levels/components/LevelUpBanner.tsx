@@ -4,7 +4,8 @@ import { StyleSheet, Text, View } from 'react-native'
 import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
-import { levelUpBanner } from '../lib/levelUpBanner'
+import { SantaHat } from '../../seasonal/components/SantaHat'
+import { levelUpBanner, milestoneFor } from '../lib/levelUpBanner'
 import { useLevelBannerStore } from '../store/levelBannerStore'
 import { LevelPill } from './LevelBadge'
 
@@ -38,7 +39,10 @@ export function LevelUpBanner() {
             {info.detail}
           </Text>
         </View>
-        <LevelPill level={banner.level} size="md" />
+        <View>
+          <LevelPill level={banner.level} size="md" />
+          {milestoneFor(banner.level, banner.previous) ? null : <SantaHat width={20} style={styles.hat} />}
+        </View>
       </View>
       {info.tierReveal ? (
         <Text style={[styles.reveal, { borderColor: `${info.color}88`, backgroundColor: `${info.color}cc` }]}>Nova faixa: {info.tierReveal}!</Text>
@@ -66,6 +70,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 0 }
   },
   texts: { flexShrink: 1, minWidth: 0 },
+  hat: { position: 'absolute', right: -8, top: -12 },
   headline: { color: colors.textStrong, fontSize: fontSize.sm, fontWeight: '700' },
   detail: { color: colors.textMuted, fontSize: fontSize.xs },
   reveal: {

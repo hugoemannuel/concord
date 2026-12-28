@@ -5,6 +5,7 @@ import { useStableCallback } from '../../../shared/hooks/useStableCallback'
 import { colors, spacing } from '../../../shared/theme/tokens'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
+import { ThemePanel } from '../../appearance/components/ThemePanel'
 import { useActivities } from '../../activity/hooks/useActivities'
 import { useFriendsStore } from '../../friends/store/friendsStore'
 import { usePresenceStore } from '../../friends/store/presenceStore'
@@ -84,9 +85,9 @@ export function DirectMessages({ onOpenConversation, onOpenFriends }: DirectMess
 
   const state = listState(status, conversations.length, visible.length + offered.length, searching)
   return (
-    <>
+    <View style={styles.list}>
+      <ThemePanel kind="side" />
       <FlatList
-        style={styles.list}
         data={visible}
         keyExtractor={(c) => c.id}
         keyboardShouldPersistTaps="handled"
@@ -96,7 +97,7 @@ export function DirectMessages({ onOpenConversation, onOpenFriends }: DirectMess
         ListFooterComponent={<OfferedFriends friends={offered} onOpenConversation={onOpenConversation} />}
       />
       {menu ? <ConversationMenuSheet {...menu} onClose={() => setMenu(null)} /> : null}
-    </>
+    </View>
   )
 }
 

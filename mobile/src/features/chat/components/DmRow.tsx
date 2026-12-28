@@ -3,6 +3,7 @@ import { useAuthStore } from '../../auth/store/authStore'
 import { groupCallSubtitle } from '../../call/lib/groupCalls'
 import { useGroupCallStore } from '../../call/store/groupCallStore'
 import { usePresenceStore } from '../../friends/store/presenceStore'
+import { peerNameStyle } from '../../personalNotes/lib/friendNameStyle'
 import { useFriendNicknameStore } from '../../personalNotes/store/friendNicknameStore'
 import type { ConversationSummary } from '../api/conversations'
 import { conversationSubtitle, conversationTitle } from '../lib/conversationList'
@@ -26,6 +27,7 @@ export const DmRow = memo(function DmRow({ conversation, onOpen, onMenu }: DmRow
   return (
     <ConversationRow
       title={title}
+      titleStyle={peerNameStyle(other, nicknames)}
       subtitle={groupCallSubtitle(call) ?? conversationSubtitle(conversation)}
       avatarUri={conversation.type === 'group' ? conversation.icon_url : other?.avatar_url}
       decorationUrl={other?.avatar_decoration_url}

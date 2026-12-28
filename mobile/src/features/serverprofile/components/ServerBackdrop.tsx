@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Image, StyleSheet, View } from 'react-native'
 import { colors, radius } from '../../../shared/theme/tokens'
+import { ThemePanel } from '../../appearance/components/ThemePanel'
 import { useServerLook } from '../hooks/useServerLook'
 import { useServerProfile } from '../hooks/useServerProfile'
 import { coverFrame, type Size } from '../lib/coverFrame'
@@ -46,11 +47,21 @@ export function BackdropArt({ look, blurScale }: BackdropArtProps) {
   )
 }
 
-/** O fundo que o servidor escolheu, atrás da lista de canais e do chat dele, com a borda. Quem desligou em Aparência não vê. */
-export function ServerBackdrop({ serverId, rounded = false }: { serverId: string | undefined; rounded?: boolean }) {
+interface ServerBackdropProps {
+  serverId: string | undefined
+  /** Onde fica: a lista de canais ("side") ou o chat. */
+  panel?: 'chat' | 'side'
+  rounded?: boolean
+}
+
+/**
+ * O fundo que o servidor escolheu, atrás da lista de canais e do chat dele, com a borda. Sem ele, ou para quem desligou
+ * em Aparência, o do tema da pessoa.
+ */
+export function ServerBackdrop({ serverId, panel = 'chat', rounded = false }: ServerBackdropProps) {
   useServerProfile(serverId)
   const look = useServerLook(serverId)
-  if (!look) return null
+  if (!look) return <ThemePanel kind={panel} />
   return (
     <>
       <BackdropArt look={look} />

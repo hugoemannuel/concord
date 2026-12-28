@@ -25,6 +25,7 @@ import { useInvitePreviewCache } from '../store/invitePreviewCacheStore'
 import { useOfficialServerStore } from '../../oficial/store/officialServerStore'
 import { resetPlugins } from '../../plugins/store/resetPlugins'
 import { useProfileCardStore } from '../../profile/store/profileCardStore'
+import { useNameStyleStore } from '../../profile/store/nameStyleStore'
 import { resetProposals } from '../../proposals/store/resetProposals'
 import { useSalinhasStore } from '../../salinhasEmJogo/store/salinhasStore'
 import { useCustomThemesStore } from '../../appearance/store/customThemesStore'
@@ -74,6 +75,7 @@ export function useResetOnSignOut(): void {
     useVoiceChannelsStore.getState().reset()
     useSeenUntilStore.getState().reset()
     useProfileCardStore.getState().reset()
+    useNameStyleStore.getState().reset()
     useLevelStore.getState().reset()
     useBadgeStore.getState().reset()
     useSearchStore.getState().close()

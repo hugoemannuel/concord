@@ -1,10 +1,10 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../../shared/theme/tokens'
 import { styleEdits, type RoleDraft, type RoleEdits } from '../../lib/roleEdits'
-import type { ColoredRole } from '../../lib/roleInk'
+import { StyledName } from '../../../profile/components/name/StyledName'
+import { roleInk, type ColoredRole } from '../../lib/roleInk'
 import type { RoleColorStyle } from '../../lib/roleLook'
 import { ColorChoice } from './ColorChoice'
-import { RoleName } from './RoleName'
 
 const STYLES: { id: RoleColorStyle; label: string }[] = [
   { id: 'solid', label: 'Lisa' },
@@ -59,7 +59,7 @@ export function RoleColorField({ draft, onChange }: { draft: RoleDraft; onChange
       <StyleTabs value={draft.colorStyle} onPick={pickStyle} />
       {draft.colorStyle === 'solid' ? <ColorChoice label="Cor do cargo" value={draft.color} none onPick={(c) => onChange('color', c)} /> : null}
       {draft.colorStyle === 'gradient' ? <GradientColors draft={draft} onChange={onChange} /> : null}
-      <RoleName name={draft.name.trim() || 'Nome'} role={drawn(draft)} style={styles.preview} numberOfLines={1} />
+      <StyledName name={draft.name.trim() || 'Nome'} nameStyle={null} roleColors={roleInk(drawn(draft))} style={styles.preview} />
       <Text style={styles.hint}>
         O nome de quem tem o cargo aparece com essa cor (vale a do cargo mais alto que tem cor).
         {draft.colorStyle === 'solid' ? '' : ' Quem usa uma versão antiga do app vê só a primeira cor.'}

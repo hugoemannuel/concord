@@ -4,6 +4,8 @@ import { getOrCreateConversationWith } from '../../chat/api/conversations'
 import { acceptFriendRequest, sendFriendRequest } from '../../friends/api/friends'
 import { useFriendsStore } from '../../friends/store/friendsStore'
 import { useToastStore } from '../../../shared/store/toastStore'
+import { useServerMembersStore } from '../../servers/store/serverMembersStore'
+import { useServersStore } from '../../servers/store/serversStore'
 import type { ProfileData } from '../lib/profileTypes'
 import { ProfileActions } from './ProfileActions'
 
@@ -11,6 +13,8 @@ jest.mock('react-native-safe-area-context', () => ({ ...jest.requireActual('reac
 
 jest.mock('expo-secure-store')
 jest.mock('../../chat/api/conversations', () => ({ getOrCreateConversationWith: jest.fn().mockResolvedValue({ id: 'dm1' }) }))
+jest.mock('../../servers/api/servers')
+jest.mock('../../servers/api/roles')
 jest.mock('../../friends/api/friends', () => ({
   listFriends: jest.fn().mockResolvedValue([]),
   listPending: jest.fn().mockResolvedValue([]),
@@ -35,6 +39,25 @@ describe('ProfileActions', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Status: Não perturbe' }))
     expect(screen.getByRole('radio', { name: 'Invisível' })).toBeOnTheScreen()
     expect(screen.queryByRole('button', { name: 'Copiar perfil' })).toBeNull()
+  })
+
+  it('no meu perfil: "Editar perfil" abre o perfil que está na tela (o global ou o do servidor)', async () => {
+    const onEditProfile = jest.fn()
+    const { rerender } = await render(<ProfileActions profile={{ ...bia, id: 'me' }} {...props} onEditProfile={onEditProfile} />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Editar perfil' }))
+    expect(onEditProfile).toHaveBeenLastCalledWith(undefined)
+    await rerender(<ProfileActions profile={{ ...bia, id: 'me' }} {...props} ownProfileServerId="s1" onEditProfile={onEditProfile} />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Editar perfil' }))
+    expect(onEditProfile).toHaveBeenLastCalledWith('s1')
+    expect(screen.queryByRole('button', { name: 'Alterar apelido' })).toBeNull()
+  })
+
+  it('aberto de um servidor em que posso trocar o meu apelido: "Alterar apelido"', async () => {
+    useServersStore.setState({ servers: [{ id: 's1', name: 'BH', owner_id: 'me' }] as never })
+    useServerMembersStore.setState({ byServer: { s1: [{ user_id: 'me', username: 'ana', display_name: 'Ana', nickname: 'Aninha', role_ids: [] }] as never } })
+    await render(<ProfileActions profile={{ ...bia, id: 'me' }} {...props} shownServerId="s1" />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Alterar apelido' }))
+    expect(screen.getByLabelText('Apelido').props.value).toBe('Aninha')
   })
 
   it('de outra pessoa: mensagem, amizade e mais', async () => {

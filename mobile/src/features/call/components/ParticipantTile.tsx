@@ -3,6 +3,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
 import { MaestroAvatar } from '../../music/components/MaestroAvatar'
+import { StyledName } from '../../profile/components/name/StyledName'
 import { callAvatarAnimate } from '../lib/callAvatarMotion'
 import { CallAvatar } from './CallAvatar'
 import type { CallUser, VoiceState } from '../lib/callTypes'
@@ -72,9 +73,7 @@ export function ParticipantTile({ user, speaking, voice, live = false, onWatch, 
       {video ? null : user.is_bot ? <MaestroAvatar size={avatarSize} /> : <CallAvatar name={user.display_name} uri={user.avatar_url} size={avatarSize} speaking={callAvatarAnimate({ speaking: talking })} decorationUrl={user.avatar_decoration_url} />}
       <View style={styles.nameBadge}>
         {off ? <Ionicons name={OFF_ICON[state] ?? 'volume-mute'} size={14} color={colors.textDanger} /> : null}
-        <Text style={styles.name} numberOfLines={1}>
-          {user.display_name}
-        </Text>
+        <StyledName name={user.display_name} userId={user.id} nameStyle={user.name_style} style={styles.name} />
       </View>
       {live ? <LiveBadge name={user.display_name} onWatch={onWatch} /> : null}
       {badge}

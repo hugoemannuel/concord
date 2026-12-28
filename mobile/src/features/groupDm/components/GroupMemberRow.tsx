@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { IconButton } from '../../../shared/ui/IconButton'
 import { Nameplate } from '../../../shared/ui/Nameplate'
 import type { ConversationPerson } from '../../chat/api/conversations'
 import { ConversationAvatar } from '../../chat/components/ConversationAvatar'
+import { StyledName } from '../../profile/components/name/StyledName'
 import { STATUS_LABEL, type PresenceStatus } from '../../friends/lib/presenceStatus'
 
 interface GroupMemberRowProps {
@@ -26,9 +27,7 @@ export function GroupMemberRow({ member, status, owner, onOpenProfile, onRemove 
       <Nameplate url={member.nameplate_url} fade={colors.bgFloating} />
       <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={!onOpenProfile} onPress={onOpenProfile} style={({ pressed }) => [styles.person, pressed && styles.pressed]}>
         <ConversationAvatar name={name} uri={member.avatar_url} decorationUrl={member.avatar_decoration_url} status={status} cutout={colors.bgFloating} />
-        <Text style={[styles.name, status === 'offline' && styles.offline]} numberOfLines={1}>
-          {name}
-        </Text>
+        <StyledName name={name} userId={member.id} nameStyle={member.name_style} style={[styles.name, status === 'offline' && styles.offline]} />
         {owner ? <Ionicons testID="dono-do-grupo" name="ribbon" size={16} color={colors.yellow} /> : null}
       </Pressable>
       {onRemove ? <IconButton icon="close" label={`Remover ${name} do grupo`} onPress={onRemove} /> : null}

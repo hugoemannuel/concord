@@ -26,6 +26,8 @@ import { BoostBanner } from '../../src/features/levels/components/BoostBanner'
 import { useXpStatusEvents } from '../../src/features/levels/hooks/useXpStatusEvents'
 import { LevelSceneOverlay } from '../../src/features/levels/components/LevelSceneOverlay'
 import { LevelUpBanner } from '../../src/features/levels/components/LevelUpBanner'
+import { ImageCropHost } from '../../src/features/profile/components/crop/ImageCropHost'
+import { SeasonalDecor } from '../../src/features/seasonal/components/SeasonalDecor'
 import { ServerLevelUpOverlay } from '../../src/features/serverlevel/components/ServerLevelUpOverlay'
 import { ServerProfileHost } from '../../src/features/serverprofile/components/ServerProfileHost'
 import { XpEventBanner } from '../../src/features/xpEvents/components/XpEventBanner'
@@ -43,6 +45,8 @@ export default function AppLayout() {
       <EmailVerifyBanner />
       <XpEventBanner />
       <Stack screenLayout={screenShell} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bgPrimary } }} />
+      {/* Neve, pisca-pisca, trenó e presentes, só com o tema de Natal (ADR 0101). */}
+      <SeasonalDecor />
       <LevelSceneOverlay />
       <ServerLevelUpOverlay />
       <LevelUpBanner />
@@ -85,6 +89,8 @@ export default function AppLayout() {
       <PublishMatchHost />
       {/* Cartão, tag e nível dos servidores em tempo real. */}
       <ServerProfileHost />
+      {/* "Editar imagem" das telas que escolhem foto. */}
+      <ImageCropHost />
     </View>
   )
 }

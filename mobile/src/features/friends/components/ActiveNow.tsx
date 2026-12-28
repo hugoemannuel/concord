@@ -5,6 +5,7 @@ import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { joinFriendCall } from '../../call/lib/joinFriendCall'
 import { useVoiceChannelsStore } from '../../call/store/voiceChannelsStore'
+import { StyledName } from '../../profile/components/name/StyledName'
 import { useServersStore } from '../../servers/store/serversStore'
 import type { Friend } from '../api/friends'
 import { inCallCount, joinFriendCallLabel, voiceCardLine } from '../lib/activeVoiceCopy'
@@ -47,9 +48,7 @@ function ActiveVoiceCard({ item }: { item: FriendInVoice }) {
       <View style={styles.person}>
         <Avatar name={friend.display_name} uri={friend.avatar_url} size={40} decorationUrl={friend.avatar_decoration_url} />
         <View style={styles.texts}>
-          <Text style={styles.name} numberOfLines={1}>
-            {friend.display_name}
-          </Text>
+          <StyledName name={friend.display_name} userId={friend.id} nameStyle={friend.name_style} style={styles.name} />
           <View style={styles.place}>
             <Ionicons name="volume-medium" size={14} color={colors.green} />
             <Text style={styles.line} numberOfLines={1}>
