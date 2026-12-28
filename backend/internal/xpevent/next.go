@@ -6,14 +6,14 @@ import "time"
 // ano, então sempre acha).
 const maxHolidayLookahead = 400
 
-// next: o evento que começa primeiro depois de now, entre os sorteados
-// agendados e o próximo feriado (manual começa na hora, nunca é futuro).
+// next: o evento que começa primeiro depois de now, entre os agendados
+// (sorteados ou manuais futuros) e o próximo feriado.
 func (s *Service) next(now time.Time) (Event, bool) {
 	best, found := nextHoliday(now, s.loc)
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	for _, e := range s.pending {
-		if e.Manual || !e.StartsAt.After(now) {
+		if !e.StartsAt.After(now) {
 			continue
 		}
 		if !found || e.StartsAt.Before(best.StartsAt) {
