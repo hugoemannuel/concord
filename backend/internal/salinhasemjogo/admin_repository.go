@@ -45,10 +45,7 @@ var adminLikeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
 // AdminList devolve uma página de partidas filtradas, das mais recentes para as mais antigas.
 func (r *AdminRepository) AdminList(ctx context.Context, f AdminFilter) (AdminMatchPage, error) {
-	pattern := ""
-	if f.Query != "" {
-		pattern = "%" + adminLikeEscaper.Replace(f.Query) + "%"
-	}
+	pattern := adminSearchPattern(f.Query)
 	offset := (f.Page - 1) * AdminPageSize
 	rows, err := r.db.Query(ctx, adminMatchSelect+`
 		WHERE ($1 = '' OR m.status = $1)
@@ -68,6 +65,17 @@ func (r *AdminRepository) AdminList(ctx context.Context, f AdminFilter) (AdminMa
 	if err != nil {
 		return AdminMatchPage{}, fmt.Errorf("ler partidas admin: %w", err)
 	}
+	return sliceAdminPage(items), nil
+}
+
+func adminSearchPattern(query string) string {
+	if query == "" {
+		return ""
+	}
+	return "%" + adminLikeEscaper.Replace(query) + "%"
+}
+
+func sliceAdminPage(items []AdminMatchRow) AdminMatchPage {
 	hasMore := len(items) > AdminPageSize
 	if hasMore {
 		items = items[:AdminPageSize]
@@ -75,31 +83,46 @@ func (r *AdminRepository) AdminList(ctx context.Context, f AdminFilter) (AdminMa
 	if items == nil {
 		items = []AdminMatchRow{}
 	}
-	return AdminMatchPage{Items: items, HasMore: hasMore}, nil
+	return AdminMatchPage{Items: items, HasMore: hasMore}
 }
 
 // AdminDetail devolve a partida com os lugares preenchidos.
 func (r *AdminRepository) AdminDetail(ctx context.Context, id string) (AdminMatchDetail, error) {
-	rows, err := r.db.Query(ctx, adminMatchSelect+` WHERE m.id = $1::uuid`, id)
+	row, err := r.loadAdminDetailRow(ctx, id)
 	if err != nil {
-		return AdminMatchDetail{}, fmt.Errorf("detalhe partida admin: %w", err)
-	}
-	row, err := pgx.CollectExactlyOneRow(rows, scanAdminMatchRow)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return AdminMatchDetail{}, ErrNotFound
-	}
-	if err != nil {
-		return AdminMatchDetail{}, fmt.Errorf("detalhe partida admin: %w", err)
+		return AdminMatchDetail{}, err
 	}
 	seatsMap, err := NewRepository(r.db).seatViews(ctx, []string{id})
 	if err != nil {
 		return AdminMatchDetail{}, err
 	}
-	seats := seatsMap[id]
+	return buildAdminDetail(row, seatsMap[id]), nil
+}
+
+func (r *AdminRepository) loadAdminDetailRow(ctx context.Context, id string) (AdminMatchRow, error) {
+	rows, err := r.db.Query(ctx, adminMatchSelect+` WHERE m.id = $1::uuid`, id)
+	if err != nil {
+		return AdminMatchRow{}, fmt.Errorf("detalhe partida admin: %w", err)
+	}
+	row, err := pgx.CollectExactlyOneRow(rows, scanAdminMatchRow)
+	if err != nil {
+		return AdminMatchRow{}, mapAdminDetailErr(err)
+	}
+	return row, nil
+}
+
+func mapAdminDetailErr(err error) error {
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrNotFound
+	}
+	return fmt.Errorf("detalhe partida admin: %w", err)
+}
+
+func buildAdminDetail(row AdminMatchRow, seats []SeatView) AdminMatchDetail {
 	if seats == nil {
 		seats = []SeatView{}
 	}
-	return AdminMatchDetail{AdminMatchRow: row, Seats: seats}, nil
+	return AdminMatchDetail{AdminMatchRow: row, Seats: seats}
 }
 
 // DeleteMatch remove a partida (os lugares caem por ON DELETE CASCADE).

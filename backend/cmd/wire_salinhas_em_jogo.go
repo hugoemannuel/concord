@@ -81,6 +81,14 @@ func (r salinhasPostRemover) CountPosts(ctx context.Context, matchID string) (in
 	return n, err
 }
 
+type deletedBotPost struct {
+	id, channelID, serverID string
+}
+
+type messageDeletePublisher interface {
+	PublishMessageDelete(event message.DeleteEvent)
+}
+
 func (r salinhasPostRemover) DeletePosts(ctx context.Context, matchID string) (int, error) {
 	pattern := "%" + salinhasemjogo.MatchPath + matchID + "%"
 	rows, err := r.db.Query(ctx, `
@@ -97,23 +105,33 @@ func (r salinhasPostRemover) DeletePosts(ctx context.Context, matchID string) (i
 		return 0, err
 	}
 	defer rows.Close()
-	type deletedMsg struct {
-		id, channelID, serverID string
+	deleted, err := collectDeletedPosts(rows)
+	if err != nil {
+		return len(deleted), err
 	}
-	var deleted []deletedMsg
+	emitDeletedPosts(r.hub, deleted)
+	return len(deleted), nil
+}
+
+func collectDeletedPosts(rows interface {
+	Next() bool
+	Scan(dest ...any) error
+	Err() error
+}) ([]deletedBotPost, error) {
+	var deleted []deletedBotPost
 	for rows.Next() {
-		var d deletedMsg
+		var d deletedBotPost
 		if err := rows.Scan(&d.id, &d.channelID, &d.serverID); err != nil {
-			return len(deleted), err
+			return deleted, err
 		}
 		deleted = append(deleted, d)
 	}
-	if err := rows.Err(); err != nil {
-		return len(deleted), err
-	}
+	return deleted, rows.Err()
+}
+
+func emitDeletedPosts(hub messageDeletePublisher, deleted []deletedBotPost) {
 	for _, d := range deleted {
 		chID := d.channelID
-		r.hub.PublishMessageDelete(message.DeleteEvent{ChannelID: &chID, ServerID: d.serverID, MessageID: d.id})
+		hub.PublishMessageDelete(message.DeleteEvent{ChannelID: &chID, ServerID: d.serverID, MessageID: d.id})
 	}
-	return len(deleted), nil
 }
