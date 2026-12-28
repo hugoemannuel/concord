@@ -24,6 +24,7 @@ import { ServerProfileHost } from '../../src/features/serverprofile/components/S
 import { XpEventBanner } from '../../src/features/xpEvents/components/XpEventBanner'
 import { colors } from '../../src/shared/theme/tokens'
 import { OfflineBanner } from '../../src/shared/ui/OfflineBanner'
+import { ScreenShell } from '../../src/shared/ui/ScreenShell'
 
 // Coluna única como o app web/desktop (ADR 0007): a lista é a tela principal e o canal abre por cima.
 export default function AppLayout() {
@@ -35,7 +36,7 @@ export default function AppLayout() {
       <AppUpdateBanner />
       <EmailVerifyBanner />
       <XpEventBanner />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bgPrimary } }} />
+      <Stack screenLayout={({ children }) => <ScreenShell>{children}</ScreenShell>} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bgPrimary } }} />
       <LevelSceneOverlay />
       <LevelUpBanner />
       <BadgeUnlockToast />

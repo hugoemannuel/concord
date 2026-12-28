@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { IconButton } from '../../../shared/ui/IconButton'
+import { KeyboardScreen } from '../../../shared/ui/KeyboardScreen'
 import { getOrCreateConversationWith } from '../../chat/api/conversations'
 import type { OpenConversationArgs } from '../../chat/components/DirectMessages'
 import type { Friend } from '../api/friends'
@@ -41,7 +41,6 @@ const EMPTY: Record<Exclude<FriendsTab, 'add'>, string> = {
 export function FriendsScreen({ onBack, onOpenConversation, onOpenProfile, initialTab = 'online' }: FriendsScreenProps) {
   // Ao vivo quem cuida é o useFriendsLive (sempre ligado); abrir a tela relê, para garantir.
   useEffect(() => void useFriendsStore.getState().load(), [])
-  const { top } = useSafeAreaInsets()
   const realFriends = useFriendsStore((s) => s.friends)
   const nicknames = useFriendNicknameStore((s) => s.nicknames)
   // Aqui todo nome é o apelido que dei; quem é de verdade aparece no perfil.
@@ -153,7 +152,7 @@ export function FriendsScreen({ onBack, onOpenConversation, onOpenProfile, initi
   }
 
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={top}>
+    <KeyboardScreen style={styles.screen}>
       <View style={styles.header}>
         <IconButton icon="arrow-back" label="Voltar" onPress={onBack} />
         <Text style={styles.title}>Amigos</Text>
@@ -181,7 +180,7 @@ export function FriendsScreen({ onBack, onOpenConversation, onOpenProfile, initi
         </View>
       ) : null}
       <ScrollView keyboardShouldPersistTaps="handled">{body()}</ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardScreen>
   )
 }
 

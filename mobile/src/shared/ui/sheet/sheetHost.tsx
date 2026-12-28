@@ -20,8 +20,12 @@ const ScreenFocusContext = createContext(true)
 /** Há onde desenhar as folhas? Sem isso (teste de uma tela solta) a folha sai no lugar em que foi escrita. */
 export const useHasSheetHost = (): boolean => useContext(HostContext) !== null
 
-/** Há uma folha por cima? O teclado que abriu é dela, e a tela de baixo não se mexe. */
-export const useCoveredBySheet = (): boolean => useContext(CoveredContext)
+/** Esta tela está na frente, sem outra tela nem folha por cima? Só então o teclado que abriu é dela. */
+export function useScreenInFront(): boolean {
+  const covered = useContext(CoveredContext)
+  const focused = useContext(ScreenFocusContext)
+  return focused && !covered
+}
 
 const upsert = (list: SheetEntry[], entry: SheetEntry): SheetEntry[] =>
   list.some((e) => e.id === entry.id) ? list.map((e) => (e.id === entry.id ? entry : e)) : [...list, entry]

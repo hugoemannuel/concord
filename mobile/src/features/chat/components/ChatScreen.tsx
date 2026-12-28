@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
-import { KeyboardAvoidingView, Platform, StyleSheet } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { StyleSheet } from 'react-native'
 import { colors } from '../../../shared/theme/tokens'
+import { KeyboardScreen } from '../../../shared/ui/KeyboardScreen'
 import { useActiveRoom } from '../hooks/useActiveRoom'
 import { useChatActions } from '../hooks/useChatActions'
 import { useRoomMessages, type ChatTarget } from '../hooks/useRoomMessages'
@@ -72,9 +72,6 @@ export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile
   const { messages, status, hasMore, loadMore, send, retry, patchMessage, dropMessage } = useRoomMessages({ kind: target, id })
   const { meId, permissions, actions, listRef, rowActions, textInfo, typing, composer } = useChatActions({ target: { kind: target, id }, serverId, messages, send, patchMessage, dropMessage })
   useSuperBursts({ kind: target, id }, messages)
-  // O layout do app tem paddingTop (área segura): o KeyboardAvoidingView mede a posição relativa ao pai
-  // e não a conta, então sem este deslocamento o campo de envio ficava atrás do teclado.
-  const { top } = useSafeAreaInsets()
   const room = `${target}:${id}`
   const viewOnceAllowed = useViewOnceAllowed(room, serverId)
   const disappearing = useRoomDisappearing(room, serverId)
@@ -84,11 +81,7 @@ export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile
   useSearchJump(room, status === 'ready', rowActions.jumpTo)
   const clock = target === 'conversation' ? <DisappearingButton conversationId={id} current={disappearing} /> : <ChannelDisappearingMark seconds={disappearing} />
   return (
-    <KeyboardAvoidingView
-      style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={top}
-    >
+    <KeyboardScreen style={styles.screen}>
       <ServerBackdrop serverId={serverId} />
       <ChatTop
         kind={target}
@@ -134,7 +127,7 @@ export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile
       </RulesGate>
       <SuperReactionBursts />
       <MessageActionsLayer actions={actions} meId={meId} permissions={permissions} serverId={target === 'channel' ? serverId : undefined} />
-    </KeyboardAvoidingView>
+    </KeyboardScreen>
   )
 }
 

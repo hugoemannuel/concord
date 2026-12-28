@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react'
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View, type TextInputInstance } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { ScrollView, StyleSheet, Text, TextInput, View, type TextInputInstance } from 'react-native'
 import { colors, fontSize, MAX_CONTENT_WIDTH, radius, spacing } from '../../../shared/theme/tokens'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { Input } from '../../../shared/ui/Input'
+import { KeyboardScreen } from '../../../shared/ui/KeyboardScreen'
 import { AttachMenu } from '../../chat/components/AttachMenu'
 import { ChannelHeader } from '../../chat/components/ChannelHeader'
 import { ComposerAttachments } from '../../chat/components/ComposerAttachments'
@@ -44,7 +44,6 @@ interface PostFormScreenProps {
 export function PostFormScreen({ channelId, forumName, serverId, onCreated, onBack }: PostFormScreenProps) {
   const form = usePostForm({ channelId, serverId, onCreated })
   const [picking, setPicking] = useState(false)
-  const { top } = useSafeAreaInsets()
   const { composer, attachments, settings } = form
   const input = useRef<TextInputInstance>(null)
   /** Como no campo do chat: o cursor vai para depois da menção, no próximo quadro (com o texto novo já no campo). */
@@ -53,7 +52,7 @@ export function PostFormScreen({ channelId, forumName, serverId, onCreated, onBa
     if (caret !== null) requestAnimationFrame(() => input.current?.setSelection?.(caret, caret))
   }
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={top}>
+    <KeyboardScreen style={styles.screen}>
       <ChannelHeader name="Novo post" prefix="" subtitle={forumName} onBack={onBack} />
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         {settings?.guidelines ? <Banner tone="info" message={settings.guidelines} /> : null}
@@ -85,7 +84,7 @@ export function PostFormScreen({ channelId, forumName, serverId, onCreated, onBa
         <Button title="Publicar" onPress={() => void form.submit()} loading={form.sending} />
       </View>
       {picking ? <AttachMenu onPicked={attachments.addFiles} onClose={() => setPicking(false)} /> : null}
-    </KeyboardAvoidingView>
+    </KeyboardScreen>
   )
 }
 
