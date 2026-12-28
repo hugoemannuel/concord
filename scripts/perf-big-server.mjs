@@ -15,7 +15,7 @@ import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } fro
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { formatComparison, formatRun, latency, medianRun, nameEffectFor, parseOptions, photoFor, seedSQL } from './lib/bigServer.mjs'
-import { measureChurn, measureIdle, measureJoins, measureOpen, measureScroll, measureTyping, openApp } from './lib/bigServerPage.mjs'
+import { checkOnline, measureChurn, measureIdle, measureJoins, measureOpen, measureScroll, measureTyping, openApp } from './lib/bigServerPage.mjs'
 import { freePort, startBackend } from './lib/devBackend.mjs'
 import { createE2E } from './lib/e2e.mjs'
 
@@ -119,6 +119,7 @@ async function oneRun({ opts, chromium, web, backend, e2e, world, sockets, rep }
   const app = await openApp({ chromium, app: web.app, user: world.viewer, cpu: opts.cpu, profile: rep === 0 ? opts.profile : '' })
   try {
     const open = await measureOpen(app, SERVER)
+    await checkOnline(app, opts.online)
     if (rep === 0) await app.page.screenshot({ path: opts.out.replace(/\.json$/, '.png') })
     const paths = [...app.net.api]
     const idle = await measureIdle(app)

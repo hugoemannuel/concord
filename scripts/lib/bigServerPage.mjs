@@ -125,6 +125,13 @@ export async function openApp({ chromium, app, user, cpu, profile }) {
 }
 
 /** Abrir o servidor pela primeira vez: até a lista aparecer, as fotos chegarem e a página sossegar. */
+/** A lista tem de mostrar quem está conectado: com a presença quebrada o app fica leve de mentira. */
+export async function checkOnline({ page }, expected) {
+  const groups = await page.getByText(/^.+ — \d+$/).allInnerTexts()
+  const online = groups.filter((g) => !g.startsWith('Offline')).reduce((sum, g) => sum + Number(g.split(' — ').pop()), 0)
+  if (online < expected) throw new Error(`só ${online} de ${expected} pessoas conectadas aparecem online: ${groups.join(', ')}`)
+}
+
 export async function measureOpen(app, serverName) {
   const { page, net } = app
   Object.assign(net, { images: 0, bytes: 0, last: Date.now() })
