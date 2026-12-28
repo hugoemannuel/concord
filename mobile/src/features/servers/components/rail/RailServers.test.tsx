@@ -1,9 +1,16 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render as renderBare, screen } from '@testing-library/react-native'
+import type { ReactElement } from 'react'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import { State } from 'react-native-gesture-handler'
+import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils'
 import { usePendingCountsStore } from '../../../joinrequests/store/pendingCountsStore'
 import { getServerLayout, saveServerLayout } from '../../api/serverLayout'
 import type { RailLayoutItem } from '../../lib/serverRailLayout'
 import { useServerLayoutStore } from '../../store/serverLayoutStore'
 import { RailServers } from './RailServers'
+
+/** O arrasto do trilho precisa da raiz dos gestos (no app ela está no layout). */
+const render = (screenUi: ReactElement) => renderBare(screenUi, { wrapper: GestureHandlerRootView })
 
 jest.mock('../../api/serverLayout', () => ({ getServerLayout: jest.fn(), saveServerLayout: jest.fn() }))
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
@@ -16,7 +23,7 @@ const order = (): string[] => screen.getAllByRole('button').map((b) => b.props.a
 async function open(items: RailLayoutItem[]) {
   jest.mocked(getServerLayout).mockResolvedValue(items)
   jest.mocked(saveServerLayout).mockImplementation(async (saved) => saved)
-  await render(<RailServers servers={servers} selectedId={null} onSelect={jest.fn()} unreadServers={{}} />)
+  await render(<RailServers servers={servers} selectedId={null} onSelect={jest.fn()} />)
   await act(async () => {})
 }
 
@@ -55,6 +62,17 @@ describe('RailServers', () => {
     await fireEvent(screen.getByRole('button', { name: 'Pasta Jogos' }), 'longPress')
     await fireEvent.press(screen.getByRole('menuitem', { name: 'Desfazer pasta' }))
     expect(saveServerLayout).toHaveBeenLastCalledWith([srv('alfa'), srv('beta'), srv('gama')])
+  })
+
+  it('segurar e arrastar para baixo do outro muda a ordem na conta', async () => {
+    await open([srv('alfa'), srv('beta'), srv('gama')])
+    for (const [i, id] of ['alfa', 'beta', 'gama'].entries()) {
+      await fireEvent(screen.getByTestId(`rail-${id}`), 'layout', { nativeEvent: { layout: { x: 0, y: i * 56, width: 48, height: 48 } } })
+    }
+    const at = (state: State, y: number) => ({ state, x: 24, y })
+    await act(() => fireGestureHandler(getByGestureTestId('trilho-arrastar'), [at(State.BEGAN, 20), at(State.ACTIVE, 20), at(State.ACTIVE, 60), at(State.ACTIVE, 100), at(State.END, 100)]))
+    expect(saveServerLayout).toHaveBeenLastCalledWith([srv('beta'), srv('alfa'), srv('gama')])
+    expect(screen.queryByRole('menuitem')).toBeNull()
   })
 
   it('selo de pedidos de entrada no ícone', async () => {

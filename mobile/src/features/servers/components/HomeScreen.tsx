@@ -1,31 +1,24 @@
-import { useEffect, useState } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { useEffect, useMemo, useState } from 'react'
+import { ActivityIndicator, StyleSheet, View } from 'react-native'
+import { useStableCallback } from '../../../shared/hooks/useStableCallback'
 import { colors, spacing } from '../../../shared/theme/tokens'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { CallBar } from '../../call/components/CallBar'
 import { CallNotice } from '../../call/components/CallNotice'
 import { KnockBanner } from '../../call/components/KnockBanner'
-import { useVoiceRoster } from '../../call/hooks/useVoiceRoster'
-import { useWelcomeLoad } from '../../boasvindas/hooks/useWelcomeLoad'
-import { afterRules } from '../../boasvindas/lib/afterRules'
+import { useVoiceChannelsLive } from '../../call/hooks/useVoiceChannelsLive'
 import { DirectMessages, type OpenConversationArgs } from '../../chat/components/DirectMessages'
-import { totalUnread } from '../../chat/lib/unreadCounts'
-import { useConversationsStore } from '../../chat/store/conversationsStore'
-import { useUnreadStore } from '../../chat/store/unreadStore'
 import { UserPanel } from '../../profile/components/UserPanel'
 import type { Channel } from '../api/channels'
+import type { RailItem } from '../lib/railDms'
 import { useSelectedServerStore } from '../store/selectedServerStore'
 import { useServersStore } from '../store/serversStore'
-import { ChannelList } from './ChannelList'
 import { ServerRail } from './ServerRail'
 import { CreateServerSheet } from './CreateServerSheet'
 import { ServerMenuSheet } from './menu/ServerMenuSheet'
 import { ChannelEditorHost } from './editor/ChannelEditorHost'
-import { useChannelEditorStore } from '../store/channelEditorStore'
-import { useRailDms } from '../hooks/useRailDms'
-import { useServerSettingsAccess } from '../hooks/useServerSettingsAccess'
-import { Perm } from '../lib/permissions'
+import { ServerChannels } from './home/ServerChannels'
 
 interface HomeScreenProps {
   onOpenChannel: (channel: Channel) => void
@@ -43,24 +36,31 @@ interface HomeScreenProps {
   onOpenProfile?: (userId: string) => void
 }
 
-/** Tela principal: trilho de servidores, lista de canais (ou DMs) e o painel do usuário. */
-export function HomeScreen({ onOpenChannel, onOpenConversation, onOpenFriends, onJoinVoice, onOpenCall, onLeaveCall, onOpenSettings, onOpenProfile, onOpenHub }: HomeScreenProps) {
+/** Os servidores ainda não chegaram, ou não deu para carregar. */
+function ServersPending({ failed, onRetry }: { failed: boolean; onRetry: () => void }) {
+  if (!failed) {
+    return (
+      <View style={styles.centered}>
+        <ActivityIndicator accessibilityLabel="Carregando" color={colors.textMuted} />
+      </View>
+    )
+  }
+  return (
+    <View style={styles.centered}>
+      <Banner message="Não foi possível carregar os servidores." />
+      <Button title="Tentar de novo" onPress={onRetry} variant="secondary" />
+    </View>
+  )
+}
+
+/** A lista de servidores e qual está aberto (null = as DMs). */
+function useHomeServers() {
   const servers = useServersStore((s) => s.servers)
   const status = useServersStore((s) => s.status)
-  const channelsByServer = useServersStore((s) => s.channelsByServer)
-  const layoutByServer = useServersStore((s) => s.layoutByServer)
-  const channelsError = useServersStore((s) => s.channelsError)
   const load = useServersStore((s) => s.load)
-  const loadChannels = useServersStore((s) => s.loadChannels)
   const serverId = useSelectedServerStore((s) => s.serverId)
-  const select = useSelectedServerStore((s) => s.select)
-  const dmUnread = useConversationsStore((s) => totalUnread(s.conversations))
-  const railDms = useRailDms()
-  const unreadServers = useUnreadStore((s) => s.byServer)
-  const unreadChannels = useUnreadStore((s) => s.byChannel)
+  const chosen = useSelectedServerStore((s) => s.chosen)
   const ensureSelection = useSelectedServerStore((s) => s.ensureSelection)
-  const [dialog, setDialog] = useState<'menu' | 'create' | null>(null)
-  const closeDialog = (): void => setDialog(null)
 
   useEffect(() => {
     void load()
@@ -72,57 +72,35 @@ export function HomeScreen({ onOpenChannel, onOpenConversation, onOpenFriends, o
     if (loaded) ensureSelection(servers.map((server) => server.id))
   }, [loaded, servers, ensureSelection])
 
-  const needsChannels = serverId !== null && channelsByServer[serverId] === undefined
-  useEffect(() => {
-    if (serverId && needsChannels) void loadChannels(serverId)
-  }, [serverId, needsChannels, loadChannels])
+  // Quem está nas DMs não espera os servidores.
+  const inDms = chosen && serverId === null
+  const pending = servers.length === 0 && !loaded && !inDms
+  return { servers, serverId, server: servers.find((s) => s.id === serverId), pending, failed: status === 'error', load }
+}
 
-  const server = servers.find((s) => s.id === serverId)
-  useWelcomeLoad(server?.id)
-  const voiceMembers = useVoiceRoster(serverId)
-  const canManageChannels = useServerSettingsAccess(server ? server.id : null).can(Perm.MANAGE_CHANNELS)
-  const openEditor = useChannelEditorStore((s) => s.open)
+/** Tela principal: trilho de servidores, lista de canais (ou DMs) e o painel do usuário. */
+export function HomeScreen({ onOpenChannel, onOpenConversation, onOpenFriends, onJoinVoice, onOpenCall, onLeaveCall, onOpenSettings, onOpenProfile, onOpenHub }: HomeScreenProps) {
+  const { servers, serverId, server, pending, failed, load } = useHomeServers()
+  const select = useSelectedServerStore((s) => s.select)
+  const [dialog, setDialog] = useState<'menu' | 'create' | null>(null)
+  const closeDialog = (): void => setDialog(null)
+  useVoiceChannelsLive(useMemo(() => servers.map((s) => s.id), [servers]))
+
+  const openDm = useStableCallback((dm: RailItem): void => (dm.inCall ? onOpenCall() : onOpenConversation({ id: dm.id, title: dm.title, type: dm.type })))
+  const openHub = useStableCallback(() => onOpenHub?.())
+  const addServer = useStableCallback(() => setDialog('create'))
+
+  function main() {
+    if (pending) return <ServersPending failed={failed} onRetry={() => void load()} />
+    if (server) return <ServerChannels key={server.id} server={server} onOpenMenu={() => setDialog('menu')} onOpenChannel={onOpenChannel} onJoinVoice={onJoinVoice} />
+    return <DirectMessages onOpenConversation={onOpenConversation} onOpenFriends={onOpenFriends} />
+  }
 
   return (
     <View style={styles.screen}>
       <View style={styles.columns}>
-        <ServerRail
-          servers={servers}
-          selectedId={serverId}
-          onSelect={select}
-          dmUnread={dmUnread}
-          unreadServers={unreadServers}
-          onOpenHub={onOpenHub}
-          dms={railDms}
-          onOpenDm={(dm) => (dm.inCall ? onOpenCall() : onOpenConversation({ id: dm.id, title: dm.title, type: dm.type }))}
-          onAddServer={() => setDialog('create')}
-        />
-        <View style={styles.main}>
-          {status === 'error' && servers.length === 0 ? (
-            <View style={styles.centered}>
-              <Banner message="Não foi possível carregar os servidores." />
-              <Button title="Tentar de novo" onPress={() => void load()} variant="secondary" />
-            </View>
-          ) : server ? (
-            <ChannelList
-              serverId={server.id}
-              serverName={server.name}
-              onOpenMenu={() => setDialog('menu')}
-              onLongPressChannel={(channel) => openEditor({ kind: 'channel-menu', serverId: server.id, channel })}
-              onLongPressCategory={canManageChannels ? (category) => openEditor({ kind: 'category-menu', serverId: server.id, category }) : undefined}
-              channels={channelsByServer[server.id] ?? []}
-              layout={layoutByServer[server.id]}
-              error={channelsError[server.id] === true}
-              unreadChannels={unreadChannels}
-              voiceMembers={voiceMembers}
-              onOpenChannel={onOpenChannel}
-              onJoinVoice={(channel) => afterRules(server.id, () => onJoinVoice(channel))}
-              onRetry={() => void loadChannels(server.id)}
-            />
-          ) : (
-            <DirectMessages onOpenConversation={onOpenConversation} onOpenFriends={onOpenFriends} />
-          )}
-        </View>
+        <ServerRail servers={servers} selectedId={serverId} onSelect={select} onOpenHub={onOpenHub && openHub} onOpenDm={openDm} onAddServer={addServer} />
+        <View style={styles.main}>{main()}</View>
       </View>
       <CallNotice />
       <KnockBanner />

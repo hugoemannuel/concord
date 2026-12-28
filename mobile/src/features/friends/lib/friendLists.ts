@@ -24,6 +24,9 @@ export function splitPending(pending: PendingRequest[]): { incoming: PendingRequ
   }
 }
 
+/** "1 pedido de amizade", "3 pedidos de amizade". */
+export const friendRequestsLabel = (count: number): string => (count === 1 ? '1 pedido de amizade' : `${count} pedidos de amizade`)
+
 export function addSuccessMessage(result: SendRequestResult, name: string): string {
   return result === 'accepted' ? `Agora você e ${name} são amigos.` : `Pedido enviado para ${name}.`
 }
