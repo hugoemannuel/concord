@@ -8,6 +8,7 @@ import type { Server } from '../api/servers'
 import type { RailItem } from '../lib/railDms'
 import { RailDms } from './RailDms'
 import { RailServers } from './rail/RailServers'
+import { SantaHat } from '../../seasonal/components/SantaHat'
 import { ApoioRailButton } from '../../apoio/components/ApoioRailButton'
 
 interface ServerRailProps {
@@ -46,6 +47,7 @@ export function ServerRail({ servers, selectedId, onSelect, dmUnread = 0, unread
         style={[styles.item, styles.home, selectedId === null && styles.selected]}
       >
         <Ionicons name="chatbubble" size={24} color={colors.white} />
+        <SantaHat width={28} style={styles.hat} />
         {dmUnread > 0 ? (
           <View style={styles.badge}>
             <UnreadBadge count={dmUnread} />
@@ -76,6 +78,7 @@ const styles = StyleSheet.create({
   item: { width: SIZE, height: SIZE, minHeight: MIN_TOUCH, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center' },
   home: { backgroundColor: colors.bgAccent },
   selected: { backgroundColor: colors.brand },
+  hat: { position: 'absolute', left: -4, top: -10, transform: [{ rotate: '-12deg' }] },
   hub: { backgroundColor: colors.bgAccent },
   add: { backgroundColor: colors.bgAccent },
   addPressed: { backgroundColor: colors.greenStrong },

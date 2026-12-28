@@ -17,7 +17,7 @@ describe('nextAnnouncement', () => {
 
 describe('nextAnnouncement com data de novidade (news)', () => {
   const lancado = { id: 'lancado', news: '2027-03-01' }
-  const next = (accountCreatedAt?: string) => nextAnnouncement([lancado, b], [], { retrospectivaOpen: false, accountCreatedAt })
+  const next = (accountCreatedAt?: string) => nextAnnouncement([lancado, b], [], { natalOn: false, retrospectivaOpen: false, accountCreatedAt })
 
   it('conta criada antes da data vê; no dia ou depois, pula para o seguinte', () => {
     expect(next('2026-12-28T15:00:00Z')).toBe(lancado)

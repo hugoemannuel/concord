@@ -136,6 +136,7 @@ export function createRecordingCanvas(): { calls: CanvasCall[] } & Record<string
     translate: (x: number, y: number) => rec('translate', { x, y }),
     rotate: (degrees: number) => rec('rotate', { degrees }),
     scale: (x: number, y: number) => rec('scale', { x, y }),
+    drawCircle: (x: number, y: number, r: number, paint: MockPaint) => rec('drawCircle', { x, y, r, paint: paint.snapshot() }),
     drawRect: (rect: unknown, paint: MockPaint) => rec('drawRect', { rect, paint: paint.snapshot() }),
     drawPath: (path: unknown, paint: MockPaint) => rec('drawPath', { path, paint: paint.snapshot() }),
     drawText: (text: string, x: number, y: number, paint: MockPaint, font: { size: number; family: string }) =>

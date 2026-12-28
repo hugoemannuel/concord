@@ -5,6 +5,7 @@ import { useAuthStore } from '../../auth/store/authStore'
 import { useAvisosSync } from '../hooks/useAvisosSync'
 import { useKeyboardVisible } from '../hooks/useKeyboardVisible'
 import { useScreenTaken } from '../hooks/useScreenTaken'
+import { isNatalTheme } from '../../../shared/theme/tokens'
 import { announcesRetro, useRetrospectivaStore } from '../../retrospectiva/store/retrospectivaStore'
 import { avisoSeenId, nextAviso } from '../lib/avisos'
 import { canShowAnnouncement } from '../lib/canShowAnnouncement'
@@ -60,7 +61,7 @@ export function AnnouncementHost() {
 
   // A sessão abre antes de a conta chegar (/users/me): até lá não dá para saber o que é novidade para a pessoa.
   if (!account) return null
-  const announcement = nextAnnouncement(ANNOUNCEMENTS, seen, { retrospectivaOpen, accountCreatedAt: account.created_at })
+  const announcement = nextAnnouncement(ANNOUNCEMENTS, seen, { natalOn: isNatalTheme, retrospectivaOpen, accountCreatedAt: account.created_at })
   if (!announcement) return null
   const { Content } = announcement
   return <Content {...handlers(announcement.id)} />

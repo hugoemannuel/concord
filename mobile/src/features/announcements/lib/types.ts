@@ -9,6 +9,8 @@ export interface AnnouncementContentProps {
 
 /** O estado do app que as condições dos anúncios leem. */
 export interface AnnouncementContext {
+  /** O tema de Natal está em uso (ADR 0101). */
+  natalOn: boolean
   /** A Retrospectiva do ano está aberta para todos (ADR 0125). */
   retrospectivaOpen: boolean
   /** Quando a conta foi criada (ISO); sem ela, nenhum anúncio é escondido pela data. */

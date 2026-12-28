@@ -65,7 +65,7 @@ export function ThemeArt({ art, size, still = false }: ThemeArtProps) {
     <View testID="theme-art" style={[StyleSheet.absoluteFill, { backgroundColor: art.color }, gradientOf(art.gradient)]}>
       {art.image ? (
         <>
-          <Image source={{ uri: mediaSrc(art.image.path) ?? undefined }} resizeMode="cover" blurRadius={art.image.blur} style={StyleSheet.absoluteFill} />
+          <Image source={art.image.asset ?? { uri: mediaSrc(art.image.path) ?? undefined }} resizeMode="cover" blurRadius={art.image.blur} style={StyleSheet.absoluteFill} />
           <View style={[StyleSheet.absoluteFill, { backgroundColor: art.image.veil }]} />
         </>
       ) : null}

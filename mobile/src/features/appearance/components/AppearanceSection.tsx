@@ -1,12 +1,15 @@
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
+import { NATAL_THEME_ID, natalSeasonOpen } from '../../../shared/theme/natalSeason'
+import { NATAL_THEME } from '../../../shared/theme/natalTheme'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { Button } from '../../../shared/ui/Button'
 import { SettingsBlock } from '../../../shared/ui/SettingsBlock'
 import { SwitchRow } from '../../../shared/ui/SwitchRow'
 import { useCallSessionStore } from '../../call/store/callSessionStore'
+import { NatalOptions } from '../../seasonal/components/NatalOptions'
 import { useServerThemePrefStore } from '../../serverprofile/store/serverThemePrefStore'
-import { applyTheme, currentPreference } from '../lib/applyTheme'
+import { applyTheme, currentPreference, switchNatal } from '../lib/applyTheme'
 import { presetTheme } from '../lib/themeColors'
 import { DEFAULT_THEME, THEMES } from '../lib/themes'
 import { useCustomThemesStore } from '../store/customThemesStore'
@@ -29,8 +32,12 @@ export function AppearanceSection() {
           {THEMES.map((theme) => (
             <ThemeCard key={theme.id} label={theme.label} description={theme.description} theme={presetTheme(theme.id)} selected={selected === theme.id} onSelect={() => setSelected(theme.id)} />
           ))}
+          {natalSeasonOpen() ? (
+            <ThemeCard label="Natal" description="Noite de inverno com neve e pisca-pisca." theme={NATAL_THEME} selected={selected === NATAL_THEME_ID} onSelect={() => setSelected(NATAL_THEME_ID)} />
+          ) : null}
         </View>
       </SettingsBlock>
+      {inUse === NATAL_THEME_ID ? <NatalOptions inCall={inCall} onRestore={() => void switchNatal(false)} /> : null}
       <CustomThemesBlock selected={selected} onSelect={setSelected} inCall={inCall} onUse={apply} />
       {selected === inUse ? null : (
         <View style={styles.apply}>

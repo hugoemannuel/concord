@@ -21,6 +21,7 @@ import { useXpStatusEvents } from '../../src/features/levels/hooks/useXpStatusEv
 import { LevelSceneOverlay } from '../../src/features/levels/components/LevelSceneOverlay'
 import { LevelUpBanner } from '../../src/features/levels/components/LevelUpBanner'
 import { ImageCropHost } from '../../src/features/profile/components/crop/ImageCropHost'
+import { SeasonalDecor } from '../../src/features/seasonal/components/SeasonalDecor'
 import { ServerProfileHost } from '../../src/features/serverprofile/components/ServerProfileHost'
 import { XpEventBanner } from '../../src/features/xpEvents/components/XpEventBanner'
 import { colors } from '../../src/shared/theme/tokens'
@@ -38,6 +39,8 @@ export default function AppLayout() {
       <EmailVerifyBanner />
       <XpEventBanner />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bgPrimary } }} />
+      {/* Neve, pisca-pisca, trenó e presentes, só com o tema de Natal (ADR 0101). */}
+      <SeasonalDecor />
       <LevelSceneOverlay />
       <LevelUpBanner />
       <BadgeUnlockToast />

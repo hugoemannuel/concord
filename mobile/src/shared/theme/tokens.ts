@@ -1,5 +1,7 @@
 // Tokens de cor da Salinha, espelho de frontend/src/renderer/src/assets/theme.css. Use sempre estes, nunca hex
 // solto. O tema escolhido é lido uma vez, aqui, antes de qualquer tela montar: trocar reinicia o app (ADR 0134).
+import { natalInUse } from './natalSeason'
+import { NATAL_THEME } from './natalTheme'
 import { savedTheme, type ThemeExtras } from './savedTheme'
 import { radiusFor, spacingFor } from './themeShape'
 
@@ -42,7 +44,9 @@ export const darkColors = {
 export type ColorName = keyof typeof darkColors
 export type Colors = Record<ColorName, string>
 
-const saved = savedTheme()
+/** O Natal está ligado nesta abertura, por cima do tema da pessoa (ADR 0101)? */
+export const isNatalTheme = natalInUse()
+const saved = isNatalTheme ? NATAL_THEME : savedTheme()
 
 /** As cores do tema em uso. */
 export const colors: Colors = { ...darkColors, ...saved?.colors }

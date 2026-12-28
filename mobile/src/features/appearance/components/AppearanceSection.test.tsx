@@ -2,7 +2,9 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { launchImageLibraryAsync } from 'expo-image-picker'
 import { useCallSessionStore } from '../../call/store/callSessionStore'
 import { getAppThemes, saveAppThemes, uploadThemeImage } from '../api/appThemes'
-import { applyTheme } from '../lib/applyTheme'
+import { setSeasonClock } from '../../../shared/theme/natalSeason'
+import { applyTheme, currentPreference, switchNatal } from '../lib/applyTheme'
+import { useNatalPrefsStore } from '../../seasonal/store/natalPrefsStore'
 import { useCustomThemesStore } from '../store/customThemesStore'
 import { useThemeEditorStore } from '../store/themeEditorStore'
 import { AppearanceSection } from './AppearanceSection'
@@ -11,7 +13,7 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }))
 jest.mock('../lib/themeImageFile', () => ({ ...jest.requireActual('../lib/themeImageFile'), shrinkImage: jest.fn(() => Promise.resolve({ uri: 'file:///menor.webp', name: 'menor.webp', mimeType: 'image/webp' })) }))
 jest.mock('../api/appThemes', () => ({ getAppThemes: jest.fn(), saveAppThemes: jest.fn(), uploadThemeImage: jest.fn() }))
-jest.mock('../lib/applyTheme', () => ({ applyTheme: jest.fn(() => Promise.resolve()), currentPreference: () => 'escuro' }))
+jest.mock('../lib/applyTheme', () => ({ applyTheme: jest.fn(() => Promise.resolve()), switchNatal: jest.fn(() => Promise.resolve()), currentPreference: jest.fn(() => 'escuro') }))
 
 beforeEach(() => {
   jest.clearAllMocks()
@@ -125,6 +127,21 @@ describe('AppearanceSection', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Criar tema' }))
     await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }))
     expect(useThemeEditorStore.getState().history).toBeNull()
+  })
+
+  it('o Natal só aparece na temporada; em uso, mostra as opções e a volta para o tema de antes', async () => {
+    await render(<AppearanceSection />)
+    expect(screen.queryByRole('radio', { name: 'Natal' })).toBeNull()
+    await screen.unmount()
+    setSeasonClock(() => new Date(2026, 11, 20))
+    jest.mocked(currentPreference).mockReturnValueOnce('natal')
+    await render(<AppearanceSection />)
+    setSeasonClock(null)
+    expect(screen.getByRole('radio', { name: 'Natal' })).toBeChecked()
+    await fireEvent(screen.getByLabelText('Neve caindo'), 'valueChange', false)
+    expect(useNatalPrefsStore.getState()).toMatchObject({ snow: false, fun: true })
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar para o meu tema' }))
+    expect(switchNatal).toHaveBeenCalledWith(false)
   })
 
   it('falha ao salvar avisa e não deixa um tema fantasma na lista', async () => {

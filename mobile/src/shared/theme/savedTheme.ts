@@ -8,8 +8,8 @@ import { Appearance } from 'react-native'
 export interface ThemeArtLook {
   color: string
   gradient?: string
-  /** Caminho da imagem na API, o desfoque e o véu por cima dela. */
-  image?: { path: string; blur: number; veil: string }
+  /** A imagem (caminho na API ou um arquivo do app), o desfoque e o véu por cima dela. */
+  image?: { path?: string; asset?: number; blur: number; veil: string }
   glow?: { colors: string[]; opacity: number }
   /** O efeito animado, nos mesmos campos do cartão de perfil. */
   effect?: Record<string, string | number>
