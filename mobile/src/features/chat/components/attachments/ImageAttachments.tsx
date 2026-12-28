@@ -13,7 +13,7 @@ const PHONE_MAX = { width: 280, height: 300 }
 
 /** Imagem/foto animada: caixa já no tamanho final; toque abre em tela cheia. */
 function ImageAttachment({ attachment, onOpen }: { attachment: Attachment; onOpen: () => void }) {
-  const { src, onError, failed, retry } = useMediaSrc(attachment.id, true)
+  const { src, onError, failed, retry } = useMediaSrc(attachment.id, true, attachment.url)
   return (
     <Pressable
       accessibilityRole="imagebutton"

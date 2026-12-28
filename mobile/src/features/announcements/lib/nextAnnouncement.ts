@@ -1,6 +1,6 @@
 import type { Announcement, AnnouncementContext } from './types'
 
-const NOTHING: AnnouncementContext = { retrospectivaOpen: false }
+const NOTHING: AnnouncementContext = { apoioOpen: false, retrospectivaOpen: false }
 
 /**
  * Para conta criada no dia da novidade ou depois, ela já fazia parte do app. O dia vira à meia-noite de Brasília

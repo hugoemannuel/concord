@@ -3,10 +3,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../shared/theme/tokens'
 import { Button } from '../../../shared/ui/Button'
 import { Input } from '../../../shared/ui/Input'
-import { BadgeIcon } from '../../levels/components/BadgeIcon'
 import type { ApoioView } from '../api/apoio'
 import { AMOUNTS_CENTS, blockedLabel, formatBRL, parseAmount } from '../lib/apoio'
 import { ApoioRanking } from './ApoioRanking'
+import { ClosesIn, CoracaoHero } from './CoracaoHero'
 
 interface Props {
   view: ApoioView
@@ -59,23 +59,24 @@ function AmountForm({ view, busy, error, onDonate }: Props) {
           error={other && cents === null ? 'Escolha um valor entre R$ 2 e R$ 1.000.' : null}
         />
       ) : null}
-      <Button title={blocked ?? 'Apoiar com Pix'} loading={busy} disabled={Boolean(blocked) || !cents} onPress={() => cents && !blocked && onDonate(cents)} />
+      <Button title={blocked ?? 'Apoiar com Pix'} variant="support" loading={busy} disabled={Boolean(blocked) || !cents} onPress={() => cents && !blocked && onDonate(cents)} />
       {error ? (
         <Text accessibilityRole="alert" style={styles.error}>
           {error}
         </Text>
       ) : null}
-      <Text style={styles.small}>Valores nunca aparecem para ninguém. Só você vê quanto já apoiou.</Text>
+      <Text style={styles.small}>Ninguém vê quanto você deu, só a posição</Text>
     </>
   )
 }
 
 /** Primeiro passo: por que apoiar, o valor, o botão e o ranking. */
 export function ApoioAmountStep(props: Props) {
+  const { open, ends_at } = props.view
   return (
     <View style={styles.step}>
+      <CoracaoHero label="Top 10 ganha · edição única" corner={open && ends_at ? <ClosesIn endsAt={ends_at} /> : null} />
       <View style={styles.header}>
-        <BadgeIcon category="coracao" tier={1} size={72} rarity="mitico" />
         <Text accessibilityRole="header" style={styles.title}>
           Ajude a Salinha a se tornar real
         </Text>
@@ -83,7 +84,7 @@ export function ApoioAmountStep(props: Props) {
           A Salinha é feita por pouca gente, no tempo livre. Seu apoio vai para quem faz a Salinha: manter tudo no ar e ter tempo para criar o que vem por aí.
         </Text>
       </View>
-      {props.view.open ? <AmountForm {...props} /> : null}
+      {open ? <AmountForm {...props} /> : null}
       <ApoioRanking view={props.view} />
     </View>
   )

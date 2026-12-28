@@ -2,6 +2,7 @@ import * as Clipboard from 'expo-clipboard'
 import { Directory, File, Paths } from 'expo-file-system'
 import { startActivityAsync } from 'expo-intent-launcher'
 import { shareAsync } from 'expo-sharing'
+import { mediaSrc } from '../../../shared/lib/mediaUrl'
 import { withMediaUrl } from '../api/mediaFile'
 import type { Attachment } from '../api/messages'
 import { baseMime } from './attachments'
@@ -19,7 +20,9 @@ export const attachmentFile = (a: Attachment): ChatFile => ({
   id: a.id,
   filename: a.filename,
   mimeType: baseMime(a.content_type),
-  sizeBytes: a.size_bytes
+  sizeBytes: a.size_bytes,
+  // Comentário de proposta: arquivo público, com endereço próprio.
+  ...(a.url ? { src: mediaSrc(a.url) ?? undefined } : {})
 })
 
 const EXTENSION_MIME: Record<string, string> = { png: 'image/png', gif: 'image/gif', webp: 'image/webp', jpg: 'image/jpeg', jpeg: 'image/jpeg' }

@@ -4,6 +4,7 @@ import { Keyboard } from 'react-native'
 import { useAppUpdateStore } from '../../appUpdate/store/appUpdateStore'
 import { useAuthStore, type User } from '../../auth/store/authStore'
 import type { Aviso } from '../api/avisos'
+import { useApoioStore } from '../../apoio/store/apoioStore'
 import { useRetrospectivaStore } from '../../retrospectiva/store/retrospectivaStore'
 import { useAvisosStore } from '../store/avisosStore'
 import { AnnouncementHost } from './AnnouncementHost'
@@ -30,6 +31,7 @@ beforeEach(() => {
   mockFetchAvisos.mockResolvedValue({ announcements: [], can_manage: false })
   useAppUpdateStore.setState({ status: 'idle', offer: null })
   useRetrospectivaStore.setState(useRetrospectivaStore.getInitialState(), true)
+  useApoioStore.getState().reset()
 })
 
 describe('AnnouncementHost', () => {
@@ -53,6 +55,19 @@ describe('AnnouncementHost', () => {
     expect(show).toHaveBeenCalled()
     expect(mockMark).toHaveBeenCalledWith('retrospectiva-2026')
     expect(screen.queryByText('Chegou o rank global de servidores')).toBeNull()
+  })
+
+  it('campanha de apoio aberta: Quero apoiar grava, abre a janela e o próximo anúncio espera ela fechar', async () => {
+    mockRead.mockResolvedValue(['rank-global-servidores'])
+    const view = { open: true, closed: false, ends_at: null, top: [], my_position: 0, my_total_cents: 0, can_donate: true, blocked: '' as const }
+    useApoioStore.setState({ view })
+    await render(<AnnouncementHost />)
+    await act(async () => fireEvent.press(await screen.findByText('Quero apoiar')))
+    expect(mockMark).toHaveBeenCalledWith('campanha-apoio-coracao')
+    expect(useApoioStore.getState().open).toBe(true)
+    expect(screen.queryByText('A Salinha agora tem servidores de jogos')).toBeNull()
+    await act(async () => useApoioStore.getState().hide())
+    expect(screen.getByText('A Salinha agora tem servidores de jogos')).toBeOnTheScreen()
   })
 
   it('Ver o rank grava e abre a aba Servidores', async () => {
@@ -174,7 +189,7 @@ describe('AnnouncementHost com aviso do time', () => {
     mockFetchAvisos.mockResolvedValue({
       announcements: [
         { ...aviso, button_target: 'https://exemplo.com' },
-        { ...aviso, id: 'a2', title: 'Vote', button_target: 'app:propostas' }
+        { ...aviso, id: 'a2', title: 'Vote', button_target: 'app:outra-tela' }
       ],
       can_manage: false
     })

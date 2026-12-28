@@ -1,9 +1,10 @@
 import { ActivityIndicator, StyleSheet, Text } from 'react-native'
-import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../theme/tokens'
+import { colors, darkColors, fontSize, MIN_TOUCH, radius, spacing } from '../theme/tokens'
 import { RIPPLE_ON_COLOR, Touchable } from './Touchable'
 
 // contrast: ação principal sem a cor da marca (clara, texto escuro), como no desktop.
-type Variant = 'primary' | 'secondary' | 'danger' | 'contrast'
+// support: o dourado do apoio à Salinha, com texto escuro nos dois temas.
+type Variant = 'primary' | 'secondary' | 'danger' | 'contrast' | 'support'
 
 interface ButtonProps {
   title: string
@@ -20,14 +21,16 @@ const BACKGROUND: Record<Variant, string> = {
   primary: colors.brand,
   secondary: colors.bgAccent,
   danger: colors.redStrong,
-  contrast: colors.textStrong
+  contrast: colors.textStrong,
+  support: colors.yellow
 }
 
 const TEXT: Record<Variant, string> = {
   primary: colors.white,
   secondary: colors.textStrong,
   danger: colors.white,
-  contrast: colors.bgTertiary
+  contrast: colors.bgTertiary,
+  support: darkColors.bgTertiary
 }
 
 // A onda precisa aparecer nos dois temas: o contraste é claro no escuro e escuro no claro.
@@ -35,7 +38,8 @@ const RIPPLE: Record<Variant, string | undefined> = {
   primary: RIPPLE_ON_COLOR,
   secondary: undefined,
   danger: RIPPLE_ON_COLOR,
-  contrast: 'rgba(128, 128, 128, 0.4)'
+  contrast: 'rgba(128, 128, 128, 0.4)',
+  support: undefined
 }
 
 export function Button({ title, label, onPress, variant = 'primary', loading = false, disabled = false }: ButtonProps) {

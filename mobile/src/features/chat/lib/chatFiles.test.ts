@@ -2,7 +2,8 @@ import * as Clipboard from 'expo-clipboard'
 import { File } from 'expo-file-system'
 import { startActivityAsync } from 'expo-intent-launcher'
 import { shareAsync } from 'expo-sharing'
-import { cachedChatFile, copyChatImage, openChatFile, remoteImage, safeFilename, saveChatFile, shareChatFile, type ChatFile } from './chatFiles'
+import type { Attachment } from '../api/messages'
+import { attachmentFile, cachedChatFile, copyChatImage, openChatFile, remoteImage, safeFilename, saveChatFile, shareChatFile, type ChatFile } from './chatFiles'
 
 const mockDisk: Record<string, number> = {}
 const mockWrite = jest.fn()
@@ -38,6 +39,12 @@ jest.mock('../store/mediaToken', () => ({ ensureMediaToken: async () => mockToke
 
 const pdf: ChatFile = { id: 'f1', filename: 'relatório/2026.pdf', mimeType: 'application/pdf', sizeBytes: 1536 }
 const LOCAL = 'cache/conversa/f1/relatório_2026.pdf'
+
+it('anexo de comentário de proposta leva o endereço público; o da conversa, só o id', () => {
+  const anexo = { id: 'a1', filename: 'foto.png', content_type: 'image/png', size_bytes: 9 } as Attachment
+  expect(attachmentFile(anexo)).toEqual({ id: 'a1', filename: 'foto.png', mimeType: 'image/png', sizeBytes: 9 })
+  expect(attachmentFile({ ...anexo, url: '/api/proposal-comment-media/a1' }).src).toMatch(/^https?:.*\/api\/proposal-comment-media\/a1$/)
+})
 
 beforeEach(() => {
   jest.clearAllMocks()

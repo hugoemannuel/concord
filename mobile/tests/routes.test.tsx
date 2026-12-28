@@ -74,6 +74,10 @@ jest.mock('../src/features/call/api/calls', () => ({
 }))
 // O pedido do microfone é a janela nativa do Android (vem antes de começar a chamada).
 jest.mock('../src/features/call/lib/micPermission', () => ({ ensureMicPermission: jest.fn().mockResolvedValue(true) }))
+jest.mock('../src/features/proposals/api/proposals', () => ({
+  listProposals: jest.fn().mockResolvedValue({ proposals: [], is_tech: false }),
+  listProposalMentions: jest.fn().mockResolvedValue([])
+}))
 // A folha de novidade cobre a tela na primeira vez no aparelho (e tira o que está embaixo do leitor de tela).
 jest.mock('../src/features/announcements/lib/seenAnnouncements', () => ({
   readSeenAnnouncements: () => Promise.resolve(jest.requireActual('../src/features/announcements/lib/registry').ANNOUNCEMENTS.map((a: { id: string }) => a.id)),

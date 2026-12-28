@@ -3,6 +3,7 @@ import { useAgeGateStore } from '../../agegate/store/ageGateStore'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useBoasVindasStore } from '../../boasvindas/store/boasVindasStore'
 import { useVoiceChannelsStore } from '../../call/store/voiceChannelsStore'
+import { resetCreditos } from '../../creditos/store/creditosLive'
 import { useActiveRoomStore } from '../../chat/store/activeRoomStore'
 import { useConversationsStore } from '../../chat/store/conversationsStore'
 import { useSeenUntilStore } from '../../chat/store/seenUntilStore'
@@ -11,6 +12,8 @@ import { resetEventAccessStore } from '../../events/store/eventAccessStore'
 import { usePostDraftStore } from '../../forum/store/postDraftStore'
 import { useFriendsStore } from '../../friends/store/friendsStore'
 import { usePresenceStore } from '../../friends/store/presenceStore'
+import { usePalpitesStore } from '../../palpites/store/palpitesStore'
+import { resetGameAccounts } from '../../jogos/store/contasDeJogo'
 import { usePendingCountsStore } from '../../joinrequests/store/pendingCountsStore'
 import { useBadgeStore } from '../../levels/store/badgeStore'
 import { useLevelStore } from '../../levels/store/levelStore'
@@ -20,6 +23,7 @@ import { useNotifySettingsStore } from '../../notifications/store/notifySettings
 import { useInvitePreviewCache } from '../store/invitePreviewCacheStore'
 import { useOfficialServerStore } from '../../oficial/store/officialServerStore'
 import { useProfileCardStore } from '../../profile/store/profileCardStore'
+import { resetProposals } from '../../proposals/store/resetProposals'
 import { useSalinhasStore } from '../../salinhasEmJogo/store/salinhasStore'
 import { useCustomThemesStore } from '../../appearance/store/customThemesStore'
 import { useSavedProfilesStore } from '../../savedProfiles/store/savedProfilesStore'
@@ -41,6 +45,10 @@ export function useResetOnSignOut(): void {
     if (!signedOut) return
     useServersStore.getState().reset()
     useSalinhasStore.getState().reset()
+    resetProposals()
+    resetCreditos()
+    resetGameAccounts()
+    usePalpitesStore.getState().reset()
     usePendingCountsStore.getState().reset()
     useServerLevelStore.getState().reset()
     useSavedProfilesStore.getState().reset()

@@ -8,7 +8,7 @@ import { AudioSeekBar } from './AudioSeekBar'
 
 /** Tocador de áudio dentro da mensagem (o AudioPlayer do desktop): play/pausa, a barra (tocar ou arrastar pula) e o tempo. */
 export function AudioPlayer({ attachment }: { attachment: Attachment }) {
-  const audio = useInlineAudio(attachment.id)
+  const audio = useInlineAudio(attachment.id, attachment.url)
   const total = playableDuration(audio.duration, attachment.duration_ms)
   const label = audio.failed ? 'Tentar de novo' : audio.playing ? 'Pausar' : 'Tocar'
   const time = audio.failed ? 'Indisponível' : `${formatDuration(audio.current * 1000)} / ${total ? formatDuration(total * 1000) : '--:--'}`

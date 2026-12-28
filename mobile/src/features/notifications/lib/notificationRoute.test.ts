@@ -24,6 +24,11 @@ describe('routeForNotification', () => {
     expect(routeForNotification({ type: 'friend_request', username: 'ana' })).toEqual({ pathname: '/amigos', params: { aba: 'pendentes' } })
   })
 
+  it('marcação em proposta abre a proposta (sem o id, o quadro)', () => {
+    expect(routeForNotification({ type: 'proposal_mention', proposal_id: 'p1' })).toEqual({ pathname: '/propostas/[proposalId]', params: { proposalId: 'p1' } })
+    expect(routeForNotification({ type: 'proposal_mention' })).toEqual({ pathname: '/propostas' })
+  })
+
   it('dados incompletos ou desconhecidos não navegam', () => {
     expect(routeForNotification({ type: 'dm' })).toBeNull()
     expect(routeForNotification({ type: 'mention', server_id: 's1' })).toBeNull()
