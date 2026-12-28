@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   clockTime,
   dayDividerText,
@@ -15,6 +15,17 @@ const TOKYO = 'Asia/Tokyo' // UTC+9
 /** Instante em UTC, para os testes não dependerem do fuso da máquina. */
 const utc = (y: number, m: number, d: number, h = 0, min = 0): string =>
   new Date(Date.UTC(y, m - 1, d, h, min)).toISOString()
+
+describe('formatadores', () => {
+  it('não cria um novo para cada mensagem', () => {
+    const create = vi.spyOn(Intl, 'DateTimeFormat')
+    const now = new Date('2026-11-05T12:00:00Z')
+    for (let i = 0; i < 50; i++) messageTimeLabel('2026-11-03T22:54:00Z', now, 'America/Recife')
+    // Dia, hora e data: um de cada, e só na primeira vez.
+    expect(create.mock.calls.length).toBeLessThanOrEqual(3)
+    create.mockRestore()
+  })
+})
 
 describe('dayKey', () => {
   it('é o dia civil no fuso pedido, não o dia em UTC', () => {
