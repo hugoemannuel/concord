@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useKeyboardOverlap } from '../hooks/useKeyboardOverlap'
 import { useToastStore, type Toast, type ToastAction } from '../store/toastStore'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../theme/tokens'
+import { Touchable } from './Touchable'
 
 /** Quanto o aviso fica na tela. */
 export const TOAST_MS = 2500
@@ -17,9 +18,9 @@ function ToastButton({ toastId, action }: { toastId: number; action: ToastAction
     action.run()
   }
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={action.label} onPress={press} style={styles.button}>
+    <Touchable accessibilityLabel={action.label} onPress={press} style={styles.button}>
       <Text style={styles.buttonText}>{action.label}</Text>
-    </Pressable>
+    </Touchable>
   )
 }
 
