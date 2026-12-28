@@ -6,6 +6,7 @@ import { LoadFailed } from '../../../shared/ui/LoadFailed'
 import { unarchiveWithToast } from '../store/archiveActions'
 import { useArchivedProposalStore } from '../store/archivedProposalStore'
 import { useProposalStore } from '../store/proposalStore'
+import { refreshArchived } from '../store/refresh'
 import { ArchivedProposalCard } from './ArchivedProposalCard'
 import { SearchField } from './SearchField'
 
@@ -33,7 +34,7 @@ export function ArchivedTab({ onOpen }: { onOpen: (id: string) => void }) {
   const { items, loaded, stale, text, moreFailed } = useArchivedProposalStore()
   const isTech = useProposalStore((s) => s.isTech)
   const [busyId, setBusyId] = useState<string | null>(null)
-  const pull = usePullToRefresh(refresh)
+  const pull = usePullToRefresh(refreshArchived)
 
   // Abre já carregando; arquivar/desarquivar em outro aparelho relê.
   useEffect(() => {

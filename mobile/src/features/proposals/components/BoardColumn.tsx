@@ -3,7 +3,7 @@ import { usePullToRefresh } from '../../../shared/hooks/usePullToRefresh'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import type { ProposalBoardState } from '../hooks/useProposalBoard'
 import type { BoardColumnView } from '../lib/boardView'
-import { useProposalStore } from '../store/proposalStore'
+import { refreshBoard } from '../store/refresh'
 import { ArchiveColumnAction } from './ArchiveColumnAction'
 import { ProposalCard, type CardViewer } from './ProposalCard'
 
@@ -16,11 +16,9 @@ interface BoardColumnProps {
   onOpen: (id: string) => void
 }
 
-const refresh = () => useProposalStore.getState().fetchProposals()
-
 /** Uma coluna do quadro: a explicação dela e os cards, que rolam sozinhos. */
 export function BoardColumn({ column, query, viewer, board, onOpen }: BoardColumnProps) {
-  const pull = usePullToRefresh(refresh)
+  const pull = usePullToRefresh(refreshBoard)
   return (
     <FlatList
       data={column.cards}

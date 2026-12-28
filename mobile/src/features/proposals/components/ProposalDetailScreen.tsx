@@ -14,6 +14,7 @@ import { useProposalBoard } from '../hooks/useProposalBoard'
 import { useProposalComments } from '../hooks/useProposalComments'
 import { useArchivedProposalStore } from '../store/archivedProposalStore'
 import { useProposalStore } from '../store/proposalStore'
+import { refreshBoard } from '../store/refresh'
 import { BoardConfirms } from './BoardConfirms'
 import { CommentComposer } from './CommentComposer'
 import { CommentRow } from './CommentRow'
@@ -81,7 +82,7 @@ function Conversation({ proposal, isTech, onEdit }: { proposal: Proposal; isTech
   const { comments, load, highlight } = conversation
   const actions = useCommentActions(proposal.id, meId, conversation.replyTo)
   const list = useRef<FlatList<ProposalComment>>(null)
-  const pull = usePullToRefresh(() => Promise.all([load(), loadBoard()]))
+  const pull = usePullToRefresh(() => Promise.all([load(), refreshBoard()]))
 
   const jumpTo = (commentId: string): void => {
     const index = comments.findIndex((c) => c.id === commentId)
