@@ -1,5 +1,5 @@
 // Cópia do desktop (frontend/src/renderer/src/features/apitokens/lib/tokenDraft.ts): mantenha os dois iguais.
-import { requestedAgo } from '../../joinrequests/lib/requestedAgo'
+import { agoLabel } from '../../../shared/lib/agoLabel'
 
 export interface TokenDraft {
   name: string
@@ -43,5 +43,5 @@ export function hasTokenErrors(errors: TokenDraftErrors): boolean {
 }
 
 export function usedLabel(lastUsedAt: string | undefined, now: number): string {
-  return lastUsedAt ? `Usado ${requestedAgo(lastUsedAt, now)}` : 'Nunca usado'
+  return lastUsedAt ? `Usado ${agoLabel(lastUsedAt, now)}` : 'Nunca usado'
 }

@@ -1,4 +1,3 @@
-
 jest.mock('../../../shared/api/client', () => ({ request: jest.fn() }))
 
 import { request } from '../../../shared/api/client'

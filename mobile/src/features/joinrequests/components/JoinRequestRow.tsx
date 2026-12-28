@@ -1,11 +1,11 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { agoLabel } from '../../../shared/lib/agoLabel'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { Button } from '../../../shared/ui/Button'
 import { ConductHistory } from '../../conduta/components/ConductHistory'
 import type { PendingJoinRequest } from '../api/joinRequests'
 import { requesterName } from '../lib/joinRequestDecisions'
-import { requestedAgo } from '../lib/requestedAgo'
 
 interface Props {
   serverId: string
@@ -33,7 +33,7 @@ export function JoinRequestRow({ serverId, request, busy, now, onAccept, onRefus
             {name}
           </Text>
           <Text style={styles.meta} numberOfLines={1}>
-            {`@${request.username} · pediu ${requestedAgo(request.created_at, now)}`}
+            {`@${request.username} · pediu ${agoLabel(request.created_at, now)}`}
           </Text>
         </View>
       </Pressable>

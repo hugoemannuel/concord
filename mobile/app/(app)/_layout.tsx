@@ -7,6 +7,7 @@ import { ApoioGate } from '../../src/features/apoio/components/ApoioGate'
 import { AppUpdateBanner } from '../../src/features/appUpdate/components/AppUpdateBanner'
 import { BotsHost } from '../../src/features/botMessages/components/BotsHost'
 import { BoasVindasHost } from '../../src/features/boasvindas/components/BoasVindasHost'
+import { WhatsNewGate } from '../../src/features/changelog/components/WhatsNewGate'
 import { FestasHost } from '../../src/features/festas/components/FestasHost'
 import { JoinRequestsSync } from '../../src/features/joinrequests/components/JoinRequestsSync'
 import { NameVoteHost } from '../../src/features/namevote/components/NameVoteHost'
@@ -14,6 +15,8 @@ import { OfficialIntroHost } from '../../src/features/oficial/components/Officia
 import { RetrospectivaHost } from '../../src/features/retrospectiva/components/RetrospectivaHost'
 import { PublishMatchHost } from '../../src/features/salinhasEmJogo/components/PublishMatchHost'
 import { ReportsSync } from '../../src/features/reports/components/ReportsSync'
+import { ConnectionBanner } from '../../src/features/connection/components/ConnectionBanner'
+import { QuietWhileAuthorizing } from '../../src/features/oauth/components/QuietWhileAuthorizing'
 import { EmailVerifyBanner } from '../../src/features/auth/components/EmailVerifyBanner'
 import { BadgeUnlockToast } from '../../src/features/levels/components/BadgeUnlockToast'
 import { BadgesModal } from '../../src/features/levels/components/BadgesModal'
@@ -24,7 +27,6 @@ import { LevelUpBanner } from '../../src/features/levels/components/LevelUpBanne
 import { ServerProfileHost } from '../../src/features/serverprofile/components/ServerProfileHost'
 import { XpEventBanner } from '../../src/features/xpEvents/components/XpEventBanner'
 import { colors } from '../../src/shared/theme/tokens'
-import { OfflineBanner } from '../../src/shared/ui/OfflineBanner'
 import { screenShell } from '../../src/shared/ui/ScreenShell'
 
 // Coluna única como o app web/desktop (ADR 0007): a lista é a tela principal e o canal abre por cima.
@@ -33,7 +35,7 @@ export default function AppLayout() {
   const insets = useSafeAreaInsets()
   return (
     <View style={{ flex: 1, backgroundColor: colors.bgApp, paddingTop: insets.top, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }}>
-      <OfflineBanner />
+      <ConnectionBanner />
       <AppUpdateBanner />
       <EmailVerifyBanner />
       <XpEventBanner />
@@ -43,21 +45,30 @@ export default function AppLayout() {
       <BadgeUnlockToast />
       <BoostBanner />
       <BadgesModal />
-      {/* Campanha de apoio por Pix (coração dourado no trilho). */}
-      <ApoioGate />
-      {/* Novidades que abrem uma vez por aparelho (ADR 0092). */}
-      <AnnouncementHost />
-      {/* O dia de Natal e a virada do ano, em tela cheia, uma vez por conta (ADR 0123). */}
-      <FestasHost />
-      {/* A Retrospectiva do ano, em tela cheia, enquanto está aberta (ADR 0125). */}
-      <RetrospectivaHost />
+      {/* Nada cobre o pedido de um programa para usar a conta (/autorizar, ADR 0130). */}
+      <QuietWhileAuthorizing>
+        {/* Campanha de apoio por Pix (coração dourado no trilho). */}
+        <ApoioGate />
+        {/* As notas da versão nova, uma vez depois de atualizar (ADR 0066); só depois os anúncios (ADR 0092). */}
+        <WhatsNewGate>
+          <AnnouncementHost />
+        </WhatsNewGate>
+        {/* O dia de Natal e a virada do ano, em tela cheia, uma vez por conta (ADR 0123). */}
+        <FestasHost />
+        {/* A Retrospectiva do ano, em tela cheia, enquanto está aberta (ADR 0125). */}
+        <RetrospectivaHost />
+      </QuietWhileAuthorizing>
       {/* Pedidos de entrada em servidor do rank: lista da administração e aviso de aceito (#783). */}
       <JoinRequestsSync />
       <ReportsSync />
       {/* Regras e perguntas de quem entra num servidor (ADR 0119). */}
-      <BoasVindasHost />
-      {/* A primeira vez no servidor oficial da Salinha (ADR 0144), antes das boas-vindas. */}
-      <OfficialIntroHost />
+      <QuietWhileAuthorizing>
+        <BoasVindasHost />
+        {/* A primeira vez no servidor oficial da Salinha (ADR 0144), antes das boas-vindas. */}
+        <OfficialIntroHost />
+        {/* A votação do novo nome, aberta pelo convite, pelas Novidades ou sozinha na primeira vez. */}
+        <NameVoteHost />
+      </QuietWhileAuthorizing>
       {/* Respostas dos bots aos comandos e botões, e o modal que um bot abre. */}
       <BotsHost />
       {/* Lembretes e mensagens agendadas (ADR 0116). */}
@@ -66,8 +77,6 @@ export default function AppLayout() {
       <PublishMatchHost />
       {/* Cartão, tag e nível dos servidores em tempo real. */}
       <ServerProfileHost />
-      {/* A votação do novo nome, aberta pelo convite, pelas Novidades ou sozinha na primeira vez. */}
-      <NameVoteHost />
     </View>
   )
 }

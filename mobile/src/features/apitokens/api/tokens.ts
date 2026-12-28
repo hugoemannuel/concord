@@ -1,11 +1,6 @@
 // Cópia do desktop (frontend/src/renderer/src/features/apitokens/api/tokens.ts): mantenha os dois iguais.
 import { request } from '../../../shared/api/client'
-
-/** Uma permissão e a frase dela (vem do servidor: internal/apicredential/scopes.go). */
-export interface Permission {
-  id: string
-  summary: string
-}
+import type { Permission } from '../../oauth/api/authorization'
 
 /** Backend: internal/apicredential. Token pessoal: age pela conta, com as permissões marcadas. */
 export interface PersonalToken {

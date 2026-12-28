@@ -1,15 +1,10 @@
 import type { Friend, PendingRequest, SendRequestResult } from '../api/friends'
+import { plainName } from './personFilter'
 import type { PresenceStatus } from './presenceStatus'
-
-const normalize = (text: string): string =>
-  text
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
 
 /** Ordem alfabética, sem acento nem maiúsculas (não muda a lista de entrada). */
 export function sortByName<T extends { display_name: string }>(list: T[]): T[] {
-  return [...list].sort((a, b) => normalize(a.display_name).localeCompare(normalize(b.display_name)))
+  return [...list].sort((a, b) => plainName(a.display_name).localeCompare(plainName(b.display_name)))
 }
 
 /** Amigos que estão online, ausentes ou em não perturbe (offline e sem status ficam de fora). */
@@ -23,6 +18,9 @@ export function splitPending(pending: PendingRequest[]): { incoming: PendingRequ
     outgoing: sortByName(pending.filter((p) => p.direction === 'outgoing'))
   }
 }
+
+/** "1 pedido de amizade", "3 pedidos de amizade". */
+export const friendRequestsLabel = (count: number): string => (count === 1 ? '1 pedido de amizade' : `${count} pedidos de amizade`)
 
 export function addSuccessMessage(result: SendRequestResult, name: string): string {
   return result === 'accepted' ? `Agora você e ${name} são amigos.` : `Pedido enviado para ${name}.`

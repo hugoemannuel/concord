@@ -14,6 +14,7 @@ import { useServerSettingsAccess } from '../../hooks/useServerSettingsAccess'
 import { appServerSections } from '../../lib/appServerSettings'
 import { Perm } from '../../lib/permissions'
 import { useChannelEditorStore } from '../../store/channelEditorStore'
+import { MarkServerReadItem } from './MarkReadItems'
 import type { Panel } from './ServerMenuSheet'
 
 /** Reler as regras e trocar as respostas das boas-vindas; some se o servidor não tem o que rever. */
@@ -50,6 +51,7 @@ export function ServerMenuItems({ server, canNickname, onPanel, onClose }: Serve
     <ModalSheet title={server.name} onClose={onClose}>
       <ServerLevelCard serverId={server.id} onOpen={() => onPanel('level')} />
       <MenuList>
+        <MarkServerReadItem serverId={server.id} onDone={onClose} />
         {canInvite ? <Item icon="person-add-outline" label="Convidar pessoas" tone="brand" onPress={() => onPanel('invite')} /> : null}
         {canManageChannels ? <Item icon="add" label="Criar canal" onPress={and(() => channels.open({ kind: 'create-channel', serverId: server.id }))} /> : null}
         {canManageChannels ? <Item icon="folder-outline" label="Criar categoria" onPress={and(() => channels.open({ kind: 'create-category', serverId: server.id }))} /> : null}

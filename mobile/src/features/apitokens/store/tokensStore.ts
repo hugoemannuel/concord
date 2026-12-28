@@ -4,7 +4,8 @@ import { ApiError } from '../../../shared/api/client'
 import { serverErrorText } from '../../../shared/lib/serverErrorText'
 import { showToast } from '../../../shared/store/toastStore'
 import { useAuthStore } from '../../auth/store/authStore'
-import { createToken, deleteToken, fetchTokens, type Permission, type PersonalToken } from '../api/tokens'
+import type { Permission } from '../../oauth/api/authorization'
+import { createToken, deleteToken, fetchTokens, type PersonalToken } from '../api/tokens'
 import type { TokenDraft } from '../lib/tokenDraft'
 
 export type CreateResult = { ok: true; token: string } | { ok: false; error: string }

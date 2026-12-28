@@ -10,6 +10,8 @@ import { ProfilesSection } from './profile/ProfilesSection'
 import { PrivacySection } from './privacy/PrivacySection'
 import { BotsSection } from '../../bots/components/settings/BotsSection'
 import { PluginsSection } from '../../plugins/components/settings/PluginsSection'
+import { ActivitySection } from '../../activity/components/ActivitySection'
+import { McpSection } from '../../mcp/components/McpSection'
 import { CreditosSection } from '../../creditos/components/CreditosSection'
 import { GameAccountsSection } from '../../riot/components/GameAccountsSection'
 import { AppSettingsSection } from '../../appUpdate/components/AppSettingsSection'
@@ -22,7 +24,9 @@ const CONTENT: Record<SettingsSectionId, ComponentType<{ initialServerId?: strin
   creditos: CreditosSection,
   games: GameAccountsSection,
   profiles: ProfilesSection,
+  activity: ActivitySection,
   privacy: PrivacySection,
+  ia: McpSection,
   plugins: PluginsSection,
   bots: BotsSection,
   appearance: AppearanceSection,
