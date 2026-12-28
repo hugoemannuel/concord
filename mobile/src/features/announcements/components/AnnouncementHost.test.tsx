@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
-import { Keyboard, Linking } from 'react-native'
+import { openBrowserAsync } from 'expo-web-browser'
+import { Keyboard } from 'react-native'
 import { useAppUpdateStore } from '../../appUpdate/store/appUpdateStore'
 import { useAuthStore, type User } from '../../auth/store/authStore'
 import type { Aviso } from '../api/avisos'
@@ -169,7 +170,7 @@ describe('AnnouncementHost com aviso do time', () => {
   })
 
   it('link abre no navegador; tela que o celular não tem fica só com o Entendi', async () => {
-    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined as never)
+    const openURL = jest.mocked(openBrowserAsync)
     mockFetchAvisos.mockResolvedValue({
       announcements: [
         { ...aviso, button_target: 'https://exemplo.com' },
@@ -179,7 +180,7 @@ describe('AnnouncementHost com aviso do time', () => {
     })
     await render(<AnnouncementHost />)
     await act(async () => fireEvent.press(await screen.findByText('Saber mais')))
-    expect(openURL).toHaveBeenCalledWith('https://exemplo.com')
+    expect(openURL).toHaveBeenCalledWith('https://exemplo.com', expect.anything())
     expect(screen.getByText('Vote')).toBeOnTheScreen()
     expect(screen.queryByText('Saber mais')).toBeNull()
   })

@@ -1,9 +1,10 @@
-import { Linking, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
+import { openWeb } from '../../../shared/lib/openWeb'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { TextLink } from '../../../shared/ui/TextLink'
 import { PRIVACY_URL, TERMS_URL } from '../lib/legalLinks'
 
-const open = (url: string) => () => void Linking.openURL(url).catch(() => {})
+const open = (url: string) => () => openWeb(url)
 
 /** Os dois links lado a lado (alvo de toque de 44 dp cada). */
 function Links() {

@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
-import { Linking } from 'react-native'
+import { openBrowserAsync } from 'expo-web-browser'
 import { ApiError } from '../../../shared/api/client'
 import type { WsEvent } from '../../../shared/api/ws'
 import { markAnnouncementSeen } from '../../announcements/lib/seenAnnouncements'
@@ -133,8 +133,8 @@ describe('votação do nome', () => {
   })
 
   it('sem votação ligada, o link vai para o navegador', () => {
-    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
+    const openURL = jest.mocked(openBrowserAsync)
     openLink(link)
-    expect(openURL).toHaveBeenCalledWith(link)
+    expect(openURL).toHaveBeenCalledWith(link, expect.anything())
   })
 })

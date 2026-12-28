@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Linking, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
+import { openWeb } from '../../../../shared/lib/openWeb'
 import { colors, fontSize, radius, spacing } from '../../../../shared/theme/tokens'
 import { Button } from '../../../../shared/ui/Button'
 import { Input } from '../../../../shared/ui/Input'
@@ -74,7 +75,7 @@ export function DeleteAccountSheet({ onClose }: { onClose: () => void }) {
         As mensagens que você mandou em servidores e grupos ficam, como de “Usuário removido”. Se quiser que elas sumam,
         apague-as antes.
       </Text>
-      <TextLink title="Ver tudo o que acontece" onPress={() => void Linking.openURL(ACCOUNT_DELETION_URL).catch(() => {})} />
+      <TextLink title="Ver tudo o que acontece" onPress={() => openWeb(ACCOUNT_DELETION_URL)} />
       <Input label="Senha atual" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" />
       <SwitchRow title="Entendo que a exclusão é definitiva." value={confirmed} onChange={setConfirmed} />
       {failure ? <DeletionError failure={failure} onTransfer={setTransferring} /> : null}

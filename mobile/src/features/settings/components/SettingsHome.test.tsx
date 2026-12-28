@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
-import { Linking } from 'react-native'
+import { openBrowserAsync } from 'expo-web-browser'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useAvisosStore } from '../../announcements/store/avisosStore'
 import { SettingsHome } from './SettingsHome'
@@ -66,10 +66,10 @@ describe('SettingsHome', () => {
   })
 
   it('Central de Ajuda abre no navegador', async () => {
-    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
+    const open = jest.mocked(openBrowserAsync)
     await render(<SettingsHome {...props} />)
     await fireEvent.press(screen.getByRole('link', { name: 'Central de Ajuda' }))
-    expect(open).toHaveBeenCalledWith('https://salinha.bhrx.com.br/ajuda/')
+    expect(open).toHaveBeenCalledWith('https://salinha.bhrx.com.br/ajuda/', expect.anything())
   })
 
   it('o voltar chama onBack', async () => {

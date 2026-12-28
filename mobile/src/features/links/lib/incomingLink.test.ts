@@ -1,4 +1,4 @@
-import { incomingLink } from './incomingLink'
+import { incomingLink, isHomeLink } from './incomingLink'
 
 const SERVER = 'https://api.exemplo.com/api'
 const WEB = 'https://app-salinha.bhrx.com.br'
@@ -12,6 +12,7 @@ describe('links que abrem o app', () => {
     ['convite', '/convite/turma-da-bia', '/convite/TURMADABIA'],
     ['adicionar bot', `/bots/${BOT}/adicionar`, `/bots/${BOT}/adicionar`],
     ['aviso', '/aviso/abc-1', '/aviso/abc-1'],
+    ['servidor', `/servers/${BOT}`, `/servidor/${BOT}`],
     ['programa pedindo acesso', '/autorizar?client_id=abc&lixo=1', '/autorizar?pedido=~3Fclient_id~3Dabc']
   ])('%s: precisa da conta e vale nos dois endereços', (_name, link, path) => {
     expect(open(WEB + link)).toEqual({ path, needsAccount: true })
@@ -27,6 +28,13 @@ describe('links que abrem o app', () => {
   ])('%s: abre para qualquer um', (_name, link, path) => {
     expect(open(WEB + link)).toEqual({ path, needsAccount: false })
     expect(open(`salinha:/${link}`)).toEqual({ path, needsAccount: false })
+  })
+
+  it('o endereço sem tela nenhuma é a inicial, só se for nosso', () => {
+    expect(isHomeLink(WEB, SERVER)).toBe(true)
+    expect(isHomeLink(`${WEB}/ranking`, SERVER)).toBe(false)
+    expect(isHomeLink('https://exemplo.com/', SERVER)).toBe(false)
+    expect(isHomeLink('salinha://', SERVER)).toBe(false)
   })
 
   it('o servidor do build também é nosso', () => {

@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
-import { Linking } from 'react-native'
+import { openBrowserAsync } from 'expo-web-browser'
 import type { Message } from '../../chat/api/messages'
 import { getLinkPreview } from '../api/linkPreviews'
 import { useLinkPreviewStore } from '../store/linkPreviewStore'
@@ -16,16 +16,16 @@ const msg = (extra: Partial<Message> = {}): Message => ({ id: 'm1', author_id: '
 beforeEach(() => {
   useLinkPreviewStore.getState().reset()
   jest.mocked(getLinkPreview).mockReset()
-  jest.mocked(Linking.openURL).mockClear()
+  jest.mocked(openBrowserAsync).mockClear()
 })
 
 describe('MessageEmbeds', () => {
   it('mostra o cartão com site, título (abre o link) e descrição', async () => {
     jest.mocked(getLinkPreview).mockResolvedValue({ url: 'https://site.com', site_name: 'Site', title: 'Título', description: 'Descrição', color: '#ff0000' })
-    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
+    const open = jest.mocked(openBrowserAsync)
     await render(<MessageEmbeds message={msg()} />)
     await fireEvent.press(await screen.findByRole('link', { name: 'Título' }))
-    expect(open).toHaveBeenCalledWith('https://site.com')
+    expect(open).toHaveBeenCalledWith('https://site.com', expect.anything())
     expect(screen.getByText('Site')).toBeOnTheScreen()
     expect(screen.getByText('Descrição')).toBeOnTheScreen()
     expect(screen.queryByLabelText('Remover prévias')).toBeNull()
@@ -46,7 +46,7 @@ describe('MessageEmbeds', () => {
 
   it('vídeo do YouTube: o play toca dentro da conversa; o que não é o player abre fora', async () => {
     jest.mocked(getLinkPreview).mockResolvedValue({ url: 'https://youtu.be/x', title: 'Clipe', youtube_id: 'dQw4w9WgXcQ', image_id: 'img' })
-    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
+    const open = jest.mocked(openBrowserAsync)
     await render(<MessageEmbeds message={msg({ content: 'https://youtu.be/x' })} />)
     const play = await screen.findByLabelText('Reproduzir vídeo')
     expect(screen.queryByTestId('webview')).toBeNull()
@@ -57,7 +57,7 @@ describe('MessageEmbeds', () => {
     expect(open).not.toHaveBeenCalled()
     expect(allows({ url: source.uri })).toBe(true)
     expect(allows({ url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' })).toBe(false)
-    expect(open).toHaveBeenCalledWith('https://www.youtube.com/watch?v=dQw4w9WgXcQ')
+    expect(open).toHaveBeenCalledWith('https://www.youtube.com/watch?v=dQw4w9WgXcQ', expect.anything())
   })
 
   it('autor tira as prévias pelo X, com confirmação', async () => {
