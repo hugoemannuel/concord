@@ -12,7 +12,7 @@ import { useHideMutedLook } from '../hooks/useHideMutedLook'
 import { useServerMenuActions } from '../hooks/useServerMenuActions'
 import SidebarMenuItem from './SidebarMenuItem'
 import ServerLevelCard from '../../serverlevel/components/ServerLevelCard'
-import ServerLevelChip from '../../serverlevel/components/ServerLevelChip'
+import ServerLevelHeaderChip from '../../serverlevel/components/ServerLevelHeaderChip'
 import EventsPanelHost from '../../events/components/EventsPanelHost'
 import { useEventAccess } from '../../events/hooks/useEventAccess'
 import { useCanReviewWelcome } from '../../boasvindas/hooks/useCanReviewWelcome'
@@ -113,7 +113,7 @@ function ServerHeaderMenu({
           </span>
         )}
       </button>
-      {server && <ServerLevelChip serverId={server.id} />}
+      {server && <ServerLevelHeaderChip serverId={server.id} />}
       {/* Sobra da linha + seta: só estende a área de clique do botão do nome. */}
       <button
         type="button"

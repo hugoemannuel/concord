@@ -8,7 +8,14 @@ import './serverLevelUp.css'
  * É um botão: clicar (ou Enter/Espaço) toca a animação do nível atual, como
  * o selo de nível no perfil de uma pessoa.
  */
-function ServerLevelChip({ serverId }: { serverId: string }): React.JSX.Element | null {
+function ServerLevelChip({
+  serverId,
+  describedBy
+}: {
+  serverId: string
+  /** Dentro de um cartão de explicação: o resumo dele, no lugar da dica do sistema. */
+  describedBy?: string
+}): React.JSX.Element | null {
   const progress = useServerLevel(serverId)
   if (!progress) return null
   const look = serverLevelBadge(progress.level)
@@ -16,7 +23,12 @@ function ServerLevelChip({ serverId }: { serverId: string }): React.JSX.Element 
     <button
       type="button"
       onClick={() => replayServerLevelUp(serverId)}
-      title={`Nível ${progress.level} do servidor · ${look.name} · clique para ver a animação`}
+      title={
+        describedBy
+          ? undefined
+          : `Nível ${progress.level} do servidor · ${look.name} · clique para ver a animação`
+      }
+      aria-describedby={describedBy}
       aria-label="Ver animação do nível do servidor"
       data-tier={look.name}
       // O ::after estica a área de toque sem mexer no visual do selo.

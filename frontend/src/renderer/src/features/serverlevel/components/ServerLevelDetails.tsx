@@ -1,10 +1,12 @@
 import { useEffect } from 'react'
+import SectionHeader from '../../../shared/ui/SectionHeader'
 import { useServerLevelStore } from '../store/serverLevelStore'
-import { formatXP, weekBreakdown } from '../lib/serverLevel'
+import { formatXP, remainingText, weekBreakdown } from '../lib/serverLevel'
 import ServerLevelBar from './ServerLevelBar'
 import ServerLevelChip from './ServerLevelChip'
+import ServerXpRules from './ServerXpRules'
 
-/** Nível, barra e de onde veio o XP nos últimos 7 dias, por fonte. */
+/** Nível, barra, de onde veio o XP nos últimos 7 dias e como o servidor ganha XP. */
 function ServerLevelDetails({ serverId }: { serverId: string }): React.JSX.Element {
   const progress = useServerLevelStore((s) => s.byServer[serverId])
   const week = useServerLevelStore((s) => s.week[serverId])
@@ -22,16 +24,19 @@ function ServerLevelDetails({ serverId }: { serverId: string }): React.JSX.Eleme
       <div className="rounded-xl border border-subtle bg-fg/5 p-3">
         <ServerLevelBar progress={progress} />
         <div className="mt-2 flex items-center justify-between gap-2">
-          <p className="min-w-0 text-ds-xs text-muted">{formatXP(progress.xp)} XP no total</p>
+          <div className="min-w-0">
+            <p className="text-ds-sm text-normal">{remainingText(progress)}</p>
+            <p className="text-ds-xs text-muted">{formatXP(progress.xp)} XP no total</p>
+          </div>
           <ServerLevelChip serverId={serverId} />
         </div>
       </div>
 
       <section aria-labelledby="server-level-week">
         <div className="mb-2 flex items-baseline justify-between gap-2">
-          <h3 id="server-level-week" className="text-ds-sm font-semibold text-strong">
+          <SectionHeader as="h3" id="server-level-week">
             Últimos 7 dias
-          </h3>
+          </SectionHeader>
           <span className="text-ds-xs text-muted">{formatXP(total)} XP</span>
         </div>
         <ul className="flex flex-col gap-2">
@@ -52,11 +57,7 @@ function ServerLevelDetails({ serverId }: { serverId: string }): React.JSX.Eleme
         </ul>
       </section>
 
-      <p className="text-ds-xs text-muted">
-        O nível sobe só com quem usa o servidor: membros novos, mensagens, figurinhas, sons, tempo
-        em call e lives. Contas sem e-mail confirmado e bots não contam, e cada pessoa tem um limite
-        por dia em cada fonte.
-      </p>
+      <ServerXpRules level={progress.level} />
     </div>
   )
 }

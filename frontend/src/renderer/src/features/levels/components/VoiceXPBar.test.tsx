@@ -33,6 +33,18 @@ describe('VoiceXPBar', () => {
     expect(render()).toBe('')
   })
 
+  it('a barra toda é um botão que abre a explicação, já descrito pelo essencial', () => {
+    const html = render('afk')
+    expect(html).toContain('aria-label="Como funciona o seu XP"')
+    expect(html).toContain('aria-expanded="false"')
+    const id = /aria-describedby="([^"]+)"/.exec(html)?.[1]
+    expect(html).toContain(
+      `<span id="${id}" hidden="">XP pausado: 10 minutos sem falar. É só falar para voltar a ganhar. Faltam 60 XP para o nível 13.</span>`
+    )
+    // A explicação substitui a dica do sistema: as duas juntas ficariam uma sobre a outra.
+    expect(html).not.toMatch(/ title="[^"]*de call no total/)
+  })
+
   it('sem buff: nível, XP e pulso ativo, sem rank, brilho nem brasas', () => {
     const html = render()
     expect(html).toContain('Nível 12')
