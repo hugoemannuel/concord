@@ -1,4 +1,4 @@
-// Cópia do desktop (frontend/src/renderer/src/features/admin/hooks/useServers.ts): mantenha os dois iguais.
+// Porte do desktop (frontend/src/renderer/src/features/admin/hooks/useServers.ts).
 import { fetchServer, searchServers, type ServerDetail, type ServerRow } from '../api/admin'
 import { useSettled } from '../../bots/hooks/useSettled'
 import { useLoad, type LoadState } from '../../team/hooks/useLoad'
@@ -18,10 +18,6 @@ export function useServerSearch(q: string): ReturnType<typeof usePagedList<Serve
 }
 
 /** O detalhe do servidor aberto (null = nenhum), só leitura. */
-export function useServerDetail(id: string | null): {
-  state: LoadState<ServerDetail>
-  reload: () => void
-} {
-  const { state, reload } = useLoad(fetchServer, id)
-  return { state, reload }
+export function useServerDetail(id: string | null): { state: LoadState<ServerDetail>; busy: boolean; reload: () => void } {
+  return useLoad(fetchServer, id)
 }

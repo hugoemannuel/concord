@@ -1,12 +1,12 @@
 import { useRouter } from 'expo-router'
-import { FlatList, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { copyText } from '../../../../shared/lib/copyText'
-import { colors, fontSize, MAX_CONTENT_WIDTH, spacing } from '../../../../shared/theme/tokens'
+import { colors, fontSize, spacing } from '../../../../shared/theme/tokens'
 import { Avatar } from '../../../../shared/ui/Avatar'
 import { IconButton } from '../../../../shared/ui/IconButton'
 import { DetailRow, LinkRow, Section } from '../../../team/components/kit/Blocks'
-import { LoadPane, Notice } from '../../../team/components/kit/LoadPane'
-import { ScrollPane } from '../../../team/components/kit/ScrollPane'
+import { ListPane } from '../../../team/components/kit/ListPane'
+import { LoadPane } from '../../../team/components/kit/LoadPane'
 import { accountRoute } from '../../../team/lib/teamArea'
 import type { ServerDetail as Server } from '../../api/admin'
 import { useServerDetail } from '../../hooks/useServers'
@@ -17,6 +17,7 @@ function Head({ server }: { server: Server }) {
   const router = useRouter()
   const { owner } = server
   const channels = server.channels ?? []
+  const shown = server.members_list?.length ?? 0
   return (
     <View style={styles.head}>
       <View style={styles.row}>
@@ -46,45 +47,36 @@ function Head({ server }: { server: Server }) {
           </Text>
         ))}
       </Section>
-      <Section title={`Membros (${server.members_list?.length ?? 0})`} />
+      <Section title={`Membros (${shown})`} hint={server.members > shown ? `Mostrando os ${shown} primeiros.` : undefined} />
     </View>
-  )
-}
-
-function Loaded({ server }: { server: Server }) {
-  const router = useRouter()
-  const members = server.members_list ?? []
-  return (
-    <FlatList
-      style={styles.fill}
-      contentContainerStyle={styles.content}
-      data={members}
-      keyExtractor={(m) => m.id}
-      ListHeaderComponent={<Head server={server} />}
-      renderItem={({ item: m }) => (
-        <LinkRow title={personName(m)} detail={`@${m.username} · entrou em ${dateLabel(m.joined_at)}`} left={<Avatar name={personName(m)} uri={m.avatar_url} size={32} />} onPress={() => router.push(accountRoute(m.id))} />
-      )}
-      ListFooterComponent={server.members > members.length ? <Notice>Mostrando os {members.length} primeiros.</Notice> : undefined}
-    />
   )
 }
 
 /** O servidor em leitura: dono, números, canais e membros (até 100). */
 export function ServerDetail({ id }: { id: string }) {
-  const { state, reload } = useServerDetail(id)
-  if (state.status === 'ready') return <Loaded server={state.data} />
+  const router = useRouter()
+  const { state, busy, reload } = useServerDetail(id)
+  const server = state.status === 'ready' ? state.data : null
   return (
-    <ScrollPane busy={state.status === 'loading'} onReload={reload}>
-      <LoadPane state={state} onRetry={reload} notFound="Servidor não encontrado.">
-        {() => null}
-      </LoadPane>
-    </ScrollPane>
+    <ListPane
+      items={server?.members_list ?? []}
+      keyOf={(m) => m.id}
+      renderItem={(m) => (
+        <LinkRow title={personName(m)} detail={`@${m.username} · entrou em ${dateLabel(m.joined_at)}`} left={<Avatar name={personName(m)} uri={m.avatar_url} size={32} />} onPress={() => router.push(accountRoute(m.id))} />
+      )}
+      header={server ? <Head server={server} /> : undefined}
+      empty={
+        <LoadPane state={state} onRetry={reload} notFound="Servidor não encontrado.">
+          {() => null}
+        </LoadPane>
+      }
+      busy={busy}
+      onReload={reload}
+    />
   )
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  content: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', gap: spacing.sm, padding: spacing.lg },
   head: { gap: spacing.lg },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   texts: { flex: 1, minWidth: 0, gap: 2 },
