@@ -38,6 +38,30 @@ describe('useMessageRowActions', () => {
     expect(useToastStore.getState().current?.text).toBe(JUMP_NOT_FOUND)
   })
 
+  it('não carregada: busca o trecho em volta e, quando ele entra na lista, vai direto até ela', async () => {
+    const scrollToIndex = jest.fn()
+    const listRef = { current: { scrollToIndex } as never }
+    const showAround = jest.fn().mockResolvedValue(true)
+    const base = { actions, permissions: DIRECT_CHAT_PERMISSIONS, meId: 'eu', listRef, room, patchMessage: jest.fn(), showAround }
+    const { result, rerender } = await renderHook((p: { messages: Message[] }) => useMessageRowActions({ ...base, ...p }), { initialProps: { messages } })
+    await act(async () => result.current.jumpTo('antiga'))
+    expect(showAround).toHaveBeenCalledWith('antiga')
+    expect(scrollToIndex).not.toHaveBeenCalled()
+    await rerender({ messages: [msg('x'), msg('antiga')] })
+    expect(scrollToIndex).toHaveBeenCalledWith({ index: 1, viewPosition: 0.5, animated: false })
+    expect(result.current.highlightedId).toBe('antiga')
+  })
+
+  it('chegar mensagem não troca o que as linhas recebem (a lista não redesenha inteira)', async () => {
+    const base = { actions, permissions: DIRECT_CHAT_PERMISSIONS, meId: 'eu', listRef: { current: null }, room, patchMessage: jest.fn() }
+    base.patchMessage = jest.fn()
+    const { result, rerender } = await renderHook((p: { messages: Message[] }) => useMessageRowActions({ ...base, ...p }), { initialProps: { messages } })
+    const before = result.current
+    await rerender({ messages: [msg('m4'), ...messages] })
+    expect(result.current).toBe(before)
+    expect(result.current.findMessage('m4')?.id).toBe('m4')
+  })
+
   it('a mensagem com o menu aberto fica em destaque; findMessage acha pelo id', async () => {
     const listRef = { current: null }
     const open = { ...actions, menuFor: msg('m2') } as MessageActions

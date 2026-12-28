@@ -8,6 +8,8 @@ Na seção **Configurações do servidor → Eventos**, você define quais cargo
 
 > **Atenção:** A seção **Eventos** só aparece para o **dono do servidor** e para os cargos que receberam explicitamente a permissão de **Configurar eventos**. Ter apenas o cargo **Administrador** não libera essa aba automaticamente.
 
+Para marcar eventos, confirmar presença e entender a sala privada e os lembretes, veja [Eventos do servidor](/ajuda/servidores/eventos-do-servidor/).
+
 ## Bots
 
 Em **Configurações do servidor → Bots** (exige **Gerenciar servidor**), você gerencia os bots da comunidade instalados no servidor:
@@ -15,6 +17,8 @@ Em **Configurações do servidor → Bots** (exige **Gerenciar servidor**), voc�
 - **Adicionar e remover bots**: coloque bots no servidor ou retire os que não são mais necessários.
 - **Controlar permissões**: ajuste o que cada bot pode fazer para mantê-lo limitado apenas aos canais e ações de que precisa.
 - Cada servidor conta com o cargo fixo **Bots**, associado aos bots adicionados, e suporta até `25` bots por servidor.
+
+Para criar bots e plugins pelo próprio aplicativo, com ou sem programação, veja [IA, bots e plugins](/ajuda/conta/ia-bots-e-plugins/).
 
 ## Webhooks
 

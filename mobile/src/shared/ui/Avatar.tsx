@@ -1,5 +1,5 @@
-import { useState } from 'react'
 import { Image, StyleSheet, Text, View } from 'react-native'
+import { useImageRetry } from '../hooks/useImageRetry'
 import { decorationBox } from '../lib/cosmetics'
 import { mediaSrc } from '../lib/mediaUrl'
 import { colors } from '../theme/tokens'
@@ -48,24 +48,25 @@ export function Avatar({ decorationUrl, ...props }: AvatarProps) {
 }
 
 function AvatarFace({ name, uri, size, square = false, animated = false }: Omit<AvatarProps, 'decorationUrl'>) {
-  const [failed, setFailed] = useState(false)
   const src = mediaSrc(uri, { animate: animated })
+  const { broken, onError } = useImageRetry(src)
   const radius = square ? size * 0.3 : size / 2
   const box = { width: size, height: size, borderRadius: radius }
 
-  if (src && !failed) {
+  if (src && !broken) {
     return (
       <Image
         accessibilityLabel={`Foto de ${name}`}
         source={{ uri: src }}
-        onError={() => setFailed(true)}
+        onError={onError}
         style={[styles.image, box]}
       />
     )
   }
   return (
     <View style={[styles.fallback, box]}>
-      <Text style={[styles.initial, { fontSize: size * 0.42 }]}>{initialOf(name)}</Text>
+      {/* A letra acompanha a caixa, não o tamanho de fonte do sistema: maior que isso sairia cortada. */}
+      <Text allowFontScaling={false} style={[styles.initial, { fontSize: size * 0.42 }]}>{initialOf(name)}</Text>
     </View>
   )
 }

@@ -26,9 +26,11 @@ type Role struct {
 	// BotID: cargo próprio de um bot instalado (ninguém mais o recebe).
 	BotID *string `json:"bot_id,omitempty"`
 	// Mentionable: qualquer pessoa pode mencionar este cargo no chat (ADR 0065).
-	Mentionable bool      `json:"mentionable"`
-	CreatedAt   time.Time `json:"created_at"`
-	UpdatedAt   time.Time `json:"updated_at"`
+	Mentionable bool `json:"mentionable"`
+	// AutoAssign: novos membros recebem este cargo ao entrar (issue #975).
+	AutoAssign bool      `json:"auto_assign"`
+	CreatedAt  time.Time `json:"created_at"`
+	UpdatedAt  time.Time `json:"updated_at"`
 }
 
 // Overwrite libera (Allow) ou nega (Deny) bits num canal para um cargo ou um

@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
-import { Pressable, StyleSheet } from 'react-native'
+import { StyleSheet } from 'react-native'
 import { colors, darkColors, MIN_TOUCH, radius } from '../theme/tokens'
+import { RIPPLE_ON_COLOR, Touchable } from './Touchable'
 
 interface IconButtonProps {
   icon: keyof typeof Ionicons.glyphMap
@@ -13,18 +14,13 @@ interface IconButtonProps {
   onMedia?: boolean
 }
 
-/** Botão só de ícone com alvo de toque de 44 dp. */
+/** Botão só de ícone: caixa de 44 dp e alvo de 48. */
 export function IconButton({ icon, label, onPress, danger = false, onMedia = false }: IconButtonProps) {
   const palette = onMedia ? darkColors : colors
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={({ pressed }) => [styles.button, pressed && { backgroundColor: palette.bgAccent }]}
-    >
+    <Touchable accessibilityLabel={label} onPress={onPress} ripple={onMedia ? RIPPLE_ON_COLOR : undefined} style={styles.button}>
       <Ionicons name={icon} size={22} color={danger ? palette.textDanger : palette.interactiveNormal} />
-    </Pressable>
+    </Touchable>
   )
 }
 

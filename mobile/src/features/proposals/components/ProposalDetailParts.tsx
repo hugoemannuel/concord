@@ -6,6 +6,7 @@ import { Button } from '../../../shared/ui/Button'
 import { TextLink } from '../../../shared/ui/TextLink'
 import { openLink } from '../../bots/lib/openLink'
 import { MediaLightbox } from '../../chat/components/MediaLightbox'
+import { remoteImage } from '../../chat/lib/chatFiles'
 import type { Proposal, ProposalImage } from '../api/proposals'
 import type { ProposalActions } from '../hooks/useProposalBoard'
 import { canArchive } from '../lib/archive'
@@ -42,7 +43,7 @@ export function DetailByline({ proposal: p, now }: { proposal: Proposal; now: nu
 
 /** Imagens da proposta (a primeira grande); tocar amplia. */
 export function DetailImages({ images }: { images: ProposalImage[] }) {
-  const [zoomed, setZoomed] = useState<string | null>(null)
+  const [zoomed, setZoomed] = useState<number | null>(null)
   if (images.length === 0) return null
   return (
     <View style={styles.images}>
@@ -51,13 +52,13 @@ export function DetailImages({ images }: { images: ProposalImage[] }) {
           key={img.id}
           accessibilityRole="imagebutton"
           accessibilityLabel={`Ampliar imagem ${i + 1}`}
-          onPress={() => setZoomed(proposalImageSrc(img.url))}
+          onPress={() => setZoomed(i)}
           style={[styles.thumb, i === 0 ? styles.first : styles.rest]}
         >
           <Image source={{ uri: proposalImageSrc(img.url) }} style={styles.image} resizeMode={i === 0 ? 'contain' : 'cover'} />
         </Pressable>
       ))}
-      {zoomed ? <MediaLightbox src={zoomed} label="Imagem da proposta" onClose={() => setZoomed(null)} /> : null}
+      {zoomed !== null ? <MediaLightbox images={images.map((img) => ({ file: remoteImage(proposalImageSrc(img.url), 'Imagem da proposta') }))} initialIndex={zoomed} onClose={() => setZoomed(null)} /> : null}
     </View>
   )
 }

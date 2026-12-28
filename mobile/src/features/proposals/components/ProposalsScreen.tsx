@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { IconButton } from '../../../shared/ui/IconButton'
+import { KeyboardScreen } from '../../../shared/ui/KeyboardScreen'
 import { PathIcon } from '../../../shared/ui/PathIcon'
 import { DIAMOND_PATHS } from '../../../shared/ui/icons/hubIcons'
 import type { BoardTab as TabId } from '../lib/archive'
@@ -28,7 +29,7 @@ export function ProposalsScreen({ initialTab = 'board', onBack, onOpen, onCreate
   const [tab, setTab] = useState<TabId>(initialTab)
   const [showRejected, setShowRejected] = useState(false)
   return (
-    <View style={styles.screen}>
+    <KeyboardScreen style={styles.screen}>
       <View style={styles.header}>
         <IconButton icon="arrow-back" label="Voltar" onPress={onBack} />
         <PathIcon paths={DIAMOND_PATHS} color={colors.textBrand} size={22} />
@@ -45,7 +46,7 @@ export function ProposalsScreen({ initialTab = 'board', onBack, onOpen, onCreate
         ))}
       </View>
       {tab === 'archived' ? <ArchivedTab onOpen={onOpen} /> : <BoardTab showRejected={showRejected} onOpen={onOpen} onCreate={onCreate} />}
-    </View>
+    </KeyboardScreen>
   )
 }
 

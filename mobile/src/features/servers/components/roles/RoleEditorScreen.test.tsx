@@ -117,4 +117,25 @@ describe('RoleEditorScreen', () => {
     await render(<RoleEditorScreen serverId="s1" roleId="x" onBack={jest.fn()} />)
     expect(screen.getByText('Este cargo não existe mais.')).toBeOnTheScreen()
   })
+
+  it('atribuição automática: só administrador altera; bloqueia Administrador quando ligada', async () => {
+    const autoRole = { ...mods, auto_assign: true }
+    useServerRolesStore.setState({ byServer: { s1: [adm, autoRole, everyone] } })
+    const { unmount } = await render(<RoleEditorScreen serverId="s1" roleId="mods" onBack={jest.fn()} />)
+    expect(screen.getByLabelText('Atribuir automaticamente a novos membros')).toBeDisabled()
+    expect(screen.getByText(/Apenas administradores podem configurar esta opção\./)).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('tab', { name: 'Permissões' }))
+    expect(screen.getByLabelText('Administrador')).toBeDisabled()
+    expect(screen.getByText(/Desative a atribuição automática na aba Exibição para habilitar Administrador\./)).toBeOnTheScreen()
+    await unmount()
+
+    useAuthStore.setState({ user: { id: 'dono' } as never })
+    jest.mocked(updateRole).mockResolvedValue({ ...autoRole, auto_assign: false })
+    await render(<RoleEditorScreen serverId="s1" roleId="mods" onBack={jest.fn()} />)
+    const toggle = screen.getByLabelText('Atribuir automaticamente a novos membros')
+    expect(toggle).toBeEnabled()
+    await fireEvent(toggle, 'valueChange', false)
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar alterações' }))
+    await waitFor(() => expect(updateRole).toHaveBeenCalledWith('s1', 'mods', { auto_assign: false }))
+  })
 })

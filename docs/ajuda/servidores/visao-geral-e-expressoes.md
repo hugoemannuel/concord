@@ -60,3 +60,5 @@ Na parte final do menu de configurações ficam as seções de acompanhamento e 
 - **Nível**: tela somente leitura que detalha o nível atual do servidor e o progresso da comunidade.
 - **Rank global**: controla se o nome e o ícone do servidor aparecem ou ficam ocultos no ranking global de servidores.
 - **Salinhas em Jogo**: permite ativar ou desativar a participação do servidor nas vagas e duelos entre servidores.
+
+Veja como o servidor sobe de nível e participa do [Rank global](/ajuda/diversao/rank-global/), e como publicar partidas em [Salinhas em Jogo](/ajuda/diversao/salinhas-em-jogo/).

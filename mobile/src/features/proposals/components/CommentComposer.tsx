@@ -56,7 +56,7 @@ export function CommentComposer({ proposalId, replyingTo, onCancelReply, onSent 
       ))}
       <MentionSuggestions items={composer.suggestions} onPick={pickMention} />
       {replyingTo ? <ComposerContextBar context={{ kind: 'reply', messageId: replyingTo.id, authorName: replyingTo.author_name, preview: commentPreview(replyingTo) }} onCancel={onCancelReply} /> : null}
-      <ComposerAttachments drafts={attachments.drafts} onRemove={attachments.remove} />
+      <ComposerAttachments drafts={attachments.drafts} onRemove={attachments.remove} onRetry={attachments.retry} />
       <View style={styles.row}>
         <IconButton icon="add-circle-outline" label="Anexar arquivo" onPress={() => setAttaching(true)} />
         <VoiceRecordSlot showMic={empty} disabled={!online || sending} onRecorded={composer.sendVoice}>

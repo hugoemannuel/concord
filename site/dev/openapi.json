@@ -726,6 +726,9 @@
    },
    "Cargo": {
     "properties": {
+     "auto_assign": {
+      "type": "boolean"
+     },
      "bot_id": {
       "type": [
        "string",
@@ -810,6 +813,7 @@
      "is_default",
      "is_system",
      "mentionable",
+     "auto_assign",
      "created_at",
      "updated_at"
     ],
@@ -19819,6 +19823,10 @@
       "application/json": {
        "schema": {
         "properties": {
+         "auto_assign": {
+          "description": "Atribui o cargo automaticamente a novos membros (só Administrador; incompatível com permissão de Administrador).",
+          "type": "boolean"
+         },
          "clear_color": {
           "description": "true tira a cor.",
           "type": "boolean"
@@ -20072,6 +20080,10 @@
       "application/json": {
        "schema": {
         "properties": {
+         "auto_assign": {
+          "description": "Atribui o cargo automaticamente a novos membros (só Administrador; incompatível com permissão de Administrador).",
+          "type": "boolean"
+         },
          "clear_color": {
           "description": "true tira a cor.",
           "type": "boolean"

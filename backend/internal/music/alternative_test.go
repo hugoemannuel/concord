@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -11,13 +12,16 @@ const refusedStderr = "ERROR: [youtube] fJ9rUzIMcZQ: Sign in to confirm you’re
 
 // scriptRun responde pelo que o yt-dlp foi chamado para fazer.
 type scriptRun struct {
+	mu      sync.Mutex // as duas buscas correm juntas
 	calls   []string
 	answers map[string]string // trecho dos argumentos → stdout; sem resposta = recusa do YouTube
 }
 
 func (s *scriptRun) run(_ context.Context, _ string, args ...string) ([]byte, []byte, error) {
 	joined := strings.Join(args, " ")
+	s.mu.Lock()
 	s.calls = append(s.calls, joined)
+	s.mu.Unlock()
 	for part, out := range s.answers {
 		if strings.Contains(joined, part) {
 			return []byte(out), nil, nil
@@ -42,19 +46,20 @@ func TestFetchAudioFallsBackWhenYouTubeRefuses(t *testing.T) {
 	s := &scriptRun{answers: map[string]string{
 		"scsearch": `{"entries":[
 			{"id":"1","title":"Bohemian Rhapsody","uploader":"Queen","duration":30,"url":"https://api.soundcloud.com/tracks/1"},
-			{"id":"2","title":"Queen - Bohemian Rhapsody","uploader":"alguem","duration":352.8,"url":"https://api.soundcloud.com/tracks/2"}]}`,
+			{"id":"2","title":"Queen - Bohemian Rhapsody","uploader":"alguem","duration":358.8,"url":"https://api.soundcloud.com/tracks/2"}]}`,
 		"https://api.soundcloud.com/tracks/2": "/cache/fJ9rUzIMcZQ.audio.m4a\n",
 	}}
-	path, err := fetchAudio(context.Background(), NewYTDLP("yt-dlp", "", "", s.run), queen, "/cache")
-	if err != nil || path != "/cache/fJ9rUzIMcZQ.audio.m4a" {
-		t.Fatalf("path=%q err=%v chamadas=%q", path, err, s.calls)
+	got, err := fetchAudio(context.Background(), NewYTDLP("yt-dlp", "", "", s.run), queen, "/cache")
+	if err != nil || got.Path != "/cache/fJ9rUzIMcZQ.audio.m4a" || got.DurationMs != 358_800 {
+		t.Fatalf("audio=%+v err=%v chamadas=%q", got, err, s.calls)
 	}
 }
 
 func TestFetchAudioKeepsRefusalWithoutAMatch(t *testing.T) {
 	s := &scriptRun{answers: map[string]string{"scsearch": `{"entries":[{"id":"1","title":"Outra coisa","uploader":"x","duration":360,"url":"https://api.soundcloud.com/tracks/1"}]}`}}
 	_, err := fetchAudio(context.Background(), NewYTDLP("yt-dlp", "", "", s.run), queen, "/cache")
-	if !errors.Is(err, ErrRefused) || len(s.calls) != 2 {
+	// YouTube, segunda fonte e a duração real: nada serviu.
+	if !errors.Is(err, ErrRefused) || len(s.calls) != 3 {
 		t.Fatalf("err=%v chamadas=%q", err, s.calls)
 	}
 }
@@ -86,52 +91,83 @@ func TestResolveRefusedUsesTheSearchData(t *testing.T) {
 	}
 }
 
-func TestClosestPrefersThePlainTitle(t *testing.T) {
-	sec := func(v float64) *float64 { return &v }
-	song := Track{Title: "Azul da Cor do Mar", Artist: "Tim Maia", DurationMs: 200_000}
-	got := closest(song, []ytInfo{
+func sec(v float64) *float64 { return &v }
+
+func TestRankedPrefersThePlainTitle(t *testing.T) {
+	azul := Track{Title: "Azul da Cor do Mar", Artist: "Tim Maia", DurationMs: 200_000}
+	got := ranked(azul, []ytInfo{
 		{Title: "Tim Maia e Emílio Santiago - Azul da cor do mar", Duration: sec(200), URL: "https://sc/dueto"},
 		{Title: "Tim Maia - Azul da Cor do Mar", Duration: sec(203), URL: "https://sc/certa"},
 		{Title: "Tim Maia - Azul da Cor do Mar", Duration: nil, URL: "https://sc/sem-duracao"},
-	})
-	if got != "https://sc/certa" {
-		t.Fatalf("escolheu %q", got)
+		{Title: "Tim Maia - Azul da Cor do Mar", Duration: sec(200), URL: "file:///etc/passwd"},
+	}, 0)
+	if len(got) != 2 || got[0].URL != "https://sc/certa" || got[1].URL != "https://sc/dueto" {
+		t.Fatalf("ordem = %+v", got)
 	}
 }
 
-func TestSameSong(t *testing.T) {
-	cases := []struct {
-		name   string
-		title  string
-		by     string
-		length float64
-		want   bool
-	}{
-		{"mesma música noutra conta", "Queen - Bohemian Rhapsody", "alguem", 352, true},
-		{"artista só na conta", "Bohemian Rhapsody", "Queen", 355, true},
-		{"trecho de 30 s", "Bohemian Rhapsody", "Queen", 30, false},
-		{"duração longe", "Queen - Bohemian Rhapsody", "x", 300, false},
-		{"versão que ninguém pediu", "Queen - Bohemian Rhapsody (Remix)", "x", 358, false},
-		{"outra música do artista", "Queen - Radio Ga Ga", "Queen", 358, false},
-		{"mesmo nome, outro artista", "Bohemian Rhapsody", "Banda Cover do Zé", 358, false},
+const twoOfTheSame = `{"entries":[
+	{"id":"1","title":"Queen - Bohemian Rhapsody","uploader":"a","duration":360,"url":"https://api.soundcloud.com/tracks/1"},
+	{"id":"2","title":"Queen - Bohemian Rhapsody","uploader":"b","duration":358,"url":"https://api.soundcloud.com/tracks/2"}]}`
+
+// A primeira gravação pode ser protegida (DRM): a seguinte serve igual.
+func TestFetchAudioTriesTheNextRecording(t *testing.T) {
+	s := &scriptRun{answers: map[string]string{"scsearch": twoOfTheSame, "https://api.soundcloud.com/tracks/2": "/cache/x.audio.mp3\n"}}
+	got, err := fetchAudio(context.Background(), NewYTDLP("yt-dlp", "", "", s.run), queen, "/cache")
+	if err != nil || got.Path != "/cache/x.audio.mp3" || got.DurationMs != 358_000 {
+		t.Fatalf("audio=%+v err=%v chamadas=%q", got, err, s.calls)
 	}
-	for _, c := range cases {
-		if got := sameSong(queen, c.title, c.by, c.length); got != c.want {
-			t.Errorf("%s: %v", c.name, got)
+}
+
+// O clipe tem abertura e fim que a música não tem: vale a duração em que outras postagens
+// da mesma música concordam.
+func TestFetchAudioUsesTheRealLengthOfTheSong(t *testing.T) {
+	clip := Track{VideoID: "4NRXx6U8ABQ", Title: "The Weeknd - Blinding Lights (Official Video)", Artist: "The Weeknd", DurationMs: 263_000}
+	s := &scriptRun{answers: map[string]string{
+		"scsearch": `{"entries":[
+			{"id":"1","title":"Blinding Lights","uploader":"The Weeknd","duration":30,"url":"https://api.soundcloud.com/tracks/1"},
+			{"id":"2","title":"The Weeknd - Blinding Lights","uploader":"a","duration":201,"url":"https://api.soundcloud.com/tracks/2"}]}`,
+		"ytsearch": `{"entries":[
+			{"id":"a","title":"The Weeknd - Blinding Lights (Lyrics)","channel":"7clouds","duration":200},
+			{"id":"b","title":"Blinding Lights - The Weeknd (Audio)","channel":"x","duration":202},
+			{"id":"c","title":"The Weeknd - Blinding Lights (slowed)","channel":"y","duration":240}]}`,
+		"https://api.soundcloud.com/tracks/2": "/cache/x.audio.mp3\n",
+	}}
+	got, err := fetchAudio(context.Background(), NewYTDLP("yt-dlp", "", "", s.run), clip, "/cache")
+	if err != nil || got.DurationMs != 201_000 {
+		t.Fatalf("audio=%+v err=%v chamadas=%q", got, err, s.calls)
+	}
+}
+
+func TestFetchAudioStopsWhenCancelled(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	s := &scriptRun{answers: map[string]string{"scsearch": twoOfTheSame}}
+	run := func(c context.Context, name string, args ...string) ([]byte, []byte, error) {
+		out, stderr, err := s.run(c, name, args...)
+		if strings.Contains(strings.Join(args, " "), "tracks/1") {
+			cancel()
 		}
+		return out, stderr, err
 	}
-	label := Track{Title: "MATUÊ - QUER VOAR", Artist: "30PRAUM", DurationMs: 200_000}
-	if !sameSong(label, "Matuê - Quer Voar", "matue", 201) || alternativeQuery(label) != "matue quer voar" {
-		t.Errorf("o canal da gravadora não entra na procura: %q", alternativeQuery(label))
+	if _, err := fetchAudio(ctx, NewYTDLP("yt-dlp", "", "", run), queen, "/cache"); err == nil || len(s.calls) != 4 {
+		t.Fatalf("err=%v chamadas=%q", err, s.calls)
 	}
-	remix := Track{Title: "Azul da Cor do Mar (Remix)", Artist: "Tim Maia", DurationMs: 220_000}
-	if !sameSong(remix, "Tim Maia - Azul Da Cor Do Mar (remix)", "x", 219.7) {
-		t.Error("quem pediu o remix recebe o remix")
+}
+
+func TestAgreedLength(t *testing.T) {
+	song := parseSong(Track{Title: "50 Cent - In Da Club (Official Music Video)", Artist: "50 Cent"})
+	found := []Track{
+		{Title: "In Da Club", Artist: "50 Cent", DurationMs: 194_000},
+		{Title: "50 Cent - In Da Club (HQ)", Artist: "Wu Sound", DurationMs: 197_000},
+		{Title: "50 Cent - In Da Club (Dirty)", Artist: "x", DurationMs: 221_000},
+		{Title: "50 Cent - In Da Club (Slowed)", Artist: "x", DurationMs: 230_000},
+		{Title: "50 Cent - In Da Club (sped up)", Artist: "x", DurationMs: 231_000},
+		{Title: "50 Cent - Candy Shop", Artist: "50 Cent", DurationMs: 222_000},
 	}
-	if sameSong(Track{Title: "!!!", Artist: "x", DurationMs: 200_000}, "!!!", "x", 200) {
-		t.Error("sem palavra para comparar, não arrisca")
+	if got := agreedLength(song, found); got != 194 {
+		t.Fatalf("duração = %v", got)
 	}
-	if sameSong(Track{Title: "Azul", DurationMs: 0}, "Azul", "x", 200) {
-		t.Error("sem duração, não arrisca")
+	if got := agreedLength(song, found[:1]); got != 0 {
+		t.Fatalf("uma postagem só não prova: %v", got)
 	}
 }

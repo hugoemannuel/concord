@@ -1,29 +1,44 @@
-import { useCallback, useMemo, useRef, useState, type SetStateAction } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from 'react'
 import { useAuthStore } from '../../auth/store/authStore'
+import { caretAfterTyping, caretAt, insertAt, type Selection } from '../lib/caret'
+import { replaceToken, tokenAt, type ComposerToken } from '../lib/composerToken'
 import type { MentionDirectory } from '../lib/mentionDirectory'
-import { applyMention, mentionQuery, mentionSuggestions, type MentionSuggestion } from '../lib/mentions'
-import { picksInText, roleIdsToSend, withRolePick, type RolePicks } from '../lib/roleMentions'
+import { mentionSuggestions, type MentionSuggestion } from '../lib/mentions'
+import { picksInText, roleIdsToSend, withRolePick } from '../lib/roleMentions'
+import { mentionPicks } from '../store/drafts'
+import { useFieldText, type EditingMessage } from './useFieldText'
 import { useTypingSender } from './useTypingSender'
 
 const MAX_SUGGESTIONS = 6
 
 const EMPTY_DIRECTORY: MentionDirectory = { people: [], labels: {}, roles: [], roleColors: {} }
 
+/** Post novo de fórum: as escolhas do "@" não são de sala nenhuma. */
+const NO_ROOM = 'sem-sala'
+
 interface Options {
-  /** A sala que vê o "digitando"; null = nenhuma. */
+  /** A sala do rascunho e que vê o "digitando"; null = nenhuma. */
   room: string | null
   directory?: MentionDirectory
   canMentionEveryone?: boolean
+  /** Editando: o texto da mensagem fica no campo e o rascunho espera. */
+  editing?: EditingMessage | null
 }
 
 export interface ComposerText {
   text: string
-  /** O que o teclado digitou: avisa a sala (digitando) e atualiza o menu do "@". */
+  /** O que o teclado digitou: avisa a sala (digitando) e atualiza as sugestões. */
   change: (text: string) => void
-  /** Troca o texto sem ser digitação (edição, comando, emoji). */
+  /** Troca o texto sem ser digitação (comando). */
   replace: (update: SetStateAction<string>) => void
-  /** Cursor mudou (onSelectionChange): abre ou fecha as sugestões do "@". */
-  select: (caret: number) => void
+  /** Cursor mudou (onSelectionChange): abre ou fecha as sugestões. */
+  select: (end: number, start?: number) => void
+  /** Põe no cursor (emoji); devolve onde o cursor fica. */
+  insert: (piece: string) => number
+  /** O "@", "#" ou ":" sendo digitado. */
+  token: ComposerToken | null
+  /** Troca o que está sendo digitado (o token) por `value`; devolve onde o cursor fica. */
+  complete: (value: string) => number | null
   suggestions: MentionSuggestion[]
   /** Escolheu na lista: escreve "@nick " no lugar do que foi digitado; devolve onde fica o cursor. */
   pick: (item: MentionSuggestion) => number | null
@@ -34,64 +49,95 @@ export interface ComposerText {
 }
 
 /** Texto do campo de envio com o "@" do desktop (pessoas, @all/@here, cargos) e o aviso de digitando. */
-export function useComposerText({ room, directory = EMPTY_DIRECTORY, canMentionEveryone = false }: Options): ComposerText {
+export function useComposerText({ room, directory = EMPTY_DIRECTORY, canMentionEveryone = false, editing = null }: Options): ComposerText {
   const meUsername = useAuthStore((s) => s.user?.username)
-  const [text, setText] = useState('')
-  const textRef = useRef('')
-  const caretRef = useRef(0)
-  const [mention, setMention] = useState<{ query: string; start: number } | null>(null)
-  const [picks, setPicks] = useState<RolePicks>({})
+  const [text, setText] = useFieldText(room, editing)
+  // O texto e o cursor de agora: o teclado avisa um logo depois do outro, antes do próximo render.
+  const now = useRef(text)
+  const selection = useRef<Selection>(caretAt(text.length))
+  // O texto mudou por fora (outra sala, edição, envio que falhou e devolveu o texto): o cursor vai para o fim dele.
+  if (now.current !== text) {
+    now.current = text
+    selection.current = caretAt(text.length)
+  }
+  const [token, setToken] = useState<ComposerToken | null>(null)
+  const picksKey = room ?? NO_ROOM
+  const picks = mentionPicks.use(picksKey)
   const typing = useTypingSender(room)
+  const editingId = editing?.id ?? null
 
-  const replace = useCallback((update: SetStateAction<string>) => {
-    setText((current) => {
-      const next = typeof update === 'function' ? update(current) : update
-      textRef.current = next
-      return next
-    })
-  }, [])
+  // Outra sala, ou começou/acabou uma edição: o que estava sendo digitado não vale mais.
+  useEffect(() => setToken(null), [room, editingId])
+
+  const write = useCallback(
+    (next: string, caret: Selection) => {
+      now.current = next
+      selection.current = caret
+      setText(next)
+    },
+    [setText]
+  )
+
+  const replace = useCallback(
+    (update: SetStateAction<string>) => {
+      const next = typeof update === 'function' ? update(now.current) : update
+      write(next, caretAt(next.length))
+    },
+    [write]
+  )
 
   const change = useCallback(
     (next: string) => {
-      replace(next)
+      write(next, caretAfterTyping(now.current, next, selection.current))
+      if (editingId) return
       typing.onDraftChange(next)
-      setPicks((p) => picksInText(p, next))
+      mentionPicks.update(picksKey, (p) => picksInText(p, next))
     },
-    [replace, typing]
+    [write, typing, editingId, picksKey]
   )
 
-  const select = useCallback((caret: number) => {
-    caretRef.current = caret
-    setMention(mentionQuery(textRef.current, caret))
+  const select = useCallback((end: number, start = end) => {
+    selection.current = { start, end }
+    setToken(tokenAt(now.current, end))
   }, [])
 
   const suggestions = useMemo(
     () =>
-      mention
-        ? mentionSuggestions(mention.query, directory.people, canMentionEveryone, { exclude: meUsername, max: MAX_SUGGESTIONS, roles: directory.roles }).items
+      token?.kind === 'mention'
+        ? mentionSuggestions(token.query, directory.people, canMentionEveryone, { exclude: meUsername, max: MAX_SUGGESTIONS, roles: directory.roles }).items
         : [],
-    [mention, directory, canMentionEveryone, meUsername]
+    [token, directory, canMentionEveryone, meUsername]
   )
 
-  const pick = (item: MentionSuggestion): number | null => {
-    if (!mention) return null
-    const next = applyMention(textRef.current, mention.start, caretRef.current, item.username)
-    replace(next.text)
-    caretRef.current = next.caret
-    setPicks((p) => withRolePick(p, item))
-    setMention(null)
+  const insert = (piece: string): number => {
+    const next = insertAt(now.current, selection.current, piece)
+    write(next.text, caretAt(next.caret))
     return next.caret
+  }
+
+  const complete = (value: string): number | null => {
+    if (!token) return null
+    const next = replaceToken(now.current, token.start, selection.current.end, value)
+    write(next.text, caretAt(next.caret))
+    setToken(null)
+    return next.caret
+  }
+
+  const pick = (item: MentionSuggestion): number | null => {
+    const caret = complete(`@${item.username}`)
+    if (caret !== null) mentionPicks.update(picksKey, (p) => withRolePick(p, item))
+    return caret
   }
 
   const roleIdsFor = (value: string): string[] =>
     roleIdsToSend(value, picks, directory.roles, directory.people.map((u) => u.username), canMentionEveryone)
 
+  // As escolhas do "@" ficam: se o envio falhar, o texto volta com elas (digitar outra coisa já as esquece).
   const sent = (): void => {
     typing.onSent()
     replace('')
-    setMention(null)
-    setPicks({})
+    setToken(null)
   }
 
-  return { text, change, replace, select, suggestions, pick, roleIdsFor, sent }
+  return { text, change, replace, select, insert, token, complete, suggestions, pick, roleIdsFor, sent }
 }

@@ -35,6 +35,13 @@ export function deletionFailure(err: unknown): DeletionFailure {
   return message(GENERIC)
 }
 
+/** O servidor já foi passado para outra pessoa: sai da lista; sem nenhum impedindo, o aviso some. */
+export function withoutServer(failure: DeletionFailure | null, serverId: string): DeletionFailure | null {
+  if (failure?.kind !== 'owns_servers') return failure
+  const servers = failure.servers.filter((s) => s.id !== serverId)
+  return servers.length > 0 ? { ...failure, servers } : null
+}
+
 export interface AccountDeletion {
   password: string
   confirmed: boolean

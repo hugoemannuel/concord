@@ -3,7 +3,7 @@ import { stripMarkdown } from './markdown/stripMarkdown'
 
 type PreviewSource = Pick<Message, 'content'> & Partial<Pick<Message, 'sticker' | 'deleted_sticker_name' | 'gif_url' | 'attachments' | 'poll' | 'view_once'>>
 
-const KIND_LABEL = { image: 'Imagem', video: 'Vídeo', audio: 'Áudio' } as const
+const KIND_LABEL = { image: 'Imagem', video: 'Vídeo', audio: 'Áudio', file: 'Arquivo' } as const
 
 /** Prévia de uma linha da mensagem (resposta, barra "Respondendo a"): o texto sem Markdown ou o que ela leva. */
 export function messagePreview(message: PreviewSource): string {

@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons'
 import type { ReactNode } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../theme/tokens'
+import { Touchable } from './Touchable'
 
 export type MenuIcon = keyof typeof Ionicons.glyphMap
 
@@ -17,17 +18,17 @@ interface MenuItemProps {
 export function MenuItem({ icon, label, tone, disabled = false, onPress }: MenuItemProps) {
   const color = tone === 'danger' ? colors.textDanger : tone === 'brand' ? colors.textBrand : colors.textNormal
   return (
-    <Pressable
+    <Touchable
       accessibilityRole="menuitem"
       accessibilityLabel={label}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.item, pressed && styles.pressed, disabled && styles.disabled]}
+      style={[styles.item, disabled && styles.disabled]}
     >
       <Text style={[styles.label, { color }]}>{label}</Text>
       <Ionicons name={icon} size={18} color={color} />
-    </Pressable>
+    </Touchable>
   )
 }
 
@@ -42,8 +43,7 @@ export function MenuList({ children, label }: { children: ReactNode; label?: str
 
 const styles = StyleSheet.create({
   list: { borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.bgInput },
-  item: { minHeight: MIN_TOUCH + 8, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg },
-  pressed: { backgroundColor: colors.bgAccent },
+  item: { minHeight: MIN_TOUCH + 8, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
   disabled: { opacity: 0.5 },
   label: { flex: 1, fontSize: fontSize.md, fontWeight: '500' }
 })

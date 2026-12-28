@@ -40,5 +40,8 @@ describe('useMediaSrc', () => {
     expect(ensureMediaToken).not.toHaveBeenCalled()
     await act(async () => result.current.onError())
     expect(result.current).toMatchObject({ src: null, failed: true })
+    await act(async () => result.current.retry())
+    expect(result.current.failed).toBe(false)
+    expect(result.current.src).toMatch(/\/api\/proposal-comment-media\/m1$/)
   })
 })

@@ -1,42 +1,54 @@
 import type { ReactNode } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { colors, fontSize, radius, spacing } from '../../../../shared/theme/tokens'
-import type { MdBlock, MdList } from '../../lib/markdown/types'
-import { MarkdownInline, MONO } from './MarkdownInline'
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native'
+import { colors, fontSize, spacing } from '../../../../shared/theme/tokens'
+import type { MdBlock, MdList, MdListItem } from '../../lib/markdown/types'
+import { CodeBlock } from './CodeBlock'
+import { MarkdownInline } from './MarkdownInline'
 import type { RichTextOptions } from './richTextOptions'
 
 const HEADING = { 1: fontSize.xl, 2: fontSize.lg, 3: 18 } as const
 
-function ListBlock({ list, opts, nested = false }: { list: MdList; opts: RichTextOptions; nested?: boolean }) {
+/** Coluna do marcador: 24 dp, como no desktop, ou o que o maior número da lista pede. */
+const MARKER_WIDTH = 24
+/** Largura de um algarismo e a do ponto com o respiro até o texto, na fonte de tamanho normal. */
+const DIGIT_WIDTH = 9
+const DOT_AND_GAP = 11
+
+/** Largura mínima do marcador: a mesma em todos os itens, para os textos começarem na mesma coluna. */
+function markerWidth(list: MdList, fontScale: number): number {
+  if (!list.ordered) return MARKER_WIDTH
+  const digits = String(list.start + list.items.length - 1).length
+  return Math.max(MARKER_WIDTH, (digits * DIGIT_WIDTH + DOT_AND_GAP) * fontScale)
+}
+
+function ListItem({ item, marker, minWidth, opts }: { item: MdListItem; marker: string; minWidth: number; opts: RichTextOptions }) {
   return (
-    <View>
-      {list.items.map((item, i) => (
-        <View key={i}>
-          <View style={styles.item}>
-            <Text style={styles.marker}>{list.ordered ? `${list.start + i}.` : nested ? '◦' : '•'}</Text>
-            <Text style={[styles.text, styles.itemText, opts.textStyle]}>
-              <MarkdownInline nodes={item.children} opts={opts} />
-            </Text>
-          </View>
-          {item.nested ? (
-            <View style={styles.nested}>
-              <ListBlock list={item.nested} opts={opts} nested />
-            </View>
-          ) : null}
-        </View>
-      ))}
+    <View style={styles.item}>
+      <Text numberOfLines={1} style={[styles.text, opts.textStyle, styles.marker, { minWidth }]}>
+        {marker}
+      </Text>
+      <View style={styles.flex}>
+        {item.children.length ? (
+          <Text style={[styles.text, opts.textStyle]}>
+            <MarkdownInline nodes={item.children} opts={opts} />
+          </Text>
+        ) : null}
+        {item.code?.map((code, i) => <CodeBlock key={i} text={code.text} />)}
+        {item.nested ? <ListBlock list={item.nested} opts={opts} nested /> : null}
+      </View>
     </View>
   )
 }
 
-/** Bloco de código: rola para o lado em vez de quebrar a linha, como o <pre> do desktop. */
-function CodeBlock({ text }: { text: string }) {
+function ListBlock({ list, opts, nested = false }: { list: MdList; opts: RichTextOptions; nested?: boolean }) {
+  const minWidth = markerWidth(list, useWindowDimensions().fontScale)
+  const bullet = nested ? '◦' : '•'
   return (
-    <ScrollView horizontal style={styles.codeBlock} contentContainerStyle={styles.codeInner} showsHorizontalScrollIndicator={false}>
-      <Text selectable style={styles.codeText}>
-        {text}
-      </Text>
-    </ScrollView>
+    <View>
+      {list.items.map((item, i) => (
+        <ListItem key={i} item={item} marker={list.ordered ? `${list.start + i}.` : bullet} minWidth={minWidth} opts={opts} />
+      ))}
+    </View>
   )
 }
 
@@ -71,7 +83,7 @@ function Block({ block, opts, suffix }: { block: MdBlock; opts: RichTextOptions;
       )
     case 'paragraph':
       return (
-        <Text style={[styles.text, opts.textStyle]}>
+        <Text style={[styles.text, opts.jumbo && styles.jumbo, opts.textStyle]}>
           <MarkdownInline nodes={block.children} opts={opts} />
           {suffix}
         </Text>
@@ -106,10 +118,7 @@ const styles = StyleSheet.create({
   quote: { flexDirection: 'row', gap: spacing.md, marginVertical: 2 },
   quoteBar: { width: 4, borderRadius: 2, backgroundColor: colors.borderNormal },
   item: { flexDirection: 'row' },
-  marker: { width: 24, color: colors.textNormal, fontSize: fontSize.md, lineHeight: 22, textAlign: 'center' },
-  itemText: { flex: 1 },
-  nested: { paddingLeft: 24 },
-  codeBlock: { marginVertical: spacing.xs, borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: colors.bgTertiary },
-  codeInner: { padding: spacing.sm },
-  codeText: { fontFamily: MONO, fontSize: fontSize.sm, lineHeight: 20, color: colors.textNormal }
+  marker: { flexShrink: 0, paddingRight: 6, textAlign: 'right' },
+  // A altura do emoji grande já vale enquanto ele carrega.
+  jumbo: { lineHeight: 52 }
 })

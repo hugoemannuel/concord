@@ -11,6 +11,10 @@ import { listConversations } from '../src/features/chat/api/conversations'
 import { useActiveRoomStore } from '../src/features/chat/store/activeRoomStore'
 import { createPost, listPosts } from '../src/features/forum/api/forum'
 import { postFixture } from '../src/features/forum/lib/postFixture'
+import { useGuestSessionStore } from '../src/features/guests/store/guestSessionStore'
+import { usePendingLinkStore } from '../src/features/links/store/pendingLinkStore'
+import { useAuthorizationStore } from '../src/features/oauth/store/authorizationStore'
+import { redirectSystemPath } from '../app/+native-intent'
 import { useServersStore } from '../src/features/servers/store/serversStore'
 import { getTopic } from '../src/features/topics/api/topics'
 import { topicFixture } from '../src/features/topics/lib/topicFixture'
@@ -39,9 +43,8 @@ jest.mock('../src/features/forum/api/forum', () => ({
 }))
 jest.mock('../src/features/chat/api/messages', () => ({
   ...jest.requireActual('../src/features/chat/api/messages'),
-  listChannelMessages: jest.fn().mockResolvedValue([]),
-  sendChannelMessage: jest.fn(),
-  listConversationMessages: jest.fn().mockResolvedValue([]),
+  listRoomMessages: jest.fn().mockResolvedValue([]),
+  sendRoomMessage: jest.fn(),
   sendConversationMessage: jest.fn()
 }))
 jest.mock('../src/features/chat/api/conversations', () => ({
@@ -66,7 +69,7 @@ jest.mock('../src/features/profile/api/users', () => ({
 jest.mock('../src/features/call/api/calls', () => ({
   listGroupCalls: jest.fn().mockResolvedValue([]),
   listServerCalls: jest.fn().mockResolvedValue([]),
-  getCallState: jest.fn(),
+  getCallState: jest.fn().mockResolvedValue({ call: null, participants: [] }),
   startCall: jest.fn().mockResolvedValue({ id: 'cl1', status: 'ringing' })
 }))
 // O pedido do microfone é a janela nativa do Android (vem antes de começar a chamada).
@@ -75,6 +78,20 @@ jest.mock('../src/features/proposals/api/proposals', () => ({
   listProposals: jest.fn().mockResolvedValue({ proposals: [], is_tech: false }),
   listProposalMentions: jest.fn().mockResolvedValue([])
 }))
+// A folha de novidade cobre a tela na primeira vez no aparelho (e tira o que está embaixo do leitor de tela).
+jest.mock('../src/features/announcements/lib/seenAnnouncements', () => ({
+  readSeenAnnouncements: () => Promise.resolve(jest.requireActual('../src/features/announcements/lib/registry').ANNOUNCEMENTS.map((a: { id: string }) => a.id)),
+  markAnnouncementSeen: jest.fn()
+}))
+jest.mock('../src/features/guests/api/guestInvites', () => {
+  const pass = { server_id: 's9', server_name: 'BH RX', channel_id: 'v9', channel_name: 'Sala', expires_at: '2099-01-01T00:00:00Z', can_speak: true, can_stream: false }
+  return {
+    getGuestPreview: jest.fn().mockResolvedValue({ ...pass, inviter_name: 'Caio' }),
+    getGuestPasses: jest.fn().mockResolvedValue([]),
+    joinWithAccount: jest.fn().mockResolvedValue({ pass }),
+    joinAsGuest: jest.fn().mockResolvedValue({ token: 'visita', user: { id: 'g1', username: 'visitante-1', display_name: 'Ana' }, pass })
+  }
+})
 jest.mock('../src/features/bots/api/bots', () => ({ getBot: jest.fn().mockRejectedValue(new Error('fora')) }))
 jest.mock('@react-native-community/netinfo', () => ({
   __esModule: true,
@@ -97,12 +114,16 @@ const tapNotification = (data: object) =>
   )
 const signIn = () => useAuthStore.setState({ status: 'signedIn', accessToken: 'a', refreshToken: 'r' })
 
+/** O endereço que abriu o app, já passado pelo +native-intent (o renderRouter não passa por ele). */
+const fromLink = (path: string) => ({ initialUrl: redirectSystemPath({ path, initial: true }) ?? '/' })
+
 // Regressão: sem sessão o app abre em "/" e precisa cair no login, não em "Unmatched Route".
 describe('rotas do app', () => {
   beforeEach(() => {
     useAuthStore.setState(useAuthStore.getInitialState(), true)
     useCallSessionStore.getState().reset()
     useIncomingCallStore.getState().clear()
+    useGuestSessionStore.getState().clear()
     jest.mocked(listConversations).mockResolvedValue([])
   })
 
@@ -137,6 +158,65 @@ describe('rotas do app', () => {
     expect(await screen.findByText(/Este bot não existe mais/)).toBeOnTheScreen()
   })
 
+  // Regressão: a seta de voltar não fazia nada na tela aberta por link ou notificação.
+  it('aberta direto por link, a seta de voltar leva para o início', async () => {
+    jest.mocked(loadTokens).mockResolvedValueOnce({ accessToken: 'a', refreshToken: 'r' })
+    await renderRouter('./app', { initialUrl: '/canal/c1?name=geral' })
+    await fireEvent.press(await screen.findByRole('button', { name: 'Voltar' }))
+    expect(await screen.findByRole('button', { name: 'Mensagens diretas' })).toBeOnTheScreen()
+    expect(screen).toHavePathname('/')
+  })
+
+  it('convite aberto sem conta: espera o login e abre depois dele', async () => {
+    await renderRouter('./app', fromLink('https://app-salinha.bhrx.com.br/convite/K7P2QX9M'))
+    expect(await screen.findByText('Com seu e-mail ou nome de usuário.')).toBeOnTheScreen()
+    expect(usePendingLinkStore.getState().path).toBe('/convite/K7P2QX9M')
+    await act(async () => signIn())
+    await waitFor(() => expect(screen).toHavePathname('/convite/K7P2QX9M'))
+    expect(usePendingLinkStore.getState().path).toBeNull()
+  })
+
+  it('convite que abriu o app com a sessão salva: abre por cima do início', async () => {
+    jest.mocked(loadTokens).mockResolvedValueOnce({ accessToken: 'a', refreshToken: 'r' })
+    await renderRouter('./app', fromLink('salinha://convite/K7P2QX9M'))
+    await waitFor(() => expect(screen).toHavePathname('/convite/K7P2QX9M'))
+    expect(router.canGoBack()).toBe(true)
+  })
+
+  it('pedido de um programa abre a tela de autorizar com o pedido inteiro, sem trocar o state', async () => {
+    jest.mocked(loadTokens).mockResolvedValueOnce({ accessToken: 'a', refreshToken: 'r' })
+    await renderRouter('./app', fromLink('https://app-salinha.bhrx.com.br/autorizar?client_id=abc&state=a%252Bb'))
+    await waitFor(() => expect(screen).toHavePathname('/autorizar'))
+    expect(useAuthorizationStore.getState().request).toMatchObject({ client_id: 'abc', state: 'a%2Bb' })
+  })
+
+  it('link de confirmar e-mail abre no app, com ou sem conta', async () => {
+    await renderRouter('./app', fromLink('https://app-salinha.bhrx.com.br/verify-email'))
+    expect(await screen.findByText('Este link é inválido ou expirou. Peça um novo.')).toBeOnTheScreen()
+    expect(screen).toHavePathname('/confirmar-email')
+  })
+
+  it('link de visitante sem conta: entra com o nome, fica só na call e, ao sair, pode criar a conta', async () => {
+    await renderRouter('./app', fromLink(`https://app-salinha.bhrx.com.br/visitante/${'t'.repeat(43)}`))
+    await fireEvent.changeText(await screen.findByLabelText('Seu nome na call'), 'Ana')
+    await fireEvent.press(screen.getByRole('button', { name: 'Entrar na call' }))
+    expect(await screen.findByLabelText('Sair da call de visitante')).toBeOnTheScreen()
+    expect(useAuthStore.getState().status).toBe('guest')
+    // Aqui não há mídia: a entrada falha e a tela oferece voltar ou sair.
+    await fireEvent.press(await screen.findByRole('button', { name: 'Sair' }))
+    await waitFor(() => expect(useAuthStore.getState().status).toBe('signedOut'))
+    await fireEvent.press(await screen.findByRole('button', { name: 'Criar conta na Salinha' }))
+    await waitFor(() => expect(screen).toHavePathname('/cadastro'))
+  })
+
+  it('link de visitante com conta: confirma e abre a visita dentro do app', async () => {
+    jest.mocked(loadTokens).mockResolvedValueOnce({ accessToken: 'a', refreshToken: 'r' })
+    await renderRouter('./app', fromLink(`https://app-salinha.bhrx.com.br/visitante/${'t'.repeat(43)}`))
+    await fireEvent.press(await screen.findByRole('button', { name: 'Entrar na call' }))
+    await waitFor(() => expect(screen).toHavePathname('/visitas/s9'))
+    expect(await screen.findByLabelText('Voltar')).toBeOnTheScreen()
+  })
+
   it('o tópico abre por cima do canal e o Voltar cai no canal', async () => {
     jest.mocked(loadTokens).mockResolvedValueOnce({ accessToken: 'a', refreshToken: 'r' })
     jest.mocked(getTopic).mockResolvedValue(topicFixture({ last_activity_at: new Date().toISOString() }))
@@ -151,7 +231,7 @@ describe('rotas do app', () => {
     expect(useActiveRoomStore.getState().active).toEqual({ kind: 'channel', id: 'c1' })
   })
 
-  it('tópico já aberto: o toque não empilha outro; coberto pelo perfil, abre de novo na frente', async () => {
+  it('tópico já aberto: o toque não empilha outro; coberto pelo perfil, volta para ele', async () => {
     jest.mocked(loadTokens).mockResolvedValueOnce({ accessToken: 'a', refreshToken: 'r' })
     jest.mocked(getTopic).mockResolvedValue(topicFixture({ last_activity_at: new Date().toISOString() }))
     await renderRouter('./app', { initialUrl: '/topico/t1?name=Raid&serverId=s1' })
@@ -164,8 +244,7 @@ describe('rotas do app', () => {
     await screen.findAllByText(/^zed/)
     await tapNotification(data)
     expect(screen).toHavePathname('/topico/t1')
-    await act(async () => router.back())
-    expect(screen).toHavePathname('/canal/c1')
+    expect(router.canGoBack()).toBe(false)
   })
 
   it('notificação de um post, vinda da tela inicial: o Voltar cai na lista do fórum', async () => {
@@ -192,13 +271,13 @@ describe('rotas do app', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Publicar' }))
     expect(await screen.findByLabelText('Mensagem em Áudio falhando')).toBeOnTheScreen()
     await act(async () => router.back())
-    expect(await screen.findByText('Nenhum post ainda')).toBeOnTheScreen()
+    expect(await screen.findByText('Nenhum post ainda.')).toBeOnTheScreen()
   })
 
   it('sessão salva: /amigos abre a tela de Amigos com as abas', async () => {
     jest.mocked(loadTokens).mockResolvedValueOnce({ accessToken: 'a', refreshToken: 'r' })
     await renderRouter('./app', { initialUrl: '/amigos' })
-    expect(await screen.findByRole('tab', { name: 'Pendentes' })).toBeOnTheScreen()
+    expect(await screen.findByRole('tab', { name: 'Pendente' })).toBeOnTheScreen()
     expect(screen.getByRole('button', { name: 'Adicionar amigo' })).toBeOnTheScreen()
     expect(screen.getByRole('button', { name: 'Voltar' })).toBeOnTheScreen()
   })
@@ -232,7 +311,7 @@ describe('rotas do app', () => {
       }
     ])
     await renderRouter('./app', { initialUrl: '/dm/d1?name=Zed&type=dm' })
-    await fireEvent.press(await screen.findByRole('button', { name: 'Zed' }))
+    await fireEvent.press(await screen.findByRole('button', { name: /^Zed, @zed/ }))
     expect((await screen.findAllByText(/^zed/)).length).toBeGreaterThan(0)
   })
 

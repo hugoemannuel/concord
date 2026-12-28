@@ -9,6 +9,8 @@ import { MyAccountSection } from './account/MyAccountSection'
 import { ProfilesSection } from './profile/ProfilesSection'
 import { PrivacySection } from './privacy/PrivacySection'
 import { BotsSection } from '../../bots/components/settings/BotsSection'
+import { ActivitySection } from '../../activity/components/ActivitySection'
+import { McpSection } from '../../mcp/components/McpSection'
 import { UserPluginsNote } from '../../plugins/components/PluginNotes'
 import { CreditosSection } from '../../creditos/components/CreditosSection'
 import { ContasDeJogoSection } from '../../jogos/components/ContasDeJogoSection'
@@ -22,7 +24,9 @@ const CONTENT: Record<SettingsSectionId, ComponentType<{ initialServerId?: strin
   creditos: CreditosSection,
   games: ContasDeJogoSection,
   profiles: ProfilesSection,
+  activity: ActivitySection,
   privacy: PrivacySection,
+  ia: McpSection,
   plugins: UserPluginsNote,
   bots: BotsSection,
   appearance: AppearanceSection,

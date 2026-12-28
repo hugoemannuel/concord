@@ -59,7 +59,7 @@ func hexOf(v any) any {
 }
 
 func shapeRole(m map[string]any) any {
-	out := args(m).only("id", "name", "position", "hoist", "mentionable", "is_default", "is_system", "icon_emoji")
+	out := args(m).only("id", "name", "position", "hoist", "mentionable", "auto_assign", "is_default", "is_system", "icon_emoji")
 	out["color"], out["color_secondary"], out["permissions"] = hexOf(m["color"]), hexOf(m["color_secondary"]), namesOf(m["permissions"])
 	if str(m, "color_style") != "solid" {
 		out["style"] = m["color_style"]

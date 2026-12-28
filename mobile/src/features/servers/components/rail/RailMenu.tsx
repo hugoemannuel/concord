@@ -5,6 +5,7 @@ import type { Server } from '../../api/servers'
 import { applyRailMove, railMoveEntries, type RailMoveEntry } from '../../lib/railMoveMenu'
 import { moveTopLevelItem, ungroupFolder, type RailLayoutItem } from '../../lib/serverRailLayout'
 import { useServerLayoutStore } from '../../store/serverLayoutStore'
+import { MarkServerReadItem } from '../menu/MarkReadItems'
 import { FolderSheet } from './FolderSheet'
 
 export interface RailTarget {
@@ -41,6 +42,7 @@ function ServerItems({ target, items, onClose, onNewFolder }: Omit<RailMenuProps
   }
   return (
     <>
+      <MarkServerReadItem serverId={target.id} onDone={onClose} />
       {railMoveEntries(items, target.id).map((entry) => (
         <MenuItem key={entry.kind === 'to-folder' ? entry.folderId : entry.kind} icon={LOOK[entry.kind].icon} label={entry.kind === 'to-folder' ? `Mover para ${entry.name}` : LOOK[entry.kind].label} onPress={() => pick(entry)} />
       ))}

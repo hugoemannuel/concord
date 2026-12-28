@@ -1,6 +1,6 @@
 import type { Attachment } from '../api/messages'
 import { acceptFiles, canSubmit, classifyFile, draftStatus, uploadErrorMessage, type PickedFile } from './attachments'
-import { fitGif, fitMedia, formatBytes, formatDuration, mediaFileUrl, playableDuration, splitAttachments, stickerFileUrl } from './attachments'
+import { fitGif, fitMedia, formatBytes, formatDuration, mediaFileUrl, groupAttachments, isTextFile, playableDuration, stickerFileUrl } from './attachments'
 
 const att = (kind: Attachment['kind']): Attachment => ({ id: kind, kind, content_type: 'x/y', filename: 'f', size_bytes: 1 })
 
@@ -29,10 +29,13 @@ describe('anexos', () => {
     expect(stickerFileUrl('https://a/api', 's/1', 't')).toBe('https://a/api/stickers/s%2F1/file?token=t')
     expect(stickerFileUrl('https://a/api', 's1')).toBe('https://a/api/stickers/s1/file')
   })
-  it('splitAttachments separa áudio do resto', () => {
-    const { visual, audios } = splitAttachments([att('image'), att('audio'), att('video')])
-    expect(visual.map((a) => a.kind)).toEqual(['image', 'video'])
-    expect(audios.map((a) => a.kind)).toEqual(['audio'])
+  it('groupAttachments põe cada tipo no seu lugar, sem perder o arquivo comum', () => {
+    const groups = groupAttachments([att('image'), att('audio'), att('file'), att('video')])
+    expect(Object.fromEntries(Object.entries(groups).map(([place, list]) => [place, list.map((a) => a.kind)]))).toEqual({ images: ['image'], videos: ['video'], audios: ['audio'], files: ['file'] })
+  })
+  it('isTextFile: só arquivo comum que o servidor viu como texto', () => {
+    expect(isTextFile({ kind: 'file', content_type: 'text/plain; charset=utf-8' })).toBe(true)
+    expect(isTextFile({ kind: 'file', content_type: 'application/pdf' })).toBe(false)
   })
 })
 
@@ -44,9 +47,12 @@ describe('anexos a enviar', () => {
     expect(classifyFile(file({ name: 'voz.m4a', mimeType: '' }))).toEqual({ ok: true, kind: 'audio' })
     expect(classifyFile(file({ name: 'v.mp4', mimeType: 'video/mp4' }))).toEqual({ ok: true, kind: 'video' })
   })
-  it('recusa tipo desconhecido, vazio e maior que 25 MB', () => {
-    expect(classifyFile(file({ name: 'x.exe', mimeType: 'application/x-msdownload' }))).toMatchObject({ ok: false })
-    expect(classifyFile(file({ name: 'semextensao', mimeType: '' }))).toMatchObject({ ok: false })
+  it('qualquer outro tipo vai como arquivo', () => {
+    expect(classifyFile(file({ name: 'nota.pdf', mimeType: 'application/pdf' }))).toEqual({ ok: true, kind: 'file' })
+    expect(classifyFile(file({ name: 'x.exe', mimeType: 'application/x-msdownload' }))).toEqual({ ok: true, kind: 'file' })
+    expect(classifyFile(file({ name: 'semextensao', mimeType: '' }))).toEqual({ ok: true, kind: 'file' })
+  })
+  it('recusa vazio e maior que 25 MB', () => {
     expect(classifyFile(file({ size: 0 }))).toMatchObject({ ok: false, error: '"a.png" está vazio.' })
     expect(classifyFile(file({ size: 26 * 1024 * 1024 }))).toMatchObject({ ok: false, error: '"a.png" tem mais de 25 MB.' })
   })

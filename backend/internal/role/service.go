@@ -97,6 +97,9 @@ func (s *Service) Create(ctx context.Context, serverID, actorID string, in Input
 	}
 
 	role := &Role{ServerID: serverID, Name: "novo cargo", ColorStyle: StyleSolid}
+	if err := checkAutoAssign(snap, actorID, actorPerms, *role, in, nextPermissions(role.Permissions, in)); err != nil {
+		return nil, err
+	}
 	if err := apply(role, in, actorPerms); err != nil {
 		return nil, err
 	}
@@ -127,6 +130,9 @@ func (s *Service) Update(ctx context.Context, serverID, actorID, roleID string, 
 	if err := checkEditable(snap, actorID, current, in); err != nil {
 		return nil, err
 	}
+	if err := checkAutoAssign(snap, actorID, actorPerms, current, in, nextPermissions(current.Permissions, in)); err != nil {
+		return nil, err
+	}
 
 	updated := current
 	if err := apply(&updated, in, actorPerms); err != nil {
@@ -155,7 +161,7 @@ func checkEditable(snap *permission.Snapshot, actorID string, current Role, in I
 	if current.IsDefault && in.changesIdentity() {
 		return ErrEveryoneRole
 	}
-	if current.IsSystem && (in.Name != nil || in.Hoist != nil || in.Mentionable != nil) {
+	if current.IsSystem && (in.Name != nil || in.Hoist != nil || in.Mentionable != nil || in.AutoAssign != nil) {
 		return ErrBotRole
 	}
 	return nil
@@ -179,6 +185,9 @@ func apply(role *Role, in Input, actorPerms int64) error {
 	}
 	if in.Mentionable != nil {
 		role.Mentionable = *in.Mentionable
+	}
+	if in.AutoAssign != nil {
+		role.AutoAssign = *in.AutoAssign
 	}
 	if in.Permissions != nil {
 		next := permission.Normalize(*in.Permissions)

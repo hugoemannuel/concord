@@ -4,6 +4,7 @@ import { onWsEvent } from '../../../shared/api/ws'
 import { showToast } from '../../../shared/store/toastStore'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useFriendsStore } from '../store/friendsStore'
+import { usePresenceLive } from './usePresenceLive'
 
 interface FriendUser {
   username: string
@@ -24,6 +25,7 @@ const NOTICES: Record<string, (user: FriendUser) => string> = {
  */
 export function useFriendsLive(): void {
   const signedIn = useAuthStore((s) => s.status === 'signedIn')
+  usePresenceLive(signedIn)
   useEffect(() => {
     if (!signedIn) return
     const load = (): void => void useFriendsStore.getState().load()

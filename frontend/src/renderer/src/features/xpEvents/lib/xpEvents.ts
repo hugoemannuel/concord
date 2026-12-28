@@ -7,6 +7,8 @@ export type XpEventKind =
 export interface XpEvent {
   id: number
   kind: XpEventKind
+  /** Título opcional configurado pelo time (eventos manuais). */
+  title?: string
   /** Multiplicador em % (200 = 2x). */
   percent: number
   starts_at: string
@@ -25,6 +27,8 @@ const NAMES: Record<XpEventKind, string> = {
 }
 
 export function xpEventName(event: XpEvent): string {
+  const custom = event.title?.trim()
+  if (custom) return custom
   const name = NAMES[event.kind]
   return event.kind === 'feriado' && event.holiday ? `${name}: ${event.holiday}` : name
 }
@@ -79,6 +83,7 @@ export interface XpEventView {
 /** Um evento do servidor; inválido vira null. */
 function parseXpEvent(raw: Partial<XpEvent> | null | undefined): XpEvent | null {
   if (!raw || !(raw.kind && Object.hasOwn(NAMES, raw.kind))) return null
+  if (raw.title !== undefined && typeof raw.title !== 'string') return null
   if (typeof raw.percent !== 'number' || !raw.starts_at || !raw.ends_at) return null
   return raw as XpEvent
 }
