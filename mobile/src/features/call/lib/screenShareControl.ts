@@ -2,11 +2,9 @@ import { useAnnouncedLivesStore } from '../store/announcedLivesStore'
 import { useCallNoticeStore } from '../store/callNoticeStore'
 import { useCallSessionStore } from '../store/callSessionStore'
 import { useDrawingStore } from '../store/drawingStore'
-import { useParticipantsStore } from '../store/participantsStore'
 import { usePublishStore } from '../store/publishStore'
 import { mainScreen, useScreenShareStore } from '../store/screenShareStore'
 import type { ControllerDeps } from './controllerDeps'
-import { playLiveStart } from './personSounds'
 import { createLiveHold } from './liveHold'
 import { streamBlockReason } from './publishPermissions'
 import { playSound } from './sounds/soundPlayer'
@@ -61,22 +59,13 @@ export function createScreenShareControl(deps: Deps) {
    * janela: fica à espera da nova (docs/adr/0150). As que acabaram saem, e a próxima da mesma pessoa não abre sozinha.
    */
   function refresh(): void {
-    const { sharers: before, watching } = share()
+    const { watching } = share()
     const announced = useAnnouncedLivesStore.getState().live
     const switching = hold.keep(watching.filter((id) => !onMedia.includes(id) && announced.includes(id)))
     const ids = [...onMedia, ...switching]
     for (const id of watching) if (!ids.includes(id)) deps.media.watchScreen(id, false)
     share().setSharers(ids)
     useDrawingStore.getState().prune(ids)
-    liveSound(before, ids)
-  }
-
-  /** O som de quando alguém abre ou encerra uma transmissão (a minha tem o som dela no botão). */
-  function liveSound(before: string[], now: string[]): void {
-    const others = (ids: string[]): string[] => ids.filter((id) => !isMe(id))
-    if (others(now).length < others(before).length) return playSound('liveEnd')
-    const started = others(now).find((id) => !before.includes(id))
-    if (started) playLiveStart(useParticipantsStore.getState().people.find((p) => p.id === started))
   }
 
   /** A chamada acabou: esquece quem transmitia. */

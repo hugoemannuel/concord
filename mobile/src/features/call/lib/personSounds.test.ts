@@ -59,9 +59,8 @@ describe('sons do perfil na chamada', () => {
     expect(playSound).not.toHaveBeenCalled()
     useAppSoundsStore.setState({ settings: { ...settings, events: { liveStart: 'none' } } as never })
     playLiveStart(ana)
-    playLiveStart(undefined)
     expect(playProfileClip).toHaveBeenCalledTimes(1)
-    expect(jest.mocked(playSound).mock.calls).toEqual([['liveStart'], ['liveStart']])
+    expect(jest.mocked(playSound).mock.calls).toEqual([['liveStart']])
   })
 
   it('eu: o meu som no canal; na DM, o de sempre', async () => {

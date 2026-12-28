@@ -30,8 +30,8 @@ export function playPersonSound(kind: 'entrance' | 'exit', user: CallSoundUser):
 }
 
 /** Outra pessoa abriu transmissão: o som dela, a não ser que eu tenha escolhido o meu para "Live começou" (ADR 0089). */
-export function playLiveStart(user: CallSoundUser | undefined): void {
-  if (!user || hasOwnChoice('liveStart', useAppSoundsStore.getState().settings)) return playSound('liveStart')
+export function playLiveStart(user: CallSoundUser): void {
+  if (hasOwnChoice('liveStart', useAppSoundsStore.getState().settings)) return playSound('liveStart')
   void play('live', user, OTHERS.live, useUserAudioStore.getState().get(user.id).muted)
 }
 

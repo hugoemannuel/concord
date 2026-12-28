@@ -516,16 +516,13 @@ describe('transmissão de tela', () => {
     expect(media.setScreenShareEnabled.mock.invocationCallOrder[0]).toBeLessThan(media.disconnect.mock.invocationCallOrder.at(-1) as number)
   })
 
-  it('a lista de quem transmite vai para a store; som quando outra pessoa começa ou para (eu não conto)', async () => {
+  it('a lista de quem transmite vai para a store, sem som: quem toca é o aviso do servidor (liveEvents)', async () => {
     const { emitScreens } = rig({ meId: () => 'me' })
     session().begin({ callId: 'c1', kind: 'channel', phase: 'active', name: 'Geral' })
     jest.mocked(playSound).mockClear()
+    emitScreens(['me', 'u1'])
     emitScreens(['me'])
     expect(playSound).not.toHaveBeenCalled()
-    emitScreens(['me', 'u1'])
-    expect(playSound).toHaveBeenLastCalledWith('liveStart')
-    emitScreens(['me'])
-    expect(playSound).toHaveBeenLastCalledWith('liveEnd')
     expect(useScreenShareStore.getState().sharers).toEqual(['me'])
   })
 
