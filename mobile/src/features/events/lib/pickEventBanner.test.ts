@@ -10,7 +10,7 @@ const pick = (asset?: object) => jest.mocked(ImagePicker.launchImageLibraryAsync
 describe('bannerImageError', () => {
   it('recusa GIF e arquivo grande', () => {
     expect(bannerImageError({ mimeType: 'image/gif' })).toMatch(/PNG/)
-    expect(bannerImageError({ mimeType: 'image/png', size: MAX_BANNER_BYTES + 1 })).toMatch(/10 MB/)
+    expect(bannerImageError({ mimeType: 'image/png', size: MAX_BANNER_BYTES + 1 })).toMatch(/^Arquivo muito grande: essa imagem/)
     expect(bannerImageError({ mimeType: 'image/png' })).toBeNull()
   })
 })

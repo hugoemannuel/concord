@@ -70,6 +70,15 @@ Existem duas formas de aplicar castigo:
 
 A seção **Denúncias** é visível para quem tem a permissão **Administrador** (e para o dono). Ela centraliza as denúncias enviadas por membros aos administradores do servidor para análise e providências.
 
+### Denunciar um servidor
+
+Encontrou um servidor com conteúdo que não deveria estar na Salinha? A denúncia vai direto para a equipe da Salinha:
+
+- **Pelo que acontece no servidor**: abra o menu do servidor e escolha **Denunciar servidor**.
+- **Pela imagem, capa ou nome**: abra o perfil do servidor, inclusive pelo rank global, e escolha **Denunciar imagem, capa ou nome**.
+
+Escolha o motivo e envie. Quem administra o servidor não vê quem denunciou. Você pode ter uma denúncia em análise por servidor de cada vez, e as opções não aparecem para o dono no próprio servidor.
+
 ### Registro de auditoria
 
 A seção **Registro de auditoria** (exige **Ver registro de auditoria**, que vem desligada no `@everyone`) mantém o histórico dos **últimos 90 dias** de ações administrativas e de moderação — como alterações de cargos e canais, expulsões, banimentos, castigos e mudanças no servidor — permitindo filtrar por autor e tipo de ação.

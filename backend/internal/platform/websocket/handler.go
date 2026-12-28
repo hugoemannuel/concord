@@ -5,7 +5,6 @@ import (
 	"log"
 	"net/http"
 	"net/url"
-	"strings"
 
 	"gin-quickstart/backend/internal/conversation"
 	"gin-quickstart/backend/internal/permission"
@@ -145,13 +144,11 @@ func (h *Handler) serve(parent context.Context, conn *websocket.Conn, userID str
 
 // Presence devolve o status de cada id pedido, como quem pergunta pode vê-lo.
 func (h *Handler) Presence(c *gin.Context) {
-	raw := c.Query("ids")
-	if raw == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "ids query is required"})
+	ids, ok := askedIDs(c)
+	if !ok {
 		return
 	}
-
-	presence, err := h.hub.PresenceFor(c.Request.Context(), c.GetString("userID"), strings.Split(raw, ","))
+	presence, err := h.hub.PresenceFor(c.Request.Context(), c.GetString("userID"), ids)
 	if err != nil {
 		// Com erro, o app fica com o que já sabia, em vez de ver todo mundo offline.
 		log.Printf("[ws] GET /presence: %v", err)
@@ -163,11 +160,9 @@ func (h *Handler) Presence(c *gin.Context) {
 
 // Activities devolve a atividade (jogo e música) de quem o usuário pode ver.
 func (h *Handler) Activities(c *gin.Context) {
-	raw := c.Query("ids")
-	if raw == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "ids query is required"})
+	ids, ok := askedIDs(c)
+	if !ok {
 		return
 	}
-	userID := c.GetString("userID")
-	c.JSON(http.StatusOK, h.hub.ActivitiesFor(c.Request.Context(), userID, strings.Split(raw, ",")))
+	c.JSON(http.StatusOK, h.hub.ActivitiesFor(c.Request.Context(), c.GetString("userID"), ids))
 }

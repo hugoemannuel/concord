@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useRef, useState, type RefObject } from 'react'
 import { API_BASE_URL } from '../lib/config'
+import { useGroupHover } from '../hooks/useGroupHover'
 import { useHoverActive } from '../hooks/useHoverActive'
 import { useInBackground } from '../store/windowActivityStore'
-import { isAnimatedMedia, profileMediaSrc } from '../../features/profile/lib/profileMedia'
+import { isAnimatedMedia, profileMediaSrc, SMALL_MEDIA_MAX } from '../../features/profile/lib/profileMedia'
 import { decorationBox, mediaLayers } from '../../features/profile/lib/cosmetics'
 import { STATUS_META, type PresenceStatus } from '../../features/friends/lib/presenceStatus'
 import { useUserLook } from '../../features/profile/store/profileStore'
@@ -156,7 +157,23 @@ function sanitizeAvatarRing(
   return { isSpeaking, cleanClassName }
 }
 
+/** O GIF por cima da foto parada: só existe (e só é baixado) com o mouse ou o foco na linha. */
+function MovingPhoto({ src }: { src: string }): React.JSX.Element {
+  const [ready, setReady] = useState(false)
+  return (
+    <img
+      src={src}
+      alt=""
+      draggable={false}
+      onLoad={() => setReady(true)}
+      className={`absolute inset-0 h-full w-full rounded-full object-cover ${ready ? 'bg-accent' : 'invisible'}`}
+    />
+  )
+}
+
 interface AvatarBodyProps {
+  /** A caixa do avatar: dela se acha a linha em que o mouse está. */
+  box: RefObject<HTMLElement | null>
   name: string
   avatarUrl?: string | null
   animate: AvatarAnimate
@@ -165,6 +182,7 @@ interface AvatarBodyProps {
 }
 
 function AvatarBody({
+  box,
   name,
   avatarUrl,
   animate,
@@ -173,9 +191,13 @@ function AvatarBody({
 }: AvatarBodyProps): React.JSX.Element {
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
   const animated = isAnimatedMedia(avatarUrl)
-  const still = profileMediaSrc(avatarUrl, API_BASE_URL, { animate: animate === 'always' })
-  const moving =
-    animated && animate === 'hover' ? profileMediaSrc(avatarUrl, API_BASE_URL) : null
+  const still = profileMediaSrc(avatarUrl, API_BASE_URL, {
+    animate: animate === 'always',
+    small: size <= SMALL_MEDIA_MAX
+  })
+  const playsOnHover = animated && animate === 'hover'
+  const hovering = useGroupHover(box, playsOnHover)
+  const moving = playsOnHover && hovering ? profileMediaSrc(avatarUrl, API_BASE_URL) : null
   const showImage = Boolean(still && failedSrc !== still)
 
   if (showImage && still) {
@@ -187,17 +209,9 @@ function AvatarBody({
           alt=""
           draggable={false}
           onError={() => setFailedSrc(still)}
-          className={`h-full w-full rounded-full bg-accent object-cover ${moving ? 'group-hover:invisible group-focus-within:invisible' : ''}`}
+          className="h-full w-full rounded-full bg-accent object-cover"
         />
-        {moving && (
-          <img
-            src={moving}
-            alt=""
-            draggable={false}
-            loading="lazy"
-            className="invisible absolute inset-0 h-full w-full rounded-full bg-accent object-cover group-hover:visible group-focus-within:visible"
-          />
-        )}
+        {moving && <MovingPhoto src={moving} />}
       </>
     )
   }
@@ -230,16 +244,19 @@ function Avatar({
   const background = useInBackground()
   const effectiveAnimate: AvatarAnimate = background ? 'never' : animate
   const selfHover = useHoverActive()
+  const box = useRef<HTMLDivElement>(null)
   const isActive = effectiveAnimate === 'hover' && (active || selfHover.active)
   const { isSpeaking, cleanClassName } = sanitizeAvatarRing(className, speaking)
 
   return (
     <div
+      ref={box}
       {...(effectiveAnimate === 'hover' ? selfHover.bind : {})}
       className={`group relative shrink-0 ${cleanClassName}`}
       style={{ width: size, height: size }}
     >
       <AvatarBody
+        box={box}
         name={look.name}
         avatarUrl={look.avatarUrl}
         animate={effectiveAnimate}

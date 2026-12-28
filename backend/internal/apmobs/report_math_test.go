@@ -28,18 +28,10 @@ func TestBreakdownPercents(t *testing.T) {
 	}
 }
 
-func TestBuildDistributionAndFilterTraces(t *testing.T) {
+func TestBuildDistribution(t *testing.T) {
 	bars := BuildDistribution([]int64{3, 5, 2}, []float64{10, 1500})
 	if len(bars) != 3 || bars[0].Label != "10ms" || bars[1].Label != "1.5s" || bars[2].Label != "1.5s+" {
 		t.Fatalf("bars inesperadas: %+v", bars)
-	}
-	traces := []StoredTrace{{TotalMs: 5}, {TotalMs: 50}, {TotalMs: 500}}
-	if len(FilterTracesByRange(traces, 0, 0)) != 3 {
-		t.Fatalf("sem filtro deve devolver todos")
-	}
-	got := FilterTracesByRange(traces, 10, 100)
-	if len(got) != 1 || got[0].TotalMs != 50 {
-		t.Fatalf("filtrado inesperado: %+v", got)
 	}
 }
 

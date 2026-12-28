@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { showToast } from '../../../shared/store/toastStore'
+import { LONG_TOAST_MS, showToast } from '../../../shared/store/toastStore'
 import Button from '../../../shared/ui/Button'
 import EmotePickerPopover from '../../chat/components/EmotePickerPopover'
 import { imageFileError } from '../../profile/lib/profileValidation'
@@ -46,7 +46,7 @@ export default function RoleIconField({
   const pickFile = (file: File | undefined): void => {
     if (!file) return
     const error = roleIconFileError(file) ?? imageFileError(file)
-    if (error) showToast.error(error)
+    if (error) showToast.error(error, LONG_TOAST_MS)
     else setCropping({ file, src: URL.createObjectURL(file) })
   }
   const closeCrop = (): void => {

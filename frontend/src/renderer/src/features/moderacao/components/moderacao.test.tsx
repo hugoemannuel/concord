@@ -32,6 +32,23 @@ describe('ações da denúncia', () => {
 
   it('conta apagada não tem ação', () => {
     expect(actions({ reported_user_id: null })).toContain('não existe mais')
+    expect(actions({ target_type: 'server', reported_user_id: null })).toContain('O dono do servidor não tem mais conta.')
+  })
+
+  it('servidor: diz que a ação cai no dono e não oferece mexer no perfil dele', () => {
+    const html = actions({ target_type: 'server', reported_name: 'Caio', reported_username: 'caio' })
+    expect(html).toContain('Esta denúncia é do servidor.')
+    expect(html).toContain('Caio (@caio)')
+    for (const label of ['Avisar o dono', 'Suspender o dono', 'Banir o dono']) expect(html).toContain(label)
+    expect(html).not.toContain('Remover do perfil')
+  })
+
+  it('servidor: o aviso já vem falando do servidor, sem itens do perfil', () => {
+    const server = { ...report, target_type: 'server', evidence_snapshot: { server: { server_id: 's1', name: 'Clube' } } } as ReportItem
+    const html = renderToStaticMarkup(<NoticeForm report={server} busy={false} onCancel={vi.fn()} run={vi.fn()} />)
+    expect(html).toContain('Avisar o dono do servidor')
+    expect(html).toContain('O seu servidor “Clube”')
+    expect(html).not.toContain('O que precisa mudar')
   })
 
   it('finalizada: reativa a conta punida ou reabre', () => {

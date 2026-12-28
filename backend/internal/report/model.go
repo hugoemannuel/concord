@@ -1,5 +1,5 @@
-// Package report implementa denúncias de mensagens e perfis com snapshot
-// imutável da evidência (issue #792, ADR 0102).
+// Package report implementa denúncias de mensagens, perfis e servidores com
+// snapshot imutável da evidência (issues #792 e #939, ADRs 0102 e 0147).
 package report
 
 import (
@@ -13,6 +13,7 @@ type TargetType string
 const (
 	TargetMessage TargetType = "message"
 	TargetProfile TargetType = "profile"
+	TargetServer  TargetType = "server"
 )
 
 type Destination string
@@ -124,6 +125,7 @@ type ProfileSnapshot struct {
 type Snapshot struct {
 	Message *MessageSnapshot `json:"message,omitempty"`
 	Profile *ProfileSnapshot `json:"profile,omitempty"`
+	Server  *ServerSnapshot  `json:"server,omitempty"`
 }
 
 type Report struct {

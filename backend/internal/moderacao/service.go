@@ -26,11 +26,13 @@ type store interface {
 
 // ReportInfo: o que a moderação precisa saber da denúncia. ServerID: o
 // servidor cujo perfil próprio foi denunciado (vazio = só o perfil global).
+// OfServer: a denúncia é do servidor, e TargetID é o dono dele.
 type ReportInfo struct {
 	ID       string
 	Open     bool
 	TargetID string
 	ServerID string
+	OfServer bool
 }
 
 // Reports: a fila de denúncias (report.Service). Close e Reopen conferem quem
@@ -185,6 +187,9 @@ func (s *Service) Clean(ctx context.Context, actorID, reportID string, items []s
 	rep, err := s.punishable(ctx, reportID)
 	if err != nil {
 		return err
+	}
+	if rep.OfServer {
+		return ErrInvalid // o perfil do dono não é o que foi denunciado
 	}
 	if err := s.Cleaner.Clean(ctx, rep.TargetID, rep.ServerID, items); err != nil {
 		return err

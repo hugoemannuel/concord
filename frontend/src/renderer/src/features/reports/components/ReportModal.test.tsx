@@ -58,6 +58,26 @@ describe('ReportModal', () => {
     expect(html).not.toContain('Administradores do servidor')
   })
 
+  it('servidor, conduta: nome e ícone do servidor, motivos de conduta e um destino só', () => {
+    h.target = { kind: 'server', focus: 'conduct', serverId: 's1', name: 'Clube', iconUrl: '/api/profile-media/i1' }
+    const html = renderToStaticMarkup(<ReportModal />)
+    expect(html).toContain('Denunciar servidor')
+    expect(html).toContain('Clube')
+    expect(html).toContain('/api/profile-media/i1')
+    expect(html).toContain('Assédio ou ofensas')
+    expect(html).toContain('Quem administra o servidor não vê quem denunciou.')
+    expect(html).not.toContain('Para quem enviar?')
+  })
+
+  it('servidor, aparência: só imagem, capa, nome e outro motivo', () => {
+    h.target = { kind: 'server', focus: 'look', serverId: 's1', name: 'Clube' }
+    const html = renderToStaticMarkup(<ReportModal />)
+    for (const text of ['Denunciar imagem, capa ou nome', 'Imagem inapropriada', 'Capa inapropriada', 'Nome inapropriado', 'Outro motivo']) {
+      expect(html).toContain(text)
+    }
+    expect(html).not.toContain('Assédio ou ofensas')
+  })
+
   it('perfil mostra categorias de perfil', () => {
     h.target = {
       kind: 'profile',

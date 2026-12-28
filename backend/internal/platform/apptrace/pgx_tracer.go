@@ -59,7 +59,7 @@ func (p *PGXTracer) TraceBatchQuery(ctx context.Context, _ *pgx.Conn, data pgx.T
 	}
 	now := time.Now()
 	pb.count++
-	tr.RecordQuery(msSince(tr.start, pb.start), msSince(pb.start, now), data.SQL, data.Err)
+	tr.recordQuery(msSince(tr.start, pb.start), msSince(pb.start, now), ShapeOf(data.SQL), data.Err != nil, true)
 	pb.start = now
 }
 

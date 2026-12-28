@@ -94,6 +94,8 @@ export interface NameStyleCss {
   copy?: boolean
   /** O efeito anima letra por letra (cada uma num span). */
   letters?: boolean
+  /** O nome vai sendo descoberto (uma janela por cima do texto), um passo por letra. */
+  typed?: boolean
 }
 
 /** Letras de verdade (emoji com tom de pele e acento combinado contam como uma). */
@@ -105,10 +107,54 @@ export function nameGraphemes(text: string): string[] {
   return Array.from(text)
 }
 
-const clipText = (css: NameCss): void => {
-  css.WebkitBackgroundClip = 'text'
-  css.backgroundClip = 'text'
-  css.color = 'transparent'
+type EffectCss = Omit<NameStyleCss, 'className' | 'style'> & Partial<Pick<NameStyleCss, 'className' | 'style'>>
+
+const tinted = (color?: string): NameCss => (color ? { color } : {})
+const gradientText = (backgroundImage: string): NameCss => ({
+  backgroundImage,
+  WebkitBackgroundClip: 'text',
+  backgroundClip: 'text',
+  color: 'transparent'
+})
+const SHIMMER_BASE = '#c9cdfb'
+
+/** O que cada efeito desenha, com as cores da pessoa (a e b). */
+const EFFECT_CSS: Record<string, (a: string, b: string) => EffectCss> = {
+  solid: (a) => ({ style: tinted(a) }),
+  gradient: (a, b) => ({ style: gradientText(`linear-gradient(90deg, ${a}, ${b})`) }),
+  neon: (a) => ({
+    style: { color: '#fff', textShadow: `0 0 4px ${a}, 0 0 10px ${a}, 0 0 18px ${a}` }
+  }),
+  toon: (a) => ({
+    style: {
+      color: a,
+      // Contorno claro: o app é escuro, um contorno preto sumiria no fundo.
+      textShadow: '-1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff, 1px 1px 0 #fff'
+    }
+  }),
+  pop: (a) => ({ style: { color: '#fff', textShadow: `2px 2px 0 ${a}` } }),
+  rainbow: () => ({ className: 'name-rainbow', copy: true }),
+  pulse: (a) => ({ className: 'name-pulse', style: tinted(a) }),
+  flow: (a, b) => ({
+    className: 'name-flow',
+    copy: true,
+    style: gradientText(`linear-gradient(90deg, ${a}, ${b}, ${a})`)
+  }),
+  glow: (a) => ({ className: 'name-glow', copy: true, style: { color: '#fff', '--name-c1': a } }),
+  glitch: (a) => ({ className: 'name-glitch', copy: true, style: tinted(a) }),
+  fire: () => ({ className: 'name-fire', copy: true }),
+  wave: (a) => ({ className: 'name-wave', letters: true, style: tinted(a) }),
+  shimmer: (a = SHIMMER_BASE) => ({
+    className: 'name-shimmer',
+    copy: true,
+    style: gradientText(`linear-gradient(110deg, ${a} 35%, #ffffff 50%, ${a} 65%)`)
+  }),
+  sparkle: (a) => ({ className: 'name-sparkle', style: tinted(a) }),
+  typewriter: (a) => ({ className: 'name-typewriter', typed: true, style: tinted(a) }),
+  chrome: () => ({ className: 'name-chrome' }),
+  shadow3d: (a, b) => ({
+    style: { color: a, textShadow: [1, 2, 3].map((n) => `${n}px ${n}px 0 ${b}`).join(', ') }
+  })
 }
 
 /**
@@ -116,91 +162,10 @@ const clipText = (css: NameCss): void => {
  * é CSS (assets/nameStyle.css): nenhum efeito roda JS por quadro, e todos
  * param com prefers-reduced-motion.
  */
-export function nameStyleCss(style: NameStyle): NameStyleCss {
-  const family = NAME_FONTS.find((f) => f.id === style.font)?.family
-  const css: NameCss = family ? { fontFamily: family } : {}
-  const [a, b] = style.colors
-  let className = ''
-  let copy = false
-  let letters = false
-  switch (style.effect) {
-    case 'solid':
-      if (a) css.color = a
-      break
-    case 'gradient':
-      css.backgroundImage = `linear-gradient(90deg, ${a}, ${b})`
-      css.WebkitBackgroundClip = 'text'
-      css.backgroundClip = 'text'
-      css.color = 'transparent'
-      break
-    case 'neon':
-      css.color = '#fff'
-      css.textShadow = `0 0 4px ${a}, 0 0 10px ${a}, 0 0 18px ${a}`
-      break
-    case 'toon':
-      css.color = a
-      // Contorno claro: o app é escuro, um contorno preto sumiria no fundo.
-      css.textShadow = '-1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff, 1px 1px 0 #fff'
-      break
-    case 'pop':
-      css.color = '#fff'
-      css.textShadow = `2px 2px 0 ${a}`
-      break
-    case 'rainbow':
-      className = 'name-rainbow'
-      break
-    case 'pulse':
-      className = 'name-pulse'
-      if (a) css.color = a
-      break
-    case 'flow':
-      className = 'name-flow'
-      css.backgroundImage = `linear-gradient(90deg, ${a}, ${b}, ${a})`
-      clipText(css)
-      break
-    case 'glow':
-      className = 'name-glow'
-      copy = true
-      css.color = '#fff'
-      css['--name-c1'] = a
-      break
-    case 'glitch':
-      className = 'name-glitch'
-      copy = true
-      if (a) css.color = a
-      break
-    case 'fire':
-      className = 'name-fire'
-      break
-    case 'wave':
-      className = 'name-wave'
-      letters = true
-      if (a) css.color = a
-      break
-    case 'shimmer': {
-      const base = a ?? '#c9cdfb'
-      className = 'name-shimmer'
-      css.backgroundImage = `linear-gradient(110deg, ${base} 35%, #ffffff 50%, ${base} 65%)`
-      clipText(css)
-      break
-    }
-    case 'sparkle':
-      className = 'name-sparkle'
-      if (a) css.color = a
-      break
-    case 'typewriter':
-      className = 'name-typewriter'
-      if (a) css.color = a
-      break
-    case 'chrome':
-      className = 'name-chrome'
-      break
-    case 'shadow3d':
-      css.color = a
-      css.textShadow = [1, 2, 3].map((n) => `${n}px ${n}px 0 ${b}`).join(', ')
-      break
-  }
-  return { className, style: css, ...(copy ? { copy } : {}), ...(letters ? { letters } : {}) }
+export function nameStyleCss({ font, effect, colors }: NameStyle): NameStyleCss {
+  const family = NAME_FONTS.find((f) => f.id === font)?.family
+  const { className = '', style, ...extras } = EFFECT_CSS[effect]?.(colors[0], colors[1]) ?? {}
+  return { className, style: { ...(family ? { fontFamily: family } : {}), ...style }, ...extras }
 }
 
 /** Efeitos cuja sombra sai para a direita do texto. */

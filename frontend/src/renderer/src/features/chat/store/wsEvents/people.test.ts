@@ -139,12 +139,19 @@ describe('applyUserUpdate', () => {
 })
 
 describe('presença e amizades', () => {
-  it('presence:update grava status e online', () => {
-    const { ctx, state } = fakeCtx()
-    send('presence:update', { user_id: 'ana', status: 'dnd', online: true }, ctx)
-    send('presence:update', { user_id: 'bia', online: false }, ctx)
-    expect(state().statuses).toEqual({ ana: 'dnd', bia: 'offline' })
-    expect(state().presence).toEqual({ ana: true, bia: false })
+  it('presence:update grava status e online: a primeira na hora, a rajada logo depois', () => {
+    vi.useFakeTimers()
+    try {
+      const { ctx, state } = fakeCtx()
+      send('presence:update', { user_id: 'ana', status: 'dnd', online: true }, ctx)
+      expect(state().statuses).toEqual({ ana: 'dnd' })
+      send('presence:update', { user_id: 'bia', online: false }, ctx)
+      vi.runAllTimers()
+      expect(state().statuses).toEqual({ ana: 'dnd', bia: 'offline' })
+      expect(state().presence).toEqual({ ana: true, bia: false })
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('friend:request relê, avisa e mostra o toast', () => {

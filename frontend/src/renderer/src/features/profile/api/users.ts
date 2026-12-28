@@ -1,8 +1,9 @@
+import { fileTooLarge } from '../../../shared/lib/fileTooLarge'
 import { request } from '../../../shared/api/client'
 import { uploadTo, type UploadFile, type UploadMessages } from '../../../shared/api/upload'
 import type { ProfileLink, PublicUser, User } from '../../auth/store/authStore'
 import type { ChosenStatus, PresenceStatus } from '../../friends/lib/presenceStatus'
-import type { ProfileFields } from '../lib/profileValidation'
+import { MAX_PROFILE_IMAGE_BYTES, type ProfileFields } from '../lib/profileValidation'
 import type { NameStyle } from '../lib/nameStyle'
 import type { ProfileTheme } from '../lib/profileTheme'
 import type { ProfileRelationship } from '../lib/profileRelationship'
@@ -122,7 +123,7 @@ export function setNameplateMode(mode: NameplateMode): Promise<User> {
 }
 
 const UPLOAD_ERRORS: Record<number, string> = {
-  413: 'A imagem pode ter até 10 MB.',
+  413: fileTooLarge(MAX_PROFILE_IMAGE_BYTES),
   415: 'Use uma imagem PNG, JPG, GIF ou WebP.',
   507: 'O servidor está sem espaço agora. Tente mais tarde.'
 }

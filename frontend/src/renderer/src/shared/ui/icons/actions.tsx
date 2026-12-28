@@ -116,6 +116,17 @@ export function HelpCircleIcon(props: IconProps): React.JSX.Element {
   )
 }
 
+export function InfoIcon(props: IconProps): React.JSX.Element {
+  return (
+    <Icon {...props}>
+      <path
+        fillRule="evenodd"
+        d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Zm0 4.1a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8Zm-1.2 5.2a1.2 1.2 0 0 1 2.4 0v5.2a1.2 1.2 0 0 1-2.4 0v-5.2Z"
+      />
+    </Icon>
+  )
+}
+
 export function XIcon(props: IconProps): React.JSX.Element {
   return (
     <LineIcon {...props}>

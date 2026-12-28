@@ -24,6 +24,7 @@ export type ServerMenuItem =
   | 'events'
   | 'boasVindas'
   | 'moveTo'
+  | 'report'
   | 'leave'
   | 'delete'
 
@@ -64,6 +65,8 @@ const SERVER_RULES: Record<ServerMenuItem, (c: ServerMenuContext) => boolean> = 
   // Reler as regras e trocar as respostas das boas-vindas.
   boasVindas: (c) => c.canReviewWelcome,
   moveTo: (c) => c.hasServer,
+  // Ninguém denuncia o próprio servidor.
+  report: (c) => c.hasServer && !c.isOwner,
   // O dono não sai: apaga o servidor.
   leave: (c) => !c.isOwner,
   delete: (c) => c.isOwner
@@ -84,6 +87,7 @@ const INSIDE_ITEMS: ServerMenuItem[] = [
   'boasVindas',
   'notifications',
   'settings',
+  'report',
   'leave',
   'delete'
 ]
@@ -101,7 +105,7 @@ const RAIL_GROUPS: ServerMenuItem[][] = [
   ['settings', 'level', 'profile', 'nickname', 'memberProfile', 'boasVindas'],
   ['createChannel', 'createCategory', 'events'],
   ['moveTo'],
-  ['leave', 'delete']
+  ['report', 'leave', 'delete']
 ]
 
 function shown(items: ServerMenuItem[], context: ServerMenuContext): ServerMenuItem[] {

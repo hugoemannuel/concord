@@ -6,6 +6,7 @@ import { BanIcon, BellIcon, ClockIcon, TrashIcon, UndoIcon } from '../../../shar
 import { reactivateAccount, reopenReport } from '../api/moderacao'
 import { useReportCase } from '../hooks/useReportCase'
 import { moderacaoError } from '../lib/errors'
+import { actionLabels, ownerNote } from '../lib/target'
 import { CleanForm, NoticeForm, SuspendForm, type ActionFormProps } from './actionForms'
 import { BanForm } from './BanForm'
 import CaseHistory from './CaseHistory'
@@ -21,11 +22,14 @@ const FORMS: Record<FormId, (props: ActionFormProps) => React.JSX.Element> = {
 
 /** Os botões de uma denúncia aberta. */
 export function OpenActions({ report, onOpen }: { report: ReportItem; onOpen: (form: FormId) => void }): React.JSX.Element {
-  if (!report.reported_user_id) return <p className="text-ds-sm text-muted">A conta denunciada não existe mais.</p>
+  const labels = actionLabels(report)
+  const note = ownerNote(report)
+  if (!report.reported_user_id) return <p className="text-ds-sm text-muted">{labels.gone}</p>
   return (
     <div className="flex flex-wrap gap-2">
+      {note && <p className="w-full break-words text-ds-sm text-muted">{note}</p>}
       <Button size="sm" variant="contrast" icon={BellIcon} onClick={() => onOpen('notice')}>
-        {report.notice_state ? 'Avisar de novo' : 'Avisar a pessoa'}
+        {report.notice_state ? 'Avisar de novo' : labels.notice}
       </Button>
       {report.target_type === 'profile' && (
         <Button size="sm" variant="ghost" icon={TrashIcon} onClick={() => onOpen('clean')}>
@@ -33,10 +37,10 @@ export function OpenActions({ report, onOpen }: { report: ReportItem; onOpen: (f
         </Button>
       )}
       <Button size="sm" variant="ghost" icon={ClockIcon} onClick={() => onOpen('suspend')}>
-        Suspender
+        {labels.suspend}
       </Button>
       <Button size="sm" variant="ghost" icon={BanIcon} onClick={() => onOpen('ban')}>
-        Banir
+        {labels.ban}
       </Button>
     </div>
   )

@@ -1,4 +1,4 @@
-import type { ApmSpan, EndpointRow } from '../api/apm'
+import type { ApmSpan } from '../api/apmTypes'
 
 export interface SpanSegment {
   offsetMs: number
@@ -18,8 +18,8 @@ export interface WaterfallRow {
   isRepeated: boolean
 }
 
-export type EndpointSortKey = 'agony' | 'problem' | 'typical' | 'popularity' | 'route'
-export type SortDir = 'asc' | 'desc'
+/** A mesma consulta tantas vezes num pedido é repetição (N+1), como no servidor. */
+export const REPEATED_MIN = 3
 
 /**
  * Converte spans brutos em linhas para a Sequência de Eventos (estilo Skylight).
@@ -78,7 +78,7 @@ export function buildWaterfallRows(spans: ApmSpan[], condense: boolean): Waterfa
     existing.count++
     existing.selfMs += s.duration_ms
     existing.hasError = existing.hasError || Boolean(s.error)
-    existing.isRepeated = existing.count >= 2
+    existing.isRepeated = existing.count >= REPEATED_MIN
     existing.segments.push({ offsetMs: s.offset_ms, durationMs: s.duration_ms, error: s.error })
   })
   return rows
@@ -107,38 +107,4 @@ export function buildRootAppSegments(totalMs: number, spans: ApmSpan[]): SpanSeg
     segments.push({ offsetMs: cursor, durationMs: safeTotal - cursor })
   }
   return segments
-}
-
-export function filterAndSortEndpoints(
-  rows: EndpointRow[],
-  query: string,
-  sortKey: EndpointSortKey,
-  sortDir: SortDir
-): EndpointRow[] {
-  const needle = query.trim().toLowerCase()
-  const filtered = needle
-    ? rows.filter(
-        (r) =>
-          r.route.toLowerCase().includes(needle) ||
-          r.response_kind.toLowerCase().includes(needle)
-      )
-    : [...rows]
-
-  const factor = sortDir === 'asc' ? 1 : -1
-  filtered.sort((a, b) => {
-    switch (sortKey) {
-      case 'route':
-        return a.route.localeCompare(b.route) * factor
-      case 'typical':
-        return (a.typical_ms - b.typical_ms) * factor
-      case 'problem':
-        return (a.problem_ms - b.problem_ms) * factor
-      case 'popularity':
-        return (a.requests - b.requests) * factor
-      case 'agony':
-      default:
-        return (a.agony - b.agony || a.total_ms - b.total_ms) * factor
-    }
-  })
-  return filtered
 }

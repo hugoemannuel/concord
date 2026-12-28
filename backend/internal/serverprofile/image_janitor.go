@@ -25,6 +25,22 @@ type imageRefs interface {
 	ImagesInUse(ctx context.Context) ([]string, error)
 }
 
+// ImageRefs junta quem usa imagens: os perfis e as denúncias (a prova fica).
+type ImageRefs []imageRefs
+
+// ImagesInUse soma as de todos. Erro em um interrompe: na dúvida, nada é apagado.
+func (refs ImageRefs) ImagesInUse(ctx context.Context) ([]string, error) {
+	var out []string
+	for _, r := range refs {
+		urls, err := r.ImagesInUse(ctx)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, urls...)
+	}
+	return out, nil
+}
+
 // ImageJanitor apaga as imagens que nenhum perfil usa: enviadas e não salvas,
 // trocadas ou de servidor apagado.
 type ImageJanitor struct {

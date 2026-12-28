@@ -328,6 +328,14 @@ export function sameLabels(a: MentionLabels | undefined, b: MentionLabels | unde
 }
 
 /**
+ * Os nomes mudaram para este texto? Sem "@" ele não tem menção nem o que comparar: gente
+ * entrando num servidor grande não redesenha a conversa inteira.
+ */
+export function sameLabelsIn(content: string, a: MentionLabels | undefined, b: MentionLabels | undefined): boolean {
+  return !content.includes('@') || sameLabels(a, b)
+}
+
+/**
  * Os nomes novos, ou o objeto anterior se nada mudou: a lista de mensagens recebe
  * a mesma referência e as linhas memoizadas não redesenham a cada mensagem.
  */

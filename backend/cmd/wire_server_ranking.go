@@ -12,6 +12,7 @@ import (
 func (a *app) wireServerRanking() {
 	repository := serverranking.NewRepository(a.db)
 	ranking := serverranking.NewService(repository, serverprofile.NewRepository(a.db))
+	a.serverRanking = ranking
 	handler := serverranking.NewHandler(
 		ranking,
 		serverranking.NewVisibility(repository, a.audit),

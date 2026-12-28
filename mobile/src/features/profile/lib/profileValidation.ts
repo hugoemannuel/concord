@@ -1,3 +1,4 @@
+import { fileTooLarge } from '../../../shared/lib/fileTooLarge'
 import { MAX_LINKS, linkError, normalizeLink } from './profileLinks'
 import { NAME_CHARS_MESSAGE, nameCharsError } from '../../auth/lib/nameChars'
 import { resolveNameStyle, type NameStyle } from './nameStyle'
@@ -123,6 +124,8 @@ export function profilePayload(draft: ProfileFields): ProfileFields {
 /** Erro do arquivo escolhido para avatar/banner, ou null. */
 export function imageFileError(file: { type: string; size: number }): string | null {
   if (!PROFILE_IMAGE_TYPES.includes(file.type)) return 'Use uma imagem PNG, JPG, GIF ou WebP.'
-  if (file.size > MAX_PROFILE_IMAGE_BYTES) return 'A imagem pode ter até 10 MB.'
+  if (file.size > MAX_PROFILE_IMAGE_BYTES) {
+    return fileTooLarge(MAX_PROFILE_IMAGE_BYTES, file.type === 'image/gif' ? 'esse GIF' : 'essa imagem', file.size)
+  }
   return null
 }

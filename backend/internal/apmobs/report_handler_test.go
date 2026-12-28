@@ -3,100 +3,115 @@ package apmobs
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
-	"time"
 
 	"github.com/gin-gonic/gin"
 )
 
-type fakeReportSource struct {
-	epTimeline []TimelinePoint
-	epRows     []EndpointRow
-	epDetail   EndpointDetail
-	traces     []StoredTrace
-	rnTimeline []TimelinePoint
-	rnScreens  []RenderScreenRow
-	rnDetail   RenderDetail
-	samples    []RenderSample
+type fakeReports struct {
+	window Window
+	key    string
+	err    error
 }
 
-func (f *fakeReportSource) QueryEndpointTimeline(context.Context, time.Time, time.Time, time.Duration) ([]TimelinePoint, error) {
-	return f.epTimeline, nil
-}
-func (f *fakeReportSource) QueryEndpointRows(context.Context, time.Time, time.Time, int) ([]EndpointRow, error) {
-	return f.epRows, nil
-}
-func (f *fakeReportSource) QueryEndpointDetail(context.Context, time.Time, time.Time, string, string) (EndpointDetail, error) {
-	return f.epDetail, nil
-}
-func (f *fakeReportSource) QueryTraces(context.Context, time.Time, time.Time, string, string, int) ([]StoredTrace, error) {
-	return f.traces, nil
-}
-func (f *fakeReportSource) QueryRenderTimeline(context.Context, time.Time, time.Time, time.Duration) ([]TimelinePoint, error) {
-	return f.rnTimeline, nil
-}
-func (f *fakeReportSource) QueryRenderScreens(context.Context, time.Time, time.Time) ([]RenderScreenRow, error) {
-	return f.rnScreens, nil
-}
-func (f *fakeReportSource) QueryRenderDetail(context.Context, time.Time, time.Time, string) (RenderDetail, error) {
-	return f.rnDetail, nil
-}
-func (f *fakeReportSource) QueryRenderSamples(context.Context, time.Time, time.Time, string, int) ([]RenderSample, error) {
-	return f.samples, nil
+func (f *fakeReports) see(w Window, key string) error {
+	f.window, f.key = w, key
+	return f.err
 }
 
-func TestReportHandlerEndpointsAndRender(t *testing.T) {
+func (f *fakeReports) Summary(_ context.Context, w Window) (Summary, error) {
+	return Summary{WindowInfo: infoOf(w)}, f.see(w, "resumo")
+}
+
+func (f *fakeReports) Attention(_ context.Context, w Window) ([]AttentionItem, error) {
+	return []AttentionItem{}, f.see(w, "atencao")
+}
+
+func (f *fakeReports) Endpoints(_ context.Context, w Window) (EndpointsOverview, error) {
+	return EndpointsOverview{WindowInfo: infoOf(w), TotalRequests: 60, ProblemMs: 120}, f.see(w, "endpoints")
+}
+
+func (f *fakeReports) EndpointDetail(_ context.Context, w Window, route string) (EndpointDetail, error) {
+	return EndpointDetail{Route: route}, f.see(w, route)
+}
+
+func (f *fakeReports) Queries(_ context.Context, w Window) (QueriesOverview, error) {
+	return QueriesOverview{}, f.see(w, "consultas")
+}
+
+func (f *fakeReports) QueryDetail(_ context.Context, w Window, id string) (QueryDetail, error) {
+	return QueryDetail{}, f.see(w, id)
+}
+
+func (f *fakeReports) Render(_ context.Context, w Window) (RenderOverview, error) {
+	return RenderOverview{}, f.see(w, "render")
+}
+
+func (f *fakeReports) RenderDetail(_ context.Context, w Window, screen string) (RenderDetail, error) {
+	return RenderDetail{}, f.see(w, screen)
+}
+
+func reportRouter(source reportSource) http.Handler {
 	gin.SetMode(gin.TestMode)
-	h := NewReportHandler(&fakeReportSource{
-		epTimeline: []TimelinePoint{{P50Ms: 20, P95Ms: 120, Count: 60}},
-		epRows:     []EndpointRow{{Route: "GET /x", Requests: 60}},
-		rnTimeline: []TimelinePoint{{P50Ms: 4, P95Ms: 18, Count: 10}},
-	})
 	r := gin.New()
-	r.GET("/ep", h.Endpoints)
-	r.GET("/ep/d", h.EndpointDetail)
-	r.GET("/rn", h.Render)
-	r.GET("/rn/d", h.RenderDetail)
+	pass := func(*gin.Context) {}
+	h := NewReportHandler(source)
+	AdminRoutes(r.Group("/api"), h, pass, pass)
+	return r
+}
 
+func get(r http.Handler, path string) *httptest.ResponseRecorder {
 	w := httptest.NewRecorder()
-	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/ep?range=6h", nil))
-	if w.Code != http.StatusOK {
-		t.Fatalf("/ep status = %d", w.Code)
-	}
-	var ep EndpointsOverview
-	if err := json.Unmarshal(w.Body.Bytes(), &ep); err != nil || ep.TotalRequests != 60 || ep.ProblemMs != 120 {
-		t.Fatalf("overview inesperado: %+v %v", ep, err)
-	}
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/admin/desempenho"+path, nil))
+	return w
+}
 
-	w2 := httptest.NewRecorder()
-	r.ServeHTTP(w2, httptest.NewRequest(http.MethodGet, "/ep/d?range=6h", nil))
-	if w2.Code != http.StatusBadRequest {
-		t.Fatalf("esperava 400 sem route, got %d", w2.Code)
+func TestReportRoutes(t *testing.T) {
+	source := &fakeReports{}
+	r := reportRouter(source)
+	for path, key := range map[string]string{
+		"/resumo?range=5m":                      "resumo",
+		"/atencao":                              "atencao",
+		"/endpoints?range=24h":                  "endpoints",
+		"/endpoints/detalhe?route=GET+/x&kind=": "GET /x",
+		"/consultas":                            "consultas",
+		"/consultas/detalhe?id=ab":              "ab",
+		"/render?range=30m":                     "render",
+		"/render/detalhe?screen=AppShell":       "AppShell",
+	} {
+		if w := get(r, path); w.Code != http.StatusOK || source.key != key {
+			t.Errorf("%s = %d, chave %q", path, w.Code, source.key)
+		}
 	}
-
-	w3 := httptest.NewRecorder()
-	r.ServeHTTP(w3, httptest.NewRequest(http.MethodGet, "/ep/d?route=GET+/x&kind=json", nil))
-	if w3.Code != http.StatusOK {
-		t.Fatalf("/ep/d status = %d", w3.Code)
+	for _, path := range []string{"/resumo?range=99y", "/resumo?from=ontem", "/endpoints/detalhe", "/render/detalhe?screen=Outra"} {
+		if w := get(r, path); w.Code != http.StatusBadRequest {
+			t.Errorf("%s = %d, quer 400", path, w.Code)
+		}
 	}
+}
 
-	w4 := httptest.NewRecorder()
-	r.ServeHTTP(w4, httptest.NewRequest(http.MethodGet, "/rn?range=30m", nil))
-	if w4.Code != http.StatusOK {
-		t.Fatalf("/rn status = %d", w4.Code)
+// O app já instalado lê estes nomes.
+func TestEndpointsMantemOsCamposDoAppAntigo(t *testing.T) {
+	w := get(reportRouter(&fakeReports{}), "/endpoints?range=6h")
+	var got map[string]any
+	if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
+		t.Fatal(err)
 	}
-
-	w5 := httptest.NewRecorder()
-	r.ServeHTTP(w5, httptest.NewRequest(http.MethodGet, "/rn/d?screen=Desconhecida", nil))
-	if w5.Code != http.StatusBadRequest {
-		t.Fatalf("esperava 400 para tela desconhecida, got %d", w5.Code)
+	for _, key := range []string{"range", "bucket_minutes", "problem_ms", "typical_ms", "requests_per_min", "total_requests", "timeline", "endpoints"} {
+		if _, ok := got[key]; !ok {
+			t.Errorf("faltou %q em %s", key, w.Body.String())
+		}
 	}
+}
 
-	w6 := httptest.NewRecorder()
-	r.ServeHTTP(w6, httptest.NewRequest(http.MethodGet, "/rn/d?screen=AppShell", nil))
-	if w6.Code != http.StatusOK {
-		t.Fatalf("/rn/d status = %d", w6.Code)
+func TestReportErros(t *testing.T) {
+	if w := get(reportRouter(&fakeReports{err: ErrQueryNotFound}), "/consultas/detalhe?id=zz"); w.Code != http.StatusNotFound {
+		t.Errorf("consulta sumida = %d", w.Code)
+	}
+	if w := get(reportRouter(&fakeReports{err: errors.New("caiu")}), "/resumo"); w.Code != http.StatusInternalServerError {
+		t.Errorf("banco fora = %d", w.Code)
 	}
 }

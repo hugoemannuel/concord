@@ -10,6 +10,7 @@ import { useBoasVindasStore } from '../../boasvindas/store/boasVindasStore'
 import { useEventsPanelStore } from '../../events/store/eventsPanelStore'
 import { usePublishMatchStore } from '../../salinhasEmJogo/store/publishMatchStore'
 import { openMemberProfileEditor } from '../../memberProfiles/store/profileEditorScopeStore'
+import { useReportModalStore } from '../../reports/store/reportModalStore'
 import { useUIStore } from '../../../shared/store/uiStore'
 import { channelsWithTopics } from '../../topics/store/topicStore'
 import type { ServerMenuData } from '../lib/serverAccessLoad'
@@ -38,7 +39,8 @@ const STORE_DEPS = {
   openInvite: useUIStore.getState().openServerInviteModal,
   openSettings: useServerSettingsStore.getState().openSettings,
   openCreateChannel: useChannelSidebarStore.getState().openCreate,
-  toggleHideMuted: useHideMutedStore.getState().toggle
+  toggleHideMuted: useHideMutedStore.getState().toggle,
+  openReport: useReportModalStore.getState().openServer
 }
 
 /**

@@ -28,7 +28,7 @@ describe('uploadImage', () => {
   it('textos de erro: os conhecidos por status, senão o do servidor ou o genérico', async () => {
     await uploadImage('/p', 'icon', new Blob())
     const { messages } = uploadTo.mock.calls.at(-1)![2] as UploadOptions
-    expect(messages!.http!(413, 'too large')).toBe('A imagem pode ter até 10 MB.')
+    expect(messages!.http!(413, 'too large')).toBe('Arquivo muito grande: o limite é 10 MB.')
     expect(messages!.http!(415, undefined)).toBe('Use uma imagem PNG, JPG, GIF ou WebP.')
     expect(messages!.http!(507, undefined)).toBe('O servidor está sem espaço agora. Tente mais tarde.')
     expect(messages!.http!(403, 'Sem permissão')).toBe('Sem permissão')

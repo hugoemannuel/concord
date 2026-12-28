@@ -103,24 +103,6 @@ func formatMsLabel(ms float64) string {
 	return fmt.Sprintf("%.0fms", ms)
 }
 
-// FilterTracesByRange filtra traces cujo tempo total está em [minMs, maxMs].
-func FilterTracesByRange(traces []StoredTrace, minMs, maxMs float64) []StoredTrace {
-	if minMs <= 0 && maxMs <= 0 {
-		return traces
-	}
-	out := make([]StoredTrace, 0, len(traces))
-	for _, tr := range traces {
-		if minMs > 0 && tr.TotalMs < minMs {
-			continue
-		}
-		if maxMs > 0 && tr.TotalMs > maxMs {
-			continue
-		}
-		out = append(out, tr)
-	}
-	return out
-}
-
 // MemoSavedPercent estima o ganho percentual de memoização (base vs actual).
 func MemoSavedPercent(actualTotalMs, baseTotalMs float64) int {
 	if baseTotalMs <= 0 || actualTotalMs >= baseTotalMs {

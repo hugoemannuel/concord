@@ -23,6 +23,7 @@ function deps(over: Partial<ServerMenuDeps> = {}): ServerMenuDeps {
     openSettings: vi.fn(),
     openCreateChannel: vi.fn(),
     toggleHideMuted: vi.fn(),
+    openReport: vi.fn(),
     ...over
   }
 }
@@ -39,6 +40,17 @@ describe('buildServerMenuActions: age no servidor clicado', () => {
     expect(d.openLevel).toHaveBeenCalledWith('clicado')
     expect(d.openNotify).toHaveBeenCalledWith({ serverId: 'clicado', name: 'Servidor Clicado' })
     expect(d.openMemberProfile).toHaveBeenCalledWith('clicado')
+  })
+
+  it('denunciar abre a denúncia de conduta do servidor clicado', () => {
+    const d = deps({ server: { id: 'clicado', name: 'Servidor Clicado', icon_url: '/i.png' } })
+    buildServerMenuActions(d).report()
+    expect(d.openReport).toHaveBeenCalledWith({
+      focus: 'conduct',
+      serverId: 'clicado',
+      name: 'Servidor Clicado',
+      iconUrl: '/i.png'
+    })
   })
 
   it('o apelido usa o membro do servidor clicado, não o do aberto', () => {
