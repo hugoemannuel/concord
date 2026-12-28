@@ -1,18 +1,22 @@
 import { friendName, type Nicknames } from '../../personalNotes/lib/friendNames'
 import { useFriendNickname } from '../../personalNotes/store/friendNicknameStore'
+import { useMessageTextInfo } from '../components/markdown/messageTextContext'
 
 interface Authored {
   author_id?: string
   author?: { display_name?: string; username?: string } | null
   conversation_id?: string | null
+  webhook_id?: string | null
 }
 
-/** Quem escreveu: em DM e grupo, o apelido que dei (se for amigo); em canal, o nome de sempre. */
+/** Quem escreveu, com os apelidos da sala: em DM e grupo, os que dei a amigos; em canal, os do servidor. O webhook usa o nome da mensagem. */
 export function authorNameOf(message: Authored, nicknames: Nicknames | undefined): string {
-  return friendName({ id: message.author_id ?? '', ...message.author }, message.conversation_id ? nicknames : undefined)
+  return friendName({ id: message.author_id ?? '', ...message.author }, message.webhook_id ? undefined : nicknames)
 }
 
+/** O nome de quem escreveu. Fora do chat aberto (sem o contexto dele) um canal mostra o nome de sempre. */
 export function useAuthorName(message: Authored | undefined): string {
-  const nickname = useFriendNickname(message?.conversation_id ? message.author_id : undefined)
-  return nickname || authorNameOf(message ?? {}, undefined)
+  const friendNickname = useFriendNickname(message?.conversation_id ? message.author_id : undefined)
+  const serverNicknames = useMessageTextInfo()?.nicknames
+  return friendNickname || authorNameOf(message ?? {}, message?.conversation_id ? undefined : serverNicknames)
 }

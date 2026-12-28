@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { Linking, StyleSheet, Text } from 'react-native'
+import { MessageTextContext } from './messageTextContext'
 import { RichMessageText } from './RichMessageText'
 
 jest.mock('../../store/mediaToken', () => ({ ensureMediaToken: jest.fn().mockResolvedValue('tk'), invalidateMediaToken: jest.fn() }))
@@ -77,5 +78,23 @@ describe('RichMessageText', () => {
     expect(screen.getByText('•')).toBeOnTheScreen()
     expect(screen.getByText('◦')).toBeOnTheScreen()
     expect(screen.getByText('fora')).toBeOnTheScreen()
+  })
+
+  it('tocar na menção abre a pessoa e no #canal abre o canal; @all e canal que não existe não abrem nada', async () => {
+    const openMention = jest.fn()
+    const openChannel = jest.fn()
+    const geral = { id: 'c1', name: 'geral' }
+    const info = { labels: { ana: 'Ana Paula' }, roleColors: {}, mentionsMe: () => false, channels: [geral], openMention, openChannel }
+    await render(
+      <MessageTextContext.Provider value={info}>
+        <RichMessageText message={msg('oi @ana, vai no #geral ou #nada @all', { mention_everyone: 'all' })} labels={info.labels} />
+      </MessageTextContext.Provider>
+    )
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver perfil de @Ana Paula' }))
+    expect(openMention).toHaveBeenCalledWith('ana')
+    await fireEvent.press(screen.getByRole('link', { name: 'Abrir #geral' }))
+    expect(openChannel).toHaveBeenCalledWith(geral)
+    expect(screen.queryByLabelText('Abrir #nada')).toBeNull()
+    expect(screen.queryByLabelText('Ver perfil de @all')).toBeNull()
   })
 })

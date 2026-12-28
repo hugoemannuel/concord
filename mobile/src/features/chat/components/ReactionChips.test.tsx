@@ -1,5 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
+import { useFriendsStore } from '../../friends/store/friendsStore'
 import { ReactionChips } from './ReactionChips'
+
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
+jest.mock('../../profile/api/users', () => ({ getProfile: jest.fn().mockRejectedValue(new Error('rede')) }))
 
 jest.mock('../api/expressions', () => ({
   MAX_RESOLVE: 100,
@@ -48,5 +52,18 @@ describe('ReactionChips', () => {
     await render(<ReactionChips reactions={custom} meId="eu" canReact onToggle={jest.fn()} onAdd={jest.fn()} />)
     expect(await screen.findByLabelText(':gato:: 1 reação')).toBeOnTheScreen()
     expect(screen.queryByText('<:11111111-1111-1111-1111-111111111111>')).toBeNull()
+  })
+
+  it('segurar mostra quem reagiu, mesmo sem poder reagir; tocar na pessoa abre o perfil', async () => {
+    useFriendsStore.setState({ friends: [{ id: 'ana', username: 'ana', display_name: 'Ana' }] })
+    const onOpenProfile = jest.fn()
+    const boosted = [{ ...reactions[0]!, super_user_ids: ['ana'] }]
+    await render(<ReactionChips reactions={boosted} meId="eu" canReact={false} onToggle={jest.fn()} onAdd={jest.fn()} onOpenProfile={onOpenProfile} />)
+    await fireEvent(screen.getByLabelText('👍: 2 reações, 1 super'), 'longPress')
+    expect(screen.getByText('Quem reagiu com 👍')).toBeOnTheScreen()
+    expect(screen.getByText('Super')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('button', { name: 'Ana' }))
+    expect(onOpenProfile).toHaveBeenCalledWith('ana')
+    expect(screen.queryByText('Quem reagiu com 👍')).toBeNull()
   })
 })
