@@ -133,6 +133,20 @@ describe('rotas do app', () => {
     expect(await screen.findByText(/Este bot não existe mais/)).toBeOnTheScreen()
   })
 
+  it('o link de um plugin abre a ficha; sem ela, diz e oferece tentar de novo', async () => {
+    jest.mocked(loadTokens).mockResolvedValueOnce({ accessToken: 'a', refreshToken: 'r' })
+    await renderRouter('./app', { initialUrl: '/plugins/11111111-2222-4333-8444-555555555555' })
+    expect(await screen.findByText('Plugin')).toBeOnTheScreen()
+    expect(await screen.findByRole('button', { name: 'Tentar de novo' })).toBeOnTheScreen()
+  })
+
+  it('um link de fora para o plugin aberto não abre plugin nenhum: cai no início', async () => {
+    jest.mocked(loadTokens).mockResolvedValueOnce({ accessToken: 'a', refreshToken: 'r' })
+    await renderRouter('./app', { initialUrl: '/plugins/aberto?servidor=s1&canal=c1' })
+    expect(await screen.findByRole('button', { name: 'Mensagens diretas' })).toBeOnTheScreen()
+    expect(screen.queryByTestId('webview')).toBeNull()
+  })
+
   it('o tópico abre por cima do canal e o Voltar cai no canal', async () => {
     jest.mocked(loadTokens).mockResolvedValueOnce({ accessToken: 'a', refreshToken: 'r' })
     jest.mocked(getTopic).mockResolvedValue(topicFixture({ last_activity_at: new Date().toISOString() }))
