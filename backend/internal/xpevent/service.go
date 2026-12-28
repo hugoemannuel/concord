@@ -14,8 +14,8 @@ import (
 const (
 	// tickEvery: de quanto em quanto tempo confere o agendamento e os avisos.
 	tickEvery = 30 * time.Second
-	// maxManual: o disparo manual dura no máximo um dia.
-	maxManual = 24 * time.Hour
+	// maxManual: o disparo manual dura no máximo 7 dias.
+	maxManual = 7 * 24 * time.Hour
 	// wsType: o aviso para todo mundo quando um evento começa ou acaba.
 	wsType = "xp:event"
 )
@@ -184,12 +184,12 @@ func (s *Service) Active() ActiveView {
 	return view
 }
 
-// eventKey identifica o evento e a duração nos avisos ("" = nenhum).
+// eventKey identifica o evento, título, multiplicador e duração nos avisos ("" = nenhum).
 func eventKey(e *Event) string {
 	if e == nil {
 		return ""
 	}
-	return fmt.Sprintf("%s@%d@%d", e.Kind, e.StartsAt.Unix(), e.EndsAt.Unix())
+	return fmt.Sprintf("%s@%d@%d@%d@%s", e.Kind, e.Percent, e.StartsAt.Unix(), e.EndsAt.Unix(), e.Title)
 }
 
 // announce avisa todo mundo quando o evento valendo ou o próximo muda. O
@@ -220,6 +220,7 @@ func (s *Service) StartBy(ctx context.Context, actorID string, kind Kind, d time
 	return Event{
 		ID:       ev.ID,
 		Kind:     ev.Kind,
+		Title:    ev.Title,
 		Percent:  ev.Percent,
 		StartsAt: ev.StartsAt,
 		EndsAt:   ev.EndsAt,

@@ -4,13 +4,13 @@ import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, radius, spacing } from '../../../../shared/theme/tokens'
 import { PersonalTokensSection } from '../../../apitokens/components/PersonalTokensSection'
+import { TabStrip } from '../../../team/components/kit/TabStrip'
 import type { Bot } from '../../api/bots'
 import { serverCountText } from '../../lib/listingView'
 import { useMyBotsStore } from '../../store/myBotsStore'
 import { BotHeading, BotStatusChip } from '../BotHeading'
 import { BotDirectory } from '../directory/BotDirectory'
 import { LoadGate } from '../LoadGate'
-import { TabRow } from '../TabRow'
 import { CreateBotForm } from './CreateBotForm'
 
 const TABS = [
@@ -58,7 +58,7 @@ export function BotsSection() {
   return (
     <View style={styles.section}>
       <Text style={styles.intro}>Bots são ajudantes que ficam no seu servidor: dão boas-vindas, respondem comandos, sorteiam, avisam. Qualquer pessoa pode criar o seu, com ou sem saber programar.</Text>
-      <TabRow label="Bots e API" tabs={TABS} active={tab} onSelect={setTab} />
+      <TabStrip bleed label="Bots e API" tabs={TABS} active={tab} onSelect={setTab} />
       {tab === 'meus' ? <MyBots onOpen={open} /> : null}
       {tab === 'vitrine' ? <BotDirectory onAdd={add} /> : null}
       {tab === 'tokens' ? <PersonalTokensSection /> : null}

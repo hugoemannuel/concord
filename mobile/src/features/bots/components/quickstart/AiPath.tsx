@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Linking, StyleSheet, Text, View } from 'react-native'
+import { copyText } from '../../../../shared/lib/copyText'
 import { colors, fontSize, radius, spacing } from '../../../../shared/theme/tokens'
 import { Button } from '../../../../shared/ui/Button'
 import { Input } from '../../../../shared/ui/Input'
@@ -11,7 +12,6 @@ import { usePromptServer } from '../../hooks/usePromptServer'
 import { AI_SITES, type AiSite } from '../../lib/ai/aiSites'
 import { buildBotPrompt, type BotPromptFormat } from '../../lib/ai/botPrompt'
 import { apiOrigin, LLMS_URL } from '../../lib/devLinks'
-import { copyText } from '../CopyBox'
 import type { PathProps } from './paths'
 import { Step } from './Step'
 
@@ -63,7 +63,7 @@ export function AiPath({ bot, target, request, onRequest, onPath, onRules }: Pat
   const { data: schema } = useLoad('esquema', getRulesSchema)
   const prompt = buildBotPrompt({ bot, request, format, server, schema, apiUrl: apiOrigin(), llmsUrl: LLMS_URL })
   const copyAndOpen = (site: AiSite): void => {
-    copyText(prompt)
+    void copyText(prompt, 'Copiado.')
     void Linking.openURL(site.url).catch(() => {})
   }
   return (
@@ -77,7 +77,7 @@ export function AiPath({ bot, target, request, onRequest, onPath, onRules }: Pat
         {AI_SITES.map((site) => (
           <Button key={site.id} title={`Copiar e abrir o ${site.name}`} onPress={() => copyAndOpen(site)} />
         ))}
-        <Button title="Só copiar" variant="secondary" onPress={() => copyText(prompt)} />
+        <Button title="Só copiar" variant="secondary" onPress={() => void copyText(prompt, 'Copiado.')} />
         <Text style={styles.hint}>
           O texto leva o seu pedido, o nome do bot e o que a IA precisa saber sobre a Salinha{server ? `, com os nomes dos canais abertos e dos cargos de ${server.name}` : ''}. O token não vai. Serve em qualquer IA.
         </Text>

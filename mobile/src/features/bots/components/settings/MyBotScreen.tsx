@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { showToast } from '../../../../shared/store/toastStore'
 import { Banner } from '../../../../shared/ui/Banner'
+import { TabStrip } from '../../../team/components/kit/TabStrip'
 import type { Bot } from '../../api/bots'
 import { UNSAVED_TEXT, useBackGuard } from '../../hooks/useBackGuard'
 import { useMyBot } from '../../hooks/useMyBot'
@@ -9,7 +10,6 @@ import { BotHeading, BotStatusChip } from '../BotHeading'
 import { BotScreenFrame } from '../BotScreenFrame'
 import { LoadGate } from '../LoadGate'
 import { QuickStart, type QuickStartProps } from '../quickstart/QuickStart'
-import { TabRow } from '../TabRow'
 import { BotAccessPanel } from './BotAccessPanel'
 import { BotAdvancedPanel } from './BotAdvancedPanel'
 import { BotProfilePanel } from './BotProfilePanel'
@@ -33,7 +33,7 @@ function BotTabs({ bot, onBack, onAdd, onRules, onDirty, onTab }: Omit<MyBotScre
   const [tab, setTab] = useState<BotTab>('comecar')
   return (
     <>
-      <TabRow label={`Bot ${bot.name}`} tabs={TABS} active={tab} onSelect={(id) => onTab(() => setTab(id))} />
+      <TabStrip bleed label={`Bot ${bot.name}`} tabs={TABS} active={tab} onSelect={(id) => onTab(() => setTab(id))} />
       {tab === 'comecar' ? <QuickStart bot={bot} onAdd={onAdd} onRules={onRules} /> : null}
       {tab === 'perfil' ? <BotProfilePanel bot={bot} onDirty={onDirty} /> : null}
       {tab === 'acesso' ? <BotAccessPanel bot={bot} onAdd={() => onAdd(null)} /> : null}

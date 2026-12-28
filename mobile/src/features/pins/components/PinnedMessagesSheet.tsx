@@ -7,7 +7,9 @@ import { MessageAttachments } from '../../chat/components/MessageAttachments'
 import { MessageGif } from '../../chat/components/MessageGif'
 import { MessageSticker } from '../../chat/components/MessageSticker'
 import { useAuthorName } from '../../chat/hooks/useAuthorName'
+import type { Nicknames } from '../../personalNotes/lib/friendNames'
 import { useFriendNickname } from '../../personalNotes/store/friendNicknameStore'
+import { serverDisplayName } from '../../servers/lib/serverNames'
 import { timeLabel } from '../../chat/lib/dayLabel'
 import type { PinnedMessage } from '../api/pins'
 
@@ -19,10 +21,10 @@ function SmallButton({ label, hint, danger, onPress }: { label: string; hint: st
   )
 }
 
-function PinnedItem({ pin, canUnpin, onJump, onUnpin }: { pin: PinnedMessage; canUnpin: boolean; onJump: () => void; onUnpin: () => void }) {
-  const author = useAuthorName(pin)
+function PinnedItem({ pin, nicknames, canUnpin, onJump, onUnpin }: { pin: PinnedMessage; nicknames?: Nicknames; canUnpin: boolean; onJump: () => void; onUnpin: () => void }) {
+  const author = useAuthorName(pin, nicknames)
   const pinnerNickname = useFriendNickname(pin.conversation_id ? pin.pinned_by_id : undefined)
-  const pinnedBy = pinnerNickname || (pin.pinned_by?.display_name ?? 'Alguém')
+  const pinnedBy = pinnerNickname || serverDisplayName({ nickname: nicknames?.[pin.pinned_by_id ?? ''] }, pin.pinned_by, 'Alguém')
   const now = new Date()
   return (
     <View style={styles.card}>
@@ -65,6 +67,8 @@ function Empty() {
 
 interface PinnedMessagesSheetProps {
   pins: PinnedMessage[]
+  /** Os apelidos do servidor do canal. */
+  nicknames?: Nicknames
   loaded: boolean
   canUnpin: boolean
   onJump: (messageId: string) => void
@@ -73,14 +77,14 @@ interface PinnedMessagesSheetProps {
 }
 
 /** Lista das fixadas do canal (o popover do desktop, em folha de baixo): ir até a mensagem e desafixar. */
-export function PinnedMessagesSheet({ pins, loaded, canUnpin, onJump, onUnpin, onClose }: PinnedMessagesSheetProps) {
+export function PinnedMessagesSheet({ pins, nicknames, loaded, canUnpin, onJump, onUnpin, onClose }: PinnedMessagesSheetProps) {
   const body = !loaded && pins.length === 0 ? <ActivityIndicator color={colors.textMuted} style={styles.loading} /> : pins.length === 0 ? <Empty /> : null
   return (
     <ModalSheet title={`Mensagens fixadas · ${pins.length}/50`} onClose={onClose}>
       {body ?? (
         <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
           {pins.map((pin) => (
-            <PinnedItem key={pin.id} pin={pin} canUnpin={canUnpin} onJump={() => onJump(pin.id)} onUnpin={() => onUnpin(pin.id)} />
+            <PinnedItem key={pin.id} pin={pin} nicknames={nicknames} canUnpin={canUnpin} onJump={() => onJump(pin.id)} onUnpin={() => onUnpin(pin.id)} />
           ))}
         </ScrollView>
       )}

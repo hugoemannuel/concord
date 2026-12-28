@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
+import { copyText } from '../../../../shared/lib/copyText'
 import { colors, fontSize, spacing } from '../../../../shared/theme/tokens'
 import { Button } from '../../../../shared/ui/Button'
 import { ConfirmSheet } from '../../../../shared/ui/ConfirmSheet'
-import { copyText } from '../../../bots/components/CopyBox'
 import type { BotRule, Trigger } from '../../api/rules'
 import type { BotPlace } from '../../hooks/useBotPlace'
 import { exportText } from '../../lib/aiAnswer'
@@ -87,7 +87,7 @@ export function RuleList({ rules, place, busy, onNew, onEdit, onImport, onToggle
       <View style={styles.rules}>
         <Button title="Nova regra" disabled={full} onPress={() => onNew(null)} />
         <Button title="Colar da IA" variant="secondary" onPress={onImport} />
-        {rules.length > 0 ? <Button title="Copiar as regras" variant="secondary" onPress={() => copyText(exportText(rules))} /> : null}
+        {rules.length > 0 ? <Button title="Copiar as regras" variant="secondary" onPress={() => void copyText(exportText(rules), 'Copiado.')} /> : null}
       </View>
       {full ? <Text style={styles.full}>Este bot já tem {MAX_RULES} regras, que é o limite.</Text> : <Templates rules={rules} place={place} onEdit={onEdit} onUseTemplate={onUseTemplate} />}
       {deleting ? (

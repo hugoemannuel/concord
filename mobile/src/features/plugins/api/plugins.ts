@@ -51,7 +51,8 @@ export interface ServerPlugin extends Plugin {
   granted: PluginPermission[]
 }
 
-const knownPermissions = (list: string[] | undefined): PluginPermission[] => (list ?? []).filter(isPluginPermission)
+/** Só as permissões que este app conhece (e sabe explicar). */
+export const knownPermissions = (list: string[] | undefined): PluginPermission[] => (list ?? []).filter(isPluginPermission)
 
 /** Completa a ficha de um servidor antigo (servidor próprio sem os plugins hospedados). */
 export function readPlugin<T extends Plugin>(raw: Partial<T>): T {

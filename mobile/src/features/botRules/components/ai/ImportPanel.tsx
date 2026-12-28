@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
+import { copyText } from '../../../../shared/lib/copyText'
 import { colors, fontSize, radius, spacing, veil } from '../../../../shared/theme/tokens'
 import { Button } from '../../../../shared/ui/Button'
 import { Input } from '../../../../shared/ui/Input'
-import { copyText } from '../../../bots/components/CopyBox'
 import { BotScreenFrame } from '../../../bots/components/BotScreenFrame'
 import { ChipGroup } from '../../../settings/components/profile/controls'
 import type { BotRule, RuleProblem } from '../../api/rules'
@@ -54,7 +54,7 @@ function Problems({ problems }: { problems: RuleProblem[] }) {
           <Text style={styles.path}>{p.path}</Text>: {p.message}
         </Text>
       ))}
-      <Button title="Copiar o recado para a IA" variant="secondary" onPress={() => copyText(correctionRequest(problems))} />
+      <Button title="Copiar o recado para a IA" variant="secondary" onPress={() => void copyText(correctionRequest(problems), 'Copiado.')} />
     </View>
   )
 }

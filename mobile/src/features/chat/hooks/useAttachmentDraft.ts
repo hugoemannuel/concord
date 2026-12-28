@@ -9,20 +9,20 @@ export type DraftUploader = (room: string, file: PickedFile, opts?: UploadOption
 let nextLocalId = 0
 
 /**
- * Anexos do campo de envio: cada arquivo começa a subir assim que entra. Remover, limpar, trocar de sala
- * ou sair cancelam o que ainda está subindo (nada vai parar na sala nova). Igual ao hook do desktop.
+ * Anexos do campo de envio: cada arquivo começa a subir assim que entra. Remover, trocar de sala ou
+ * sair cancelam o que ainda está subindo (nada vai parar na sala nova). Igual ao hook do desktop.
  */
 export function useAttachmentDraft(room: string, upload: DraftUploader = uploadAttachment) {
   const [drafts, setDrafts] = useState<DraftAttachment[]>([])
   const [errors, setErrors] = useState<string[]>([])
   const uploads = useRef(new Map<string, AbortController>())
   // Quais há no rascunho agora (addFiles pode ser chamado de novo antes do próximo render).
-  const count = useRef(0)
+  const ids = useRef(new Set<string>())
 
   const releaseAll = useCallback(() => {
     uploads.current.forEach((c) => c.abort())
     uploads.current.clear()
-    count.current = 0
+    ids.current.clear()
   }, [])
 
   // Trocar de sala (ou sair da tela) cancela os envios e zera o rascunho.
@@ -57,29 +57,33 @@ export function useAttachmentDraft(room: string, upload: DraftUploader = uploadA
 
   const addFiles = useCallback(
     (files: PickedFile[]) => {
-      const { accepted, errors: rejected } = acceptFiles(count.current, files)
+      const { accepted, errors: rejected } = acceptFiles(ids.current.size, files)
       setErrors(rejected)
       if (accepted.length === 0) return
-      count.current += accepted.length
       const added: DraftAttachment[] = accepted.map(({ file, kind }) => ({ localId: `d${nextLocalId++}`, file, kind, status: 'uploading', progress: 0 }))
+      added.forEach((d) => ids.current.add(d.localId))
       setDrafts((ds) => [...ds, ...added])
       added.forEach((d) => void start(d))
     },
     [start]
   )
 
+  /** Tira o anexo (e cancela, se ainda estava subindo). O de outra sala, que já saiu, não mexe na conta. */
   const remove = useCallback((localId: string) => {
     uploads.current.get(localId)?.abort()
     uploads.current.delete(localId)
-    count.current = Math.max(0, count.current - 1)
-    setDrafts((ds) => ds.filter((d) => d.localId !== localId))
+    if (ids.current.delete(localId)) setDrafts((ds) => ds.filter((d) => d.localId !== localId))
   }, [])
 
-  const clear = useCallback(() => {
-    releaseAll()
-    setDrafts([])
-    setErrors([])
-  }, [releaseAll])
+  /** Sobe de novo o que falhou. */
+  const retry = useCallback(
+    (draft: DraftAttachment) => {
+      update(draft.localId, { status: 'uploading', progress: 0, error: undefined })
+      setErrors([])
+      void start(draft)
+    },
+    [start, update]
+  )
 
-  return { drafts, errors, addFiles, remove, clear }
+  return { drafts, errors, addFiles, remove, retry }
 }

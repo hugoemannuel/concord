@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { MembersSheet } from '../../servers/components/MembersSheet'
+import { useKnownNicknames } from '../../servers/hooks/useServerNicknames'
 import { useServersStore } from '../../servers/store/serversStore'
 import { IconButton } from '../../../shared/ui/IconButton'
 import { PinnedMessageBar } from '../../pins/components/PinnedMessageBar'
@@ -7,6 +8,7 @@ import { PinnedMessagesSheet } from '../../pins/components/PinnedMessagesSheet'
 import { useChannelPins } from '../../pins/hooks/useChannelPins'
 import { SearchSheet } from '../../search/components/SearchSheet'
 import type { SearchScope } from '../../search/api/search'
+import { useConversationTop } from '../hooks/useConversationTop'
 import { ChannelHeader } from './ChannelHeader'
 import { ChannelOptionsSheet } from './ChannelOptionsSheet'
 import { PluginsOption } from '../../plugins/components/channel/PluginsOption'
@@ -77,6 +79,8 @@ export function ChatTop({ kind, id, title, prefix, serverId, onBack, onPressName
   const channelServer = kind === 'channel' ? serverId : undefined
   const { pins, loaded, unpin } = useChannelPins(kind === 'channel' ? id : null)
   const serverName = useServersStore((s) => s.servers.find((sv) => sv.id === channelServer)?.name)
+  const nicknames = useKnownNicknames(channelServer)
+  const conversation = useConversationTop(kind === 'conversation' ? id : null, title)
   const scope = searchScopeOf(kind, id, channelServer)
   const close = () => setPanel(null)
   const jump = (messageId: string) => {
@@ -88,14 +92,15 @@ export function ChatTop({ kind, id, title, prefix, serverId, onBack, onPressName
       <ChannelHeader
         name={title}
         prefix={prefix}
-        subtitle={topic?.subtitle}
+        avatar={conversation.avatar}
+        subtitle={topic?.subtitle ?? conversation.subtitle}
         onBack={onBack}
         onPressName={onPressName}
         onCall={onCall}
         onOpenMembers={channelServer ? () => setPanel('members') : undefined}
         extra={<HeaderTools clock={clock} tools={tools} canSearch={scope !== null} optionsLabel={optionsLabelOf(kind, topic)} open={setPanel} />}
       />
-      <PinnedMessageBar pins={pins} onJump={jumpTo} onOpenList={() => setPanel('pins')} />
+      <PinnedMessageBar pins={pins} nicknames={nicknames} onJump={jumpTo} onOpenList={() => setPanel('pins')} />
       {panel === 'search' && scope ? (
         <SearchSheet scope={scope} name={serverName ?? title} room={`${kind}:${id}`} onClose={close} onOpenChannel={(...target) => onOpenChannel?.(...target)} />
       ) : null}
@@ -115,7 +120,7 @@ export function ChatTop({ kind, id, title, prefix, serverId, onBack, onPressName
         </ChannelOptionsSheet>
       ) : null}
       {panel === 'plugins' && channelServer ? <PluginsSheet place={{ serverId: channelServer, channelId: id, channelName: title }} onClose={close} /> : null}
-      {panel === 'pins' ? <PinnedMessagesSheet pins={pins} loaded={loaded} canUnpin={canPin} onJump={jump} onUnpin={(messageId) => void unpin(messageId)} onClose={close} /> : null}
+      {panel === 'pins' ? <PinnedMessagesSheet pins={pins} nicknames={nicknames} loaded={loaded} canUnpin={canPin} onJump={jump} onUnpin={(messageId) => void unpin(messageId)} onClose={close} /> : null}
       {panel === 'members' && channelServer ? (
         <MembersSheet
           serverId={channelServer}

@@ -32,7 +32,7 @@ export function useEmojiImage(id: string, visible: boolean): string | null {
 }
 
 /** Emoji no meio do texto. Apagado, sem acesso ou carregando: fica o :nome:. Tocar diz de onde veio. */
-export function InlineEmoji({ id, name }: { id: string; name: string }) {
+export function InlineEmoji({ id, name, jumbo = false }: { id: string; name: string; jumbo?: boolean }) {
   const entry = useEmojiOrigins((s) => s.byId[id])
   useEffect(() => requestEmojiOrigin(id), [id])
   const visible = Boolean(entry && !entry.deleted)
@@ -41,7 +41,7 @@ export function InlineEmoji({ id, name }: { id: string; name: string }) {
   if (!visible || !src) return <Text>{label}</Text>
   return (
     <Text accessibilityRole="button" accessibilityLabel={label} onPress={() => Alert.alert(label, originText(entry?.origin))}>
-      <Image source={{ uri: src }} style={styles.emoji} />
+      <Image source={{ uri: src }} style={jumbo ? styles.jumbo : styles.emoji} />
     </Text>
   )
 }
@@ -59,5 +59,6 @@ export function MessageText({ content, children }: { content: string; children?:
 
 const styles = StyleSheet.create({
   content: { color: colors.textNormal, fontSize: fontSize.md, lineHeight: 22 },
-  emoji: { width: 22, height: 22 }
+  emoji: { width: 22, height: 22 },
+  jumbo: { width: 48, height: 48 }
 })

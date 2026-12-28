@@ -12,6 +12,8 @@ import { pluginFrame } from './pluginFrame'
 import { pluginIcon } from './pluginIcon'
 import { parsePluginId, pluginIdFromLink, pluginLink } from './pluginLink'
 import { isUnverified, pluginStatus } from './pluginStatus'
+import { reviewActions } from './reviewActions'
+import { versionText, versionToSee } from './versionText'
 
 const ID = '0b0f5f0c-7f3c-4c7d-9b0a-0123456789ab'
 const SERVER = 'https://meu.test/api'
@@ -98,6 +100,37 @@ describe('estado para o autor', () => {
   ])('vitrine: o que dá para fazer', (p, action) => expect(listingView(p).action).toBe(action))
 })
 
+describe('versão que o time olha', () => {
+  it('a versão a olhar é a que espera decisão', () => {
+    const waiting = testHosted({ status: 'approved', version: 4, live_version: 2, review_version: 3 })
+    expect(versionToSee(waiting)).toBe(3)
+    expect(versionText(waiting)).toBe('Versão 3 quer entrar no lugar da 2, que está na vitrine.')
+    expect(versionText(testHosted({ version: 5 }))).toBe('Versão 5.')
+    expect(versionText(testPlugin())).toBe('Página de fora: https://placar.test/painel')
+  })
+})
+
+describe('decisões do time', () => {
+  const ids = (p: Parameters<typeof reviewActions>[0]): string[] => reviewActions(p).map((a) => a.id)
+
+  it('por estado', () => {
+    expect(ids(testHosted())).toEqual(['remove'])
+    expect(ids(testHosted({ status: 'pending', review_version: 1 }))).toEqual(['approve', 'reject', 'remove'])
+    expect(ids(testPlugin({ status: 'pending' }))).toEqual(['approve', 'reject', 'remove'])
+    expect(ids(testHosted({ status: 'approved' }))).toEqual(['reject', 'remove'])
+    expect(ids(testHosted({ status: 'removed' }))).toEqual(['restore'])
+  })
+
+  it('aprovar leva a versão que o time abriu', () => {
+    expect(reviewActions(testHosted({ status: 'approved', version: 4, review_version: 4 }))[0].decision).toEqual({ status: 'approved', version: 4 })
+  })
+
+  it('voltar ao ar: o de URL volta aprovado, o guardado volta rascunho', () => {
+    expect(reviewActions(testPlugin({ status: 'removed' }))[0].decision.status).toBe('approved')
+    expect(reviewActions(testHosted({ status: 'removed' }))[0].decision.status).toBe('draft')
+  })
+})
+
 describe('plugin aberto', () => {
   const open = { place: { serverId: 's1', channelId: 'c1', channelName: 'geral' }, pluginId: 'a' }
 
@@ -123,6 +156,7 @@ it('ícone fora da lista cai no quebra-cabeça', () => {
 
 it('pluginErrorText: texto do app por código, limite e genérico; nunca o do servidor', () => {
   expect(pluginErrorText(new ApiError(409, 'cru', 'plugin_limit'))).toContain('10 plugins')
+  expect(pluginErrorText(new ApiError(409, 'cru', 'version_changed'))).toContain('Abra a nova antes de decidir')
   expect(pluginErrorText(new ApiError(429, 'cru'))).toBe('Muitos pedidos seguidos. Espere um pouco.')
   expect(pluginErrorText(new ApiError(403, 'cru', 'missing_permission'))).toBe('Você não tem permissão para isso.')
   expect(pluginErrorText(new Error('cru'))).toBe('Não foi possível concluir a ação.')

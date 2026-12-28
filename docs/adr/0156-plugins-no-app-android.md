@@ -39,7 +39,8 @@ app. Ela tem duas diferenças que contam:
   principal é negada. Link que o plugin abre vai para o navegador, e só se for `http` ou `https`.
 - **Em tela cheia**, e não num painel: `tamanho` é aceito e não muda nada. Qual plugin está aberto fica na memória, não no
   endereço da tela, para nenhum link de fora abrir um plugin num canal que a pessoa não escolheu.
-- **Ficam no computador**: criar, editar e testar plugin, as versões e a área do time.
+- **Ficam no computador**: criar, editar e testar plugin, e as versões. O time revisa pelo celular (ficha, permissões, código
+  e denúncias), mas só vê a página do plugin funcionando no computador.
 
 ## Consequências
 

@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
+import { copyText } from '../../../shared/lib/copyText'
 import { API_BASE_URL } from '../../../shared/lib/config'
 import { showToast } from '../../../shared/store/toastStore'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { Button } from '../../../shared/ui/Button'
 import { ConfirmSheet } from '../../../shared/ui/ConfirmSheet'
 import { Input } from '../../../shared/ui/Input'
-import { CopyBox, copyText } from '../../bots/components/CopyBox'
+import { CopyBox } from '../../bots/components/CopyBox'
 import { BotPhotoField } from '../../bots/components/settings/BotPhotoField'
 import { useBusy } from '../../bots/hooks/useBusy'
 import type { Channel } from '../../servers/api/channels'
@@ -40,7 +41,7 @@ function Address({ webhook, onSaved }: Pick<WebhookEditorProps, 'webhook' | 'onS
     <View style={styles.group}>
       <CopyBox label="Endereço do webhook" value={url} shown={webhookUrlHidden(webhook, ORIGIN)} copyLabel="Copiar endereço" />
       <Text style={styles.hint}>Quem tem este endereço escreve no canal sem entrar na Salinha. Não publique em lugar aberto.</Text>
-      <Button title="Copiar endereço para o GitHub" variant="secondary" onPress={() => copyText(`${url}/github`)} />
+      <Button title="Copiar endereço para o GitHub" variant="secondary" onPress={() => void copyText(`${url}/github`, 'Copiado.')} />
       <Text style={styles.hint}>Onde outro serviço pedir um webhook do Discord, cole o endereço comum: o formato é o mesmo.</Text>
       <Button title="Testar agora" variant="secondary" loading={busy} onPress={() => void test()} />
       <Button title="Gerar endereço novo" variant="secondary" disabled={busy} onPress={() => setAsking(true)} />

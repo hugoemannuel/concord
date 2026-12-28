@@ -4,7 +4,7 @@ import { colors, MIN_TOUCH, radius, spacing } from '../../../../shared/theme/tok
 import { Button } from '../../../../shared/ui/Button'
 import { ModalSheet } from '../../../../shared/ui/ModalSheet'
 import { EmojiPickerSheet } from '../../../chat/components/EmojiPickerSheet'
-import { messageToken } from '../../../emojis/lib/customEmojiSections'
+import { messageToken } from '../../../emojis/lib/customEmoji'
 import type { RuleButton } from '../../api/rules'
 import { LINK, withTarget } from '../../lib/buttons'
 import type { FieldErrors } from '../../lib/problems'

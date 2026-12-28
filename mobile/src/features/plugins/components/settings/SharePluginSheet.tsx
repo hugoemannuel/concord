@@ -1,12 +1,12 @@
 // Cópia adaptada do desktop (frontend/src/renderer/src/features/plugins/components/settings/SharePanel.tsx): fora do editor, numa folha.
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
+import { copyText } from '../../../../shared/lib/copyText'
 import { colors, fontSize, spacing } from '../../../../shared/theme/tokens'
 import { Button } from '../../../../shared/ui/Button'
 import { ConfirmSheet } from '../../../../shared/ui/ConfirmSheet'
 import { ModalSheet } from '../../../../shared/ui/ModalSheet'
 import { SwitchRow } from '../../../../shared/ui/SwitchRow'
-import { copyText } from '../../../bots/components/CopyBox'
 import { cancelListing, requestListing, setPluginLink } from '../../api/authoring'
 import type { Plugin } from '../../api/plugins'
 import { useAction } from '../../hooks/useAction'
@@ -30,7 +30,7 @@ function LinkShare({ plugin }: { plugin: Plugin }) {
         disabled={busy}
         onChange={(on) => run(() => update(setPluginLink(plugin.id, on)))}
       />
-      {plugin.link_enabled ? <Button title="Copiar link" variant="secondary" onPress={() => copyText(pluginLink(plugin.id))} /> : null}
+      {plugin.link_enabled ? <Button title="Copiar link" variant="secondary" onPress={() => void copyText(pluginLink(plugin.id), 'Copiado.')} /> : null}
     </>
   )
 }

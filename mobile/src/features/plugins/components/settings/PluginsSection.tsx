@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { StyleSheet, Text } from 'react-native'
 import { colors, fontSize } from '../../../../shared/theme/tokens'
-import { TabRow } from '../../../bots/components/TabRow'
+import { TabStrip } from '../../../team/components/kit/TabStrip'
 import { MyPluginsTab } from './MyPluginsTab'
 import { ShowcaseTab } from './ShowcaseTab'
 
@@ -21,7 +21,7 @@ export function PluginsSection() {
       <Text style={styles.intro}>
         Plugins são painéis que abrem dentro de um canal: uma enquete, um placar, um joguinho. Qualquer pessoa pode criar o seu, com ou sem saber programar.
       </Text>
-      <TabRow label="Plugins" tabs={TABS} active={tab} onSelect={setTab} />
+      <TabStrip bleed label="Plugins" tabs={TABS} active={tab} onSelect={setTab} />
       {tab === 'vitrine' ? <ShowcaseTab /> : <MyPluginsTab />}
     </>
   )

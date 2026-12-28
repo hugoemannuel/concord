@@ -2,6 +2,9 @@ import { fireEvent, render, screen } from '@testing-library/react-native'
 import { listChannelPins } from '../../pins/api/pins'
 import { ChatTop, searchScopeOf } from './ChatTop'
 import { useNotifySettingsStore } from '../../notifications/store/notifySettingsStore'
+import { fetchPresence } from '../../friends/api/presence'
+import { useConversationsStore } from '../store/conversationsStore'
+import { useServerMembersStore } from '../../servers/store/serverMembersStore'
 import type { PinnedMessage } from '../../pins/api/pins'
 import { testPlugin } from '../../plugins/lib/pluginFixture'
 import { usePluginsStore } from '../../plugins/store/pluginsStore'
@@ -10,6 +13,7 @@ jest.mock('expo-router', () => ({ router: { push: jest.fn() }, useRouter: () => 
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 jest.mock('../../pins/api/pins', () => ({ listChannelPins: jest.fn().mockResolvedValue([]) }))
 jest.mock('../../servers/api/members', () => ({ listServerMembers: jest.fn().mockResolvedValue([]), getServerDetail: jest.fn(() => new Promise(() => {})) }))
+jest.mock('../../friends/api/presence', () => ({ fetchPresence: jest.fn() }))
 
 const base = { title: 'geral', prefix: '#', onBack: jest.fn(), clock: null, canPin: false, jumpTo: jest.fn() }
 
@@ -65,5 +69,26 @@ describe('ChatTop', () => {
     expect(screen.queryByRole('button', { name: 'Mais opções do canal' })).toBeNull()
     await fireEvent.press(screen.getByRole('button', { name: 'Buscar mensagens' }))
     expect(screen.getByLabelText('Buscar em Ana')).toBeOnTheScreen()
+  })
+
+  it('DM: o @ e o status da pessoa embaixo do nome; o grupo não tem status', async () => {
+    jest.mocked(fetchPresence).mockResolvedValue({ u1: 'dnd' } as never)
+    const ana = { id: 'u1', username: 'ana', display_name: 'Ana' }
+    const common = { unread_count: 0, created_at: '', updated_at: '', members: [ana] }
+    useConversationsStore.setState({ conversations: [{ ...common, id: 'd1', type: 'dm', name: '', other_user: ana }, { ...common, id: 'g1', type: 'group', name: 'Turma' }] })
+    const { rerender } = await render(<ChatTop {...base} kind="conversation" id="d1" title="Aninha" prefix="@" />)
+    expect(await screen.findByText('@ana · Não perturbe')).toBeOnTheScreen()
+    await rerender(<ChatTop {...base} kind="conversation" id="g1" title="Turma" prefix="" />)
+    expect(screen.queryByText(/ana ·/)).toBeNull()
+  })
+
+  it('fixadas: o autor e quem fixou aparecem com o apelido do servidor', async () => {
+    const pin = { id: 'm9', author_id: 'u1', author: { id: 'u1', username: 'ana', display_name: 'Ana' }, content: 'regras', created_at: '', pinned_at: '', pinned_by_id: 'u2', pinned_by: { id: 'u2', username: 'bia', display_name: 'Bia' } } as PinnedMessage
+    jest.mocked(listChannelPins).mockResolvedValueOnce([pin, { ...pin, id: 'm8' }])
+    useServerMembersStore.setState({ byServer: { s1: [{ user_id: 'u1', nickname: 'Capitã' }, { user_id: 'u2', nickname: 'Xerife' }] } } as never)
+    await render(<ChatTop {...base} kind="channel" id="c1" serverId="s1" />)
+    expect(await screen.findByLabelText('Mensagem fixada de Capitã: regras')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('button', { name: '+1 fixada: ver todas' }))
+    expect(screen.getAllByText('Xerife')).toHaveLength(2)
   })
 })

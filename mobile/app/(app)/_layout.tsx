@@ -9,6 +9,7 @@ import { BotsHost } from '../../src/features/botMessages/components/BotsHost'
 import { BoasVindasHost } from '../../src/features/boasvindas/components/BoasVindasHost'
 import { FestasHost } from '../../src/features/festas/components/FestasHost'
 import { JoinRequestsSync } from '../../src/features/joinrequests/components/JoinRequestsSync'
+import { NameVoteHost } from '../../src/features/namevote/components/NameVoteHost'
 import { OfficialIntroHost } from '../../src/features/oficial/components/OfficialIntroHost'
 import { RetrospectivaHost } from '../../src/features/retrospectiva/components/RetrospectivaHost'
 import { PublishMatchHost } from '../../src/features/salinhasEmJogo/components/PublishMatchHost'
@@ -24,19 +25,19 @@ import { ServerProfileHost } from '../../src/features/serverprofile/components/S
 import { XpEventBanner } from '../../src/features/xpEvents/components/XpEventBanner'
 import { colors } from '../../src/shared/theme/tokens'
 import { OfflineBanner } from '../../src/shared/ui/OfflineBanner'
-import { ToastHost } from '../../src/shared/ui/ToastHost'
+import { screenShell } from '../../src/shared/ui/ScreenShell'
 
 // Coluna única como o app web/desktop (ADR 0007): a lista é a tela principal e o canal abre por cima.
 export default function AppLayout() {
   useXpStatusEvents()
   const insets = useSafeAreaInsets()
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bgApp, paddingTop: insets.top, paddingBottom: insets.bottom }}>
+    <View style={{ flex: 1, backgroundColor: colors.bgApp, paddingTop: insets.top, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }}>
       <OfflineBanner />
       <AppUpdateBanner />
       <EmailVerifyBanner />
       <XpEventBanner />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bgPrimary } }} />
+      <Stack screenLayout={screenShell} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bgPrimary } }} />
       <LevelSceneOverlay />
       <LevelUpBanner />
       <BadgeUnlockToast />
@@ -65,7 +66,8 @@ export default function AppLayout() {
       <PublishMatchHost />
       {/* Cartão, tag e nível dos servidores em tempo real. */}
       <ServerProfileHost />
-      <ToastHost />
+      {/* A votação do novo nome, aberta pelo convite, pelas Novidades ou sozinha na primeira vez. */}
+      <NameVoteHost />
     </View>
   )
 }

@@ -1,4 +1,4 @@
-// Cópia adaptada do desktop (frontend/src/renderer/src/features/plugins/store/resetPlugins.ts): sem editor nem revisão.
+// Cópia adaptada do desktop (frontend/src/renderer/src/features/plugins/store/resetPlugins.ts): sem o editor nem o teste num canal, que ficam no computador; a fila do time se limpa sozinha (pluginReviewStore).
 import { useMyPluginsStore } from './myPluginsStore'
 import { useOpenPluginStore } from './openPluginStore'
 import { usePluginsStore } from './pluginsStore'

@@ -1,10 +1,8 @@
+import { goBack, type BackRouter } from '../../../shared/lib/goBack'
 import { parseInviteInput } from './inviteLink'
 import { useSelectedServerStore } from '../store/selectedServerStore'
 
-interface InviteRouter {
-  canGoBack: () => boolean
-  back: () => void
-  replace: (href: '/') => void
+interface InviteRouter extends BackRouter {
   dismissTo: (href: '/') => void
 }
 
@@ -17,6 +15,6 @@ export function inviteRouteProps(raw: string | undefined, router: InviteRouter) 
       useSelectedServerStore.getState().select(serverId)
       router.dismissTo('/')
     },
-    onClose: (): void => (router.canGoBack() ? router.back() : router.replace('/'))
+    onClose: (): void => goBack(router)
   }
 }

@@ -11,11 +11,13 @@ interface PermissionListProps {
   onChange: (next: number) => void
   /** Pode ligar/desligar esse bit? Quem não tem uma permissão não a dá a outros. */
   canToggle: (bit: number) => boolean
+  /** Motivo visível quando o switch Administrador está bloqueado (ex.: atribuição automática). */
+  adminBlockedReason?: string
   groups?: PermissionGroup[]
 }
 
 /** Um interruptor por permissão, agrupados (Administrador, Geral, Membros, Texto, Voz): o PermissionSwitches do desktop. */
-export function PermissionList({ value, onChange, canToggle, groups = PERMISSION_GROUPS }: PermissionListProps) {
+export function PermissionList({ value, onChange, canToggle, adminBlockedReason, groups = PERMISSION_GROUPS }: PermissionListProps) {
   const isAdminActive = has(value, Perm.ADMINISTRATOR)
   return (
     <View style={styles.groups}>
@@ -28,7 +30,7 @@ export function PermissionList({ value, onChange, canToggle, groups = PERMISSION
             {group.permissions.map((p) => {
               const bit = Perm[p.name]
               const isCurrentAdmin = p.name === 'ADMINISTRATOR'
-              const { allowed, checked, title } = computeItemState(bit, isCurrentAdmin, isAdminActive, value, canToggle)
+              const { allowed, checked, title } = computeItemState(bit, isCurrentAdmin, isAdminActive, value, canToggle, adminBlockedReason)
               return (
                 <View key={p.name} style={[styles.item, !allowed && styles.locked]}>
                   <SwitchRow title={p.label} description={title ? `${p.description} ${title}` : p.description} value={checked} disabled={!allowed} onChange={(on) => onChange(nextPermissionsValue(value, bit, isCurrentAdmin, on))} />

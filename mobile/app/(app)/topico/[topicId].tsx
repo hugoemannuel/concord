@@ -4,9 +4,11 @@ import { useOpenProfile } from '../../../src/features/profile/hooks/useOpenProfi
 import { TopicScreen } from '../../../src/features/topics/components/TopicScreen'
 import { useOpenRoom } from '../../../src/features/topics/hooks/useOpenRoom'
 import { useTopicsStore } from '../../../src/features/topics/store/topicsStore'
+import { useGoBack } from '../../../src/shared/hooks/useGoBack'
 
 export default function TopicRoute() {
   const router = useRouter()
+  const goBack = useGoBack()
   const { topicId, name, serverId: serverIdParam, parentId: parentIdParam } = useLocalSearchParams<{ topicId: string; name?: string; serverId?: string; parentId?: string }>()
   // A rota pode vir sem o servidor (cartão de um tópico que o app ainda não conhecia).
   const known = useTopicsStore((s) => s.byId[topicId]?.server_id)
@@ -16,14 +18,14 @@ export default function TopicRoute() {
   const openProfile = useOpenProfile(serverId)
   const { openChannel } = useOpenRoom()
   return (
-    <ChannelAgeGate channelId={parentId} serverId={serverId} onBack={() => router.back()}>
+    <ChannelAgeGate channelId={parentId} serverId={serverId} onBack={goBack}>
       <TopicScreen
         topicId={topicId}
         name={name}
         serverId={serverId}
         onOpenProfile={openProfile}
         onOpenChannel={(id, channelName, parent) => openChannel(serverId ?? '', id, channelName, parent)}
-        onBack={() => router.back()}
+        onBack={goBack}
       />
     </ChannelAgeGate>
   )

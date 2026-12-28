@@ -23,7 +23,7 @@ export function ProofThumb({ serverId, proofId, index }: { serverId: string; pro
       <Pressable accessibilityRole="button" accessibilityLabel={`Ampliar ${label.toLowerCase()}`} onPress={() => setOpen(true)} style={styles.thumb}>
         <Image source={{ uri: proof.url }} style={styles.image} />
       </Pressable>
-      {open ? <MediaLightbox src={proof.url} label={label} onClose={() => setOpen(false)} /> : null}
+      {open ? <MediaLightbox images={[{ file: { id: proofId, filename: label, mimeType: 'image/jpeg', src: proof.url } }]} fileActions={false} onClose={() => setOpen(false)} /> : null}
     </>
   )
 }

@@ -47,6 +47,8 @@ import { bindAuthSession } from '../src/features/auth/lib/bindAuthSession'
 import { useAuthStore } from '../src/features/auth/store/authStore'
 import { colors, isLightTheme } from '../src/shared/theme/tokens'
 import { ErrorBoundary } from '../src/shared/ui/ErrorBoundary'
+import { SheetProvider } from '../src/shared/ui/sheet/sheetHost'
+import { ToastHost } from '../src/shared/ui/ToastHost'
 
 // A tarefa do serviço em primeiro plano da chamada precisa estar registrada antes de ele ser ligado (ADR 0028).
 registerCallService()
@@ -130,8 +132,12 @@ export default function RootLayout() {
         <StatusBar style={isLightTheme ? 'dark' : 'light'} />
         <ErrorReportBridge />
         <ErrorBoundary>
-          <Gate />
+          <SheetProvider>
+            <Gate />
+          </SheetProvider>
         </ErrorBoundary>
+        {/* Por último: o aviso aparece por cima das telas e das folhas. */}
+        <ToastHost />
       </SafeAreaProvider>
     </GestureHandlerRootView>
   )

@@ -4,7 +4,7 @@ import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../../
 import { IconButton } from '../../../../shared/ui/IconButton'
 import { Input } from '../../../../shared/ui/Input'
 import { EmojiPickerSheet } from '../../../chat/components/EmojiPickerSheet'
-import { messageToken } from '../../../emojis/lib/customEmojiSections'
+import { messageToken } from '../../../emojis/lib/customEmoji'
 import { insertAt, type Variable } from '../../lib/variables'
 
 const FIRST_CHIPS = 4
