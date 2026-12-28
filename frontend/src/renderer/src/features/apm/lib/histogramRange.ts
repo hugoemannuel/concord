@@ -1,4 +1,4 @@
-import type { ApmTrace, HistogramBar } from '../api/apm'
+import type { ApmTrace, HistogramBar } from '../api/apmTypes'
 
 export type RangePreset = 'all' | 'fastest' | 'slowest'
 
@@ -40,6 +40,7 @@ export function boundsForSelection(
   return { minMs: bars[s].min_ms, maxMs: bars[e].max_ms }
 }
 
+/** Os exemplos dentro da faixa escolhida (nenhum, se não há exemplo nela). */
 export function filterTracesBySelection(
   traces: ApmTrace[],
   bars: HistogramBar[],
@@ -48,10 +49,9 @@ export function filterTracesBySelection(
   if (traces.length === 0 || bars.length === 0) return traces
   if (sel.start === 0 && sel.end >= bars.length - 1) return traces
   const { minMs, maxMs } = boundsForSelection(bars, sel)
-  const matched = traces.filter((tr) => {
-    if (tr.total_ms < minMs) return false
-    if (maxMs > 0 && tr.total_ms > maxMs) return false
-    return true
-  })
-  return matched.length > 0 ? matched : traces
+  return traces.filter((tr) => tr.total_ms >= minMs && (maxMs <= 0 || tr.total_ms <= maxMs))
 }
+
+/** Quantos pedidos caíram na faixa escolhida. */
+export const countInSelection = (bars: HistogramBar[], sel: IndexSelection): number =>
+  bars.slice(sel.start, sel.end + 1).reduce((sum, bar) => sum + bar.count, 0)

@@ -2,9 +2,12 @@ package apptrace
 
 import (
 	"cmp"
+	"net/http"
 	"slices"
 	"sync"
 	"time"
+
+	"gin-quickstart/backend/internal/platform/httpmetrics"
 
 	"github.com/gin-gonic/gin"
 )
@@ -19,10 +22,13 @@ type Config struct {
 
 // EndpointStat representa os dados agregados de um par (rota, response_kind).
 type EndpointStat struct {
-	Route            string
-	ResponseKind     string
-	Requests         int
+	Route        string
+	ResponseKind string
+	Requests     int
+	// Errors: toda resposta 4xx ou 5xx; Errors5xx: só as falhas do servidor.
 	Errors           int
+	Errors5xx        int
+	Statuses         map[int]int
 	TotalMs          float64
 	DBMs             float64
 	AppMs            float64
@@ -35,10 +41,11 @@ type EndpointStat struct {
 	Buckets          []int64
 }
 
-// RepresentativeTrace é um trace salvo por balde (fast, typical ou slow).
-type RepresentativeTrace struct {
-	Bucket string
-	Summary
+// Minute é tudo o que terminou desde o TakeMinute anterior: a soma de todas as
+// rotas e as rotas que valem a pena guardar.
+type Minute struct {
+	Total     EndpointStat
+	Endpoints []EndpointStat
 }
 
 type routeKey struct {
@@ -49,6 +56,7 @@ type routeKey struct {
 type endpointAcc struct {
 	hist             *Histogram
 	errors           int
+	statuses         map[int]int
 	dbMs             float64
 	appMs            float64
 	otherMs          float64
@@ -56,18 +64,13 @@ type endpointAcc struct {
 	nPlusOneRequests int
 }
 
-type traceSlot struct {
-	fast    *Summary
-	typical *Summary
-	slow    *Summary
-}
-
-// Recorder coleta métricas de endpoint e traces representativos em memória.
+// Recorder coleta métricas de endpoint, consultas e traces representativos em memória.
 type Recorder struct {
 	cfg       Config
 	mu        sync.Mutex
 	endpoints map[routeKey]*endpointAcc
 	traces    map[routeKey]*traceSlot
+	queries   map[queryKey]*queryAcc
 }
 
 // NewRecorder cria um coletor em memória.
@@ -76,23 +79,46 @@ func NewRecorder(cfg Config) *Recorder {
 		cfg:       cfg,
 		endpoints: map[routeKey]*endpointAcc{},
 		traces:    map[routeKey]*traceSlot{},
+		queries:   map[queryKey]*queryAcc{},
 	}
 }
 
 // Middleware injeta o Trace no contexto do pedido e registra o resultado.
+// Precisa ficar depois do gin.Recovery: vê o panic, conta como falha e relança.
 func (r *Recorder) Middleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if r.cfg.Skip != nil && r.cfg.Skip(c) {
 			c.Next()
 			return
 		}
-		tr := NewTrace(time.Now())
-		c.Request = c.Request.WithContext(WithTrace(c.Request.Context(), tr))
-		c.Next()
-		route := routeOf(c)
-		summary := tr.Finish(route, c.Writer.Status(), c.Writer.Header().Get("Content-Type"), time.Now())
-		r.record(summary)
+		r.request(c)
 	}
+}
+
+func (r *Recorder) request(c *gin.Context) {
+	tr := NewTrace(time.Now())
+	c.Request = c.Request.WithContext(WithTrace(c.Request.Context(), tr))
+	defer func() {
+		if p := recover(); p != nil {
+			r.finish(c, tr, statusOfPanic(c, p))
+			panic(p)
+		}
+	}()
+	c.Next()
+	r.finish(c, tr, c.Writer.Status())
+}
+
+// statusOfPanic: conexão cortada pelo cliente fica com o status que já saiu.
+func statusOfPanic(c *gin.Context, p any) int {
+	if httpmetrics.BrokenConnection(p) {
+		return c.Writer.Status()
+	}
+	return http.StatusInternalServerError
+}
+
+func (r *Recorder) finish(c *gin.Context, tr *Trace, status int) {
+	s := tr.Finish(routeOf(c), status, c.Writer.Header().Get("Content-Type"), time.Now())
+	r.record(s, tr.queries)
 }
 
 func routeOf(c *gin.Context) string {
@@ -102,7 +128,7 @@ func routeOf(c *gin.Context) string {
 	return c.Request.Method + " " + c.FullPath()
 }
 
-func (r *Recorder) record(s Summary) {
+func (r *Recorder) record(s Summary, queries []queryTally) {
 	key := routeKey{route: s.Route, kind: s.ResponseKind}
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -111,97 +137,95 @@ func (r *Recorder) record(s Summary) {
 		acc = &endpointAcc{hist: NewHistogram(Bounds)}
 		r.endpoints[key] = acc
 	}
-	acc.hist.Observe(s.TotalMs)
-	if s.Status >= 400 {
-		acc.errors++
+	acc.add(s)
+	r.storeRepresentative(key, s, acc.hist.Quantile(0.5))
+	r.recordQueries(s.Route, queries)
+}
+
+func (a *endpointAcc) add(s Summary) {
+	a.hist.Observe(s.TotalMs)
+	if s.Status >= http.StatusBadRequest {
+		a.errors++
+		if a.statuses == nil {
+			a.statuses = map[int]int{}
+		}
+		a.statuses[s.Status]++
 	}
-	acc.dbMs += s.DBMs
-	acc.appMs += s.AppMs
-	acc.otherMs += s.OtherMs
-	acc.queryCount += s.QueryCount
+	a.dbMs += s.DBMs
+	a.appMs += s.AppMs
+	a.otherMs += s.OtherMs
+	a.queryCount += s.QueryCount
 	if s.HasNPlusOne {
-		acc.nPlusOneRequests++
-	}
-	r.storeRepresentative(key, s)
-}
-
-func (r *Recorder) storeRepresentative(key routeKey, s Summary) {
-	slot := r.traces[key]
-	if slot == nil {
-		slot = &traceSlot{}
-		r.traces[key] = slot
-	}
-	cp := s
-	if slot.fast == nil || s.TotalMs < slot.fast.TotalMs {
-		slot.fast = &cp
-	}
-	if slot.slow == nil || s.TotalMs > slot.slow.TotalMs {
-		slot.slow = &cp
-	}
-	// Guarda sempre a amostra mais próxima de um valor típico (ou a primeira).
-	if slot.typical == nil || (slot.fast != slot.typical && slot.slow != slot.typical) {
-		slot.typical = &cp
+		a.nPlusOneRequests++
 	}
 }
 
-// TakeEndpoints devolve até limit rotas (ordenadas por tempo total) e zera a janela.
-func (r *Recorder) TakeEndpoints(limit int) []EndpointStat {
+func (a *endpointAcc) stat(key routeKey) EndpointStat {
+	return EndpointStat{
+		Route:            key.route,
+		ResponseKind:     key.kind,
+		Requests:         int(a.hist.Count()),
+		Errors:           a.errors,
+		Errors5xx:        serverErrors(a.statuses),
+		Statuses:         a.statuses,
+		TotalMs:          a.hist.TotalMs(),
+		DBMs:             a.dbMs,
+		AppMs:            a.appMs,
+		OtherMs:          a.otherMs,
+		QueryCount:       a.queryCount,
+		NPlusOneRequests: a.nPlusOneRequests,
+		P50Ms:            a.hist.Quantile(0.50),
+		P95Ms:            a.hist.Quantile(0.95),
+		MaxMs:            a.hist.Max(),
+		Buckets:          a.hist.Counts(),
+	}
+}
+
+func serverErrors(statuses map[int]int) int {
+	n := 0
+	for status, count := range statuses {
+		if status >= http.StatusInternalServerError {
+			n += count
+		}
+	}
+	return n
+}
+
+// TakeMinute devolve o total e até limit rotas, e zera a janela. Rota com
+// falha entra na frente (não perde a vaga para as mais usadas); depois, as que
+// gastaram mais tempo. O total conta também as que ficaram de fora.
+func (r *Recorder) TakeMinute(limit int) Minute {
 	r.mu.Lock()
 	accMap := r.endpoints
 	r.endpoints = map[routeKey]*endpointAcc{}
 	r.mu.Unlock()
 
-	out := make([]EndpointStat, 0, len(accMap))
+	m := Minute{
+		Total:     EndpointStat{Buckets: make([]int64, len(Bounds)+1)},
+		Endpoints: make([]EndpointStat, 0, len(accMap)),
+	}
 	for key, a := range accMap {
-		out = append(out, EndpointStat{
-			Route:            key.route,
-			ResponseKind:     key.kind,
-			Requests:         int(a.hist.Count()),
-			Errors:           a.errors,
-			TotalMs:          a.hist.TotalMs(),
-			DBMs:             a.dbMs,
-			AppMs:            a.appMs,
-			OtherMs:          a.otherMs,
-			QueryCount:       a.queryCount,
-			NPlusOneRequests: a.nPlusOneRequests,
-			P50Ms:            a.hist.Quantile(0.50),
-			P95Ms:            a.hist.Quantile(0.95),
-			MaxMs:            a.hist.Max(),
-			Buckets:          a.hist.Counts(),
-		})
+		stat := a.stat(key)
+		m.Total.merge(stat)
+		m.Endpoints = append(m.Endpoints, stat)
 	}
-	slices.SortFunc(out, func(a, b EndpointStat) int {
-		return cmp.Or(cmp.Compare(b.TotalMs, a.TotalMs), cmp.Compare(b.Requests, a.Requests), cmp.Compare(a.Route, b.Route))
+	slices.SortFunc(m.Endpoints, func(a, b EndpointStat) int {
+		return cmp.Or(cmp.Compare(b.Errors5xx, a.Errors5xx), cmp.Compare(b.TotalMs, a.TotalMs), cmp.Compare(a.Route, b.Route))
 	})
-	return out[:min(limit, len(out))]
+	m.Endpoints = m.Endpoints[:min(limit, len(m.Endpoints))]
+	return m
 }
 
-// TakeTraces devolve até limit traces representativos e limpa o buffer.
-func (r *Recorder) TakeTraces(limit int) []RepresentativeTrace {
-	r.mu.Lock()
-	slotMap := r.traces
-	r.traces = map[routeKey]*traceSlot{}
-	r.mu.Unlock()
-
-	out := collectSlots(slotMap)
-	slices.SortFunc(out, func(a, b RepresentativeTrace) int {
-		return cmp.Or(cmp.Compare(b.TotalMs, a.TotalMs), cmp.Compare(a.Route, b.Route))
-	})
-	return out[:min(limit, len(out))]
-}
-
-func collectSlots(slotMap map[routeKey]*traceSlot) []RepresentativeTrace {
-	out := make([]RepresentativeTrace, 0, len(slotMap)*3)
-	for _, slot := range slotMap {
-		if slot.slow != nil {
-			out = append(out, RepresentativeTrace{Bucket: "slow", Summary: *slot.slow})
-		}
-		if slot.typical != nil && slot.typical != slot.slow && slot.typical != slot.fast {
-			out = append(out, RepresentativeTrace{Bucket: "typical", Summary: *slot.typical})
-		}
-		if slot.fast != nil && slot.fast != slot.slow {
-			out = append(out, RepresentativeTrace{Bucket: "fast", Summary: *slot.fast})
-		}
-	}
-	return out
+func (e *EndpointStat) merge(o EndpointStat) {
+	e.Requests += o.Requests
+	e.Errors += o.Errors
+	e.Errors5xx += o.Errors5xx
+	e.TotalMs += o.TotalMs
+	e.DBMs += o.DBMs
+	e.AppMs += o.AppMs
+	e.OtherMs += o.OtherMs
+	e.QueryCount += o.QueryCount
+	e.NPlusOneRequests += o.NPlusOneRequests
+	e.MaxMs = max(e.MaxMs, o.MaxMs)
+	e.Buckets = MergeCounts(e.Buckets, o.Buckets)
 }
