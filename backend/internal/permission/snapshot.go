@@ -37,6 +37,8 @@ type Snapshot struct {
 	// Adults: quem confirmou ter 18 anos -> a partir de quando vale (age.go).
 	// Vazio nos servidores sem canal 18+.
 	Adults map[string]time.Time
+	// Suspended: o servidor foi suspenso pela equipe da Salinha (ADR 0154).
+	Suspended bool
 }
 
 // NewSnapshot monta um snapshot à mão (testes e fakes): o @everyone tem id
@@ -71,7 +73,16 @@ func (s *Snapshot) WithChannel(id string, channelType string, overwrites ...Over
 	return s
 }
 
+// WithSuspended marca o servidor como suspenso no snapshot (testes e fakes).
+func (s *Snapshot) WithSuspended() *Snapshot {
+	s.Suspended = true
+	return s
+}
+
 func (s *Snapshot) IsMember(userID string) bool {
+	if s.Suspended {
+		return false
+	}
 	_, ok := s.MemberRoles[userID]
 	return ok
 }
@@ -99,9 +110,12 @@ func (s *Snapshot) IsOwner(userID string) bool {
 	return userID != "" && userID == s.OwnerID
 }
 
-// Server: permissões do membro no servidor (0 se não é membro), já com a trava
-// das regras.
+// Server: permissões do membro no servidor (0 se não é membro ou servidor
+// suspenso), já com a trava das regras.
 func (s *Snapshot) Server(userID string) int64 {
+	if s.Suspended {
+		return 0
+	}
 	base := s.ungated(userID)
 	return s.gate(userID, base, base)
 }

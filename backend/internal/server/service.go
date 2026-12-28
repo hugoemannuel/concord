@@ -36,14 +36,19 @@ type EventPublisher interface {
 }
 
 type Service struct {
-	repository *Repository
-	publisher  EventPublisher
-	roles      RoleDefaults
-	presence   PresenceLookup
-	previews   *previewCache
-	audit      AuditRecorder
-	links      InviteLinks
-	joinStep   JoinStep
+	repository   *Repository
+	publisher    EventPublisher
+	roles        RoleDefaults
+	presence     PresenceLookup
+	previews     *previewCache
+	audit        AuditRecorder
+	links        InviteLinks
+	joinStep     JoinStep
+	perms        PermissionCache
+	revalidate   func(serverID string)
+	suspensions  suspensionStore
+	enterChecks  enterCheckStore
+	inviteRevoke inviteRevokeStore
 
 	// Chamados quando o Maestro é removido de um servidor (fecha o player dele).
 	onMusicBotDisabled []func(serverID string)
@@ -222,21 +227,20 @@ func (s *Service) SetIcon(ctx context.Context, id string, url *string) (*Server,
 }
 
 func (s *Service) Delete(ctx context.Context, id string) error {
-	srv, err := s.repository.FindByID(ctx, id)
+	store := s.suspensionStore()
+	srv, err := store.FindByID(ctx, id)
 	if err != nil {
 		return errors.New("server not found")
 	}
-
-	if err := s.repository.Delete(ctx, id); err != nil {
+	var memberIDs []string
+	if srv.SuspendedAt != nil {
+		memberIDs, _ = store.ListMemberIDs(ctx, id)
+	}
+	if err := store.Delete(ctx, id); err != nil {
 		return err
 	}
-
-	if s.publisher != nil {
-		s.publisher.PublishServerDelete(DeleteEvent{
-			ServerID: srv.ID,
-		})
-	}
-
+	s.previews.forgetServer(id)
+	s.publishDelete(srv, memberIDs)
 	return nil
 }
 
