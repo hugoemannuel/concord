@@ -83,6 +83,43 @@ func (r *fakeAccountRepo) SetEmail(_ context.Context, id, email string, keepVeri
 	return &copied, nil
 }
 
+func (r *fakeAccountRepo) SetUsernameAdmin(_ context.Context, id, username string) (*User, error) {
+	if r.uniqueErr {
+		return nil, &pgconn.PgError{Code: "23505"}
+	}
+	if r.setUsernameErr != nil {
+		return nil, r.setUsernameErr
+	}
+	u, ok := r.users[id]
+	if !ok {
+		return nil, pgx.ErrNoRows
+	}
+	u.Username = username
+	copied := *u
+	return &copied, nil
+}
+
+func (r *fakeAccountRepo) SetEmailAdmin(_ context.Context, id, email string, verified bool) (*User, error) {
+	if r.uniqueErr {
+		return nil, &pgconn.PgError{Code: "23505"}
+	}
+	u, ok := r.users[id]
+	if !ok {
+		return nil, pgx.ErrNoRows
+	}
+	sameAddress := strings.EqualFold(u.Email, email)
+	u.Email = email
+	switch {
+	case verified:
+		now := accountNow
+		u.EmailVerifiedAt = &now
+	case !sameAddress:
+		u.EmailVerifiedAt = nil
+	}
+	copied := *u
+	return &copied, nil
+}
+
 func newAccountEnv() (*AccountService, *fakeAccountRepo, *fakeEvents) {
 	verified := time.Now()
 	repo := &fakeAccountRepo{users: map[string]*User{

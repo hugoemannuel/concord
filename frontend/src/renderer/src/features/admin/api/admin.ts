@@ -61,6 +61,16 @@ export interface DeviceAccess {
   last_seen_at: string
 }
 
+export interface UserProfileSummary {
+  has_avatar: boolean
+  has_banner: boolean
+  bio: string
+  status_text: string
+  typing_phrase: string
+}
+
+export type ProfileCleanItem = 'avatar' | 'banner' | 'bio' | 'nota' | 'digitando'
+
 export interface UserDetail extends Person {
   email: string
   email_verified_at: string | null
@@ -77,6 +87,8 @@ export interface UserDetail extends Person {
   servers_total: number
   badges: UserBadge[] | null
   last_device: DeviceAccess | null
+  /** Resumo do perfil global (ausente em servidor antigo). */
+  profile?: UserProfileSummary
 }
 
 export interface ServerRow {
@@ -138,6 +150,28 @@ export interface ActionResult {
   changed: boolean
 }
 
+export interface ChangeUsernameBody {
+  username: string
+  motivo?: string
+}
+
+export interface ChangeDisplayNameBody {
+  display_name: string
+  motivo?: string
+}
+
+export interface ChangeEmailBody {
+  email: string
+  verificado: boolean
+  encerrar_sessoes: boolean
+  motivo?: string
+}
+
+export interface CleanProfileBody {
+  itens: ProfileCleanItem[]
+  motivo?: string
+}
+
 const BASE = '/admin'
 
 export function fetchAccess(): Promise<{ ok: boolean }> {
@@ -165,6 +199,37 @@ export function runUserAction(
   return request(`${BASE}${req.path}`, {
     method: req.method,
     body: req.body === undefined ? undefined : JSON.stringify(req.body)
+  })
+}
+
+export function changeUserUsername(id: string, body: ChangeUsernameBody): Promise<ActionResult> {
+  return request(`${BASE}/usuarios/${encodeURIComponent(id)}/username`, {
+    method: 'PATCH',
+    body: JSON.stringify(body)
+  })
+}
+
+export function changeUserDisplayName(
+  id: string,
+  body: ChangeDisplayNameBody
+): Promise<ActionResult> {
+  return request(`${BASE}/usuarios/${encodeURIComponent(id)}/nome`, {
+    method: 'PATCH',
+    body: JSON.stringify(body)
+  })
+}
+
+export function changeUserEmail(id: string, body: ChangeEmailBody): Promise<ActionResult> {
+  return request(`${BASE}/usuarios/${encodeURIComponent(id)}/email`, {
+    method: 'PATCH',
+    body: JSON.stringify(body)
+  })
+}
+
+export function cleanUserProfile(id: string, body: CleanProfileBody): Promise<ActionResult> {
+  return request(`${BASE}/usuarios/${encodeURIComponent(id)}/limpar-perfil`, {
+    method: 'POST',
+    body: JSON.stringify(body)
   })
 }
 

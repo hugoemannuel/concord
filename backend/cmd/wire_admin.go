@@ -20,13 +20,18 @@ func (a *app) wireAdmin() {
 	live := adminLive{hub: a.hub.Hub, calls: a.callService}
 	users := admin.NewUsersRepository(a.db)
 	owners := admin.ActionOwners{
-		Emails:      a.userService,
-		Sessions:    a.authService,
-		Suspensions: a.authService,
-		Founders:    badge.NewFounderGrants(a.db),
-		Passwords:   auth.NewPasswords(a.userService, a.authService),
-
-		TypingPhrases: a.typingService,
+		Emails:          a.userService,
+		Sessions:        a.authService,
+		Suspensions:     a.authService,
+		Founders:        badge.NewFounderGrants(a.db),
+		Passwords:       auth.NewPasswords(a.userService, a.authService),
+		TypingPhrases:   a.typingService,
+		AccountEdits:    a.accountService,
+		DisplayNames:    a.profileService,
+		ProfileCleaners: a.profileHandler,
+	}
+	if a.emailService != nil {
+		owners.EmailVerifier = a.emailService
 	}
 	handler := admin.NewHandler(
 		admin.NewDashboard(admin.NewOverviewRepository(a.db), live, alert.BuildVersion()),

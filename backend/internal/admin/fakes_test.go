@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"time"
+
+	"gin-quickstart/backend/internal/user"
 )
 
 var errBanco = errors.New("banco caiu")
@@ -45,9 +47,19 @@ func (f *fakeAccounts) LastDevice(context.Context, string) (*DeviceAccess, error
 
 // fakeOwners: os domínios donos das ações; changed diz o que cada um devolve.
 type fakeOwners struct {
-	calls   []string
-	changed bool
-	err     error
+	calls          []string
+	changed        bool
+	err            error
+	sessionErr     error
+	verifyErr      error
+	beforeUsername string
+	beforeName     string
+	beforeEmail    string
+	sendVerify     bool
+	cleaned        user.Cleanup
+	verifySent     []*user.User
+	typingChanged  *bool
+	typingErr      error
 }
 
 func (f *fakeOwners) did(name string) (bool, error) {
@@ -59,17 +71,77 @@ func (f *fakeOwners) MarkEmailVerified(context.Context, string) error {
 	return err
 }
 func (f *fakeOwners) RevokeAllSessions(context.Context, string) error {
-	_, err := f.did("sessoes")
-	return err
+	f.calls = append(f.calls, "sessoes")
+	if f.sessionErr != nil {
+		return f.sessionErr
+	}
+	return f.err
 }
 func (f *fakeOwners) Suspend(context.Context, string) (bool, error)       { return f.did("suspender") }
 func (f *fakeOwners) Reactivate(context.Context, string) (bool, error)    { return f.did("reativar") }
 func (f *fakeOwners) GrantFounder(context.Context, string) (bool, error)  { return f.did("dar") }
 func (f *fakeOwners) RevokeFounder(context.Context, string) (bool, error) { return f.did("tirar") }
-func (f *fakeOwners) ClearPhrase(context.Context, string) (bool, error)   { return f.did("digitando") }
+func (f *fakeOwners) ClearPhrase(context.Context, string) (bool, error) {
+	f.calls = append(f.calls, "digitando")
+	if f.typingErr != nil {
+		return false, f.typingErr
+	}
+	if f.typingChanged != nil {
+		return *f.typingChanged, f.err
+	}
+	return f.changed, f.err
+}
 func (f *fakeOwners) ResetPassword(context.Context, string) error {
 	_, err := f.did("senha")
 	return err
+}
+func (f *fakeOwners) ForceChangeUsername(_ context.Context, userID, raw string) (*user.User, string, bool, error) {
+	f.calls = append(f.calls, "username")
+	if f.err != nil {
+		return nil, "", false, f.err
+	}
+	before := f.beforeUsername
+	if before == "" {
+		before = "antigo"
+	}
+	return &user.User{ID: userID, Username: raw}, before, f.changed, nil
+}
+func (f *fakeOwners) ForceChangeEmail(_ context.Context, userID, raw string, verified bool) (*user.User, string, bool, bool, error) {
+	f.calls = append(f.calls, "alterar_email")
+	if f.err != nil {
+		return nil, "", false, false, f.err
+	}
+	before := f.beforeEmail
+	if before == "" {
+		before = "maria@antigo.com"
+	}
+	u := &user.User{ID: userID, Email: raw}
+	if verified {
+		now := time.Now()
+		u.EmailVerifiedAt = &now
+	}
+	return u, before, f.changed, f.sendVerify, nil
+}
+func (f *fakeOwners) SetDisplayName(_ context.Context, userID, raw string) (*user.User, string, bool, error) {
+	f.calls = append(f.calls, "nome")
+	if f.err != nil {
+		return nil, "", false, f.err
+	}
+	before := f.beforeName
+	if before == "" {
+		before = "Nome Antigo"
+	}
+	return &user.User{ID: userID, DisplayName: raw}, before, f.changed, nil
+}
+func (f *fakeOwners) CleanProfile(_ context.Context, _ string, c user.Cleanup) error {
+	f.calls = append(f.calls, "limpar_perfil")
+	f.cleaned = c
+	return f.err
+}
+func (f *fakeOwners) SendNewAddressVerification(_ context.Context, u *user.User) error {
+	f.calls = append(f.calls, "verificar_email")
+	f.verifySent = append(f.verifySent, u)
+	return f.verifyErr
 }
 
 type fakeRecorder struct {

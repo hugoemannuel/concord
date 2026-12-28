@@ -59,6 +59,14 @@ type ActionOwners struct {
 	Passwords   PasswordResetter
 	// TypingPhrases: a frase do "digitando" personalizado.
 	TypingPhrases TypingPhraseClearer
+	// AccountEdits: troca de @ e e-mail pelo painel (user.AccountService).
+	AccountEdits AccountEditor
+	// DisplayNames: troca do nome de exibição (user.ProfileService).
+	DisplayNames DisplayNameEditor
+	// ProfileCleaners: limpeza de avatar, banner, bio e nota (user.ProfileHandler).
+	ProfileCleaners ProfileCleaner
+	// EmailVerifier: envio de link de confirmação (auth.EmailService; opcional).
+	EmailVerifier EmailVerifier
 }
 
 // Actions: as ações sobre uma conta, com as travas e a auditoria.
@@ -171,11 +179,15 @@ func (a *Actions) do(ctx context.Context, actorID, targetID string, act action) 
 // record: a ação já aconteceu; a falha da auditoria vai para o log em vez de
 // dizer ao time que a ação falhou.
 func (a *Actions) record(ctx context.Context, actorID, targetID string, act action) {
+	a.recordDetail(ctx, actorID, targetID, act.name, actionDetail(a.team.Has(targetID), act.reason))
+}
+
+func (a *Actions) recordDetail(ctx context.Context, actorID, targetID, actionName string, detail map[string]any) {
 	err := a.audit.Record(context.WithoutCancel(ctx), Entry{
-		ActorID: actorID, Action: act.name, TargetType: TargetUser, TargetID: targetID,
-		Detail: actionDetail(a.team.Has(targetID), act.reason),
+		ActorID: actorID, Action: actionName, TargetType: TargetUser, TargetID: targetID,
+		Detail: detail,
 	})
 	if err != nil {
-		log.Printf("[admin] ERRO auditoria de %s por %s sobre %s: %v", act.name, actorID, targetID, err)
+		log.Printf("[admin] ERRO auditoria de %s por %s sobre %s: %v", actionName, actorID, targetID, err)
 	}
 }

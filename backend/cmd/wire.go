@@ -60,6 +60,7 @@ type app struct {
 
 	authRepository *auth.Repository
 	authService    *auth.Service
+	emailService   *auth.EmailService
 	authMiddleware gin.HandlerFunc
 	// memberOrGuest: rotas da call, que o visitante sem conta também usa.
 	memberOrGuest gin.HandlerFunc
@@ -82,6 +83,8 @@ type app struct {
 
 	userRepository *user.Repository
 	userService    *user.Service
+	accountService *user.AccountService
+	profileService *user.ProfileService
 	profileHandler *user.ProfileHandler
 
 	permissionService *permission.Service
