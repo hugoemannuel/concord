@@ -29,6 +29,7 @@ import BadgeUnlockToast from '../features/levels/components/BadgeUnlockToast'
 import ForwardMessageModal from '../features/chat/components/forward/ForwardMessageModal'
 import BotsHost from '../features/botMessages/components/BotsHost'
 import AddBotHost from '../features/bots/components/add/AddBotHost'
+import NotifyUserModal from '../features/announcements/components/NotifyUserModal'
 import ReportModal from '../features/reports/components/ReportModal'
 import QuickSwitcherModal from '../features/friends/components/QuickSwitcherModal'
 import ShortcutsModal from '../features/settings/components/ShortcutsModal'
@@ -113,6 +114,7 @@ function AppShell(): React.JSX.Element {
       <InviteConfirmModal />
       <ForwardMessageModal />
       <AgendaHost />
+      <NotifyUserModal />
       <ReportModal />
       <BotsHost />
       <AddBotHost />

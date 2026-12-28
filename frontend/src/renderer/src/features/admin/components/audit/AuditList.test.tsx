@@ -44,15 +44,15 @@ describe('AuditList', () => {
       }),
       entry({
         id: 3,
-        action: 'aviso.enviar',
-        target_type: 'aviso',
-        target_id: 'av1',
+        action: 'recurso.desconhecido',
+        target_type: 'recurso',
+        target_id: 'r1',
         target_label: ''
       })
     ])
     expect(html).toContain('Conta apagada')
     expect(html).toContain('href="/admin/servidores?servidor=s1"')
-    expect(html).toContain('aviso.enviar')
-    expect(html).toContain('av1')
+    expect(html).toContain('recurso.desconhecido')
+    expect(html).toContain('r1')
   })
 })
