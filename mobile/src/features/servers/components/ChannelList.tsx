@@ -7,6 +7,7 @@ import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/th
 import { EventsButton } from '../../events/components/EventsButton'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
+import { useRoomLocked, VoiceRoomLock } from '../../call/components/VoiceRoomLock'
 import type { VoiceRosterMember } from '../../call/lib/voiceRoster'
 import { AGE_BADGE } from '../../agegate/lib/ageGate'
 import { VoiceMemberRow } from './VoiceMemberRow'
@@ -79,7 +80,7 @@ function ChannelIcon({ type, busy }: { type: Channel['type']; busy: boolean }) {
 const ChannelRow = memo(function ChannelRow({ channel, muted, members, onPress, onLongPress, onOpenChat }: ChannelRowProps) {
   const badge = useRoomBadge(channel.id, muted)
   const ink = useServerInk(channel.server_id)
-  const label = channelRowLabel(channel, members.length, muted)
+  const label = channelRowLabel(channel, members.length, muted, useRoomLocked(channel.id))
   return (
     <View>
       <UnsyncedDot channel={channel} />
@@ -97,6 +98,7 @@ const ChannelRow = memo(function ChannelRow({ channel, muted, members, onPress, 
             {channel.name}
           </Text>
           {channel.age_restricted ? <Text style={styles.adult}>{AGE_BADGE}</Text> : null}
+          {channel.type === 'voice' ? <VoiceRoomLock channelId={channel.id} /> : null}
           {channel.type === 'voice' ? <VoiceCapacityBadge people={members.length} limit={channel.user_limit} /> : null}
           {muted ? <Ionicons name="notifications-off-outline" size={14} color={colors.interactiveMuted} /> : null}
           <View style={styles.badge}>{badge ? <UnreadBadge {...badge} /> : null}</View>
@@ -108,7 +110,7 @@ const ChannelRow = memo(function ChannelRow({ channel, muted, members, onPress, 
         ) : null}
       </View>
       {members.map((member) => (
-        <VoiceMemberRow key={member.id} member={member} />
+        <VoiceMemberRow key={member.id} member={member} channelId={channel.id} serverId={channel.server_id} />
       ))}
       <ChannelTopics channel={channel} muted={muted} />
     </View>

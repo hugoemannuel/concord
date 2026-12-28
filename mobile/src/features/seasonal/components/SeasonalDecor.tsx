@@ -7,14 +7,14 @@ import { FestiveShow } from './FestiveShow'
 import { LightString } from './LightString'
 import { Snowfall } from './Snowfall'
 
-/** Telas em que os botões não podem dividir o toque com um presente, e o vídeo é que importa. */
-const CALL_SCREENS = ['/chamada', '/chamada-recebida']
+/** Telas em que os botões não podem dividir o toque com um presente, e o vídeo é que importa (a visita é uma chamada). */
+const CALL_SCREEN = /^\/(chamada|chamada-recebida|tela-cheia|visitas\/.+)$/
 
 /** O que os enfeites podem fazer agora: somem nas telas de chamada e param em segundo plano. */
 function useDecorState() {
   const active = useAppActive()
   const still = useReduceMotion()
-  const inCallScreen = CALL_SCREENS.includes(usePathname())
+  const inCallScreen = CALL_SCREEN.test(usePathname())
   return { still, inCallScreen, running: active && !inCallScreen }
 }
 

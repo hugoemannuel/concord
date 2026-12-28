@@ -2,8 +2,9 @@ import { useState, type ReactNode } from 'react'
 import { FlatList, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { spacing } from '../../../shared/theme/tokens'
 import { CallControls } from '../../call/components/CallControls'
+import { LiveStage } from '../../call/components/LiveStage'
 import { ParticipantTile } from '../../call/components/ParticipantTile'
-import { ScreenViewer } from '../../call/components/ScreenViewer'
+import { TalkButton } from '../../call/components/TalkButton'
 import { UserAudioSheet } from '../../call/components/UserAudioSheet'
 import { callGrid } from '../../call/lib/callGrid'
 import type { CallUser } from '../../call/lib/callTypes'
@@ -15,7 +16,8 @@ export interface GuestMedia {
   onLeave: () => void
   onOpenSettings: () => void
   onToggleShare: () => void
-  onWatch: (userId: string | null) => void
+  onWatch: (userId: string) => void
+  onStopWatching: (userId: string) => void
   renderScreen: (userId: string) => ReactNode
   onToggleCamera: () => void
   onFlipCamera: () => void
@@ -30,7 +32,7 @@ interface GuestStageProps {
 interface TileProps {
   person: StagePerson
   media: GuestMedia
-  watching: string | null
+  watching: string[]
   height: number
   avatarSize: number
   onOpenAudio: (user: CallUser) => void
@@ -47,7 +49,7 @@ function StageTile({ person, media, watching, height, avatarSize, onOpenAudio }:
       height={height}
       avatarSize={avatarSize}
       video={camera ? media.renderCamera(user.id) : undefined}
-      onWatch={live && !me && watching !== user.id ? () => media.onWatch(user.id) : undefined}
+      onWatch={live && !me && !watching.includes(user.id) ? () => media.onWatch(user.id) : undefined}
       localMuted={person.localMuted}
       onOpenAudio={me ? undefined : () => onOpenAudio(user)}
     />
@@ -70,9 +72,7 @@ export function GuestStage({ pass, media }: GuestStageProps) {
 
   return (
     <View style={styles.fill}>
-      {watching ? (
-        <ScreenViewer name={people.find((p) => p.user.id === watching)?.user.display_name ?? 'transmissão'} userId={watching} onStop={() => media.onWatch(null)} renderScreen={media.renderScreen} />
-      ) : null}
+      <LiveStage people={people.map((p) => p.user)} onStop={media.onStopWatching} renderScreen={media.renderScreen} />
       <View style={styles.fill} onLayout={({ nativeEvent }) => setGridHeight(nativeEvent.layout.height)}>
         <FlatList
           key={grid.columns}
@@ -85,6 +85,7 @@ export function GuestStage({ pass, media }: GuestStageProps) {
           renderItem={({ item }) => <StageTile person={item} media={media} watching={watching} height={grid.tileHeight} avatarSize={grid.avatar} onOpenAudio={setAudioFor} />}
         />
       </View>
+      {pass.can_speak ? <TalkButton /> : null}
       <CallControls sharing={sharing} camera={cameraOn} listenOnly={!pass.can_speak} onLeave={media.onLeave} {...stream} />
       {audioFor ? <UserAudioSheet user={audioFor} onClose={() => setAudioFor(null)} /> : null}
     </View>

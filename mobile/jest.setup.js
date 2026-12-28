@@ -59,6 +59,7 @@ jest.mock('expo-audio', () => {
     // Gravação do áudio do chat: o mesmo gravador falso em todo teste (`__recorder` para conferir).
     useAudioRecorder: jest.fn(() => recorder),
     __recorder: recorder,
+    useAudioRecorderState: jest.fn(() => ({ metering: undefined })),
     RecordingPresets: { HIGH_QUALITY: { extension: '.m4a' } },
     requestRecordingPermissionsAsync: jest.fn(() => Promise.resolve({ granted: true })),
     setAudioModeAsync: jest.fn(() => Promise.resolve())
@@ -70,7 +71,7 @@ jest.mock('@notifee/react-native', () => ({
   __esModule: true,
   default: { registerForegroundService: jest.fn(), createChannel: jest.fn(), displayNotification: jest.fn(), stopForegroundService: jest.fn() },
   AndroidImportance: { LOW: 2 },
-  AndroidForegroundServiceType: { FOREGROUND_SERVICE_TYPE_MICROPHONE: 128 }
+  AndroidForegroundServiceType: { FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK: 2, FOREGROUND_SERVICE_TYPE_CAMERA: 64, FOREGROUND_SERVICE_TYPE_MICROPHONE: 128 }
 }))
 
 // WebView é nativo: no Jest vira uma View (tests/mocks/webview.tsx).

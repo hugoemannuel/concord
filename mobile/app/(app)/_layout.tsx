@@ -8,6 +8,7 @@ import { CreditosGate } from '../../src/features/creditos/components/CreditosGat
 import { PalpitesGate } from '../../src/features/palpites/components/PalpitesGate'
 import { AppUpdateBanner } from '../../src/features/appUpdate/components/AppUpdateBanner'
 import { BotsHost } from '../../src/features/botMessages/components/BotsHost'
+import { CastigoHost } from '../../src/features/castigo/components/CastigoHost'
 import { BoasVindasHost } from '../../src/features/boasvindas/components/BoasVindasHost'
 import { WhatsNewGate } from '../../src/features/changelog/components/WhatsNewGate'
 import { FestasHost } from '../../src/features/festas/components/FestasHost'
@@ -17,6 +18,8 @@ import { OfficialIntroHost } from '../../src/features/oficial/components/Officia
 import { RetrospectivaHost } from '../../src/features/retrospectiva/components/RetrospectivaHost'
 import { PublishMatchHost } from '../../src/features/salinhasEmJogo/components/PublishMatchHost'
 import { ReportsSync } from '../../src/features/reports/components/ReportsSync'
+import { LiveMini } from '../../src/features/call/components/LiveMini'
+import { IncomingCallBanner } from '../../src/features/call/components/IncomingCallBanner'
 import { ConnectionBanner } from '../../src/features/connection/components/ConnectionBanner'
 import { QuietWhileAuthorizing } from '../../src/features/oauth/components/QuietWhileAuthorizing'
 import { EmailVerifyBanner } from '../../src/features/auth/components/EmailVerifyBanner'
@@ -41,6 +44,9 @@ export default function AppLayout() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bgApp, paddingTop: insets.top, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }}>
       <ConnectionBanner />
+      {/* Chamada tocando com a tela de atender fechada. */}
+      <IncomingCallBanner />
+      <CastigoHost />
       <AppUpdateBanner />
       <EmailVerifyBanner />
       <XpEventBanner />
@@ -50,6 +56,8 @@ export default function AppLayout() {
       </View>
       {/* Neve, trenó e presentes, só com o tema de Natal (ADR 0101). */}
       <SeasonalDecor />
+      {/* A transmissão que eu assisto continua numa miniatura fora da tela da chamada. */}
+      <LiveMini />
       <LevelSceneOverlay />
       <ServerLevelUpOverlay />
       <LevelUpBanner />

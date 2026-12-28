@@ -1,7 +1,8 @@
 import { useShallow } from 'zustand/react/shallow'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useCallPeople } from '../../call/hooks/useCallPeople'
-import { NO_VOICE, type CallUser, type VoiceState } from '../../call/lib/callTypes'
+import { useMyVoice } from '../../call/hooks/useMyVoice'
+import type { CallUser, VoiceState } from '../../call/lib/callTypes'
 import { useCameraStore } from '../../call/store/cameraStore'
 import { useParticipantsStore, voiceOf } from '../../call/store/participantsStore'
 import { useScreenShareStore } from '../../call/store/screenShareStore'
@@ -25,6 +26,7 @@ export function useStagePeople(): StagePerson[] {
   const me = useAuthStore((s) => s.user)
   const others = useCallPeople()
   const tag = useGuestTag()
+  const myVoice = useMyVoice()
   const voice = useParticipantsStore((s) => s.voice)
   const speaking = useSpeakingStore((s) => s.speaking)
   const sharers = useScreenShareStore((s) => s.sharers)
@@ -34,15 +36,15 @@ export function useStagePeople(): StagePerson[] {
     user: tag(user),
     me: user.id === me?.id,
     speaking: speaking.includes(user.id),
-    voice: user.id === me?.id ? NO_VOICE : voiceOf(voice, user.id),
+    voice: user.id === me?.id ? myVoice : voiceOf(voice, user.id),
     live: sharers.includes(user.id),
     camera: cameras.includes(user.id),
     localMuted: audio[user.id]?.muted ?? false
   }))
 }
 
-/** A minha transmissão, a que assisto e a minha câmera. */
-export function useStageScreens(): { sharing: boolean; watching: string | null; cameraOn: boolean } {
+/** A minha transmissão, as que assisto e a minha câmera. */
+export function useStageScreens(): { sharing: boolean; watching: string[]; cameraOn: boolean } {
   const { sharing, watching } = useScreenShareStore(useShallow((s) => ({ sharing: s.sharing, watching: s.watching })))
   const cameraOn = useCameraStore((s) => s.on)
   return { sharing, watching, cameraOn }

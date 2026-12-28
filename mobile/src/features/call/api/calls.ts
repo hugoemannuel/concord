@@ -10,7 +10,7 @@ export interface CallInfo {
   server_id?: string | null
   initiator_id: string
   status: 'ringing' | 'active' | 'ended'
-  /** Sala trancada: só entra quem já está nela ou for liberado. */
+  /** Sala trancada: entrar pede permissão a quem está dentro. */
   locked?: boolean
 }
 
@@ -27,10 +27,11 @@ export interface CallParticipantInfo extends Partial<CallUser> {
 export interface CallStateResponse {
   call: CallInfo | null
   participants: CallParticipantInfo[]
-  /** Quem está transmitindo a tela. */
-  screen_sharing?: string[]
   /** Se quem consultou pode trancar/destrancar e responder pedidos nesta call. */
   can_lock?: boolean
+  /** Quem está transmitindo a tela, e quem assiste cada transmissão. */
+  screen_sharing?: string[]
+  screen_watchers?: Record<string, CallUser[]>
 }
 
 export type StartCallInput = { type: 'channel'; channel_id: string } | { type: 'dm' | 'group'; conversation_id: string }
@@ -63,9 +64,9 @@ export const rejoinCall = (callId: string): Promise<void> => request<void>(`/cal
 /** As chamadas em andamento nos meus grupos. */
 export const listGroupCalls = (): Promise<GroupCallPayload[]> => request<GroupCallPayload[]>('/calls/groups')
 
-/** Chama de novo quem não entrou na chamada do grupo; devolve quem está sendo chamado agora. */
-export const ringGroupCall = (callId: string): Promise<{ ringing: string[] }> =>
-  request<{ ringing: string[] }>(`/calls/${encodeURIComponent(callId)}/ring`, { method: 'POST' })
+/** Chama de novo as pessoas escolhidas entre quem não entrou na chamada do grupo; devolve quem está sendo chamado agora. */
+export const ringGroupCall = (callId: string, userIds: string[]): Promise<{ ringing: string[] }> =>
+  request<{ ringing: string[] }>(`/calls/${encodeURIComponent(callId)}/ring`, { method: 'POST', body: JSON.stringify({ user_ids: userIds }) })
 
 /** A chamada tocando (ou ativa) numa DM: é como o app descobre o toque depois de abrir pelo push. */
 export const getActiveDmCall = (conversationId: string): Promise<CallStateResponse> =>

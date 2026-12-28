@@ -1,6 +1,7 @@
 import { renderHook } from '@testing-library/react-native'
 import { act } from 'react'
 import { useCallSessionStore } from '../store/callSessionStore'
+import { useVoiceChannelsStore } from '../store/voiceChannelsStore'
 
 const mockList = jest.fn()
 jest.mock('../api/calls', () => ({ listServerCalls: (id: string) => mockList(id) }))
@@ -8,14 +9,6 @@ let mockReconnect: (() => void) | null = null
 jest.mock('../../../shared/api/realtime', () => ({
   onRealtimeReconnect: (l: () => void) => {
     mockReconnect = l
-    return jest.fn()
-  }
-}))
-
-let mockWs: ((e: { type: string; payload?: unknown }) => void) | null = null
-jest.mock('../../../shared/api/ws', () => ({
-  onWsEvent: (l: (e: { type: string; payload?: unknown }) => void) => {
-    mockWs = l
     return jest.fn()
   }
 }))
@@ -28,7 +21,7 @@ jest.mock('../../profile/hooks/pauseSignals', () => ({ useAppActive: () => mockA
 import { useVoiceRoster } from './useVoiceRoster'
 
 const state = (channelId: string) => ({
-  call: { id: 'c1', type: 'channel', channel_id: channelId, initiator_id: 'u1', status: 'active' },
+  call: { id: 'c1', type: 'channel', channel_id: channelId, server_id: 's1', initiator_id: 'u1', status: 'active' },
   participants: [{ user_id: 'u1', username: 'ana', display_name: 'Ana' }]
 })
 
@@ -38,6 +31,7 @@ beforeEach(() => {
   mockFocused = true
   mockActive = true
   useCallSessionStore.getState().reset()
+  useVoiceChannelsStore.getState().reset()
   mockList.mockResolvedValue([state('v1')])
 })
 afterEach(() => jest.useRealTimers())
@@ -69,13 +63,23 @@ describe('useVoiceRoster', () => {
     expect(mockList).toHaveBeenCalledTimes(4)
   })
 
-  it('alguém entra ou sai de um canal de voz: busca de novo na hora', async () => {
-    await renderHook(() => useVoiceRoster('s1'))
+  it('alguém entra, transmite ou sai de um canal de voz: a lista muda na hora, sem buscar de novo', async () => {
+    const { result } = await renderHook(() => useVoiceRoster('s1'))
     await act(async () => {})
-    await act(async () => mockWs?.({ type: 'call:channel_joined' }))
-    await act(async () => mockWs?.({ type: 'call:channel_left' }))
-    await act(async () => mockWs?.({ type: 'message:new' }))
-    expect(mockList).toHaveBeenCalledTimes(3)
+    await act(async () => useVoiceChannelsStore.getState().handleWsEvent({ type: 'call:channel_joined', payload: { call: state('v1').call, participant: { user_id: 'u2', display_name: 'Bia' } } }))
+    await act(async () => useVoiceChannelsStore.getState().handleWsEvent({ type: 'call:live', payload: { call_id: 'c1', user_id: 'u2', active: true } }))
+    expect(result.current.v1.map((p) => [p.display_name, p.live])).toEqual([['Ana', false], ['Bia', true]])
+    await act(async () => useVoiceChannelsStore.getState().handleWsEvent({ type: 'call:channel_ended', payload: { call_id: 'c1', channel_id: 'v1' } }))
+    expect(result.current).toEqual({})
+    expect(mockList).toHaveBeenCalledTimes(1)
+  })
+
+  it('trocar de servidor não mostra as salas do anterior', async () => {
+    const { result, rerender } = await renderHook(({ id }: { id: string }) => useVoiceRoster(id), { initialProps: { id: 's1' } })
+    await act(async () => {})
+    mockList.mockReturnValue(new Promise(() => {}))
+    await rerender({ id: 's2' })
+    expect(result.current).toEqual({})
   })
 
   it.each([

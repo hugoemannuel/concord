@@ -1,7 +1,8 @@
 import type { CosmeticLook } from '../../../shared/lib/cosmetics'
+import type { CallSoundUser } from './profileSound'
 
 /** Quem aparece numa chamada (o UserInfo do backend, sem os campos que o app não usa). */
-export interface CallUser extends CosmeticLook {
+export interface CallUser extends CosmeticLook, CallSoundUser {
   id: string
   username: string
   display_name: string

@@ -41,6 +41,7 @@ const media = (): GuestMedia => ({
   onOpenSettings: jest.fn(),
   onToggleShare: jest.fn(),
   onWatch: jest.fn(),
+  onStopWatching: jest.fn(),
   renderScreen: () => null,
   onToggleCamera: jest.fn(),
   onFlipCamera: jest.fn(),

@@ -15,6 +15,7 @@ export function useGuestMedia(): GuestMedia {
       onOpenSettings: () => void Linking.openSettings(),
       onToggleShare: () => void callController.toggleScreenShare(),
       onWatch: (userId) => callController.watchScreen(userId),
+      onStopWatching: (userId) => callController.stopWatching(userId),
       renderScreen: (userId) => <LiveScreen userId={userId} />,
       onToggleCamera: () => void callController.toggleCamera(),
       onFlipCamera: () => void callController.flipCamera(),

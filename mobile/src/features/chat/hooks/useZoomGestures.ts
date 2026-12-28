@@ -11,6 +11,8 @@ const CENTER: Point = { x: 0, y: 0 }
 interface ZoomGestureOptions {
   /** Toque em 1x, ou arrastar a imagem para cima ou para baixo. */
   onClose: () => void
+  /** Toque em 1x que não fecha (a transmissão em tela cheia: mostra e esconde os botões). */
+  onTap?: () => void
   /** Há imagem antes e depois desta? Arrastar para o lado em 1x troca. */
   neighbors: Neighbors
   onSwipe: (step: 1 | -1) => void
@@ -23,7 +25,7 @@ interface ZoomGestureOptions {
  * − e + nas pontas) só chega ao React no fim de cada gesto ou toque de botão. `bounds` vem do tamanho
  * medido do lightbox (useLayoutSize).
  */
-export function useZoomGestures(bounds: ZoomBounds, { onClose, neighbors, onSwipe }: ZoomGestureOptions) {
+export function useZoomGestures(bounds: ZoomBounds, { onClose, onTap = onClose, neighbors, onSwipe }: ZoomGestureOptions) {
   const scale = useSharedValue(1)
   const x = useSharedValue(0)
   const y = useSharedValue(0)
@@ -125,7 +127,7 @@ export function useZoomGestures(bounds: ZoomBounds, { onClose, neighbors, onSwip
     runOnJS: true,
     testID: 'lightbox-toque',
     onActivate: () => {
-      if (scale.value <= MIN_ZOOM) onClose()
+      if (scale.value <= MIN_ZOOM) onTap()
     }
   })
 
