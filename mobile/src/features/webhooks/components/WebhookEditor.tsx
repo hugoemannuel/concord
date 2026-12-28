@@ -7,7 +7,7 @@ import { Button } from '../../../shared/ui/Button'
 import { ConfirmSheet } from '../../../shared/ui/ConfirmSheet'
 import { Input } from '../../../shared/ui/Input'
 import { useUnsavedMark } from '../../../shared/ui/UnsavedGuard'
-import { CopyBox, copyText } from '../../bots/components/CopyBox'
+import { CopyBox } from '../../bots/components/CopyBox'
 import { BotPhotoField } from '../../bots/components/settings/BotPhotoField'
 import { useBusy } from '../../bots/hooks/useBusy'
 import type { Channel } from '../../servers/api/channels'
@@ -15,6 +15,7 @@ import { deleteWebhook, deleteWebhookAvatar, renewWebhookToken, sendWebhookTest,
 import { orWebhookToast } from '../lib/webhookErrors'
 import { MAX_WEBHOOK_NAME, webhookNameError, webhookUrl, webhookUrlHidden } from '../lib/webhookView'
 import { ChannelPicker } from './ChannelPicker'
+import { WebhookExamples } from './WebhookExamples'
 
 const ORIGIN = new URL(API_BASE_URL).origin
 
@@ -26,11 +27,10 @@ interface WebhookEditorProps {
   onDeleted: (id: string) => void
 }
 
-/** Copiar, testar e trocar o endereço. */
+/** Copiar, testar e trocar o endereço, com exemplos prontos. */
 function Address({ webhook, onSaved }: Pick<WebhookEditorProps, 'webhook' | 'onSaved'>) {
   const [asking, setAsking] = useState(false)
   const { busy, run } = useBusy(orWebhookToast)
-  const url = webhookUrl(webhook, ORIGIN)
   const test = async (): Promise<void> => {
     if (await run(() => sendWebhookTest(webhook, `Teste do webhook **${webhook.name}**: está funcionando!`))) showToast('Mensagem de teste mandada. Veja no canal.')
   }
@@ -39,10 +39,8 @@ function Address({ webhook, onSaved }: Pick<WebhookEditorProps, 'webhook' | 'onS
   }
   return (
     <View style={styles.group}>
-      <CopyBox label="Endereço do webhook" value={url} shown={webhookUrlHidden(webhook, ORIGIN)} copyLabel="Copiar endereço" />
+      <CopyBox label="Endereço do webhook" value={webhookUrl(webhook, ORIGIN)} shown={webhookUrlHidden(webhook, ORIGIN)} copyLabel="Copiar endereço" />
       <Text style={styles.hint}>Quem tem este endereço escreve no canal sem entrar na Salinha. Não publique em lugar aberto.</Text>
-      <Button title="Copiar endereço para o GitHub" variant="secondary" onPress={() => copyText(`${url}/github`)} />
-      <Text style={styles.hint}>Onde outro serviço pedir um webhook do Discord, cole o endereço comum: o formato é o mesmo.</Text>
       <Button title="Testar agora" variant="secondary" loading={busy} onPress={() => void test()} />
       <Button title="Gerar endereço novo" variant="secondary" disabled={busy} onPress={() => setAsking(true)} />
       {asking ? (
@@ -50,6 +48,7 @@ function Address({ webhook, onSaved }: Pick<WebhookEditorProps, 'webhook' | 'onS
           O endereço de agora para de funcionar na hora. Você vai precisar trocar em cada serviço que o usa.
         </ConfirmSheet>
       ) : null}
+      <WebhookExamples webhook={webhook} origin={ORIGIN} />
     </View>
   )
 }
