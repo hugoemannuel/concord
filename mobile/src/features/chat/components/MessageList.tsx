@@ -1,22 +1,21 @@
 import type { RefObject } from 'react'
-import { FlatList, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View, type FlatList } from 'react-native'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
-import type { Message } from '../api/messages'
-import type { LoadStatus } from '../hooks/useRoomMessages'
-import { groupMessages, type GroupedMessage } from '../lib/messageGroups'
 import { BotReplies } from '../../botMessages/components/BotReplies'
 import { useTailScroll } from '../../botMessages/hooks/useTailScroll'
 import { MusicEphemeralList } from '../../music/components/MusicEphemeralList'
-import { MessageItem } from './MessageItem'
+import type { Message } from '../api/messages'
+import type { GroupedMessage } from '../lib/messageGroups'
+import type { LoadStatus } from '../lib/roomWindow'
+import { MessageFeed, type FeedWindow } from './MessageFeed'
 
-interface MessageListProps {
+interface MessageListProps extends FeedWindow {
   /** Da mais nova para a mais antiga. */
   messages: Message[]
   status: LoadStatus
-  hasMore: boolean
-  onLoadMore: () => void
+  meId?: string
   onRetry: () => void
   onOpenProfile?: (userId: string) => void
   /** Sala: no fim da lista ficam as respostas do Maestro e dos bots que só eu vejo. Fora do chat não há. */
@@ -25,47 +24,28 @@ interface MessageListProps {
   listRef?: RefObject<FlatList<GroupedMessage> | null>
 }
 
-/** Histórico do canal: lista invertida (a mais nova embaixo), pagina ao rolar para cima. */
-export function MessageList({ messages, status, hasMore, onLoadMore, onRetry, onOpenProfile, tail, listRef }: MessageListProps) {
-  useTailScroll(tail?.room, listRef)
+/** Histórico do canal ou da conversa: carregando, erro, vazio ou a lista. */
+export function MessageList({ messages, status, onRetry, tail, ...feed }: MessageListProps) {
+  useTailScroll(tail?.room, feed.listRef)
+  const ephemeral = tail ? <TailReplies room={tail.room} serverId={tail.serverId} /> : undefined
+  if (messages.length > 0) return <MessageFeed messages={messages} tail={ephemeral} {...feed} />
   // Os estados vazios ficam fora da FlatList: dentro de uma lista invertida eles saem de cabeça para baixo.
-  if (status === 'loading' && messages.length === 0) return <Centered text="Carregando mensagens…" />
-  if (status === 'error' && messages.length === 0) {
-    return (
-      <View style={styles.centered}>
-        <Banner message="Não foi possível carregar as mensagens." />
-        <Button title="Tentar de novo" onPress={onRetry} variant="secondary" />
-      </View>
-    )
-  }
-  const ephemeral = tail ? <TailReplies room={tail.room} serverId={tail.serverId} /> : null
-  if (messages.length === 0) {
-    return (
-      <View style={styles.list}>
-        <Centered text="Ainda não há mensagens aqui." />
-        {ephemeral}
-      </View>
-    )
-  }
-
+  if (status === 'loading') return <Centered text="Carregando mensagens…" />
+  if (status === 'error') return <Failed onRetry={onRetry} />
   return (
-    <FlatList
-      ref={listRef}
-      inverted
-      data={groupMessages(messages)}
-      keyExtractor={(item) => item.message.id}
-      renderItem={({ item }) => <MessageItem item={item} onOpenProfile={onOpenProfile} />}
-      onEndReached={hasMore ? onLoadMore : undefined}
-      onEndReachedThreshold={0.5}
-      ListHeaderComponent={ephemeral ?? undefined}
-      keyboardShouldPersistTaps="handled"
-      // Mensagem ainda não medida: chega perto pela média e tenta de novo.
-      onScrollToIndexFailed={({ index, averageItemLength }) => {
-        listRef?.current?.scrollToOffset({ offset: index * averageItemLength, animated: false })
-        setTimeout(() => listRef?.current?.scrollToIndex({ index, viewPosition: 0.5, animated: true }), 120)
-      }}
-      style={styles.list}
-    />
+    <View style={styles.list}>
+      <Centered text="Ainda não há mensagens aqui." />
+      {ephemeral}
+    </View>
+  )
+}
+
+function Failed({ onRetry }: { onRetry: () => void }) {
+  return (
+    <View style={styles.centered}>
+      <Banner message="Não foi possível carregar as mensagens." />
+      <Button title="Tentar de novo" onPress={onRetry} variant="secondary" />
+    </View>
   )
 }
 
@@ -88,7 +68,7 @@ function Centered({ text }: { text: string }) {
 }
 
 const styles = StyleSheet.create({
-  list: { flex: 1, backgroundColor: colors.bgPrimary },
-  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl, backgroundColor: colors.bgPrimary },
+  list: { flex: 1 },
+  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl },
   text: { color: colors.textMuted, fontSize: fontSize.md, textAlign: 'center' }
 })

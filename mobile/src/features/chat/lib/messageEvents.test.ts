@@ -55,6 +55,12 @@ describe('applyMessageEvent', () => {
     expect(unpinned?.[0].pinned_at).toBeNull()
   })
 
+  // Regressão: editar uma antiga não carregada a punha sozinha no fim do histórico, e a rolagem pulava tudo no meio.
+  it('edição de mensagem que não está carregada não entra na lista', () => {
+    const list = [msg('m5')]
+    expect(applyMessageEvent(list, { type: 'message:update', payload: { message: msg('m1') } }, channel)).toBe(list)
+  })
+
   it('evento que não é de mensagem: null', () => {
     expect(applyMessageEvent([msg('m1')], { type: 'presence:update', payload: {} }, channel)).toBeNull()
   })

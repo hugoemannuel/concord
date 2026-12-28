@@ -69,6 +69,9 @@ jest.mock('react-native-reanimated', () => {
     )
   }
 })
+// Fora do navegador de telas não há foco para ler: nos testes a tela está sempre à vista.
+jest.mock('./src/shared/hooks/useScreenSeen', () => ({ useScreenSeen: jest.fn(() => true) }))
+
 jest.mock('react-native-worklets', () => ({ scheduleOnRN: (fn, ...args) => fn(...args) }))
 
 

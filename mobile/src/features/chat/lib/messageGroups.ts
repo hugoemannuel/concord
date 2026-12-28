@@ -27,6 +27,17 @@ const isReply = (m: Message): boolean => Boolean(m.reply_to_id || m.reply_to || 
 const follows = (message: Message, older: Message): boolean =>
   older.author_id === message.author_id && sameAuthorLook(older, message) && Date.parse(message.created_at) - Date.parse(older.created_at) <= GROUP_WINDOW_MS
 
+const sameItem = (a: GroupedMessage | undefined, b: GroupedMessage): boolean => a?.message === b.message && a.showHeader === b.showHeader && a.dayLabel === b.dayLabel
+
+/** Reaproveita os itens que não mudaram: chegar uma mensagem não redesenha as outras (linhas com `memo`). */
+export function reuseGroups(prev: GroupedMessage[], next: GroupedMessage[]): GroupedMessage[] {
+  const before = new Map(prev.map((item) => [item.message.id, item]))
+  return next.map((item) => {
+    const old = before.get(item.message.id)
+    return sameItem(old, item) ? old! : item
+  })
+}
+
 /** Recebe e devolve da mais nova para a mais antiga; o "anterior" é o próximo item. */
 export function groupMessages(messages: Message[], timeZone?: string): GroupedMessage[] {
   return messages.map((message, i) => {

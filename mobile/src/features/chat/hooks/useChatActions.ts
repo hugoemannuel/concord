@@ -18,12 +18,15 @@ import { usePollActions } from './usePollActions'
 import type { ChatTarget, SendOutcome } from './useRoomMessages'
 
 interface ChatActionsInput {
+  /** O mesmo objeto entre os renders: as ações de cada linha dependem dele. */
   target: ChatTarget
   serverId: string | undefined
+  /** As que estão na tela (sem as vencidas). */
   messages: Message[]
   send: (text: string, extra?: ExtraMessageData) => Promise<SendOutcome>
   patchMessage: (messageId: string, change: (m: Message) => Message) => void
   dropMessage: (messageId: string) => void
+  showAround?: (messageId: string) => Promise<boolean>
 }
 
 /** A barra em cima do campo: editando ou respondendo (nenhuma das duas = sem barra). */
@@ -38,7 +41,7 @@ export function composerContext(actions: Pick<MessageActions, 'editing' | 'reply
  * Tudo que o chat usa para as ações da mensagem: permissões, o estado do menu, o que cada linha recebe, o envio
  * com resposta e as props do campo (responder/editar).
  */
-export function useChatActions({ target, serverId, messages, send, patchMessage, dropMessage }: ChatActionsInput) {
+export function useChatActions({ target, serverId, messages, send, patchMessage, dropMessage, showAround }: ChatActionsInput) {
   const meId = useAuthStore((s) => s.user?.id)
   useEffect(() => {
     if (meId) void useMessageFavoritesStore.getState().loadIds(meId)
@@ -47,7 +50,7 @@ export function useChatActions({ target, serverId, messages, send, patchMessage,
   const permissions = useChatPermissions(inChannel ? serverId : undefined, inChannel ? target.id : undefined)
   const actions = useMessageActions({ room: target, meId, patchMessage, dropMessage })
   const listRef = useRef<FlatList<GroupedMessage>>(null)
-  const baseRow = useMessageRowActions({ messages, actions, permissions, meId, listRef, room: target, patchMessage })
+  const baseRow = useMessageRowActions({ messages, actions, permissions, meId, listRef, room: target, patchMessage, showAround })
   const polls = usePollActions(target, patchMessage)
   const rowActions = useMemo(
     () => ({ ...baseRow, votePoll: polls.votePoll, endPoll: polls.endPoll, canModerate: permissions.canModerate }),

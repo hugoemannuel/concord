@@ -66,6 +66,10 @@ interface EventHandler {
 /** O message:update não traz o cartão do tópico: o que a mensagem já tinha continua. */
 const keepingTopic = (list: Message[], updated: Message): Message => ({ ...updated, topic: updated.topic ?? list.find((m) => m.id === updated.id)?.topic })
 
+/** Editaram uma antiga que não está carregada: entrar sozinha na lista viraria o fim dela, e a rolagem pularia o meio. */
+const withUpdated = (list: Message[], updated: Message): Message[] =>
+  list.some((m) => m.id === updated.id) ? mergeMessages(list, [keepingTopic(list, updated)]) : list
+
 const isParent = (t: EventTarget, p: Payload): boolean => t.kind === 'channel' && p.parent_id === t.id
 
 /** Tópico deste canal criado, mudado ou com mensagem nova: o cartão na mensagem de origem acompanha. */
@@ -73,7 +77,7 @@ const TOPIC_CARD: EventHandler = { matches: isParent, apply: (l, p) => (p.topic 
 
 const HANDLERS: Record<string, EventHandler> = {
   'message:create': { matches: (t, p) => Boolean(p.message && belongsTo(t, p.message)), apply: (l, p) => mergeMessages(l, [p.message!]) },
-  'message:update': { matches: (t, p) => Boolean(p.message && belongsTo(t, p.message)), apply: (l, p) => mergeMessages(l, [keepingTopic(l, p.message!)]) },
+  'message:update': { matches: (t, p) => Boolean(p.message && belongsTo(t, p.message)), apply: (l, p) => withUpdated(l, p.message!) },
   'message:delete': { matches: (t, p) => Boolean(p.message_id && belongsTo(t, p)), apply: (l, p) => withDeleted(l, p.message_id!) },
   'message:reaction:add': { matches: belongsTo, apply: (l, p, type) => reactionEvent(l, type, p) },
   'message:reaction:remove': { matches: belongsTo, apply: (l, p, type) => reactionEvent(l, type, p) },

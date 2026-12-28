@@ -188,10 +188,21 @@ export function roomPath(room: string): string {
   return kind === 'channel' ? `/channels/${id}` : `/conversations/${id}`
 }
 
-export function listChannelMessages(channelId: string, before?: string): Promise<Message[]> {
+/** Que pedaço do histórico: antes de uma mensagem, depois dela ou em volta dela. Sem nada, as mais novas. */
+export interface MessageCursor {
+  before?: string
+  after?: string
+  around?: string
+}
+
+export type RoomTarget = { kind: 'channel' | 'conversation'; id: string }
+
+const messagesPath = ({ kind, id }: RoomTarget): string => `${roomPath(`${kind}:${id}`)}/messages`
+
+export function listRoomMessages(target: RoomTarget, cursor: MessageCursor = {}): Promise<Message[]> {
   const query = new URLSearchParams({ limit: String(MESSAGE_LIMIT) })
-  if (before) query.set('before', before)
-  return request<Message[]>(`/channels/${channelId}/messages?${query.toString()}`)
+  for (const [key, id] of Object.entries(cursor)) if (id) query.set(key, id)
+  return request<Message[]>(`${messagesPath(target)}?${query.toString()}`)
 }
 
 /** GIF ou figurinha enviados no lugar (ou junto) do texto. */
@@ -226,21 +237,15 @@ export interface CommandAck {
 
 export const isCommandAck = (sent: Message | CommandAck): sent is CommandAck => 'command' in sent
 
-export function sendChannelMessage(channelId: string, content: string, extra?: ExtraMessageData): Promise<Message | CommandAck> {
-  return request<Message | CommandAck>(`/channels/${channelId}/messages`, {
-    method: 'POST',
-    body: JSON.stringify({ content, attachment_ids: [], ...extraBody(extra) })
-  })
-}
+export const sendChannelMessage = (channelId: string, content: string, extra?: ExtraMessageData): Promise<Message | CommandAck> =>
+  sendRoomMessage({ kind: 'channel', id: channelId }, content, extra)
 
-export function listConversationMessages(conversationId: string, before?: string): Promise<Message[]> {
-  const query = new URLSearchParams({ limit: String(MESSAGE_LIMIT) })
-  if (before) query.set('before', before)
-  return request<Message[]>(`/conversations/${conversationId}/messages?${query.toString()}`)
-}
+/** Em conversa não há comando de bot: a resposta é sempre a mensagem. */
+export const sendConversationMessage = (conversationId: string, content: string, extra?: ExtraMessageData): Promise<Message> =>
+  sendRoomMessage({ kind: 'conversation', id: conversationId }, content, extra) as Promise<Message>
 
-export function sendConversationMessage(conversationId: string, content: string, extra?: ExtraMessageData): Promise<Message> {
-  return request<Message>(`/conversations/${conversationId}/messages`, {
+export function sendRoomMessage(target: RoomTarget, content: string, extra?: ExtraMessageData): Promise<Message | CommandAck> {
+  return request<Message | CommandAck>(messagesPath(target), {
     method: 'POST',
     body: JSON.stringify({ content, attachment_ids: [], ...extraBody(extra) })
   })
