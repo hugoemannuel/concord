@@ -20,7 +20,6 @@ import { bindVoiceProcessing } from './voiceProcessingSync'
 import { findChannelCallId, setKnockDeps } from './knockFlow'
 import { playSound } from './sounds/soundPlayer'
 import { trackCallClock } from '../store/callClockStore'
-import { useCameraPrefsStore } from '../store/cameraPrefsStore'
 import { useUserAudioStore } from '../store/userAudioStore'
 
 // A sonda da telemetria anota em que etapa a entrada falhou e quando a voz caiu (docs/adr/0070).
@@ -30,16 +29,12 @@ bindVoiceProcessing(media)
 // O volume de cada pessoa e o meu mudo ficam salvos no aparelho: quem fechou o app mudo volta mudo.
 void useUserAudioStore.getState().hydrate()
 void useVoiceControlsStore.getState().hydrate()
-void usePushToTalkStore.getState().hydrate()
-void useOutputVolumeStore.getState().hydrate()
-void useCameraPrefsStore.getState().hydrate()
 bindScreenQuality(media)
 bindAudioOutput({ list: () => media.audioOutputs(), select: (output) => media.selectAudioOutput(output) })
 // O cronômetro da chamada segue as fases da sessão (minimizar a tela não reinicia).
 trackCallClock()
 trackArrivals()
 // A música do Maestro baixa quando alguém fala.
-void useMusicPrefsStore.getState().hydrate()
 trackDucking()
 
 /** A chamada do app, com a mídia, a API e o WebSocket reais. Um só objeto: telas e hooks falam com ele. */

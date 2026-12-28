@@ -40,17 +40,24 @@ var errorStatus = []struct {
 }{
 	{ErrNotFound, http.StatusNotFound},
 	{ErrInvalid, http.StatusBadRequest},
+	{ErrConflict, http.StatusConflict},
 	{ErrBot, http.StatusForbidden},
 	{ErrRemoved, http.StatusForbidden},
 	{ErrSelf, http.StatusForbidden},
 	{ErrTeamTarget, http.StatusForbidden},
+	{ErrTeamEmailTarget, http.StatusForbidden},
 }
 
 // fail traduz o erro do domínio; o resto é 500 (e vai para o log).
 func fail(c *gin.Context, err error) {
+	var ce *clientError
 	for _, e := range errorStatus {
 		if errors.Is(err, e.err) {
-			c.JSON(e.status, gin.H{"error": e.err.Error()})
+			msg := e.err.Error()
+			if errors.As(err, &ce) {
+				msg = ce.Error()
+			}
+			c.JSON(e.status, gin.H{"error": msg})
 			return
 		}
 	}

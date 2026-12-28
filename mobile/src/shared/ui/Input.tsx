@@ -1,10 +1,13 @@
-import { StyleSheet, Text, TextInput, type TextInputProps, View } from 'react-native'
+import type { Ref } from 'react'
+import { StyleSheet, Text, TextInput, type TextInputInstance, type TextInputProps, View } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../theme/tokens'
 
 interface InputProps extends TextInputProps {
   label: string
   /** Mensagem de erro do campo, mostrada embaixo. */
   error?: string | null
+  /** Para pôr o cursor no lugar (vai direto para o campo). */
+  ref?: Ref<TextInputInstance>
 }
 
 export function Input({ label, error, style, ...rest }: InputProps) {

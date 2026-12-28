@@ -11,7 +11,7 @@ jest.mock('@react-native-community/netinfo', () => ({
   default: { addEventListener: jest.fn(() => jest.fn()) }
 }))
 jest.mock('../../../shared/api/realtime', () => ({
-  realtime: { connect: jest.fn(), disconnect: jest.fn(), subscribe: jest.fn(), retryNow: jest.fn(), suspend: jest.fn(), resume: jest.fn() }
+  realtime: { connect: jest.fn(), disconnect: jest.fn(), subscribe: jest.fn(), retryNow: jest.fn(), suspend: jest.fn(), resume: jest.fn(), probe: jest.fn() }
 }))
 jest.mock('react-native/Libraries/AppState/AppState', () => {
   const listeners: ((s: string) => void)[] = []
@@ -38,6 +38,12 @@ describe('useRealtimeSession', () => {
     expect(realtime.connect).toHaveBeenCalledTimes(1)
     await unmount()
     expect(realtime.disconnect).toHaveBeenCalled()
+  })
+
+  it('visitante sem conta numa call: conecta também', async () => {
+    useAuthStore.setState({ status: 'guest' })
+    await renderHook(() => useRealtimeSession())
+    expect(realtime.connect).toHaveBeenCalledTimes(1)
   })
 
   it('deslogado: não conecta', async () => {

@@ -5,12 +5,16 @@ import (
 	_ "embed"
 	"encoding/base64"
 	"html"
+	"strings"
 )
 
-// shellScript repassa a conversa entre o app e a página do plugin.
-//
 //go:embed sdk/moldura.js
-var shellScript string
+var shellFile string
+
+// shellScript repassa a conversa entre o app e a página do plugin. O navegador troca o
+// CRLF por LF antes de conferir a CSP: num backend compilado no Windows, sem esta troca o
+// hash não bateria e a moldura não rodaria.
+var shellScript = strings.ReplaceAll(shellFile, "\r\n", "\n")
 
 // shellCSP é a da moldura: nossa, sem nada do autor. O frame-src dela é a trava
 // que a página do autor não tem como furar: o iframe de dentro só abre endereço

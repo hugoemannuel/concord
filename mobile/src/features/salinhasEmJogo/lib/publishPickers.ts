@@ -16,10 +16,3 @@ export function dayOptions(now: Date): DayOption[] {
     return { date, label }
   })
 }
-
-/** Anda o horário HH:MM em minutos, dando a volta no dia (23:45 + 15 = 00:00). */
-export function shiftTime(time: string, minutes: number): string {
-  const [h, m] = time.split(':').map(Number)
-  const total = (((h * 60 + m + minutes) % 1440) + 1440) % 1440
-  return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`
-}

@@ -52,4 +52,39 @@ describe('UserDetailView', () => {
     expect(html).toContain('Nenhum')
     expect(html).toContain('Nenhuma')
   })
+  it('exibe bio, nota e frase do digitando quando preenchidos em profile', () => {
+    const html = render(
+      user({
+        profile: {
+          has_avatar: true,
+          has_banner: false,
+          bio: 'Desenvolvedor',
+          status_text: 'No café',
+          typing_phrase: 'escrevendo um livro'
+        }
+      })
+    )
+    expect(html).toContain('>Bio</dt>')
+    expect(html).toContain('Desenvolvedor')
+    expect(html).toContain('>Nota</dt>')
+    expect(html).toContain('No café')
+    expect(html).toContain('Frase do &quot;digitando&quot;')
+    expect(html).toContain('escrevendo um livro')
+  })
+  it('não exibe linhas de perfil quando profile está ausente ou vazio', () => {
+    const html = render(
+      user({
+        profile: {
+          has_avatar: true,
+          has_banner: true,
+          bio: '   ',
+          status_text: '',
+          typing_phrase: ''
+        }
+      })
+    )
+    expect(html).not.toContain('>Bio</dt>')
+    expect(html).not.toContain('>Nota</dt>')
+    expect(html).not.toContain('Frase do')
+  })
 })

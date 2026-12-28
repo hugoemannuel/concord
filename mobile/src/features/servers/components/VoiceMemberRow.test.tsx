@@ -26,6 +26,13 @@ describe('VoiceMemberRow', () => {
     await render(<VoiceMemberRow channelId="v1" serverId="s1" member={{ ...ana, avatar_decoration_url: '/api/profile-media/d' }} />)
     expect(screen.getByLabelText('Ana')).toBeOnTheScreen()
     expect(screen.getByTestId('avatar-decoration', { includeHiddenElements: true })).toBeTruthy()
+    expect(screen.queryByText('Visitante')).toBeNull()
+  })
+
+  it('visitante deste servidor leva o selo, também no que o leitor de tela diz', async () => {
+    await render(<VoiceMemberRow channelId="v1" serverId="s1" member={{ ...ana, guest: true, voice: { ...NO_VOICE, muted: true } }} />)
+    expect(screen.getByLabelText(/^Ana, Visitante, /)).toBeOnTheScreen()
+    expect(screen.getByText('Visitante')).toBeOnTheScreen()
   })
 
   it('quem transmite ganha o selo de ao vivo, junto do mudo', async () => {

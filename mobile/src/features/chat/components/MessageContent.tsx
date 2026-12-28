@@ -6,11 +6,14 @@ import { CallInviteCard } from '../../call/components/CallInviteCard'
 import { MessageEmbeds } from '../../linkpreview/components/MessageEmbeds'
 import { MessageInviteEmbeds } from '../../servers/components/invite/MessageInviteEmbeds'
 import { NoticeEmbed } from '../../moderacao/components/NoticeEmbed'
+import { NameVoteInviteEmbed } from '../../namevote/components/NameVoteInviteEmbed'
 import { MatchInviteEmbed } from '../../salinhasEmJogo/components/MatchInviteEmbed'
 import { SALINHAS_POST_KIND, SalinhasPost } from '../../salinhasEmJogo/components/SalinhasPost'
 import { ViewOnceMessage } from '../../viewOnce/components/ViewOnceMessage'
 import type { Message } from '../api/messages'
 import { ForwardedFrame } from './ForwardedFrame'
+import { stickerUnavailable } from '../lib/stickerSlot'
+import { MediaNotice } from './attachments/MediaNotice'
 import { useMessageTextInfo } from './markdown/messageTextContext'
 import { RichMessageText } from './markdown/RichMessageText'
 import { MessageAttachments } from './MessageAttachments'
@@ -36,10 +39,11 @@ export function MessageContent({ message: received }: { message: Message }) {
           suffix={message.edited_at ? <Text style={styles.edited}> (editada)</Text> : undefined}
         />
       ) : null}
-      <MessageMedia message={message} />
+      <MessageMedia message={message} received={received} />
       <MessageEmbeds message={message} onRemove={row && row.meId === message.author_id ? row.removeEmbeds : undefined} />
       {message.content ? <MessageInviteEmbeds content={message.content} authorId={message.author_id} /> : null}
       {message.content ? <NoticeEmbed content={message.content} authorId={message.author_id} /> : null}
+      {message.content ? <NameVoteInviteEmbed content={message.content} authorId={message.author_id} /> : null}
       {message.content ? <MatchInviteEmbed content={message.content} authorId={message.author_id} /> : null}
       <RichContent message={message} />
       <MessagePoll message={message} />
@@ -49,11 +53,12 @@ export function MessageContent({ message: received }: { message: Message }) {
 }
 
 /** Figurinha, GIF, anexos e a visualização única. */
-function MessageMedia({ message }: { message: Message }) {
+function MessageMedia({ message, received }: { message: Message; received: Message }) {
   return (
     <>
       {message.sticker ? <MessageSticker sticker={message.sticker} /> : null}
       {message.deleted_sticker_name ? <Text style={styles.deletedSticker}>:{message.deleted_sticker_name}:</Text> : null}
+      {stickerUnavailable(received) ? <MediaNotice text="Figurinha indisponível" size={112} /> : null}
       {message.gif_url ? <MessageGif gifUrl={message.gif_url} metadata={message.gif_metadata} /> : null}
       {message.attachments?.length ? <MessageAttachments attachments={message.attachments} /> : null}
       {message.view_once ? <ViewOnceMessage message={message} /> : null}

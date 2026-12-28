@@ -1,6 +1,9 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { hideKeyboard, placeViews, showKeyboard } from '../../../tests/mocks/keyboard'
 import { showToast, showToastAction, useToastStore } from '../store/toastStore'
 import { TOAST_MS, ToastHost } from './ToastHost'
+
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 24, left: 0, right: 0 }) }))
 
 beforeEach(() => {
   jest.useFakeTimers()
@@ -32,6 +35,17 @@ describe('ToastHost', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Ver partida' }))
     expect(run).toHaveBeenCalled()
     expect(screen.queryByText('Caio entrou no time.')).toBeNull()
+  })
+
+  // Regressão: o erro de uma folha aberta com o teclado saía atrás dele.
+  it('com o teclado aberto, aparece em cima dele', async () => {
+    placeViews(0)
+    await render(<ToastHost />)
+    await act(async () => showToast('Não deu para salvar.', 'error'))
+    expect(screen.getByTestId('aviso')).toHaveStyle({ paddingBottom: 120 })
+    await showKeyboard(500)
+    expect(screen.getByTestId('aviso')).toHaveStyle({ paddingBottom: 312 })
+    await hideKeyboard()
   })
 
   it('o prazo de um aviso antigo não fecha o novo', () => {

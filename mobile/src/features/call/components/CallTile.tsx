@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { spacing } from '../../../shared/theme/tokens'
+import { useGuestTag } from '../../guests/hooks/useGuestTag'
+import { PalpiteChip } from '../../palpites/components/PalpiteChip'
 import { SoundPlayBadge } from '../../soundboard/components/SoundPlayBadge'
 import { useMyVoice } from '../hooks/useMyVoice'
 import type { CallUser } from '../lib/callTypes'
@@ -29,6 +31,7 @@ interface CallTileProps {
 /** Uma pessoa na grade, já com o que as stores da chamada dizem dela: fala, mudo, ao vivo, câmera e conexão. */
 export function CallTile({ user, isMe, height, avatarSize, onWatch, onOpenAudio, onFullscreen, renderCamera }: CallTileProps) {
   const { id, display_name } = user
+  const guestTag = useGuestTag()
   const myVoice = useMyVoice()
   const voice = useParticipantsStore((s) => voiceOf(s.voice, id))
   const speaking = useSpeakingStore((s) => s.speaking.includes(id))
@@ -38,7 +41,7 @@ export function CallTile({ user, isMe, height, avatarSize, onWatch, onOpenAudio,
   const localMuted = useUserAudioStore((s) => s.settings[id]?.muted ?? false)
   return (
     <ParticipantTile
-      user={user}
+      user={guestTag(user)}
       speaking={speaking}
       voice={isMe ? myVoice : voice}
       live={live}
@@ -52,6 +55,7 @@ export function CallTile({ user, isMe, height, avatarSize, onWatch, onOpenAudio,
       badge={
         <>
           <SoundPlayBadge userId={id} />
+          <PalpiteChip userId={id} />
           <View style={styles.arrival}>
             <CallArrivalBadge userId={id} />
           </View>

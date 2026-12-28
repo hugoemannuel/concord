@@ -1,20 +1,17 @@
 import { StyleSheet, Text, View } from 'react-native'
+import { maskTime } from '../../../shared/lib/dateText'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { Button } from '../../../shared/ui/Button'
 import { Input } from '../../../shared/ui/Input'
 import { ModalSheet } from '../../../shared/ui/ModalSheet'
 import type { Server } from '../../servers/api/servers'
-import type { MatchKind, MatchView } from '../api/salinhas'
+import type { MatchView } from '../api/salinhas'
 import { usePublishForm, type PublishForm } from '../hooks/usePublishForm'
-import { dayOptions, shiftTime } from '../lib/publishPickers'
+import { dayOptions } from '../lib/publishPickers'
 import { MAX_GAME, MAX_NOTE, maxFilled, withKind, withSize } from '../lib/publishForm'
 import { Chip } from './Chip'
+import { KindPicker } from './KindPicker'
 import { Stepper } from './Stepper'
-
-const KINDS: { id: MatchKind; label: string }[] = [
-  { id: 'vagas', label: 'Completar o time' },
-  { id: 'duelo', label: 'Lançar um desafio' }
-]
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -31,11 +28,7 @@ export function PublishFields({ form, servers }: { form: PublishForm; servers: S
   const vagas = draft.kind === 'vagas'
   return (
     <>
-      <Field label="O que você quer?">
-        {KINDS.map((k) => (
-          <Chip key={k.id} label={k.label} selected={draft.kind === k.id} onPress={() => set(withKind(draft, k.id))} />
-        ))}
-      </Field>
+      <KindPicker value={draft.kind} onChange={(kind) => set(withKind(draft, kind))} />
       {servers.length > 1 ? (
         <Field label="Servidor">
           {servers.map((s) => (
@@ -62,9 +55,7 @@ export function PublishFields({ form, servers }: { form: PublishForm; servers: S
           <Chip key={d.date} label={d.label} selected={draft.date === d.date} onPress={() => set({ ...draft, date: d.date })} />
         ))}
       </Field>
-      <Field label="Horário">
-        <Stepper label="Horário" value={draft.time} onMinus={() => set({ ...draft, time: shiftTime(draft.time, -15) })} onPlus={() => set({ ...draft, time: shiftTime(draft.time, 15) })} />
-      </Field>
+      <Input label="Horário" value={draft.time} onChangeText={(typed) => set({ ...draft, time: maskTime(typed) })} placeholder="HH:MM" keyboardType="number-pad" maxLength={5} selectTextOnFocus />
       <Field label={vagas ? 'Tamanho do time' : 'Jogadores por lado'}>
         <Stepper label="Tamanho" value={String(draft.teamSize)} onMinus={() => set(withSize(draft, draft.teamSize - 1))} onPlus={() => set(withSize(draft, draft.teamSize + 1))} />
       </Field>

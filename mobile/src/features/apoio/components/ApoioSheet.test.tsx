@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import * as Clipboard from 'expo-clipboard'
-import { fetchApoio, type ApoioCharge, type ApoioView } from '../api/apoio'
+import { AppState } from 'react-native'
+import { fetchApoio, fetchDonation, type ApoioCharge, type ApoioView } from '../api/apoio'
 import { useApoioStore } from '../store/apoioStore'
 import { ApoioGate } from './ApoioGate'
 import { ApoioRailButton, railLabel } from './ApoioRailButton'
@@ -53,7 +54,7 @@ describe('passo do valor', () => {
     expect(screen.getByText('Ajude a Salinha a se tornar real')).toBeOnTheScreen()
     expect(screen.getByText(/A Salinha é feita por pouca gente, no tempo livre\./)).toBeOnTheScreen()
     for (const v of ['R$ 5', 'R$ 10', 'R$ 25', 'R$ 50', 'Outro']) expect(screen.getByRole('button', { name: v })).toBeOnTheScreen()
-    expect(screen.getByText('Valores nunca aparecem para ninguém. Só você vê quanto já apoiou.')).toBeOnTheScreen()
+    expect(screen.getByText('Ninguém vê quanto você deu, só a posição')).toBeOnTheScreen()
   })
 
   it('apoiar manda o valor escolhido (R$ 25 já vem marcado)', async () => {
@@ -97,12 +98,20 @@ describe('ranking', () => {
 
   it('lista posição e nome, sem valor de ninguém além do meu', async () => {
     await step()
-    expect(screen.getByText('Top 10 · ganham a badge Coração da Salinha')).toBeOnTheScreen()
+    expect(screen.getByText('Top 10 agora')).toBeOnTheScreen()
     expect(screen.getByLabelText('1º, Bia')).toBeOnTheScreen()
     expect(screen.getByLabelText('2º, cid')).toBeOnTheScreen()
     expect(screen.getByText('Você está em 14º')).toBeOnTheScreen()
     expect(screen.getByText('Seu apoio até agora: R$ 25,00')).toBeOnTheScreen()
     expect(screen.getByText('Fecha em 31/12 às 23h59. Quem estiver no top 10 nessa hora ganha a badge para sempre.')).toBeOnTheScreen()
+  })
+
+  it('quem vê está no top 10: a linha dele fica marcada e a de baixo vira só a soma', async () => {
+    await step({ view: { ...view, my_position: 2 } })
+    expect(screen.getByLabelText('2º, cid')).toBeSelected()
+    expect(screen.getByLabelText('1º, Bia')).not.toBeSelected()
+    expect(screen.queryByText('Você está em 2º')).toBeNull()
+    expect(screen.getByText('Seu apoio até agora: R$ 25,00')).toBeOnTheScreen()
   })
 
   it('fechada: top 10 final, sem o formulário, e quem ficou fora é agradecido', async () => {
@@ -158,6 +167,16 @@ describe('coração do trilho e janela', () => {
     await screen.rerender(<ApoioRailButton />)
     await fireEvent.press(screen.getByRole('button', { name: 'Apoie a Salinha · fecha em 3 dias' }))
     expect(useApoioStore.getState().open).toBe(true)
+  })
+
+  it('voltou do app do banco: confere o Pix na hora', async () => {
+    const listen = jest.spyOn(AppState, 'addEventListener')
+    jest.mocked(fetchApoio).mockResolvedValue(view)
+    jest.mocked(fetchDonation).mockResolvedValue({ ...charge, status: 'approved', position: 3 })
+    useApoioStore.setState({ view, open: true, step: 'pix', charge })
+    await render(<ApoioGate />)
+    await act(async () => listen.mock.calls.forEach(([, onChange]) => onChange('active')))
+    expect(await screen.findByText('Recebido, obrigado! Você está em 3º.')).toBeOnTheScreen()
   })
 
   it('a janela copia o código do Pix', async () => {

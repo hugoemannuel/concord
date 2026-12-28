@@ -7,7 +7,9 @@ interface ChannelHeaderProps {
   name: string
   /** "#" no canal (padrão), "@" na DM 1 a 1, vazio no grupo. */
   prefix?: string
-  /** Linha menor embaixo do nome (no tópico, o canal de onde ele saiu). */
+  /** Na conversa, a foto da pessoa ou o ícone do grupo, no lugar do prefixo. */
+  avatar?: ReactNode
+  /** Linha menor embaixo do nome (no tópico, o canal de onde ele saiu; na DM, o @ e o status). */
   subtitle?: string
   onBack: () => void
   /** Na DM 1 a 1, tocar no nome abre o perfil da pessoa. Sem ele, o nome é só texto. */
@@ -21,30 +23,32 @@ interface ChannelHeaderProps {
 }
 
 /** Topo do chat: voltar para a lista e o nome do canal. */
-export function ChannelHeader({ name, prefix = '#', subtitle, onBack, onPressName, onCall, onOpenMembers, extra }: ChannelHeaderProps) {
-  const title = (
-    <Text style={styles.name} numberOfLines={1}>
-      {name}
-    </Text>
-  )
-  return (
-    <View style={styles.bar}>
-      <IconButton icon="arrow-back" label="Voltar" onPress={onBack} />
-      {prefix ? <Text style={styles.hash}>{prefix}</Text> : null}
-      <View style={styles.nameBox}>
-        {onPressName ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={name} onPress={onPressName} style={styles.nameButton}>
-            {title}
-          </Pressable>
-        ) : (
-          title
-        )}
+export function ChannelHeader({ name, prefix = '#', avatar, subtitle, onBack, onPressName, onCall, onOpenMembers, extra }: ChannelHeaderProps) {
+  const identity = (
+    <>
+      {avatar ?? (prefix ? <Text style={styles.hash}>{prefix}</Text> : null)}
+      <View style={styles.texts}>
+        <Text style={styles.name} numberOfLines={1}>
+          {name}
+        </Text>
         {subtitle ? (
           <Text style={styles.subtitle} numberOfLines={1}>
             {subtitle}
           </Text>
         ) : null}
       </View>
+    </>
+  )
+  return (
+    <View style={styles.bar}>
+      <IconButton icon="arrow-back" label="Voltar" onPress={onBack} />
+      {onPressName ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={subtitle ? `${name}, ${subtitle}` : name} onPress={onPressName} style={styles.identity}>
+          {identity}
+        </Pressable>
+      ) : (
+        <View style={styles.identity}>{identity}</View>
+      )}
       {extra}
       {onCall ? <IconButton icon="call" label="Iniciar chamada de voz" onPress={onCall} /> : null}
       {onOpenMembers ? <IconButton icon="people" label="Membros" onPress={onOpenMembers} /> : null}
@@ -55,8 +59,8 @@ export function ChannelHeader({ name, prefix = '#', subtitle, onBack, onPressNam
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, backgroundColor: colors.bgPrimary, borderBottomWidth: 1, borderBottomColor: colors.borderSubtle },
   hash: { color: colors.interactiveNormal, fontSize: fontSize.lg },
-  nameBox: { flex: 1 },
-  nameButton: { minHeight: MIN_TOUCH, justifyContent: 'center' },
+  identity: { flex: 1, minWidth: 0, minHeight: MIN_TOUCH + 4, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  texts: { flex: 1, minWidth: 0 },
   name: { color: colors.textStrong, fontSize: fontSize.lg, fontWeight: '700' },
   subtitle: { color: colors.textMuted, fontSize: fontSize.xs }
 })

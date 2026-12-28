@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { loadJson, saveJson } from '../../../shared/lib/savedJson'
+import { readSavedJson, writeSavedJson } from '../../../shared/lib/savedJson'
 
 const KEY = 'salinha-music'
 
@@ -11,21 +11,21 @@ interface MusicPrefs {
 }
 
 interface MusicPrefsState extends MusicPrefs {
-  hydrate: () => Promise<void>
   set: (key: keyof MusicPrefs, value: boolean) => void
 }
 
-/** Como eu ouço e vejo o Maestro neste aparelho; os dois começam ligados, como no desktop. */
+/** Os dois começam ligados, como no desktop. */
+function savedPrefs(): MusicPrefs {
+  const saved = readSavedJson(KEY) as Partial<MusicPrefs> | null
+  return { ducking: saved?.ducking !== false, video: saved?.video !== false }
+}
+
+/** Como eu ouço e vejo o Maestro neste aparelho. */
 export const useMusicPrefsStore = create<MusicPrefsState>()((set, get) => ({
-  ducking: true,
-  video: true,
-  hydrate: async () => {
-    const saved = (await loadJson(KEY)) as Partial<MusicPrefs> | null
-    set({ ducking: saved?.ducking !== false, video: saved?.video !== false })
-  },
+  ...savedPrefs(),
   set: (key, value) => {
     set({ [key]: value })
     const { ducking, video } = get()
-    void saveJson(KEY, { ducking, video })
+    writeSavedJson(KEY, { ducking, video })
   }
 }))

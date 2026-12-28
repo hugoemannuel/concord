@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { onRealtimeReconnect, realtime } from '../../../shared/api/realtime'
 import { onWsEvent } from '../../../shared/api/ws'
-import { useAuthStore } from '../../auth/store/authStore'
+import { hasSession, useAuthStore } from '../../auth/store/authStore'
 import { getCallState, rejoinCall, startCall } from '../api/calls'
 import { announceMine } from '../lib/callAnnounce'
 import { handleCallEvent, isMyLeft } from '../lib/callEvents'
@@ -49,7 +49,7 @@ const REMOVED_GRACE_MS = 1500
 
 /** Eventos `call:*` do servidor viram estado; ao reconectar o WebSocket a lista é refeita pela API. */
 export function useCallEvents(): void {
-  const signedIn = useAuthStore((s) => s.status === 'signedIn')
+  const signedIn = useAuthStore(hasSession)
 
   useEffect(() => {
     if (!signedIn) return

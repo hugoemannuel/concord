@@ -35,6 +35,12 @@ export const register = (input: RegisterInput): Promise<AuthResponse> =>
 export const forgotPassword = (email: string): Promise<void> =>
   rawRequest('/auth/forgot-password', post({ email }))
 
+/** Confirma o e-mail com o código do link. */
+export const verifyEmail = (token: string): Promise<void> => rawRequest('/auth/verify-email', post({ token }))
+
+/** Cria a senha nova com o código do link; o servidor encerra todas as sessões. */
+export const resetPassword = (token: string, password: string): Promise<void> => rawRequest('/auth/reset-password', post({ token, password }))
+
 export const logout = (): Promise<void> => request('/auth/logout', { method: 'POST' })
 
 /** Reenvia o e-mail de confirmação; sent=false quando já estava confirmado. */

@@ -34,6 +34,7 @@ describe('resolveTarget', () => {
     expect(resolveTarget('app:servidores')).toEqual({ kind: 'route', path: '/ranking?aba=servidores' })
     expect(resolveTarget('app:apoio')).toEqual({ kind: 'apoio' })
     expect(resolveTarget('https://exemplo.com/a')).toEqual({ kind: 'url', url: 'https://exemplo.com/a' })
+    expect(resolveTarget('https://meu.test/proposals', ['https://meu.test'])).toEqual({ kind: 'route', path: '/proposals' })
   })
 
   it('sem botão, tela que esta versão não conhece ou esquema perigoso: nada', () => {

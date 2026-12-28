@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Linking } from 'react-native'
-import { showToast } from '../../../shared/store/toastStore'
+import { openWeb } from '../../../shared/lib/openWeb'
 import { fetchDirectLinks } from '../api/listeningLinks'
 import type { ListeningActivity } from '../lib/friendActivity'
 import { listeningLinks, withDirectLinks, type DirectLinks, type ListeningLink } from '../lib/listeningLinks'
@@ -19,7 +18,7 @@ export function useListeningLinks(listening: ListeningActivity): { links: Listen
   const open = async (link: ListeningLink): Promise<void> => {
     const timeout = new Promise<DirectLinks>((resolve) => setTimeout(() => resolve({}), DIRECT_WAIT_MS))
     const [found] = withDirectLinks([link], await Promise.race([pending.current, timeout]))
-    await Linking.openURL(found!.url).catch(() => showToast('Não foi possível abrir o link.', 'error'))
+    openWeb(found!.url)
   }
   return { links, open }
 }

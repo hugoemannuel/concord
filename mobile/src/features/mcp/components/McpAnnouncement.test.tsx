@@ -5,12 +5,14 @@ import { MCP_ANNOUNCEMENT_ID, McpAnnouncement } from './McpAnnouncement'
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 
 describe('anúncio da IA que cria servidores', () => {
-  it('conta a novidade, diz onde conectar e fecha', async () => {
+  it('conta a novidade, leva às configurações da IA e fecha', async () => {
     const onClose = jest.fn()
-    await render(<McpAnnouncement onClose={onClose} onOpen={jest.fn()} />)
+    const onOpen = jest.fn()
+    await render(<McpAnnouncement onClose={onClose} onOpen={onOpen} />)
     expect(screen.getByText('Sua IA agora cria e configura seus servidores')).toBeOnTheScreen()
-    expect(screen.getByText(/pelo computador ou pela web/)).toBeOnTheScreen()
-    await fireEvent.press(screen.getByText('Entendi'))
+    await fireEvent.press(screen.getByText('Ver como conectar'))
+    expect(onOpen).toHaveBeenCalledWith('/configuracoes/ia')
+    await fireEvent.press(screen.getByText('Agora não'))
     expect(onClose).toHaveBeenCalled()
   })
 

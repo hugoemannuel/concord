@@ -1,3 +1,4 @@
+import { HEARTBEAT_EVERY_MS, PONG_TIMEOUT_MS, PROBE_TIMEOUT_MS } from '../lib/wsHeartbeat'
 import { WsClient, onWsEvent, type WsEvent } from './ws'
 
 class FakeSocket {
@@ -231,6 +232,93 @@ describe('WsClient', () => {
     last().open()
     const rooms = last().sent.map((raw) => JSON.parse(raw).payload.room)
     expect(rooms).toEqual(expect.arrayContaining(['user:u1', 'channel:c1']))
+  })
+
+  it('um ouvinte com erro não cala os outros', async () => {
+    const { client } = makeClient()
+    const after = jest.fn()
+    const offs = [
+      onWsEvent(() => {
+        throw new Error('quebrou')
+      }),
+      onWsEvent(after)
+    ]
+    client.connect()
+    await settle()
+    last().open()
+    last().message({ type: 'typing', payload: {} })
+    expect(after).toHaveBeenCalledTimes(1)
+    offs.forEach((off) => off())
+  })
+
+  it('a primeira abertura só conta como "perdeu avisos" se o app ficou um tempo sem conexão antes (abriu sem internet)', async () => {
+    const getUrl = jest.fn().mockRejectedValueOnce(new Error('sem rede')).mockResolvedValue('ws://x/ws?ticket=ok')
+    const { client, onOpen } = makeClient('tok', getUrl)
+    client.connect()
+    await settle()
+    await jest.advanceTimersByTimeAsync(1000)
+    last().open()
+    expect(onOpen).toHaveBeenLastCalledWith(true)
+  })
+
+  it('avisa quando o app passa a querer a conexão e quando deixa de querer (a faixa some em segundo plano)', async () => {
+    const onWanted = jest.fn()
+    const client = new WsClient({ getToken: () => 'tok', getConnectUrl: async () => 'ws://x', getUserId: () => 'u1', onEvent: jest.fn(), onWanted })
+    client.connect()
+    await settle()
+    last().open()
+    // Em chamada o app volta do segundo plano sem nunca ter suspendido: nada muda.
+    client.resume()
+    client.suspend()
+    client.resume()
+    client.disconnect()
+    client.suspend()
+    expect(onWanted.mock.calls.map(([wanted]) => wanted)).toEqual([true, false, true, false])
+  })
+
+  describe('batimento', () => {
+    const pings = (socket: FakeSocket) => socket.sent.filter((raw) => JSON.parse(raw).type === 'ping').length
+    const PONG: WsEvent = { type: 'pong', payload: null }
+
+    it('conexão meio aberta (trocou de rede, o pong parou): conta como queda e reconecta; o pong não chega ao app', async () => {
+      const { client, onLost, onEvent } = makeClient()
+      client.connect()
+      await settle()
+      last().open()
+      const dead = last()
+      dead.message(PONG)
+      expect(onEvent).not.toHaveBeenCalled()
+      await jest.advanceTimersByTimeAsync(HEARTBEAT_EVERY_MS + PONG_TIMEOUT_MS)
+      expect(onLost).toHaveBeenCalledWith({ attempt: 1, planned: false })
+      await jest.advanceTimersByTimeAsync(1000)
+      expect(FakeSocket.instances).toHaveLength(2)
+      // O fechamento atrasado da morta não derruba a nova.
+      dead.drop()
+      expect(onLost).toHaveBeenCalledTimes(1)
+    })
+
+    it('probe confere na hora: sem resposta em segundos, reconecta', async () => {
+      const { client, onLost } = makeClient()
+      client.connect()
+      await settle()
+      last().open()
+      last().message(PONG)
+      client.probe()
+      expect(pings(last())).toBe(2)
+      await jest.advanceTimersByTimeAsync(PROBE_TIMEOUT_MS)
+      expect(onLost).toHaveBeenCalledTimes(1)
+    })
+
+    it('desconectado ou suspenso, para de mandar ping', async () => {
+      const { client } = makeClient()
+      client.connect()
+      await settle()
+      last().open()
+      const socket = last()
+      client.suspend()
+      await jest.advanceTimersByTimeAsync(HEARTBEAT_EVERY_MS * 3)
+      expect(pings(socket)).toBe(1)
+    })
   })
 
   it('pede um ticket novo a cada tentativa', async () => {

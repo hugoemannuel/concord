@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
-import { Linking } from 'react-native'
+import { openBrowserAsync } from 'expo-web-browser'
 import type { Message } from '../../chat/api/messages'
 import { MessageTextContext } from '../../chat/components/markdown/messageTextContext'
 import { MessageItem } from '../../chat/components/MessageItem'
@@ -82,7 +82,7 @@ describe('cartão', () => {
   })
 
   it('título e link com rótulo abrem o endereço', async () => {
-    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
+    const open = jest.mocked(openBrowserAsync).mockClear()
     await show({ embeds: [embed] })
     await fireEvent.press(screen.getByRole('link', { name: 'Título' }))
     await fireEvent.press(screen.getByRole('link', { name: 'o site' }))
@@ -130,12 +130,12 @@ describe('botões e listas', () => {
   })
 
   it('desligado não manda; o de link abre o navegador sem falar com o bot', async () => {
-    const open = jest.spyOn(Linking, 'openURL').mockClear().mockResolvedValue(undefined)
+    const open = jest.mocked(openBrowserAsync).mockClear()
     const view = await show({ components: button({ disabled: true }) })
     await fireEvent.press(screen.getByRole('button', { name: 'Aceito' }))
     await view.rerender(<MessageItem item={{ message: message({ components: button({ style: 5, custom_id: undefined, url: 'https://exemplo.com' }) }), showHeader: true, dayLabel: null }} />)
     await fireEvent.press(screen.getByRole('link', { name: 'Aceito' }))
-    expect(open).toHaveBeenCalledWith('https://exemplo.com')
+    expect(open).toHaveBeenCalledWith('https://exemplo.com', expect.anything())
     expect(send).not.toHaveBeenCalled()
   })
 

@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { loadJson, saveJson } from '../../../shared/lib/savedJson'
+import { readSavedJson, writeSavedJson } from '../../../shared/lib/savedJson'
 
 const KEY = 'salinha-video'
 
@@ -10,18 +10,13 @@ interface CameraPrefsState {
   facing: CameraFacing
   /** "Sempre ver prévia do vídeo" antes de ligar a câmera (só isto fica salvo no aparelho). */
   alwaysPreview: boolean
-  hydrate: () => Promise<void>
   flip: () => CameraFacing
   setAlwaysPreview: (on: boolean) => void
 }
 
 export const useCameraPrefsStore = create<CameraPrefsState>()((set, get) => ({
   facing: 'user',
-  alwaysPreview: false,
-  hydrate: async () => {
-    const saved = (await loadJson(KEY)) as { alwaysPreview?: unknown } | null
-    set({ alwaysPreview: saved?.alwaysPreview === true })
-  },
+  alwaysPreview: (readSavedJson(KEY) as { alwaysPreview?: unknown } | null)?.alwaysPreview === true,
   flip: () => {
     const facing = get().facing === 'user' ? 'environment' : 'user'
     set({ facing })
@@ -29,6 +24,6 @@ export const useCameraPrefsStore = create<CameraPrefsState>()((set, get) => ({
   },
   setAlwaysPreview: (alwaysPreview) => {
     set({ alwaysPreview })
-    void saveJson(KEY, { alwaysPreview })
+    writeSavedJson(KEY, { alwaysPreview })
   }
 }))

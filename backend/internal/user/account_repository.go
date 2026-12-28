@@ -59,3 +59,37 @@ func (r *Repository) SetEmail(ctx context.Context, id, email string, keepVerifie
 		id, email, keepVerified,
 	))
 }
+
+// SetUsernameAdmin troca o @ pelo painel do time, sem conferir o prazo de 7
+// dias e sem mexer em username_changed_at.
+func (r *Repository) SetUsernameAdmin(ctx context.Context, id, username string) (*User, error) {
+	return scanUser(r.db.QueryRow(
+		ctx,
+		`UPDATE users
+		SET username = $2,
+			updated_at = NOW()
+		WHERE id = $1
+		RETURNING `+userColumns,
+		id, username,
+	))
+}
+
+// SetEmailAdmin troca o e-mail pelo painel: com verified=true marca confirmado
+// agora; com verified=false mantém a confirmação só se for o mesmo endereço
+// (ignorando caixa), senão volta a não confirmado.
+func (r *Repository) SetEmailAdmin(ctx context.Context, id, email string, verified bool) (*User, error) {
+	return scanUser(r.db.QueryRow(
+		ctx,
+		`UPDATE users
+		SET email = $2,
+			email_verified_at = CASE
+				WHEN $3 THEN NOW()
+				WHEN lower(email) = lower($2) THEN email_verified_at
+				ELSE NULL
+			END,
+			updated_at = NOW()
+		WHERE id = $1
+		RETURNING `+userColumns,
+		id, email, verified,
+	))
+}

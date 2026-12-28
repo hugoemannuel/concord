@@ -1,9 +1,9 @@
 // Porta do relatório de erros: shared não importa de features, então quem pega o
-// erro (o ErrorBoundary) avisa por aqui e features/errorReports liga o destino no boot.
+// erro (o ErrorBoundary, os avisos do servidor) avisa por aqui e features/errorReports liga o destino no boot.
 // Até ligar, reportar não faz nada.
 
-/** Onde o erro foi pego: 'tela' = o ErrorBoundary (erro de renderização). */
-export type ErrorWhere = 'tela'
+/** Onde o erro foi pego: 'tela' = o ErrorBoundary (erro de renderização); 'evento' = um ouvinte de aviso (listeners.ts). */
+export type ErrorWhere = 'tela' | 'evento'
 
 export type ErrorSink = (error: unknown, where: ErrorWhere) => void
 

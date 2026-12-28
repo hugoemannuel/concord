@@ -2,6 +2,7 @@ import { useId } from 'react'
 import { API_BASE_URL } from '../../../shared/lib/config'
 import Modal from '../../../shared/ui/Modal'
 import { imageOrigin } from '../../appearance/lib/themeImage'
+import { serverOrigins } from '../../servers/lib/appInviteLink'
 import { useApoioStore } from '../../apoio/store/apoioStore'
 import type { Aviso } from '../api/avisos'
 import { resolveTarget, type AvisoAction } from '../lib/avisos'
@@ -25,7 +26,7 @@ function runAction(action: AvisoAction, { onClose, onOpen }: AnnouncementContent
 /** Aviso enviado pelo time tech, uma vez por aparelho (ADR 0093). */
 function AvisoAnnouncement({ aviso, ...nav }: AnnouncementContentProps & { aviso: Aviso }): React.JSX.Element {
   const titleId = useId()
-  const action = resolveTarget(aviso.button_target)
+  const action = resolveTarget(aviso.button_target, serverOrigins())
   return (
     <Modal open labelledBy={titleId} onClose={nav.onClose}>
       <AvisoCard

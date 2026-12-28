@@ -20,7 +20,7 @@ func (a *app) wireBoasVindas() {
 		serverNames{a},
 		envOr("APP_URL", "http://localhost:5173"),
 	)
-	a.serverService.SetJoinStep(repo.Joined)
+	a.serverService.AddJoinStep(repo.Joined)
 	a.permissionService.OnRulesRefused(service.RulesRefused)
 	handler := boasvindas.NewHandler(service, a.permissionService)
 	a.route(func(_ *gin.Engine, api *gin.RouterGroup) {

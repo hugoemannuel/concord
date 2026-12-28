@@ -1,4 +1,5 @@
 import { request } from '../../../shared/api/client'
+import { uploadFile, type UploadFile } from '../../../shared/api/upload'
 import type { Role } from '../lib/permissions'
 import type { RoleColorStyle } from '../lib/roleLook'
 
@@ -22,6 +23,8 @@ export interface RoleInput {
   hoist?: boolean
   /** Qualquer pessoa pode mencionar o cargo no chat. */
   mentionable?: boolean
+  /** Novos membros recebem este cargo ao entrar. */
+  auto_assign?: boolean
   permissions?: number
 }
 
@@ -39,7 +42,12 @@ export function updateRole(serverId: string, roleId: string, input: RoleInput): 
   })
 }
 
-/** O emoji ao lado do nome de quem tem o cargo (a imagem só se envia no desktop). */
+/** A imagem ao lado do nome de quem tem o cargo (já quadrada e reduzida). */
+export function uploadRoleIcon(serverId: string, roleId: string, file: UploadFile): Promise<Role> {
+  return uploadFile<Role>(`/servers/${serverId}/roles/${roleId}/icon`, file)
+}
+
+/** O emoji ao lado do nome de quem tem o cargo. */
 export function setRoleEmoji(serverId: string, roleId: string, emoji: string): Promise<Role> {
   return request<Role>(`/servers/${serverId}/roles/${roleId}/icon`, { method: 'PUT', body: JSON.stringify({ emoji }) })
 }

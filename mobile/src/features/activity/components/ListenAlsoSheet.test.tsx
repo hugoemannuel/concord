@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
-import { Linking } from 'react-native'
+import { openBrowserAsync } from 'expo-web-browser'
 import { useToastStore } from '../../../shared/store/toastStore'
 import { useCallSessionStore } from '../../call/store/callSessionStore'
 import { enqueueMusicQuery } from '../../music/api/music'
@@ -11,7 +11,6 @@ jest.mock('../api/listeningLinks', () => ({ fetchDirectLinks: jest.fn() }))
 jest.mock('../../music/api/music', () => ({ enqueueMusicQuery: jest.fn() }))
 
 const listening = { app: 'Spotify', title: 'Águas de Março', artist: 'Elis Regina', started_at: 0 }
-const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
 const onClose = jest.fn()
 const show = () => render(<ListenAlsoSheet listening={listening} onClose={onClose} />)
 
@@ -25,9 +24,9 @@ describe('ListenAlsoSheet', () => {
   it('abre a faixa no serviço; sem link direto, a busca por ela', async () => {
     await show()
     await fireEvent.press(screen.getByRole('menuitem', { name: 'Ouvir no Deezer' }))
-    await waitFor(() => expect(openURL).toHaveBeenCalledWith('https://www.deezer.com/track/1'))
+    await waitFor(() => expect(openBrowserAsync).toHaveBeenCalledWith('https://www.deezer.com/track/1', expect.anything()))
     await fireEvent.press(screen.getByRole('menuitem', { name: 'Ouvir no YouTube' }))
-    await waitFor(() => expect(openURL).toHaveBeenLastCalledWith(expect.stringMatching(/^https:\/\/www\.youtube\.com\/results\?search_query=Elis%20Regina/)))
+    await waitFor(() => expect(openBrowserAsync).toHaveBeenLastCalledWith(expect.stringMatching(/^https:\/\/www\.youtube\.com\/results\?search_query=Elis%20Regina/), expect.anything()))
   })
 
   it('fora de uma chamada de servidor, explica por que a fila não está disponível', async () => {

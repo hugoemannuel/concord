@@ -157,3 +157,71 @@ func TestRoleIDsByServer(t *testing.T) {
 		t.Fatalf("com cargo: got %v, err = %v", got, err)
 	}
 }
+
+// Cargos com auto_assign são gravados, lidos no snapshot e atribuídos a novos
+// membros humanos na transação de entrada, ignorando bots e cargos fixos/admin.
+func TestAutoAssignDB(t *testing.T) {
+	repo, db, _, server := serverNoBanco(t)
+	ctx := context.Background()
+	human, bot := uuid.NewString(), uuid.NewString()
+	for _, u := range []struct {
+		id    string
+		isBot bool
+	}{{human, false}, {bot, true}} {
+		if _, err := db.Exec(ctx, `INSERT INTO users(id,username,display_name,email,password_hash,is_bot) VALUES($1,$2,$2,$3,'x',$4)`, u.id, "a"+u.id[:8], u.id[:8]+"@teste.dev", u.isBot); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Cleanup(func() { _, _ = db.Exec(ctx, `DELETE FROM users WHERE id IN ($1,$2)`, human, bot) })
+
+	novato := &Role{ServerID: server, Name: "Novato", AutoAssign: true}
+	comunidade := &Role{ServerID: server, Name: "Comunidade", AutoAssign: false}
+	for _, r := range []*Role{novato, comunidade} {
+		if err := repo.Create(ctx, r); err != nil {
+			t.Fatal(err)
+		}
+	}
+	comunidade.AutoAssign = true
+	if err := repo.Update(ctx, comunidade); err != nil {
+		t.Fatal(err)
+	}
+	snap, err := permission.PermissionRepository(db).LoadSnapshot(ctx, server)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !snap.Roles[novato.ID].AutoAssign || !snap.Roles[comunidade.ID].AutoAssign || snap.Everyone.AutoAssign {
+		t.Fatal("o snapshot de permissões não trouxe o auto_assign corretamente")
+	}
+
+	for _, uid := range []string{human, bot} {
+		tx, err := db.Begin(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO server_members(server_id,user_id,role) VALUES($1,$2,'member')`, server, uid); err != nil {
+			_ = tx.Rollback(ctx)
+			t.Fatal(err)
+		}
+		if err := repo.AssignAutoRoles(ctx, tx, server, uid); err != nil {
+			_ = tx.Rollback(ctx)
+			t.Fatal(err)
+		}
+		// Segunda chamada garante idempotência.
+		if err := repo.AssignAutoRoles(ctx, tx, server, uid); err != nil {
+			_ = tx.Rollback(ctx)
+			t.Fatal(err)
+		}
+		if err := tx.Commit(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	humanRoles, err := repo.MemberRoleIDs(ctx, server, human)
+	if err != nil || len(humanRoles) != 2 {
+		t.Fatalf("humano: esperava 2 cargos automáticos, got %v (err=%v)", humanRoles, err)
+	}
+	botRoles, err := repo.MemberRoleIDs(ctx, server, bot)
+	if err != nil || len(botRoles) != 0 {
+		t.Fatalf("bot: esperava 0 cargos automáticos, got %v (err=%v)", botRoles, err)
+	}
+}

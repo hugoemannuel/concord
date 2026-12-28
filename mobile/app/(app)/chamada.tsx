@@ -8,19 +8,28 @@ import { callController } from '../../src/features/call/lib/callRuntime'
 import { LiveCamera } from '../../src/features/call/lib/livekitCamera'
 import { LiveScreen } from '../../src/features/call/lib/livekitScreen'
 import { useAuthStore } from '../../src/features/auth/store/authStore'
+import { GuestVisitView } from '../../src/features/guests/components/GuestVisitView'
+import { useGuestMedia } from '../../src/features/guests/hooks/useGuestMedia'
+import { useCallVisit } from '../../src/features/guests/hooks/useGuestVisits'
+import { useGoBack } from '../../src/shared/hooks/useGoBack'
 
 export default function CallRoute() {
   const router = useRouter()
+  const goBack = useGoBack()
   const meId = useAuthStore((s) => s.user?.id)
+  const visit = useCallVisit()
+  const guestMedia = useGuestMedia()
 
   // A chamada acabou (ou nunca existiu): não deixa uma tela vazia aberta.
   useCloseWhen(useCallOver())
   // Fora daqui só a miniatura continua assistindo.
   useEffect(() => () => callController.keepMainScreen(), [])
 
+  // Visitante com conta: só o que o convite deu, sem as ações do servidor.
+  if (visit) return <GuestVisitView visit={visit} media={guestMedia} onBack={goBack} />
   return (
     <CallScreen
-      onBack={() => router.back()}
+      onBack={goBack}
       onLeave={() => void callController.leave()}
       onOpenSettings={() => void Linking.openSettings()}
       onToggleShare={() => void callController.toggleScreenShare()}

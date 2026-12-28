@@ -2012,8 +2012,9 @@ Todas opcionais; os padrões e comentários estão no `backend/.env.example`.
 ### Quando o YouTube recusa o servidor
 
 O YouTube às vezes recusa o endereço de uma VPS ("Sign in to confirm you're not a bot" no
-log). Aí o Maestro procura a mesma música no SoundCloud e só toca se nome, versão e duração
-baterem; sem uma gravação igual, avisa que não deu. Não precisa configurar nada.
+log). Aí o Maestro procura a mesma música no SoundCloud e só toca se artista, nome, versão e
+duração baterem; sem uma gravação igual, avisa que não deu. Não precisa configurar nada. Para
+medir quantas ele acha: `TestMedeSegundaFonte` ([ADR 0153](adr/0153-maestro-segunda-fonte.md)).
 
 ### Cookies do YouTube Premium (opcional, 256 kbps)
 

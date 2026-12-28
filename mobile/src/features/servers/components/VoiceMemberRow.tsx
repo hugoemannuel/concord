@@ -9,6 +9,8 @@ import { LiveTag } from '../../call/components/LiveTag'
 import { UserAudioSheet } from '../../call/components/UserAudioSheet'
 import type { VoiceRosterMember } from '../../call/lib/voiceRoster'
 import { useSpeakingStore } from '../../call/store/speakingStore'
+import { GuestBadge } from '../../guests/components/GuestBadge'
+import { GUEST_COPY } from '../../guests/lib/guestCopy'
 import { useOpenProfile } from '../../profile/hooks/useOpenProfile'
 
 /** O ícone que mostra o estado da voz: ensurdecido pesa mais que silenciado; o do servidor fica em vermelho. */
@@ -30,7 +32,8 @@ export function VoiceMemberRow({ member, channelId, serverId }: { member: VoiceR
   const speaking = useSpeakingStore((s) => s.speaking.includes(member.id))
   const arrived = useRecentArrival(channelId, member.id)
   const icon = voiceIcon(member)
-  const label = [member.display_name, arrived && 'chegou', speaking && 'falando', icon?.label, member.live && 'ao vivo'].filter(Boolean).join(', ')
+  // A linha é lida de uma vez: os selos e o ícone entram no rótulo.
+  const label = [member.display_name, member.guest && GUEST_COPY.badge, arrived && 'chegou', speaking && 'falando', icon?.label, member.live && 'ao vivo'].filter(Boolean).join(', ')
   return (
     <>
       <Pressable
@@ -45,9 +48,12 @@ export function VoiceMemberRow({ member, channelId, serverId }: { member: VoiceR
         <Text style={[styles.name, speaking && styles.nameSpeaking]} numberOfLines={1}>
           {member.display_name}
         </Text>
-        <ArrivalBadge channelId={channelId} userId={member.id} />
-        {member.live ? <LiveTag /> : null}
-        {icon ? <Ionicons name={icon.name} size={14} color={icon.color} /> : null}
+        {member.guest ? <GuestBadge /> : null}
+        <View style={styles.badges}>
+          <ArrivalBadge channelId={channelId} userId={member.id} />
+          {member.live ? <LiveTag /> : null}
+          {icon ? <Ionicons name={icon.name} size={14} color={icon.color} /> : null}
+        </View>
       </Pressable>
       {open ? <UserAudioSheet user={member} serverId={serverId} onClose={() => setOpen(false)} /> : null}
     </>
@@ -59,6 +65,7 @@ const styles = StyleSheet.create({
   pressed: { backgroundColor: colors.bgAccent },
   ring: { borderRadius: radius.pill, borderWidth: 2, borderColor: 'transparent' },
   speaking: { borderColor: colors.green },
-  name: { flex: 1, color: colors.textSecondary, fontSize: fontSize.sm, fontWeight: '500' },
-  nameSpeaking: { color: colors.textStrong }
+  name: { flexShrink: 1, color: colors.textSecondary, fontSize: fontSize.sm, fontWeight: '500' },
+  nameSpeaking: { color: colors.textStrong },
+  badges: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginLeft: 'auto' }
 })

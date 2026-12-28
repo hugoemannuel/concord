@@ -80,10 +80,7 @@ export function useOverwriteEditor({ serverId, kind, errorMessage, overwrites, p
     const current = selection.current
     if (!current) return false
     const ok = await run(() => remove(current.type, current.id), 'Regras removidas.')
-    if (ok) {
-      setDraft(null)
-      setSelected(null)
-    }
+    if (ok) discard()
     return ok
   }
   const select = (ref: OverwriteTargetRef): void => {
@@ -94,6 +91,11 @@ export function useOverwriteEditor({ serverId, kind, errorMessage, overwrites, p
     setSelected(ref)
     setDraft({ target_type: ref.type, target_id: ref.id, allow: 0, deny: 0 })
     setAdding('')
+  }
+  /** Volta ao que está salvo e solta o alvo escolhido. */
+  const discard = (): void => {
+    setSelected(null)
+    setDraft(null)
   }
   return {
     ...selection,
@@ -108,6 +110,7 @@ export function useOverwriteEditor({ serverId, kind, errorMessage, overwrites, p
     save,
     removeRules,
     select,
-    addTarget
+    addTarget,
+    discard
   }
 }

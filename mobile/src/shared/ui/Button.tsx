@@ -1,8 +1,10 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native'
-import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../theme/tokens'
+import { ActivityIndicator, StyleSheet, Text } from 'react-native'
+import { colors, darkColors, fontSize, MIN_TOUCH, radius, spacing } from '../theme/tokens'
+import { RIPPLE_ON_COLOR, Touchable } from './Touchable'
 
 // contrast: ação principal sem a cor da marca (clara, texto escuro), como no desktop.
-type Variant = 'primary' | 'secondary' | 'danger' | 'contrast'
+// support: o dourado do apoio à Salinha, com texto escuro nos dois temas.
+type Variant = 'primary' | 'secondary' | 'danger' | 'contrast' | 'support'
 
 interface ButtonProps {
   title: string
@@ -19,38 +21,44 @@ const BACKGROUND: Record<Variant, string> = {
   primary: colors.brand,
   secondary: colors.bgAccent,
   danger: colors.redStrong,
-  contrast: colors.textStrong
+  contrast: colors.textStrong,
+  support: colors.yellow
 }
 
 const TEXT: Record<Variant, string> = {
   primary: colors.white,
   secondary: colors.textStrong,
   danger: colors.white,
-  contrast: colors.bgTertiary
+  contrast: colors.bgTertiary,
+  support: darkColors.bgTertiary
+}
+
+// A onda precisa aparecer nos dois temas: o contraste é claro no escuro e escuro no claro.
+const RIPPLE: Record<Variant, string | undefined> = {
+  primary: RIPPLE_ON_COLOR,
+  secondary: undefined,
+  danger: RIPPLE_ON_COLOR,
+  contrast: 'rgba(128, 128, 128, 0.4)',
+  support: undefined
 }
 
 export function Button({ title, label, onPress, variant = 'primary', loading = false, disabled = false }: ButtonProps) {
   const inactive = disabled || loading
   return (
-    <Pressable
-      accessibilityRole="button"
+    <Touchable
       accessibilityLabel={label ?? title}
       accessibilityState={{ disabled: inactive, busy: loading }}
       disabled={inactive}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.button,
-        { backgroundColor: BACKGROUND[variant] },
-        pressed && styles.pressed,
-        inactive && styles.inactive
-      ]}
+      ripple={RIPPLE[variant]}
+      style={[styles.button, { backgroundColor: BACKGROUND[variant] }, inactive && styles.inactive]}
     >
       {loading ? (
         <ActivityIndicator color={TEXT[variant]} />
       ) : (
         <Text style={[styles.title, { color: TEXT[variant] }]}>{title}</Text>
       )}
-    </Pressable>
+    </Touchable>
   )
 }
 
@@ -59,10 +67,12 @@ const styles = StyleSheet.create({
     minHeight: MIN_TOUCH,
     borderRadius: radius.md,
     paddingHorizontal: spacing.lg,
+    // Com letra grande o texto quebra em linhas e o botão cresce junto.
+    paddingVertical: spacing.sm,
+    maxWidth: '100%',
     alignItems: 'center',
     justifyContent: 'center'
   },
-  title: { fontSize: fontSize.md, fontWeight: '600' },
-  pressed: { opacity: 0.85 },
+  title: { fontSize: fontSize.md, fontWeight: '600', textAlign: 'center' },
   inactive: { opacity: 0.5 }
 })

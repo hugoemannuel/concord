@@ -1,15 +1,30 @@
-import { fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { useUnreadStore } from '../../chat/store/unreadStore'
+import * as rowLabel from '../lib/channelRowLabel'
 import type { Channel } from '../api/channels'
 import { topicFixture } from '../../topics/lib/topicFixture'
 import { useTopicsStore } from '../../topics/store/topicsStore'
 import { ChannelList } from './ChannelList'
 import { useVoiceListStore } from '../../call/store/voiceListStore'
+import { useAuthStore } from '../../auth/store/authStore'
+import { useChannelEditorStore } from '../store/channelEditorStore'
+import { collapsedCategoriesPref } from '../store/collapsedCategoriesPref'
+import { hideMutedPref } from '../store/hideMutedPref'
+import { useServerMembersStore } from '../store/serverMembersStore'
+import { useServerRolesStore } from '../store/serverRolesStore'
+import { useServersStore } from '../store/serversStore'
 import { useNotifySettingsStore } from '../../notifications/store/notifySettingsStore'
 
 const mockPush = jest.fn()
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
 jest.mock('react-native-safe-area-context', () => ({ ...jest.requireActual('react-native-safe-area-context'), useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
+jest.mock('../api/members', () => ({ getServerDetail: jest.fn(() => new Promise(() => {})) }))
+jest.mock('../api/roles', () => ({ listServerRoles: jest.fn(() => new Promise(() => {})) }))
 jest.mock('../../events/api/events', () => ({ fetchEvents: jest.fn(() => Promise.resolve([])), fetchGoing: jest.fn(), sendRsvp: jest.fn(), eventBannerUrl: jest.fn() }))
+
+const channelRowLabel = jest.spyOn(rowLabel, 'channelRowLabel')
+
+beforeEach(() => useUnreadStore.getState().reset())
 
 const ch = (id: string, name: string, type: Channel['type']): Channel => ({
   id,
@@ -84,9 +99,30 @@ describe('ChannelList', () => {
     expect(screen.getByLabelText('Caio, ensurdecido')).toBeOnTheScreen()
   })
 
-  it('canal com mensagem não lida ganha o ponto; os outros não', async () => {
-    await render(<ChannelList {...base} channels={[ch('t1', 'geral', 'text'), ch('t2', 'avisos', 'text')]} unreadChannels={{ t2: 4 }} />)
-    expect(screen.getAllByLabelText('Mensagens não lidas')).toHaveLength(1)
+  // Regressão: o leitor de tela não dizia quais canais tinham mensagem nova.
+  it('canal com mensagem não lida ganha o selo e o leitor de tela diz quantas; os outros não', async () => {
+    useUnreadStore.setState({ byChannel: { t2: 4 }, mentionsByChannel: {} })
+    await render(<ChannelList {...base} channels={[ch('t1', 'geral', 'text'), ch('t2', 'avisos', 'text')]} />)
+    expect(screen.getByRole('button', { name: 'avisos, 4 mensagens não lidas' })).toBeOnTheScreen()
+    expect(screen.getByRole('button', { name: 'geral' })).toBeOnTheScreen()
+    await act(async () => useUnreadStore.setState({ mentionsByChannel: { t1: 1 } }))
+    expect(screen.getByRole('button', { name: 'geral, 1 menção' })).toBeOnTheScreen()
+  })
+
+  // Regressão: qualquer não lida redesenhava a lista inteira.
+  it('mensagem num canal só redesenha a linha dele', async () => {
+    await render(<ChannelList {...base} channels={channels} />)
+    const before = channelRowLabel.mock.calls.length
+    await act(async () => useUnreadStore.setState({ byChannel: { t1: 1 } }))
+    expect(channelRowLabel.mock.calls.slice(before).map(([channel]) => (channel as Channel).id)).toEqual(['t1'])
+  })
+
+  it('ainda carregando: mostra que está carregando; puxar para baixo lê de novo', async () => {
+    const onRetry = jest.fn().mockResolvedValue(undefined)
+    await render(<ChannelList {...base} channels={[]} loading onRetry={onRetry} />)
+    expect(screen.getByLabelText('Carregando')).toBeOnTheScreen()
+    await act(async () => screen.getByTestId('lista-de-canais').props.refreshControl.props.onRefresh())
+    expect(onRetry).toHaveBeenCalledTimes(1)
   })
 
   it('falha ao carregar os canais: oferece tentar de novo', async () => {
@@ -96,9 +132,10 @@ describe('ChannelList', () => {
     expect(onRetry).toHaveBeenCalled()
   })
 
-  it('sino do servidor abre as notificações; canal silenciado esmaece e não mostra o ponto', async () => {
+  it('sino do servidor abre as notificações; canal silenciado esmaece e não mostra o selo', async () => {
     useNotifySettingsStore.setState({ servers: {}, channels: { t1: { muted: true, muted_until: null, level: 'all', suppress_everyone: false } }, modal: null })
-    await render(<ChannelList {...base} serverId="s" channels={channels} unreadChannels={{ t1: 3 }} />)
+    useUnreadStore.setState({ byChannel: { t1: 3 } })
+    await render(<ChannelList {...base} serverId="s" channels={channels} />)
     expect(screen.getByRole('button', { name: 'geral, silenciado' })).toBeOnTheScreen()
     await fireEvent.press(screen.getByRole('button', { name: 'Notificações do servidor' }))
     expect(useNotifySettingsStore.getState().modal).toEqual({ serverId: 's', name: 'BH RX' })
@@ -123,6 +160,72 @@ describe('ChannelList', () => {
   })
 })
 
+describe('ChannelList: recolher e ocultar', () => {
+  const layout = {
+    categories: [
+      { id: 'jogos', name: 'Jogos', position: 0 },
+      { id: 'casa', name: 'Casa', position: 1 }
+    ],
+    channels: [
+      { channel_id: 't1', category_id: 'casa', position: 0, synced: false },
+      { channel_id: 'v1', category_id: 'jogos', position: 0, synced: true }
+    ]
+  }
+  const list = (extra = {}) => render(<ChannelList {...base} serverId="s" channels={channels} layout={layout} {...extra} />)
+  beforeEach(() => {
+    useAuthStore.setState({ user: { id: 'eu' } as never })
+    useNotifySettingsStore.getState().reset()
+    useUnreadStore.getState().reset()
+    collapsedCategoriesPref.set('eu', 's', [])
+    hideMutedPref.set('eu', 's', false)
+  })
+
+  it('tocar no título recolhe a categoria; tocar de novo abre', async () => {
+    await list()
+    const title = () => screen.getByRole('button', { name: 'Categoria Jogos' })
+    await fireEvent.press(title())
+    expect(title()).toBeCollapsed()
+    expect(screen.queryByRole('button', { name: 'sala-1' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'geral' })).toBeOnTheScreen()
+    await fireEvent.press(title())
+    expect(screen.getByRole('button', { name: 'sala-1' })).toBeOnTheScreen()
+  })
+
+  it('quem só participa também tem o menu da categoria, sem o de criar canal', async () => {
+    await list()
+    expect(screen.queryByRole('button', { name: 'Criar canal em Jogos' })).toBeNull()
+    await fireEvent(screen.getByRole('button', { name: 'Categoria Jogos' }), 'longPress')
+    expect(useChannelEditorStore.getState().dialog).toEqual({ kind: 'category-menu', serverId: 's', category: layout.categories[0] })
+  })
+
+  it('quem gerencia canais cria um direto na categoria', async () => {
+    await list({ onLongPressCategory: jest.fn() })
+    await fireEvent.press(screen.getByRole('button', { name: 'Criar canal em Casa' }))
+    expect(useChannelEditorStore.getState().dialog).toEqual({ kind: 'create-channel', serverId: 's', categoryId: 'casa' })
+  })
+
+  it('ocultar canais silenciados: some o silenciado sem nada novo, volta quando chega mensagem', async () => {
+    useNotifySettingsStore.setState({ servers: {}, channels: { t1: { muted: true, muted_until: null, level: 'all', suppress_everyone: false } } })
+    await list()
+    expect(screen.getByRole('button', { name: /^geral/ })).toBeOnTheScreen()
+    await act(async () => hideMutedPref.set('eu', 's', true))
+    expect(screen.queryByRole('button', { name: /^geral/ })).toBeNull()
+    await act(async () => useUnreadStore.getState().add('t1', 's'))
+    expect(screen.getByRole('button', { name: /^geral/ })).toBeOnTheScreen()
+  })
+
+  it('canal que não segue a categoria: a bola aparece só para quem gerencia canais', async () => {
+    const label = 'Permissões próprias: este canal não segue a categoria'
+    useServersStore.setState({ servers: [{ id: 's', name: 'BH RX', owner_id: 'dono' }], layoutByServer: { s: layout } })
+    useServerMembersStore.setState({ byServer: { s: [{ user_id: 'eu' }, { user_id: 'dono' }] } })
+    useServerRolesStore.setState({ byServer: { s: [{ id: 'e', position: 0, permissions: 0, is_default: true }] } })
+    await list()
+    expect(screen.queryByLabelText(label)).toBeNull()
+    await act(async () => useAuthStore.setState({ user: { id: 'dono' } as never }))
+    expect(screen.getAllByLabelText(label)).toHaveLength(1)
+  })
+})
+
 describe('ChannelList: tópicos e fóruns', () => {
   const fresh = (over = {}) => topicFixture({ parent_id: 't1', last_activity_at: new Date().toISOString(), ...over })
   beforeEach(() => {
@@ -134,7 +237,8 @@ describe('ChannelList: tópicos e fóruns', () => {
   it('os tópicos ativos aparecem embaixo do canal; tocar abre', async () => {
     useTopicsStore.getState().put(fresh({ id: 'a' }))
     useTopicsStore.getState().put(fresh({ id: 'b', name: 'Velho', archived: true }))
-    await render(<ChannelList {...base} channels={channels} unreadChannels={{ a: 2 }} />)
+    useUnreadStore.setState({ byChannel: { a: 2 } })
+    await render(<ChannelList {...base} channels={channels} />)
     expect(screen.queryByRole('button', { name: 'Tópico Velho' })).toBeNull()
     expect(screen.getAllByLabelText('Mensagens não lidas')).toHaveLength(1)
     await fireEvent.press(screen.getByRole('button', { name: 'Tópico Raid de sábado' }))
@@ -144,7 +248,8 @@ describe('ChannelList: tópicos e fóruns', () => {
   it('muitos tópicos: os outros atrás do "Mais"; canal silenciado esmaece e tira o ponto', async () => {
     Array.from({ length: 7 }, (_, i) => useTopicsStore.getState().put(fresh({ id: `x${i}`, name: `Assunto ${i}` })))
     useNotifySettingsStore.setState({ channels: { t1: { muted: true, muted_until: null, level: 'all', suppress_everyone: false } } })
-    await render(<ChannelList {...base} channels={channels} unreadChannels={{ x0: 1 }} />)
+    useUnreadStore.setState({ byChannel: { x0: 1 } })
+    await render(<ChannelList {...base} channels={channels} />)
     expect(screen.getAllByRole('button', { name: /^Tópico Assunto \d, silenciado$/ })).toHaveLength(5)
     expect(screen.queryByLabelText('Mensagens não lidas')).toBeNull()
     await fireEvent.press(screen.getByRole('button', { name: 'Mais 2 tópicos' }))

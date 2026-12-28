@@ -5,12 +5,15 @@ import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { Button } from '../../../shared/ui/Button'
 import { Input } from '../../../shared/ui/Input'
 import { ModalSheet } from '../../../shared/ui/ModalSheet'
-import { joinServerByCode } from '../api/servers'
+import type { UploadFile } from '../../../shared/api/upload'
+import { joinServerByCode, uploadServerIcon } from '../api/servers'
 import { runCreateServer, runJoinServer, type ServerFlowDeps } from '../lib/serverFlows'
 import { useServersStore } from '../store/serversStore'
+import { ServerIconPicker } from './ServerIconPicker'
 
 const deps: ServerFlowDeps = {
   addServer: (name) => useServersStore.getState().addServer(name),
+  setServerIcon: async (serverId, icon) => useServersStore.getState().replaceServer(await uploadServerIcon(serverId, icon)),
   joinServerByCode,
   fetchServers: () => useServersStore.getState().load(),
   success: (text) => showToast(text),
@@ -31,19 +34,21 @@ function useFlow(run: (value: string) => Promise<string | null>, onDone: (server
   return { value, setValue, busy, submit, ready: value.trim().length > 0 && !busy }
 }
 
-/** "Criar ou entrar em um servidor" (o CreateServerModal do desktop; o ícone fica para depois). */
+/** "Criar ou entrar em um servidor" (o CreateServerModal do desktop). */
 export function CreateServerSheet({ onClose, onDone }: { onClose: () => void; onDone: (serverId: string) => void }) {
   const done = (id: string): void => {
     onClose()
     onDone(id)
   }
-  const create = useFlow((name) => runCreateServer(deps, name.trim()), done)
+  const [icon, setIcon] = useState<UploadFile | null>(null)
+  const create = useFlow((name) => runCreateServer(deps, name.trim(), icon), done)
   const join = useFlow((code) => runJoinServer(deps, code), done)
   return (
     <ModalSheet title="Criar ou entrar em um servidor" onClose={onClose}>
       <View style={styles.section}>
         <Text style={styles.muted}>Dê um nome e uma personalidade ao seu novo servidor. Você poderá alterar isso a qualquer momento.</Text>
         <Input label="Nome do servidor" placeholder="Ex: Servidor dos Brothers" value={create.value} onChangeText={create.setValue} onSubmitEditing={() => void create.submit()} returnKeyType="done" maxLength={100} />
+        <ServerIconPicker name={create.value} uri={icon?.uri} disabled={create.busy} onPick={setIcon} onRemove={() => setIcon(null)} />
         <Button title={create.busy ? 'Criando…' : 'Criar servidor'} onPress={() => void create.submit()} disabled={!create.ready} />
       </View>
       <View style={[styles.section, styles.divided]}>

@@ -77,9 +77,9 @@ func TestAdminHandlerCreate(t *testing.T) {
 	if w.Code != http.StatusCreated || src.gotActor != "tech" || src.gotSched.StartsAt != nil || src.gotSched.Duration != time.Hour {
 		t.Fatalf("POST agora = %d %+v", w.Code, src)
 	}
-	w = serveAdmin(src, http.MethodPost, "/api/admin/xp-events", `{"kind":"happy_hour","starts_at":"2026-10-10T22:00:00Z","minutes":180}`)
-	if w.Code != http.StatusCreated || src.gotSched.StartsAt == nil || src.gotSched.Duration != 3*time.Hour {
-		t.Fatalf("POST futuro = %d %+v", w.Code, src)
+	w = serveAdmin(src, http.MethodPost, "/api/admin/xp-events", `{"kind":"maratona","title":"Lançamento do Salinha Oficial","percent":300,"starts_at":"2026-10-10T22:00:00Z","minutes":2880}`)
+	if w.Code != http.StatusCreated || src.gotSched.StartsAt == nil || src.gotSched.Duration != 48*time.Hour || src.gotSched.Title != "Lançamento do Salinha Oficial" || src.gotSched.Percent != 300 {
+		t.Fatalf("POST futuro custom = %d %+v", w.Code, src)
 	}
 	if w := serveAdmin(src, http.MethodPost, "/api/admin/xp-events", `{`); w.Code != http.StatusBadRequest {
 		t.Errorf("JSON inválido = %d", w.Code)
@@ -98,8 +98,8 @@ func TestAdminHandlerCreate(t *testing.T) {
 
 func TestAdminHandlerUpdate(t *testing.T) {
 	src := &fakeAdminSource{}
-	w := serveAdmin(src, http.MethodPatch, "/api/admin/xp-events/7", `{"kind":"weekend","starts_at":"2026-10-10T03:00:00Z","minutes":2880}`)
-	if w.Code != http.StatusOK || src.gotID != 7 || src.gotResch.Kind != KindWeekend || src.gotResch.Duration != 48*time.Hour {
+	w := serveAdmin(src, http.MethodPatch, "/api/admin/xp-events/7", `{"kind":"weekend","title":"Fim de Semana 3x","percent":300,"starts_at":"2026-10-10T03:00:00Z","minutes":4320}`)
+	if w.Code != http.StatusOK || src.gotID != 7 || src.gotResch.Kind != KindWeekend || src.gotResch.Duration != 72*time.Hour || src.gotResch.Title != "Fim de Semana 3x" || src.gotResch.Percent != 300 {
 		t.Fatalf("PATCH = %d %+v", w.Code, src)
 	}
 	if w := serveAdmin(src, http.MethodPatch, "/api/admin/xp-events/abc", `{}`); w.Code != http.StatusBadRequest {

@@ -1,8 +1,10 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
-import { Keyboard, Linking } from 'react-native'
+import { openBrowserAsync } from 'expo-web-browser'
+import { Keyboard } from 'react-native'
 import { useAppUpdateStore } from '../../appUpdate/store/appUpdateStore'
 import { useAuthStore, type User } from '../../auth/store/authStore'
 import type { Aviso } from '../api/avisos'
+import { useApoioStore } from '../../apoio/store/apoioStore'
 import { useRetrospectivaStore } from '../../retrospectiva/store/retrospectivaStore'
 import { useAvisosStore } from '../store/avisosStore'
 import { AnnouncementHost } from './AnnouncementHost'
@@ -26,9 +28,10 @@ beforeEach(() => {
   useAuthStore.setState({ status: 'signedIn', user: account('2026-01-01T12:00:00Z') })
   mockRead.mockResolvedValue([])
   mockMark.mockResolvedValue(undefined)
-  mockFetchAvisos.mockResolvedValue([])
+  mockFetchAvisos.mockResolvedValue({ announcements: [], can_manage: false })
   useAppUpdateStore.setState({ status: 'idle', offer: null })
   useRetrospectivaStore.setState(useRetrospectivaStore.getInitialState(), true)
+  useApoioStore.getState().reset()
 })
 
 describe('AnnouncementHost', () => {
@@ -52,6 +55,19 @@ describe('AnnouncementHost', () => {
     expect(show).toHaveBeenCalled()
     expect(mockMark).toHaveBeenCalledWith('retrospectiva-2026')
     expect(screen.queryByText('Chegou o rank global de servidores')).toBeNull()
+  })
+
+  it('campanha de apoio aberta: Quero apoiar grava, abre a janela e o próximo anúncio espera ela fechar', async () => {
+    mockRead.mockResolvedValue(['rank-global-servidores'])
+    const view = { open: true, closed: false, ends_at: null, top: [], my_position: 0, my_total_cents: 0, can_donate: true, blocked: '' as const }
+    useApoioStore.setState({ view })
+    await render(<AnnouncementHost />)
+    await act(async () => fireEvent.press(await screen.findByText('Quero apoiar')))
+    expect(mockMark).toHaveBeenCalledWith('campanha-apoio-coracao')
+    expect(useApoioStore.getState().open).toBe(true)
+    expect(screen.queryByText('A Salinha agora tem servidores de jogos')).toBeNull()
+    await act(async () => useApoioStore.getState().hide())
+    expect(screen.getByText('A Salinha agora tem servidores de jogos')).toBeOnTheScreen()
   })
 
   it('Ver o rank grava e abre a aba Servidores', async () => {
@@ -109,7 +125,8 @@ describe('AnnouncementHost e a idade da conta', () => {
     expect(screen.getByText('Salinhas em Jogo: jogue contra outros servidores')).toBeOnTheScreen()
     await act(async () => fireEvent.press(screen.getByText('Agora não')))
     expect(screen.getByText('Sua IA agora cria e configura seus servidores')).toBeOnTheScreen()
-    await act(async () => fireEvent.press(screen.getByText('Entendi')))
+    await act(async () => fireEvent.press(screen.getByText('Ver como conectar')))
+    expect(mockPush).toHaveBeenCalledWith('/configuracoes/ia')
     expect(screen.toJSON()).toBeNull()
     expect(mockMark.mock.calls).toEqual([['servidores-de-jogos'], ['salinhas-em-jogo-v2'], ['ia-cria-servidores']])
   })
@@ -129,11 +146,12 @@ describe('AnnouncementHost com aviso do time', () => {
     image_url: '',
     button_label: 'Saber mais',
     button_target: 'app:novidades',
+    created_at: '2026-12-10T00:00:00Z',
     expires_at: '2999-01-01T00:00:00Z'
   }
 
   it('passa na frente do anúncio do app; o botão grava e abre a tela', async () => {
-    mockFetchAvisos.mockResolvedValue([aviso])
+    mockFetchAvisos.mockResolvedValue({ announcements: [aviso], can_manage: false })
     await render(<AnnouncementHost />)
     expect(await screen.findByText('Manutenção hoje')).toBeOnTheScreen()
     expect(screen.queryByText('Chegou o rank global de servidores')).toBeNull()
@@ -145,7 +163,7 @@ describe('AnnouncementHost com aviso do time', () => {
 
   it('não depende da conta: aparece antes de ela chegar e para conta nova', async () => {
     useAuthStore.setState({ user: null })
-    mockFetchAvisos.mockResolvedValue([aviso])
+    mockFetchAvisos.mockResolvedValue({ announcements: [aviso], can_manage: false })
     await render(<AnnouncementHost />)
     expect(await screen.findByText('Manutenção hoje')).toBeOnTheScreen()
     await act(async () => useAuthStore.getState().setUser(account('2026-12-27T12:00:00Z')))
@@ -167,21 +185,24 @@ describe('AnnouncementHost com aviso do time', () => {
   })
 
   it('link abre no navegador; tela que o celular não tem fica só com o Entendi', async () => {
-    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined as never)
-    mockFetchAvisos.mockResolvedValue([
-      { ...aviso, button_target: 'https://exemplo.com' },
-      { ...aviso, id: 'a2', title: 'Vote', button_target: 'app:propostas' }
-    ])
+    const openURL = jest.mocked(openBrowserAsync)
+    mockFetchAvisos.mockResolvedValue({
+      announcements: [
+        { ...aviso, button_target: 'https://exemplo.com' },
+        { ...aviso, id: 'a2', title: 'Vote', button_target: 'app:outra-tela' }
+      ],
+      can_manage: false
+    })
     await render(<AnnouncementHost />)
     await act(async () => fireEvent.press(await screen.findByText('Saber mais')))
-    expect(openURL).toHaveBeenCalledWith('https://exemplo.com')
+    expect(openURL).toHaveBeenCalledWith('https://exemplo.com', expect.anything())
     expect(screen.getByText('Vote')).toBeOnTheScreen()
     expect(screen.queryByText('Saber mais')).toBeNull()
   })
 
   it('com o teclado aberto, espera', async () => {
     jest.spyOn(Keyboard, 'isVisible').mockReturnValue(true)
-    mockFetchAvisos.mockResolvedValue([aviso])
+    mockFetchAvisos.mockResolvedValue({ announcements: [aviso], can_manage: false })
     await render(<AnnouncementHost />)
     await act(async () => {})
     expect(screen.queryByText('Manutenção hoje')).toBeNull()

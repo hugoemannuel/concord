@@ -16,12 +16,13 @@ describe('nextAviso', () => {
 describe('resolveTarget', () => {
   it('telas que o celular tem e link https', () => {
     expect(resolveTarget('app:servidores')).toEqual({ kind: 'route', path: '/ranking?aba=servidores' })
+    expect(resolveTarget('app:propostas')).toEqual({ kind: 'route', path: '/propostas' })
     expect(resolveTarget('app:novidades')).toEqual({ kind: 'route', path: '/novidades' })
     expect(resolveTarget('app:apoio')).toEqual({ kind: 'apoio' })
     expect(resolveTarget('https://exemplo.com')).toEqual({ kind: 'url', url: 'https://exemplo.com' })
   })
 
-  it('sem botão, tela que o celular não tem (Propostas) ou esquema perigoso: nada', () => {
-    for (const t of ['', 'app:propostas', 'javascript:alert(1)', 'http://exemplo.com']) expect(resolveTarget(t)).toBeNull()
+  it('sem botão, tela que o celular não conhece ou esquema perigoso: nada', () => {
+    for (const t of ['', 'app:outra-tela', 'javascript:alert(1)', 'http://exemplo.com']) expect(resolveTarget(t)).toBeNull()
   })
 })

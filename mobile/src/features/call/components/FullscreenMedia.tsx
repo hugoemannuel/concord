@@ -19,13 +19,15 @@ interface FullscreenMediaProps {
 }
 
 const ACTIVATE = [{ name: 'activate' as const }]
+/** Uma mídia só: arrastar para o lado não troca. */
+const ALONE = { prev: false, next: false }
 
-/** Transmissão ou câmera em tela cheia: pinça e duplo toque dão zoom, um toque mostra ou esconde os botões. */
+/** Transmissão ou câmera em tela cheia: pinça e duplo toque dão zoom, um toque mostra ou esconde os botões e arrastar para cima ou para baixo sai. */
 export function FullscreenMedia({ name, onClose, controls, touchLayer, children }: FullscreenMediaProps) {
   const { size, onLayout } = useLayoutSize()
   const [bare, setBare] = useState(false)
   const toggle = (): void => setBare((now) => !now)
-  const zoom = useZoomGestures({ ...size, viewWidth: size.width, viewHeight: size.height }, toggle)
+  const zoom = useZoomGestures({ ...size, viewWidth: size.width, viewHeight: size.height }, { onTap: toggle, onClose, neighbors: ALONE, onSwipe: () => {} })
   const { zoomBy } = zoom
   const locked = touchLayer !== undefined
   const resetZoom = useRef(() => {})

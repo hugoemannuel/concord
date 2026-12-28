@@ -50,7 +50,7 @@ export function BarChart(props: BarChartProps) {
       </Pressable>
       <View style={styles.labels} importantForAccessibility="no-hide-descendants">
         {bars.filter((_, i) => i % labelEvery === 0).map((bar) => (
-          <Text key={bar.label} style={styles.label}>
+          <Text key={bar.label} maxFontSizeMultiplier={1.3} style={styles.label}>
             {bar.label}
           </Text>
         ))}

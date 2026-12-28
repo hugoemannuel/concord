@@ -17,13 +17,15 @@ export const CATEGORIES = [
   {
     id: 'conta',
     title: 'Configurações de conta',
-    description: 'Conta, perfis, aparência, áudio, notificações e app desktop.',
+    description: 'Conta, perfis, aparência, áudio, notificações, pontos e app desktop.',
     articles: [
       { slug: 'minha-conta-e-seguranca', title: 'Minha conta e segurança' },
       { slug: 'perfis', title: 'Perfis' },
       { slug: 'aparencia-e-temas', title: 'Aparência e temas' },
       { slug: 'voz-video-e-atalhos', title: 'Voz, vídeo e atalhos' },
       { slug: 'notificacoes-e-privacidade', title: 'Notificações e privacidade' },
+      { slug: 'pontos-e-presentes', title: 'Pontos, recarga e presentes' },
+      { slug: 'ia-bots-e-plugins', title: 'IA, bots e plugins' },
       { slug: 'aplicativo-desktop', title: 'Aplicativo no desktop' }
     ]
   },
@@ -36,7 +38,20 @@ export const CATEGORIES = [
       { slug: 'canais-e-categorias', title: 'Canais e categorias' },
       { slug: 'cargos-e-permissoes', title: 'Cargos e permissões' },
       { slug: 'membros-convites-e-moderacao', title: 'Membros, convites e moderação' },
+      { slug: 'eventos-do-servidor', title: 'Eventos do servidor' },
       { slug: 'eventos-bots-e-plugins', title: 'Eventos, bots, webhooks e plugins' }
+    ]
+  },
+  {
+    id: 'diversao',
+    title: 'Jogos, níveis e diversão',
+    description: 'XP, conquistas, rank, música, palpites e partidas entre servidores.',
+    articles: [
+      { slug: 'niveis-xp-e-conquistas', title: 'Níveis, XP e conquistas' },
+      { slug: 'rank-global', title: 'Rank global' },
+      { slug: 'musica-na-call', title: 'Música na call com o Maestro' },
+      { slug: 'salinhas-em-jogo', title: 'Salinhas em Jogo' },
+      { slug: 'palpites-nas-lives', title: 'Palpites nas lives' }
     ]
   }
 ]

@@ -1,4 +1,5 @@
 import config from '../app.config'
+import { incomingLink } from '../src/features/links/lib/incomingLink'
 
 describe('app.config (voz)', () => {
   it('declara as permissões de áudio e o serviço em primeiro plano de microfone', () => {
@@ -21,6 +22,29 @@ describe('app.config (voz)', () => {
   it('registra os plugins nativos do LiveKit e do WebRTC', () => {
     const names = (config.plugins ?? []).map((p) => (Array.isArray(p) ? p[0] : p))
     expect(names).toEqual(expect.arrayContaining(['@livekit/react-native-expo-plugin', '@config-plugins/react-native-webrtc']))
+  })
+
+  it('os links do site que o Android entrega ao app são os que ele sabe abrir', () => {
+    const rest: Record<string, string> = {
+      '/convite/': 'K7P2QX9M',
+      '/visitante/': 'a'.repeat(43),
+      '/bots/': '11111111-2222-4333-8444-555555555555/adicionar',
+      '/aviso/': 'a1',
+      '/autorizar': '?client_id=x',
+      '/verify-email': '?token=t',
+      '/reset-password': '?token=t'
+    }
+    const [filter] = config.android?.intentFilters ?? []
+    expect(filter.autoVerify).toBe(true)
+    const data = filter.data as { host: string; pathPrefix: string }[]
+    expect(data.map((d) => d.pathPrefix).sort()).toEqual(Object.keys(rest).sort())
+    for (const { host, pathPrefix } of data) {
+      expect(incomingLink(`https://${host}${pathPrefix}${rest[pathPrefix]}`, 'http://localhost:8080')).not.toBeNull()
+    }
+  })
+
+  it('carimba a hora do build (o "Você está aqui" das Novidades depende dela)', () => {
+    expect(Date.parse(String(config.extra?.builtAt))).toBeLessThanOrEqual(Date.now())
   })
 
   it('declara POST_NOTIFICATIONS: sem ela o Android 13+ não pergunta nem entrega notificação', () => {

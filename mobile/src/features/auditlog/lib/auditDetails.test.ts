@@ -109,7 +109,8 @@ describe('detalhes do que mudou', () => {
           { field: 'name', before: 'VIP', after: 'Super VIP' },
           { field: 'color', after: 0xff8800 },
           { field: 'hoist', before: false, after: true },
-          { field: 'mentionable', before: false, after: true }
+          { field: 'mentionable', before: false, after: true },
+          { field: 'auto_assign', before: false, after: true }
         ]
       })
     )
@@ -117,7 +118,8 @@ describe('detalhes do que mudou', () => {
       { label: 'Nome', before: 'VIP', after: 'Super VIP' },
       { label: 'Cor', before: 'sem cor', after: '#FF8800' },
       { label: 'Mostrar separado', before: 'Não', after: 'Sim' },
-      { label: 'Qualquer pessoa pode mencionar', before: 'Não', after: 'Sim' }
+      { label: 'Qualquer pessoa pode mencionar', before: 'Não', after: 'Sim' },
+      { label: 'Atribuir a novos membros', before: 'Não', after: 'Sim' }
     ])
   })
 

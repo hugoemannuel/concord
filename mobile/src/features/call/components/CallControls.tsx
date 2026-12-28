@@ -45,6 +45,8 @@ interface CallControlsProps {
   /** Liga ou desliga a transmissão da minha tela; sem ele o botão não aparece. */
   onToggleShare?: () => void
   onLeave: () => void
+  /** Visitante que só ouve: sem o botão do microfone. */
+  listenOnly?: boolean
   /** Abre a mesa de sons; sem ele (chamada de DM) o botão não aparece. */
   onOpenSoundboard?: () => void
 }
@@ -77,7 +79,7 @@ export function CallControls(props: CallControlsProps) {
   const toggleDeafen = useVoiceControlsStore((s) => s.toggleDeafen)
   return (
     <View style={[styles.bar, compact && styles.barCompact]}>
-      <RoundButton compact={compact} icon={mic.off ? 'mic-off' : 'mic'} label={mic.label} active={mic.off} blocked={mic.blocked} onPress={mic.press} />
+      {props.listenOnly ? null : <RoundButton compact={compact} icon={mic.off ? 'mic-off' : 'mic'} label={mic.label} active={mic.off} blocked={mic.blocked} onPress={mic.press} />}
       <RoundButton compact={compact} icon={deafened ? 'volume-mute' : 'headset'} label={deafened ? 'Desensurdecer' : 'Ensurdecer'} active={deafened} onPress={() => void toggleDeafen()} />
       <OptionalButtons {...props} compact={compact} />
       <RoundButton compact={compact} icon="call" label="Sair da chamada" hangup onPress={props.onLeave} />

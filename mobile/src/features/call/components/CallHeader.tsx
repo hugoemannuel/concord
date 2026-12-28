@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { IconButton } from '../../../shared/ui/IconButton'
+import { GuestInviteEntry } from '../../guests/components/GuestInviteEntry'
 import { useMusicStore } from '../../music/store/musicStore'
 import { useCallName, useCallStatus } from '../hooks/useCallStatus'
 import { useCallLockAccessStore } from '../store/callLockAccessStore'
@@ -35,6 +36,7 @@ export function CallHeader({ people, onBack }: { people: number; onBack: () => v
       </View>
       <CallChatButton />
       <CallInviteButton />
+      <GuestInviteEntry />
       <GroupRingButton />
       {hasMusic && serverId ? <IconButton icon="musical-notes" label="Tocando agora" onPress={openMusic} /> : null}
       <CallOptionsButton />
