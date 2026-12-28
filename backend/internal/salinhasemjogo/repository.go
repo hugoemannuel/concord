@@ -19,12 +19,12 @@ func NewRepository(db *pgxpool.Pool) *Repository {
 	return &Repository{db: db}
 }
 
-const matchColumns = `m.id, m.kind, m.server_id, m.channel_id, m.created_by, m.game, m.note,
+const matchColumns = `m.id, m.kind, m.audience, m.server_id, m.channel_id, m.created_by, m.game, m.note,
 	m.starts_at, m.team_size, m.status, m.challenger_server_id, m.created_at, m.origin`
 
 func scanMatch(row pgx.Row) (Match, error) {
 	var m Match
-	err := row.Scan(&m.ID, &m.Kind, &m.ServerID, &m.ChannelID, &m.CreatedBy, &m.Game, &m.Note,
+	err := row.Scan(&m.ID, &m.Kind, &m.Audience, &m.ServerID, &m.ChannelID, &m.CreatedBy, &m.Game, &m.Note,
 		&m.StartsAt, &m.TeamSize, &m.Status, &m.ChallengerServerID, &m.CreatedAt, &m.Origin)
 	return m, err
 }
@@ -64,22 +64,37 @@ func seatRows(m *Match, filled int) []Seat {
 // Create grava a partida e os lugares numa transação.
 func (r *Repository) Create(ctx context.Context, m *Match, filled int) error {
 	return pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `
-			INSERT INTO sej_matches (id, kind, server_id, channel_id, created_by, game, note, starts_at, team_size, origin)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-			m.ID, m.Kind, m.ServerID, m.ChannelID, m.CreatedBy, m.Game, m.Note, m.StartsAt, m.TeamSize, m.Origin); err != nil {
-			return fmt.Errorf("criar partida: %w", err)
-		}
-		for _, s := range seatRows(m, filled) {
-			if _, err := tx.Exec(ctx, `
-				INSERT INTO sej_seats (match_id, side, position, user_id, placeholder, claimed_at)
-				VALUES ($1, $2, $3, $4, $5, CASE WHEN $4::uuid IS NULL THEN NULL ELSE now() END)`,
-				m.ID, s.Side, s.Position, s.UserID, s.Placeholder); err != nil {
-				return fmt.Errorf("criar lugar: %w", err)
-			}
-		}
-		return nil
+		return createMatchTx(ctx, tx, m, filled)
 	})
+}
+
+func createMatchTx(ctx context.Context, tx pgx.Tx, m *Match, filled int) error {
+	if err := insertMatch(ctx, tx, m); err != nil {
+		return err
+	}
+	return insertSeats(ctx, tx, m, filled)
+}
+
+func insertMatch(ctx context.Context, tx pgx.Tx, m *Match) error {
+	if _, err := tx.Exec(ctx, `
+		INSERT INTO sej_matches (id, kind, audience, server_id, channel_id, created_by, game, note, starts_at, team_size, origin)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+		m.ID, m.Kind, m.Audience, m.ServerID, m.ChannelID, m.CreatedBy, m.Game, m.Note, m.StartsAt, m.TeamSize, m.Origin); err != nil {
+		return fmt.Errorf("criar partida: %w", err)
+	}
+	return nil
+}
+
+func insertSeats(ctx context.Context, tx pgx.Tx, m *Match, filled int) error {
+	for _, s := range seatRows(m, filled) {
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO sej_seats (match_id, side, position, user_id, placeholder, claimed_at)
+			VALUES ($1, $2, $3, $4, $5, CASE WHEN $4::uuid IS NULL THEN NULL ELSE now() END)`,
+			m.ID, s.Side, s.Position, s.UserID, s.Placeholder); err != nil {
+			return fmt.Errorf("criar lugar: %w", err)
+		}
+	}
+	return nil
 }
 
 // Get devolve a partida e os lugares (ErrNotFound se não existe).
@@ -120,9 +135,17 @@ func (r *Repository) ListOpen(ctx context.Context, viewerID string, kind Kind, n
 	return collectMatches(r.db.Query(ctx, `
 		SELECT `+matchColumns+` FROM sej_matches m
 		JOIN servers s ON s.id = m.server_id AND s.salinhas_em_jogo
-		WHERE m.status = 'open' AND m.kind = $2 AND m.starts_at > $3
+		WHERE m.status = 'open' AND m.audience = 'network' AND m.kind = $2 AND m.starts_at > $3
 		  AND NOT EXISTS (SELECT 1 FROM server_bans b WHERE b.server_id = m.server_id AND b.user_id = $1)
 		ORDER BY m.starts_at LIMIT 100`, viewerID, kind, now))
+}
+
+// ListServer: as vagas internas abertas e futuras de um servidor.
+func (r *Repository) ListServer(ctx context.Context, serverID string, now time.Time) ([]Match, error) {
+	return collectMatches(r.db.Query(ctx, `
+		SELECT `+matchColumns+` FROM sej_matches m
+		WHERE m.server_id = $1 AND m.audience = 'server' AND m.status = 'open' AND m.starts_at > $2
+		ORDER BY m.starts_at LIMIT 100`, serverID, now))
 }
 
 // ListMine: as partidas abertas em que userID tem lugar, até acabar o acesso.
@@ -295,7 +318,7 @@ func (r *Repository) SetOptIn(ctx context.Context, serverID string, on bool) err
 
 // OpenOfServer: as partidas abertas que o servidor publicou.
 func (r *Repository) OpenOfServer(ctx context.Context, serverID string) ([]string, error) {
-	rows, err := r.db.Query(ctx, `SELECT id FROM sej_matches WHERE server_id = $1 AND status = 'open'`, serverID)
+	rows, err := r.db.Query(ctx, `SELECT id FROM sej_matches WHERE server_id = $1 AND audience = 'network' AND status = 'open'`, serverID)
 	if err != nil {
 		return nil, err
 	}

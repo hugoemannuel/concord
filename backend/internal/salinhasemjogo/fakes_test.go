@@ -115,7 +115,19 @@ func (m *memStore) ListOpen(_ context.Context, _ string, kind Kind, now time.Tim
 	defer m.mu.Unlock()
 	out := []Match{}
 	for _, x := range m.matches {
-		if x.Status == statusOpen && x.Kind == kind && x.StartsAt.After(now) && m.optIn[x.ServerID] {
+		if x.Status == statusOpen && x.Audience == AudienceNetwork && x.Kind == kind && x.StartsAt.After(now) && m.optIn[x.ServerID] {
+			out = append(out, *x)
+		}
+	}
+	return out, nil
+}
+
+func (m *memStore) ListServer(_ context.Context, serverID string, now time.Time) ([]Match, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := []Match{}
+	for _, x := range m.matches {
+		if x.ServerID == serverID && x.Audience == AudienceServer && x.Status == statusOpen && x.StartsAt.After(now) {
 			out = append(out, *x)
 		}
 	}
@@ -279,7 +291,7 @@ func (m *memStore) OpenOfServer(_ context.Context, serverID string) ([]string, e
 	defer m.mu.Unlock()
 	out := []string{}
 	for id, x := range m.matches {
-		if x.ServerID == serverID && x.Status == statusOpen {
+		if x.ServerID == serverID && x.Audience == AudienceNetwork && x.Status == statusOpen {
 			out = append(out, id)
 		}
 	}
@@ -291,7 +303,7 @@ func (m *memStore) Views(_ context.Context, matches []Match) ([]MatchView, error
 	out := []MatchView{}
 	for _, x := range matches {
 		_, seats, _ := m.Get(context.Background(), x.ID)
-		v := MatchView{ID: x.ID, Kind: x.Kind, Server: ServerRef{ID: x.ServerID, Name: m.names[x.ServerID]}, Status: x.Status, TeamSize: x.TeamSize}
+		v := MatchView{ID: x.ID, Kind: x.Kind, Audience: x.Audience, Server: ServerRef{ID: x.ServerID, Name: m.names[x.ServerID]}, Status: x.Status, TeamSize: x.TeamSize}
 		for _, s := range seats {
 			v.Seats = append(v.Seats, SeatView{Side: s.Side, Position: s.Position, UserID: s.UserID, Placeholder: s.Placeholder})
 		}
@@ -467,13 +479,14 @@ func (f *fakePoster) in(channelID string) []fakePost {
 // participa (membro edu).
 // "zeca" não é membro de nada; "mau" foi banido da toca.
 type world struct {
-	svc    *Service
-	store  *memStore
-	access *fakeAccess
-	notify *fakeNotify
-	pub    *fakePub
-	poster *fakePoster
-	now    time.Time
+	svc     *Service
+	store   *memStore
+	access  *fakeAccess
+	members fakeMembers
+	notify  *fakeNotify
+	pub     *fakePub
+	poster  *fakePoster
+	now     time.Time
 }
 
 func newWorld() *world {
@@ -482,12 +495,13 @@ func newWorld() *world {
 		banned:  map[string]bool{"toca|mau": true},
 	}
 	w := &world{
-		store:  newMemStore(),
-		access: &fakeAccess{members: members},
-		notify: &fakeNotify{sent: map[string][]string{}},
-		pub:    &fakePub{},
-		poster: &fakePoster{},
-		now:    time.Date(2026, 12, 18, 15, 0, 0, 0, time.UTC),
+		store:   newMemStore(),
+		access:  &fakeAccess{members: members},
+		members: members,
+		notify:  &fakeNotify{sent: map[string][]string{}},
+		pub:     &fakePub{},
+		poster:  &fakePoster{},
+		now:     time.Date(2026, 12, 18, 15, 0, 0, 0, time.UTC),
 	}
 	w.store.optIn = map[string]bool{"toca": true, "cla": true, "fora": false}
 	w.store.names = map[string]string{"toca": "Toca do Mugis", "cla": "Clã do Pão", "fora": "Fora"}

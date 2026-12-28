@@ -17,6 +17,7 @@ type store interface {
 	Create(ctx context.Context, m *Match, filled int) error
 	Get(ctx context.Context, id string) (*Match, []Seat, error)
 	ListOpen(ctx context.Context, viewerID string, kind Kind, now time.Time) ([]Match, error)
+	ListServer(ctx context.Context, serverID string, now time.Time) ([]Match, error)
 	ListMine(ctx context.Context, userID string, now time.Time) ([]Match, error)
 	Claim(ctx context.Context, matchID string, side Side, userID string) (int, error)
 	SetPass(ctx context.Context, matchID, userID, passID string) error
@@ -97,7 +98,7 @@ func NewService(st store, deps Deps) *Service {
 }
 
 // Publish cria a partida. Quem publica precisa ser membro com acesso ao canal de
-// voz, num servidor participante, e ter menos de 3 partidas abertas.
+// voz e ter menos de 3 partidas abertas; a rede exige participação do servidor.
 func (s *Service) Publish(ctx context.Context, userID string, in PublishInput) (*MatchView, error) {
 	in = normalize(in)
 	if err := validate(in, s.now()); err != nil {
@@ -106,7 +107,7 @@ func (s *Service) Publish(ctx context.Context, userID string, in PublishInput) (
 	if err := s.canPublish(ctx, userID, in); err != nil {
 		return nil, err
 	}
-	m := &Match{ID: uuid.NewString(), Kind: in.Kind, ServerID: in.ServerID, ChannelID: in.ChannelID, CreatedBy: userID,
+	m := &Match{ID: uuid.NewString(), Kind: in.Kind, Audience: in.Audience, ServerID: in.ServerID, ChannelID: in.ChannelID, CreatedBy: userID,
 		Game: in.Game, Note: in.Note, StartsAt: in.StartsAt, TeamSize: in.TeamSize, Status: statusOpen, Origin: in.Origin}
 	if err := s.store.Create(ctx, m, in.Filled); err != nil {
 		return nil, err
@@ -117,8 +118,10 @@ func (s *Service) Publish(ctx context.Context, userID string, in PublishInput) (
 }
 
 func (s *Service) canPublish(ctx context.Context, userID string, in PublishInput) error {
-	if err := s.participating(ctx, in.ServerID); err != nil {
-		return err
+	if in.Audience == AudienceNetwork {
+		if err := s.participating(ctx, in.ServerID); err != nil {
+			return err
+		}
 	}
 	ch, err := s.deps.Channels.FindByID(ctx, in.ChannelID)
 	if err != nil || ch.ServerID != in.ServerID || ch.Type != channel.TypeVoice {
@@ -183,11 +186,43 @@ func (s *Service) List(ctx context.Context, userID, kind string) ([]MatchView, e
 	return s.store.Views(ctx, matches)
 }
 
-// Get: a partida, se quem pede não foi banido do servidor que publicou.
+// ListServer: as vagas internas do servidor, só para membros não banidos.
+func (s *Service) ListServer(ctx context.Context, userID, serverID string) ([]MatchView, error) {
+	member, err := s.deps.Members.IsMember(ctx, serverID, userID)
+	if err != nil {
+		return nil, err
+	}
+	if !member {
+		return nil, ErrNotMember
+	}
+	banned, err := s.deps.Members.IsBanned(ctx, serverID, userID)
+	if err != nil {
+		return nil, err
+	}
+	if banned {
+		return nil, ErrNotMember
+	}
+	matches, err := s.store.ListServer(ctx, serverID, s.now())
+	if err != nil {
+		return nil, err
+	}
+	return s.store.Views(ctx, matches)
+}
+
+// Get: a partida, se quem pede tem acesso ao servidor que a publicou.
 func (s *Service) Get(ctx context.Context, userID, id string) (*MatchView, error) {
 	m, _, err := s.store.Get(ctx, id)
 	if err != nil {
 		return nil, err
+	}
+	if m.Audience == AudienceServer {
+		member, err := s.deps.Members.IsMember(ctx, m.ServerID, userID)
+		if err != nil {
+			return nil, err
+		}
+		if !member {
+			return nil, ErrNotFound
+		}
 	}
 	if banned, err := s.deps.Members.IsBanned(ctx, m.ServerID, userID); err != nil || banned {
 		return nil, ErrNotFound

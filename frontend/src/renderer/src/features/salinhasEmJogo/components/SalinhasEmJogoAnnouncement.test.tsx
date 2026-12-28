@@ -6,12 +6,20 @@ import { SalinhasEmJogoAnnouncementContent } from './SalinhasEmJogoAnnouncement'
 vi.mock('../../seasonal/components/NatalAnnouncement', () => ({ default: () => null }))
 
 describe('anúncio do Salinhas em Jogo', () => {
-  const html = renderToStaticMarkup(<SalinhasEmJogoAnnouncementContent titleId="t" onClose={() => {}} onOpen={() => {}} onPublish={() => {}} />)
+  const html = renderToStaticMarkup(
+    <SalinhasEmJogoAnnouncementContent
+      titleId="t"
+      onClose={() => {}}
+      onOpen={() => {}}
+      onPublish={() => {}}
+    />
+  )
 
   it('tem os textos aprovados', () => {
     expect(html).toContain('Salinhas em Jogo: jogue contra outros servidores')
     expect(html).toContain('Publique pelo menu do servidor')
-    expect(html).toContain('O Salinha Bot marca @all no canal.')
+    expect(html).toContain('Nas partidas entre servidores, o Salinha Bot marca @all.')
+    expect(html).toContain('Nas vagas internas, o cartão aparece sem marcar todo mundo.')
     expect(html).toContain('Quem gerencia aceita')
     expect(html).toContain('Dez minutos antes chega o aviso.')
     expect(html).toContain('Seu servidor já participa.')

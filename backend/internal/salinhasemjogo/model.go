@@ -18,6 +18,14 @@ const (
 	KindDuelo Kind = "duelo" // servidor contra servidor
 )
 
+// Audience: onde a partida aparece e quem pode pegar lugar.
+type Audience string
+
+const (
+	AudienceNetwork Audience = "network" // rede de servidores participantes
+	AudienceServer  Audience = "server"  // somente membros do servidor de origem
+)
+
 // Side: o lado do lugar. Nas vagas só existe o A.
 type Side string
 
@@ -54,6 +62,7 @@ const (
 type Match struct {
 	ID                 string
 	Kind               Kind
+	Audience           Audience
 	ServerID           string
 	ChannelID          string
 	CreatedBy          string
@@ -101,6 +110,7 @@ type SeatView struct {
 type MatchView struct {
 	ID          string     `json:"id"`
 	Kind        Kind       `json:"kind"`
+	Audience    Audience   `json:"audience"`
 	Server      ServerRef  `json:"server"`
 	Challenger  *ServerRef `json:"challenger"`
 	ChannelID   string     `json:"channel_id"`
@@ -117,6 +127,7 @@ type MatchView struct {
 // PublishInput é o pedido de POST /salinhas.
 type PublishInput struct {
 	Kind      Kind      `json:"kind"`
+	Audience  Audience  `json:"audience"`
 	ServerID  string    `json:"server_id"`
 	ChannelID string    `json:"channel_id"`
 	Game      string    `json:"game"`
@@ -144,6 +155,7 @@ var (
 	ErrForbidden          = errors.New("você não pode fazer isso nesta partida")
 	ErrTooManyOpen        = errors.New("você já tem 3 partidas abertas")
 	ErrInvalidKind        = errors.New("tipo de partida inválido")
+	ErrInvalidAudience    = errors.New("este tipo de partida não aceita esse alcance")
 	ErrInvalidSize        = errors.New("tamanho do time inválido")
 	ErrInvalidGame        = errors.New("o nome do jogo precisa ter de 1 a 64 caracteres")
 	ErrInvalidNote        = errors.New("o recado pode ter até 200 caracteres")

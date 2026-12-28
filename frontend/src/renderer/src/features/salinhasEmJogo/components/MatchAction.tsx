@@ -23,13 +23,27 @@ function MatchAction({
   switch (action.kind) {
     case 'claim':
       return (
-        <Button variant="contrast" size="lg" loading={busy} onClick={() => actions.claim(match, action.side)}>
-          {match.kind === 'vagas' ? 'Aceitar vaga' : 'Pegar um lugar'}
+        <Button
+          variant="contrast"
+          size="lg"
+          loading={busy}
+          onClick={() => actions.claim(match, action.side)}
+        >
+          {match.audience === 'server'
+            ? 'Entrar no time'
+            : match.kind === 'vagas'
+              ? 'Aceitar vaga'
+              : 'Pegar um lugar'}
         </Button>
       )
     case 'accept':
       return (
-        <Button variant="contrast" size="lg" loading={busy} onClick={() => actions.accept(match, action.serverId)}>
+        <Button
+          variant="contrast"
+          size="lg"
+          loading={busy}
+          onClick={() => actions.accept(match, action.serverId)}
+        >
           Aceitar desafio
         </Button>
       )
@@ -40,16 +54,27 @@ function MatchAction({
             <CheckIcon size={16} />
             Você está nessa
           </span>
-          <Button variant="secondary" size="lg" icon={HeadsetIcon} onClick={() => actions.joinCall(match)}>
+          <Button
+            variant="secondary"
+            size="lg"
+            icon={HeadsetIcon}
+            onClick={() => actions.joinCall(match)}
+          >
             Entrar na call
           </Button>
         </div>
       )
     case 'needsManager':
-      return <p className="text-ds-sm text-secondary">Quem gerencia o seu servidor aceita o desafio. Depois, o time confirma.</p>
+      return (
+        <p className="text-ds-sm text-secondary">
+          Quem gerencia o seu servidor aceita o desafio. Depois, o time confirma.
+        </p>
+      )
     default:
       if (inDetail) {
-        return action.kind === 'full' ? <p className="text-ds-sm font-semibold text-muted">Time completo</p> : null
+        return action.kind === 'full' ? (
+          <p className="text-ds-sm font-semibold text-muted">Time completo</p>
+        ) : null
       }
       return (
         <Link

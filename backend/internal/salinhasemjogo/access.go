@@ -13,6 +13,9 @@ import (
 // é devolvido e o erro sobe; a DM falhar só fica no log (o painel também
 // oferece "Entrar na call").
 func (s *Service) grantAccess(ctx context.Context, m *Match, userID, origin string) error {
+	if m.Audience == AudienceServer {
+		return nil
+	}
 	passID, err := s.deps.Access.IssuePass(ctx, guest.IssueInput{
 		ServerID: m.ServerID, ChannelID: m.ChannelID, UserID: userID, IssuedBy: m.CreatedBy, ExpiresAt: m.endsAt(),
 	})

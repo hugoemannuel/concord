@@ -11,11 +11,20 @@ import (
 func normalize(in PublishInput) PublishInput {
 	in.Game = strings.Join(strings.Fields(in.Game), " ")
 	in.Note = strings.TrimSpace(in.Note)
+	if in.Audience == "" {
+		in.Audience = AudienceNetwork
+	}
 	return in
 }
 
 // validate confere o pedido de publicação contra os limites da spec.
 func validate(in PublishInput, now time.Time) error {
+	if in.Audience != AudienceNetwork && in.Audience != AudienceServer {
+		return ErrInvalidAudience
+	}
+	if in.Audience == AudienceServer && in.Kind != KindVagas {
+		return ErrInvalidAudience
+	}
 	if err := validateSize(in); err != nil {
 		return err
 	}

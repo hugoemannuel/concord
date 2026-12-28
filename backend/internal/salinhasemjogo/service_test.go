@@ -104,6 +104,86 @@ func TestListAndGet(t *testing.T) {
 	}
 }
 
+func TestServerOnlyMatchesStayInsideServer(t *testing.T) {
+	w := newWorld()
+	ctx := context.Background()
+	w.store.optIn["toca"] = false
+	in := PublishInput{
+		Kind: KindVagas, Audience: AudienceServer, ServerID: "toca", ChannelID: "toca:voz",
+		PostChannelID: "toca:texto", Game: "Valorant", StartsAt: w.now.Add(time.Hour), TeamSize: 3,
+	}
+	match, err := w.svc.Publish(ctx, "ana", in)
+	if err != nil {
+		t.Fatalf("publicar internamente sem participação na rede: %v", err)
+	}
+	if match.Audience != AudienceServer {
+		t.Fatalf("alcance = %q, quer %q", match.Audience, AudienceServer)
+	}
+
+	w.store.optIn["toca"] = true
+	if list, err := w.svc.List(ctx, "bia", "vagas"); err != nil || len(list) != 0 {
+		t.Fatalf("partidas internas na lista entre servidores = %v, %v", list, err)
+	}
+	if list, err := w.svc.ListServer(ctx, "caio", "toca"); err != nil || len(list) != 1 || list[0].ID != match.ID {
+		t.Fatalf("lista interna = %v, %v", list, err)
+	}
+	if _, err := w.svc.ListServer(ctx, "bia", "toca"); !errors.Is(err, ErrNotMember) {
+		t.Fatalf("não membro lista a partida: %v", err)
+	}
+	if _, err := w.svc.Get(ctx, "bia", match.ID); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("não membro vê detalhe interno: %v", err)
+	}
+	if err := w.seat("bia", match.ID, ""); !errors.Is(err, ErrNotMember) {
+		t.Fatalf("não membro pega lugar: %v", err)
+	}
+	if err := w.seat("caio", match.ID, ""); err != nil {
+		t.Fatalf("membro pega lugar: %v", err)
+	}
+	if len(w.access.issued) != 0 {
+		t.Fatalf("membro recebeu passe de visitante: %v", w.access.issued)
+	}
+	posts := w.poster.in("toca:texto")
+	if len(posts) != 1 || posts[0].all {
+		t.Fatalf("post interno deve ser local e sem @all: %+v", posts)
+	}
+	if posts := w.poster.in("cla:texto"); len(posts) != 0 {
+		t.Fatalf("post interno vazou a outro servidor: %+v", posts)
+	}
+}
+
+func TestServerOnlyDoesNotCancelWhenServerLeavesNetwork(t *testing.T) {
+	w := newWorld()
+	ctx := context.Background()
+	internal, err := w.svc.Publish(ctx, "ana", PublishInput{
+		Kind: KindVagas, Audience: AudienceServer, ServerID: "toca", ChannelID: "toca:voz",
+		PostChannelID: "toca:texto", Game: "Valorant", StartsAt: w.now.Add(time.Hour), TeamSize: 3,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	external := w.publish(KindVagas, 3, 0)
+	if err := w.svc.SetOptIn(ctx, "ana", "toca", false); err != nil {
+		t.Fatal(err)
+	}
+	if match, _, _ := w.store.Get(ctx, internal.ID); match.Status != statusOpen {
+		t.Fatalf("partida interna encerrada: %s", match.Status)
+	}
+	if match, _, _ := w.store.Get(ctx, external.ID); match.Status != statusCancelled {
+		t.Fatalf("partida entre servidores não encerrada: %s", match.Status)
+	}
+}
+
+func TestServerOnlyRejectsDuels(t *testing.T) {
+	w := newWorld()
+	_, err := w.svc.Publish(context.Background(), "ana", PublishInput{
+		Kind: KindDuelo, Audience: AudienceServer, ServerID: "toca", ChannelID: "toca:voz",
+		Game: "Valorant", StartsAt: w.now.Add(time.Hour), TeamSize: 2,
+	})
+	if !errors.Is(err, ErrInvalidAudience) {
+		t.Fatalf("duelo interno: %v", err)
+	}
+}
+
 func TestCancelEndsAccessAndWarns(t *testing.T) {
 	w := newWorld()
 	ctx := context.Background()
