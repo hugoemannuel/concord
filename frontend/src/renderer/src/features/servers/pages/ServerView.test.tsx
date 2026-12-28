@@ -3,9 +3,13 @@ import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
-// O chatStore de verdade puxa o resto do app (e o áudio).
+// O chatStore e o callStore de verdade puxam o resto do app (e o áudio).
 vi.mock('../../chat/store/chatStore', () => ({
   useChatStore: (sel: (s: unknown) => unknown) => sel({ fetchPresenceFor: () => {} })
+}))
+vi.mock('../../call/store/callStore', () => ({
+  useCallStore: (sel: (s: unknown) => unknown) =>
+    sel({ status: 'idle', type: null, channelId: null, callId: null })
 }))
 // As peças da tela têm testes próprios: aqui importa o que aparece e onde.
 vi.mock('../components/ServerMemberList', () => ({

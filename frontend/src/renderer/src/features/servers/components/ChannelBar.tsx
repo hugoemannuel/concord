@@ -2,8 +2,10 @@ import { useState } from 'react'
 import MembersDrawerButton from '../../navigation/components/MembersDrawerButton'
 import MobileNavButton from '../../navigation/components/MobileNavButton'
 import TopicsButton from '../../topics/components/TopicsButton'
+import { useCallStore } from '../../call/store/callStore'
 import { useUIStore } from '../../../shared/store/uiStore'
 import type { Channel } from '../api/channels'
+import { channelBarInvite, voiceBarCallId } from '../lib/channelBarInvite'
 import { ChannelActions, ChannelTitle } from './ChannelHeaderParts'
 
 /** Voz tem o chat na chamada e fórum é uma lista de posts: neles não há fixadas na barra. */
@@ -25,6 +27,7 @@ function ChannelBar({
   canModerate: boolean
 }): React.JSX.Element {
   const openInviteModal = useUIStore((s) => s.openServerInviteModal)
+  const callId = useCallStore((s) => voiceBarCallId(s, channelId, channel?.type))
   const [pinsOpen, setPinsOpen] = useState(false)
   return (
     <>
@@ -40,7 +43,7 @@ function ChannelBar({
         pinsOpen={pinsOpen}
         onTogglePins={() => setPinsOpen((v) => !v)}
         onClosePins={() => setPinsOpen(false)}
-        invite={canInvite ? { kind: 'server' } : { kind: 'none' }}
+        invite={channelBarInvite(callId, canInvite)}
         onInviteServer={openInviteModal}
         canModerate={canModerate}
       />
