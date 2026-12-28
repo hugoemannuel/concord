@@ -29,6 +29,14 @@ function parse(raw: string | null): Settings {
   )
 }
 
+async function load(): Promise<Settings> {
+  try {
+    return parse(await SecureStore.getItemAsync(KEY))
+  } catch {
+    return {}
+  }
+}
+
 async function save(settings: Settings): Promise<void> {
   const changed = Object.entries(settings).filter(([, audio]) => !isDefault(audio))
   // Sem Keystore o ajuste só vale até fechar o app.
@@ -50,7 +58,7 @@ export const useUserAudioStore = create<UserAudioState>()((set, get) => {
   return {
     settings: {},
     hydrate: async () => {
-      const saved = await SecureStore.getItemAsync(KEY).then(parse).catch(() => ({}))
+      const saved = await load()
       // O que mudou enquanto lia vale mais.
       set((s) => ({ settings: { ...saved, ...s.settings } }))
     },

@@ -62,6 +62,6 @@ it('assistir e parar de assistir avisam o servidor (é de lá que sai quem está
   emitScreens(['u1', 'u2'])
   controller.watchScreen('u1')
   expect(deps.ws.send).toHaveBeenLastCalledWith('call:screen_watch', { call_id: 'c1', sharer_id: 'u1', watching: true })
-  controller.watchScreen(null)
+  controller.stopWatching('u1')
   expect(deps.ws.send).toHaveBeenLastCalledWith('call:screen_watch', { call_id: 'c1', sharer_id: 'u1', watching: false })
 })

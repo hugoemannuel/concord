@@ -13,6 +13,7 @@ import { OfficialIntroHost } from '../../src/features/oficial/components/Officia
 import { RetrospectivaHost } from '../../src/features/retrospectiva/components/RetrospectivaHost'
 import { PublishMatchHost } from '../../src/features/salinhasEmJogo/components/PublishMatchHost'
 import { ReportsSync } from '../../src/features/reports/components/ReportsSync'
+import { LiveMini } from '../../src/features/call/components/LiveMini'
 import { IncomingCallBanner } from '../../src/features/call/components/IncomingCallBanner'
 import { EmailVerifyBanner } from '../../src/features/auth/components/EmailVerifyBanner'
 import { BadgeUnlockToast } from '../../src/features/levels/components/BadgeUnlockToast'
@@ -40,6 +41,8 @@ export default function AppLayout() {
       <EmailVerifyBanner />
       <XpEventBanner />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bgPrimary } }} />
+      {/* A transmissão que eu assisto continua numa miniatura fora da tela da chamada. */}
+      <LiveMini />
       <LevelSceneOverlay />
       <LevelUpBanner />
       <BadgeUnlockToast />

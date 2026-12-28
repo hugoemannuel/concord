@@ -27,4 +27,17 @@ describe('screenShareStore', () => {
     store().reset()
     expect(store()).toMatchObject({ sharers: [], sharing: false, watching: [] })
   })
+
+  it('abrir outra deixa a nova grande; a grande que acaba dá lugar à última; lado a lado continua lado a lado', () => {
+    store().setSharers(['u1', 'u2', 'u3'])
+    store().setWatching(['u1'])
+    store().setWatching(['u1', 'u2'])
+    store().setWatching(['u1', 'u2', 'u3'])
+    expect(store().focused).toBe('u3')
+    store().setSharers(['u1', 'u2'])
+    expect(store().focused).toBe('u2')
+    store().setFocused(null)
+    store().setSharers(['u1'])
+    expect(store().focused).toBeNull()
+  })
 })

@@ -535,11 +535,11 @@ describe('transmissão de tela', () => {
     expect(media.watchScreen).toHaveBeenLastCalledWith('u1', true)
     expect(useScreenShareStore.getState().watching).toEqual(['u1'])
     controller.watchScreen('u2')
-    expect(media.watchScreen).toHaveBeenCalledWith('u1', false)
     expect(media.watchScreen).toHaveBeenLastCalledWith('u2', true)
-    controller.watchScreen(null)
+    expect(useScreenShareStore.getState()).toMatchObject({ watching: ['u1', 'u2'], focused: 'u2' })
+    controller.stopWatching('u2')
     expect(media.watchScreen).toHaveBeenLastCalledWith('u2', false)
-    expect(useScreenShareStore.getState().watching).toEqual([])
+    expect(useScreenShareStore.getState()).toMatchObject({ watching: ['u1'], focused: 'u1' })
   })
 
   it('sair da chamada zera as transmissões', async () => {

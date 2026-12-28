@@ -337,7 +337,7 @@ export function createCallController(deps: ControllerDeps) {
     unbindVolumes()
   }
 
-  return { joinChannel, callDm, joinGroup, connectIfNeeded, acceptIncoming, declineIncoming, leave, applyAudio, followMove, dispose, toggleScreenShare: screen.toggleScreenShare, watchScreen: screen.watchScreen, toggleCamera: camera.toggleCamera, flipCamera: camera.flipCamera }
+  return { joinChannel, callDm, joinGroup, connectIfNeeded, acceptIncoming, declineIncoming, leave, applyAudio, followMove, dispose, toggleScreenShare: screen.toggleScreenShare, watchScreen: screen.watchScreen, stopWatching: screen.stopWatching, keepMainScreen: screen.keepMainScreen, toggleCamera: camera.toggleCamera, flipCamera: camera.flipCamera }
 }
 
 export type CallController = ReturnType<typeof createCallController>

@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router'
+import { useEffect } from 'react'
 import { Linking } from 'react-native'
 import { CallScreen } from '../../src/features/call/components/CallScreen'
 import { useCallOver } from '../../src/features/call/hooks/useCallStatus'
@@ -14,6 +15,8 @@ export default function CallRoute() {
 
   // A chamada acabou (ou nunca existiu): não deixa uma tela vazia aberta.
   useCloseWhen(useCallOver())
+  // Fora daqui só a miniatura continua assistindo.
+  useEffect(() => () => callController.keepMainScreen(), [])
 
   return (
     <CallScreen
@@ -22,6 +25,8 @@ export default function CallRoute() {
       onOpenSettings={() => void Linking.openSettings()}
       onToggleShare={() => void callController.toggleScreenShare()}
       onWatch={(userId) => callController.watchScreen(userId)}
+      onStopWatching={(userId) => callController.stopWatching(userId)}
+      onFullscreen={(tipo, id) => router.push({ pathname: '/tela-cheia', params: { tipo, id } })}
       renderScreen={(userId) => <LiveScreen userId={userId} />}
       onToggleCamera={() => void callController.toggleCamera()}
       onFlipCamera={() => void callController.flipCamera()}

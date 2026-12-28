@@ -2,7 +2,7 @@ import { useAnnouncedLivesStore } from '../store/announcedLivesStore'
 import { useCallNoticeStore } from '../store/callNoticeStore'
 import { useCallSessionStore } from '../store/callSessionStore'
 import { usePublishStore } from '../store/publishStore'
-import { useScreenShareStore } from '../store/screenShareStore'
+import { mainScreen, useScreenShareStore } from '../store/screenShareStore'
 import type { ControllerDeps } from './controllerDeps'
 import { createLiveHold } from './liveHold'
 import { streamBlockReason } from './publishPermissions'
@@ -112,12 +112,25 @@ export function createScreenShareControl(deps: Deps) {
     if (next && callId) await shareSound(callId)
   }
 
-  /** Assiste à transmissão de alguém (null para de assistir). Uma de cada vez. */
-  function watchScreen(userId: string | null): void {
+  /** Assiste à transmissão de alguém, junto com as que já estão abertas. */
+  function watchScreen(userId: string): void {
     const { watching, setWatching } = share()
-    for (const id of watching) if (id !== userId) receive(id, false)
-    if (userId) receive(userId, true)
-    setWatching(userId ? [userId] : [])
+    if (watching.includes(userId)) return
+    receive(userId, true)
+    setWatching([...watching, userId])
+  }
+
+  function stopWatching(...userIds: string[]): void {
+    const { watching, setWatching } = share()
+    userIds.forEach((id) => receive(id, false))
+    setWatching(watching.filter((id) => !userIds.includes(id)))
+  }
+
+  /** Saí da tela da chamada: só a da miniatura continua (as outras param de baixar e de tocar). */
+  function keepMainScreen(): void {
+    const main = mainScreen(share())
+    const others = share().watching.filter((id) => id !== main)
+    if (others.length > 0) stopWatching(...others)
   }
 
   /** Começa ou para de receber uma transmissão e conta ao servidor: é dele que sai o "quem está assistindo" dos outros. */
@@ -130,5 +143,5 @@ export function createScreenShareControl(deps: Deps) {
   /** Perdi o direito de transmitir. */
   const stop = async (): Promise<void> => (share().sharing ? toggleScreenShare() : undefined)
 
-  return { toggleScreenShare, watchScreen, stop, followMedia, forget, dispose: stopAnnounced }
+  return { toggleScreenShare, watchScreen, stopWatching, keepMainScreen, stop, followMedia, forget, dispose: stopAnnounced }
 }

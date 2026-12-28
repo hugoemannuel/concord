@@ -47,7 +47,9 @@ describe('CallScreen: transmissão de tela', () => {
 
   it('quem transmite ganha "Ao vivo · Assistir"; tocar assiste; assistindo mostra a tela e dá para parar', async () => {
     const onWatch = jest.fn()
-    await render(<CallScreen {...props} onWatch={onWatch} renderScreen={(id) => <Text>{`tela de ${id}`}</Text>} />)
+    const onStopWatching = jest.fn()
+    const onFullscreen = jest.fn()
+    await render(<CallScreen {...props} onWatch={onWatch} onStopWatching={onStopWatching} onFullscreen={onFullscreen} renderScreen={(id) => <Text>{`tela de ${id}`}</Text>} />)
     await act(async () => useScreenShareStore.getState().setSharers(['u1']))
     await fireEvent.press(screen.getByRole('button', { name: 'Assistir à tela de Ana' }))
     expect(onWatch).toHaveBeenCalledWith('u1')
@@ -55,7 +57,9 @@ describe('CallScreen: transmissão de tela', () => {
     expect(screen.getByText('tela de u1')).toBeOnTheScreen()
     expect(screen.getByText('Assistindo a Ana')).toBeOnTheScreen()
     await fireEvent.press(screen.getByRole('button', { name: 'Parar de assistir' }))
-    expect(onWatch).toHaveBeenLastCalledWith(null)
+    expect(onStopWatching).toHaveBeenLastCalledWith('u1')
+    await fireEvent.press(screen.getByRole('button', { name: 'Tela cheia' }))
+    expect(onFullscreen).toHaveBeenCalledWith('tela', 'u1')
   })
 
   it('sem como assistir, só mostra "Ao vivo"; eu mesmo não tenho o botão de assistir', async () => {

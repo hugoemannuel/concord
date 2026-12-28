@@ -18,11 +18,12 @@ interface CallTileProps {
   /** Assiste à transmissão dessa pessoa; sem ele (não dá para assistir) fica só o "Ao vivo". */
   onWatch?: (userId: string) => void
   onOpenAudio: (user: CallUser) => void
+  onFullscreen?: (userId: string) => void
   renderCamera?: (userId: string) => ReactNode
 }
 
 /** Uma pessoa na grade, já com o que as stores da chamada dizem dela: fala, mudo, ao vivo, câmera e conexão. */
-export function CallTile({ user, isMe, height, avatarSize, onWatch, onOpenAudio, renderCamera }: CallTileProps) {
+export function CallTile({ user, isMe, height, avatarSize, onWatch, onOpenAudio, onFullscreen, renderCamera }: CallTileProps) {
   const { id, display_name } = user
   const myVoice = useMyVoice()
   const voice = useParticipantsStore((s) => voiceOf(s.voice, id))
@@ -42,6 +43,7 @@ export function CallTile({ user, isMe, height, avatarSize, onWatch, onOpenAudio,
       video={camera ? renderCamera?.(id) : undefined}
       onWatch={onWatch && !isMe && !watching ? () => onWatch(id) : undefined}
       localMuted={localMuted}
+      onFullscreen={camera && renderCamera && onFullscreen ? () => onFullscreen(id) : undefined}
       onOpenAudio={isMe ? undefined : () => onOpenAudio(user)}
       badge={
         <>

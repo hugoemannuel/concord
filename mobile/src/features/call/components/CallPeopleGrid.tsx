@@ -10,11 +10,13 @@ interface CallPeopleGridProps {
   people: CallUser[]
   onWatch?: (userId: string) => void
   onOpenAudio: (user: CallUser) => void
+  /** Abre a câmera de alguém em tela cheia. */
+  onFullscreen?: (userId: string) => void
   renderCamera?: (userId: string) => ReactNode
 }
 
 /** A grade de quem está na chamada, dividindo o espaço que sobrou na tela. */
-export function CallPeopleGrid({ people, onWatch, onOpenAudio, renderCamera }: CallPeopleGridProps) {
+export function CallPeopleGrid({ people, onWatch, onOpenAudio, onFullscreen, renderCamera }: CallPeopleGridProps) {
   const { width, height: windowHeight } = useWindowDimensions()
   const [gridHeight, setGridHeight] = useState(windowHeight * 0.55)
   const meId = useAuthStore((s) => s.user?.id)
@@ -31,7 +33,7 @@ export function CallPeopleGrid({ people, onWatch, onOpenAudio, renderCamera }: C
         columnWrapperStyle={grid.columns > 1 ? styles.row : undefined}
         contentContainerStyle={styles.grid}
         renderItem={({ item }) => (
-          <CallTile user={item} isMe={item.id === meId} height={grid.tileHeight} avatarSize={grid.avatar} onWatch={onWatch} onOpenAudio={onOpenAudio} renderCamera={renderCamera} />
+          <CallTile user={item} isMe={item.id === meId} height={grid.tileHeight} avatarSize={grid.avatar} onWatch={onWatch} onOpenAudio={onOpenAudio} onFullscreen={onFullscreen} renderCamera={renderCamera} />
         )}
       />
     </View>

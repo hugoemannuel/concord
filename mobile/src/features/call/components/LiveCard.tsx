@@ -1,26 +1,36 @@
 import type { ReactNode } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { Button } from '../../../shared/ui/Button'
+import { IconButton } from '../../../shared/ui/IconButton'
 import { ScreenWatchers } from './ScreenWatchers'
 import { StreamAudio } from './StreamAudio'
 
-interface ScreenViewerProps {
+interface LiveCardProps {
   /** Nome de quem transmite. */
   name: string
   userId: string
   onStop: () => void
+  onFullscreen?: () => void
   /** Desenha a transmissão (o componente do LiveKit entra por aqui; nos testes é um falso). */
   renderScreen: (userId: string) => ReactNode
 }
 
-/** A transmissão de tela que estou assistindo, no topo da chamada, com o botão de parar de assistir. */
-export function ScreenViewer({ name, userId, onStop, renderScreen }: ScreenViewerProps) {
+/** A transmissão que estou assistindo, grande, no topo da chamada: quem mais assiste, tela cheia, o som dela e parar. */
+export function LiveCard({ name, userId, onStop, onFullscreen, renderScreen }: LiveCardProps) {
+  const { width, height } = useWindowDimensions()
   return (
-    <View style={styles.box}>
-      {renderScreen(userId)}
-      <View pointerEvents="none" style={styles.watchers}>
-        <ScreenWatchers sharerId={userId} />
+    <View>
+      <View style={[styles.video, { height: Math.min((width * 9) / 16, height * 0.4) }]}>
+        {renderScreen(userId)}
+        <View pointerEvents="none" style={styles.watchers}>
+          <ScreenWatchers sharerId={userId} />
+        </View>
+        {onFullscreen ? (
+          <View style={styles.full}>
+            <IconButton icon="expand" label="Tela cheia" onMedia onPress={onFullscreen} />
+          </View>
+        ) : null}
       </View>
       <View style={styles.bar}>
         <Text style={styles.text} numberOfLines={1}>
@@ -36,8 +46,9 @@ export function ScreenViewer({ name, userId, onStop, renderScreen }: ScreenViewe
 }
 
 const styles = StyleSheet.create({
-  box: { backgroundColor: '#000' },
+  video: { width: '100%', backgroundColor: '#000' },
   watchers: { position: 'absolute', top: spacing.sm, left: spacing.sm },
+  full: { position: 'absolute', right: spacing.xs, bottom: spacing.xs, borderRadius: 8, backgroundColor: 'rgba(0,0,0,0.55)' },
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, padding: spacing.sm, backgroundColor: colors.bgSurface },
   audio: { paddingHorizontal: spacing.sm, backgroundColor: colors.bgSurface },
   text: { flex: 1, color: colors.textStrong, fontSize: fontSize.sm, fontWeight: '600' }

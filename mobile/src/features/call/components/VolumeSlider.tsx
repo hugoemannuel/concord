@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { StyleSheet, Text, View, type AccessibilityActionEvent, type GestureResponderEvent } from 'react-native'
-import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
+import { colors, darkColors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { clampVolume, stepVolume, volumePercent } from '../lib/userVolume'
 
 interface VolumeSliderProps {
@@ -11,6 +11,8 @@ interface VolumeSliderProps {
   max?: number
   /** Silenciado: a barra apaga e mostra 0%, sem perder o volume escolhido. */
   muted?: boolean
+  /** Por cima de vídeo: não segue o tema claro. */
+  onMedia?: boolean
   onChange: (volume: number) => void
 }
 
@@ -19,7 +21,7 @@ const YES = (): boolean => true
 const NO = (): boolean => false
 
 /** Controle de volume de arrastar (ou tocar no ponto), de 5 em 5%; pelo leitor de tela, de 10 em 10%. */
-export function VolumeSlider({ label, value, max = 1, muted = false, onChange }: VolumeSliderProps) {
+export function VolumeSlider({ label, value, max = 1, muted = false, onMedia = false, onChange }: VolumeSliderProps) {
   const [width, setWidth] = useState(0)
   const shown = muted ? 0 : value
   const at = `${(shown / max) * 100}%` as const
@@ -51,7 +53,7 @@ export function VolumeSlider({ label, value, max = 1, muted = false, onChange }:
         </View>
         <View pointerEvents="none" style={[styles.thumb, { left: at }]} />
       </View>
-      <Text style={styles.percent}>{volumePercent(shown)}</Text>
+      <Text style={[styles.percent, onMedia && { color: darkColors.textNormal }]}>{volumePercent(shown)}</Text>
     </View>
   )
 }

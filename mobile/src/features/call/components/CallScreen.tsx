@@ -17,7 +17,7 @@ import { CallHeader } from './CallHeader'
 import { CallNotice } from './CallNotice'
 import { CallPeopleGrid } from './CallPeopleGrid'
 import { JoinRequests } from './JoinRequests'
-import { ScreenViewer } from './ScreenViewer'
+import { LiveStage } from './LiveStage'
 import { UserAudioSheet } from './UserAudioSheet'
 
 interface CallScreenProps {
@@ -26,8 +26,10 @@ interface CallScreenProps {
   onOpenSettings?: () => void
   /** Liga ou desliga a transmissão da minha tela. */
   onToggleShare?: () => void
-  /** Assiste à transmissão de alguém (null para de assistir). */
-  onWatch?: (userId: string | null) => void
+  /** Assiste à transmissão de alguém, para de assistir e abre em tela cheia (transmissão ou câmera). */
+  onWatch?: (userId: string) => void
+  onStopWatching?: (userId: string) => void
+  onFullscreen?: (kind: 'tela' | 'camera', userId: string) => void
   /** Desenha a transmissão (o componente do LiveKit); sem ele não dá para assistir. */
   renderScreen?: (userId: string) => ReactNode
   /** Liga ou desliga a minha câmera e troca entre a da frente e a de trás. */
@@ -38,13 +40,12 @@ interface CallScreenProps {
 }
 
 /** Tela cheia da chamada, no estilo do Discord no celular: tiles grandes de quem está nela, quem fala com anel verde e a barra redonda de controles. */
-export function CallScreen({ onBack, onLeave, onOpenSettings, onToggleShare, onWatch, renderScreen, onToggleCamera, onFlipCamera, renderCamera }: CallScreenProps) {
+export function CallScreen({ onBack, onLeave, onOpenSettings, onToggleShare, onWatch, onStopWatching, onFullscreen, renderScreen, onToggleCamera, onFlipCamera, renderCamera }: CallScreenProps) {
   const people = useCallRoster()
   const serverId = useCallSessionStore((s) => s.serverId)
   const callId = useCallSessionStore((s) => s.callId)
   const xpPauseReason = useMyXpPauseReason()
   const sharing = useScreenShareStore((s) => s.sharing)
-  const watching = useScreenShareStore((s) => s.watching[0] ?? null)
   const cameraOn = useCameraStore((s) => s.on)
   const [audioFor, setAudioFor] = useState<CallUser | null>(null)
   const soundboard = useSoundboardSheet()
@@ -56,10 +57,10 @@ export function CallScreen({ onBack, onLeave, onOpenSettings, onToggleShare, onW
       <JoinRequests />
       {serverId ? <CastigoCallLayer serverId={serverId} callId={callId} /> : null}
       <XpBar pauseReason={xpPauseReason} />
-      {watching && renderScreen ? (
-        <ScreenViewer name={people.find((p) => p.id === watching)?.display_name ?? 'transmissão'} userId={watching} onStop={() => onWatch?.(null)} renderScreen={renderScreen} />
+      {onStopWatching && renderScreen ? (
+        <LiveStage people={people} onStop={onStopWatching} onFullscreen={onFullscreen && ((id) => onFullscreen('tela', id))} renderScreen={renderScreen} />
       ) : null}
-      <CallPeopleGrid people={people} onWatch={onWatch && renderScreen ? onWatch : undefined} onOpenAudio={setAudioFor} renderCamera={renderCamera} />
+      <CallPeopleGrid people={people} onWatch={onWatch && renderScreen ? onWatch : undefined} onOpenAudio={setAudioFor} onFullscreen={onFullscreen && ((id) => onFullscreen('camera', id))} renderCamera={renderCamera} />
       <CallControls sharing={sharing} camera={cameraOn} onToggleCamera={onToggleCamera} onFlipCamera={onFlipCamera} onToggleShare={onToggleShare} onLeave={onLeave} onOpenSoundboard={soundboard.open} />
       {serverId ? <MusicPanel serverId={serverId} /> : null}
       {soundboard.sheet}

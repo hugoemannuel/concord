@@ -4,11 +4,14 @@ import { renderRouter, screen } from 'expo-router/testing-library'
 import { Text } from 'react-native'
 import CallRoute from '../app/(app)/chamada'
 import IncomingCallRoute from '../app/(app)/chamada-recebida'
+import FullscreenRoute from '../app/(app)/tela-cheia'
 import { useAuthStore } from '../src/features/auth/store/authStore'
+import { LiveMini } from '../src/features/call/components/LiveMini'
 import { IncomingCallBanner } from '../src/features/call/components/IncomingCallBanner'
 import { useIncomingCallRoute } from '../src/features/call/hooks/useIncomingCallRoute'
 import { resetCallStores, rig } from '../src/features/call/lib/callController.fakes'
 import { useCallSessionStore } from '../src/features/call/store/callSessionStore'
+import { useScreenShareStore } from '../src/features/call/store/screenShareStore'
 import { useIncomingCallStore } from '../src/features/call/store/incomingCallStore'
 
 // As telas da chamada com o controlador de verdade e a mídia falsa: o que abre, o que fica e o que fecha sozinho.
@@ -21,6 +24,8 @@ jest.mock('../src/features/call/lib/callRuntime', () => ({
 }))
 jest.mock('../src/features/call/lib/livekitCamera', () => ({ LiveCamera: () => null }))
 jest.mock('../src/features/call/lib/livekitScreen', () => ({ LiveScreen: () => null }))
+// O zoom (gestos e reanimated) tem os testes dele; aqui importa o que abre e fecha.
+jest.mock('../src/features/call/components/FullscreenMedia', () => ({ FullscreenMedia: () => null }))
 jest.mock('../src/features/call/lib/sounds/soundPlayer', () => ({ playSound: jest.fn(), stopSound: jest.fn() }))
 jest.mock('expo-secure-store')
 
@@ -34,12 +39,13 @@ function Layout() {
     <>
       <IncomingCallBanner />
       <Stack screenOptions={{ headerShown: false, animation: 'none' }} />
+      <LiveMini />
     </>
   )
 }
 
 const open = (initialUrl = '/') =>
-  renderRouter({ _layout: Layout, index: () => <Text>início</Text>, 'canal/[id]': () => <Text>chat</Text>, chamada: CallRoute, 'chamada-recebida': IncomingCallRoute }, { initialUrl })
+  renderRouter({ _layout: Layout, index: () => <Text>início</Text>, 'canal/[id]': () => <Text>chat</Text>, chamada: CallRoute, 'chamada-recebida': IncomingCallRoute, 'tela-cheia': FullscreenRoute }, { initialUrl })
 
 function start(over: Parameters<typeof rig>[0] = {}) {
   const r = rig({ meId: () => 'me', ...over })
@@ -160,5 +166,45 @@ describe('a tela da chamada', () => {
     await act(async () => router.back())
     await settle()
     expect(screen).toHavePathname('/')
+  })
+})
+
+describe('assistindo a uma transmissão', () => {
+  const watchTwo = async () => {
+    const r = start()
+    await open()
+    await act(async () => mockController.joinChannel({ id: 'ch1', name: 'Geral', serverId: 's1' }))
+    await act(async () => router.push('/chamada'))
+    await act(async () => {
+      r.emitScreens(['u1', 'u2'])
+      mockController.watchScreen('u1')
+      mockController.watchScreen('u2')
+    })
+    return r
+  }
+  const watching = () => useScreenShareStore.getState().watching
+
+  it('sair da tela da chamada deixa só a grande, na miniatura; tocar nela volta, e o X para de assistir', async () => {
+    const { media } = await watchTwo()
+    expect(screen.queryByRole('button', { name: /Voltar para a chamada/ })).toBeNull()
+    await act(async () => router.back())
+    expect(watching()).toEqual(['u2'])
+    expect(media.watchScreen).toHaveBeenLastCalledWith('u1', false)
+    await act(async () => void fireEvent.press(screen.getByRole('button', { name: /Voltar para a chamada/ })))
+    expect(screen).toHavePathname('/chamada')
+    await act(async () => router.back())
+    await act(async () => void fireEvent.press(screen.getByRole('button', { name: 'Parar de assistir' })))
+    expect(watching()).toEqual([])
+    expect(screen.queryByRole('button', { name: /Voltar para a chamada/ })).toBeNull()
+  })
+
+  it('a tela cheia mantém as outras abertas e fecha sozinha quando a transmissão acaba', async () => {
+    const { emitScreens } = await watchTwo()
+    await act(async () => void fireEvent.press(screen.getByRole('button', { name: 'Tela cheia' })))
+    expect(screen).toHavePathname('/tela-cheia')
+    expect(watching()).toEqual(['u1', 'u2'])
+    await act(async () => emitScreens(['u1']))
+    await settle()
+    expect(screen).toHavePathname('/chamada')
   })
 })
