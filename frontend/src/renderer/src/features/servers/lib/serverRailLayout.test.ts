@@ -118,6 +118,19 @@ describe('operações de ordenação e pastas', () => {
       { kind: 'server', server_id: 's3' },
       { kind: 'server', server_id: 's2' }
     ])
+
+    const singleFolder: RailLayoutItem[] = [
+      { kind: 'folder', id: 'f1', name: 'Só um', server_ids: ['s1'] },
+      { kind: 'server', server_id: 's2' }
+    ]
+    expect(placeServerAtTopLevel(singleFolder, 's1', 1)).toEqual([
+      { kind: 'server', server_id: 's1' },
+      { kind: 'server', server_id: 's2' }
+    ])
+    expect(placeServerAtTopLevel(singleFolder, 's1', 2)).toEqual([
+      { kind: 'server', server_id: 's2' },
+      { kind: 'server', server_id: 's1' }
+    ])
   })
 
   it('renameFolder e ungroupFolder renomeiam e desfazem a pasta no lugar', () => {
