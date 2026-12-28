@@ -91,6 +91,14 @@ describe('inAppNotificationFor (aviso com o app aberto, como o Discord)', () => 
     expect(inAppNotificationFor({ message: msg({ ...channel, content: '(@mugis)' }) }, me, null)).not.toBeNull()
   })
 
+  it('menção para @ curto (1 ou 2 caracteres) também avisa sem pegar palavra maior', () => {
+    const channel = { channel_id: 'ch1' }
+    expect(inAppNotificationFor({ message: msg({ ...channel, content: 'oi @a!' }), server_id: 's1' }, { id: 'me', username: 'a' }, null)).not.toBeNull()
+    expect(inAppNotificationFor({ message: msg({ ...channel, content: 'oi @ab.' }), server_id: 's1' }, { id: 'me', username: 'ab' }, null)).not.toBeNull()
+    expect(inAppNotificationFor({ message: msg({ ...channel, content: '@a-b não sou eu' }), server_id: 's1' }, { id: 'me', username: 'a' }, null)).toBeNull()
+    expect(inAppNotificationFor({ message: msg({ ...channel, content: 'x@a.com' }), server_id: 's1' }, { id: 'me', username: 'a' }, null)).toBeNull()
+  })
+
   it('sem texto (anexo, GIF, figurinha) usa uma descrição curta; texto longo é cortado', () => {
     expect(inAppNotificationFor({ message: msg({ conversation_id: 'c1', content: '' }) }, me, null)?.body).toBe('Enviou um anexo')
     const long = 'a'.repeat(300)

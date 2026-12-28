@@ -12,12 +12,13 @@ import (
 
 // Erros de validação do cadastro (400). Mesmas regras da tela de cadastro.
 var (
-	ErrInvalidUsername     = errors.New("username must be 3-32 letters, numbers or _")
-	ErrDisplayNameRequired = errors.New("display name is required")
-	ErrDisplayNameTooLong  = errors.New("display name is too long")
-	ErrDisplayNameInvalid  = errors.New("o nome de exibição não pode ter caracteres invisíveis ou de controle")
-	ErrInvalidEmail        = errors.New("invalid email")
-	ErrPasswordTooShort    = errors.New("password must have at least 8 characters")
+	ErrInvalidUsername      = errors.New("username must be 3-32 letters, numbers or _")
+	ErrInvalidAdminUsername = errors.New("o nome de usuário precisa ter de 1 a 32 letras, números ou _")
+	ErrDisplayNameRequired  = errors.New("display name is required")
+	ErrDisplayNameTooLong   = errors.New("display name is too long")
+	ErrDisplayNameInvalid   = errors.New("o nome de exibição não pode ter caracteres invisíveis ou de controle")
+	ErrInvalidEmail         = errors.New("invalid email")
+	ErrPasswordTooShort     = errors.New("password must have at least 8 characters")
 	// O bcrypt só aceita até 72 bytes (acima disso dava 500).
 	ErrPasswordTooLong = errors.New("Senha muito longa (máx. 72 bytes)")
 )
@@ -38,8 +39,9 @@ func PasswordTooLong(password string) bool {
 var ErrIdentityTaken = errors.New("username or email already in use")
 
 var (
-	usernamePattern = regexp.MustCompile(`^[a-zA-Z0-9_]{3,32}$`)
-	emailPattern    = regexp.MustCompile(`^[^\s@]+@[^\s@]+\.[^\s@]+$`)
+	usernamePattern      = regexp.MustCompile(`^[a-zA-Z0-9_]{3,32}$`)
+	adminUsernamePattern = regexp.MustCompile(`^[a-zA-Z0-9_]{1,32}$`)
+	emailPattern         = regexp.MustCompile(`^[^\s@]+@[^\s@]+\.[^\s@]+$`)
 )
 
 // Registration é o que chega no POST /auth/register.

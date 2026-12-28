@@ -9,7 +9,7 @@ import (
 
 // O "@" precisa abrir o token (começo do texto, espaço ou pontuação de abertura): não vale em e-mail
 // ("x@all.com") nem em link ("x.com/@nome"). Mesma regra de token do @nick do app (lib/mentions.ts).
-var mentionPattern = regexp.MustCompile(`(?i)(?:^|[\s(\[{,;:!?"'])@([a-z0-9_]{3,32})\b`)
+var mentionPattern = regexp.MustCompile(`(?i)(?:^|[\s(\[{,;:!?"'])@([a-z0-9_]{1,32})\b`)
 
 // Palavras que parecem usuário mas são menções em massa (tratadas por message.DetectEveryoneMention).
 var reservedMentions = map[string]bool{"all": true, "here": true, "everyone": true}
