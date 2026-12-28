@@ -1,8 +1,9 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native'
-import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../theme/tokens'
+import { colors, darkColors, fontSize, MIN_TOUCH, radius, spacing } from '../theme/tokens'
 
 // contrast: ação principal sem a cor da marca (clara, texto escuro), como no desktop.
-type Variant = 'primary' | 'secondary' | 'danger' | 'contrast'
+// support: o dourado do apoio à Salinha, com texto escuro nos dois temas.
+type Variant = 'primary' | 'secondary' | 'danger' | 'contrast' | 'support'
 
 interface ButtonProps {
   title: string
@@ -19,14 +20,16 @@ const BACKGROUND: Record<Variant, string> = {
   primary: colors.brand,
   secondary: colors.bgAccent,
   danger: colors.redStrong,
-  contrast: colors.textStrong
+  contrast: colors.textStrong,
+  support: colors.yellow
 }
 
 const TEXT: Record<Variant, string> = {
   primary: colors.white,
   secondary: colors.textStrong,
   danger: colors.white,
-  contrast: colors.bgTertiary
+  contrast: colors.bgTertiary,
+  support: darkColors.bgTertiary
 }
 
 export function Button({ title, label, onPress, variant = 'primary', loading = false, disabled = false }: ButtonProps) {

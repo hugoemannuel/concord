@@ -4,10 +4,10 @@ import { ANNOUNCEMENTS } from './registry'
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }))
 
 /** A fila inteira, na ordem em que a pessoa fecha uma e vê a próxima. */
-function queue(accountCreatedAt?: string): string[] {
+function queue(accountCreatedAt?: string, apoioOpen = false): string[] {
   const seen: string[] = []
   for (;;) {
-    const next = nextAnnouncement(ANNOUNCEMENTS, seen, { retrospectivaOpen: true, accountCreatedAt })
+    const next = nextAnnouncement(ANNOUNCEMENTS, seen, { apoioOpen, retrospectivaOpen: true, accountCreatedAt })
     if (!next) return seen
     seen.push(next.id)
   }
@@ -24,6 +24,11 @@ describe('fila de anúncios por idade da conta', () => {
   it('conta de antes das novidades, ou sem data, vê todos como antes', () => {
     expect(queue('2026-12-10T02:59:59Z')).toEqual(ALL)
     expect(queue(undefined)).toEqual(ALL)
+  })
+
+  it('o apoio entra depois do rank, para qualquer conta, só com a campanha aberta', () => {
+    expect(queue(undefined, true)).toEqual([...ALL.slice(0, 2), 'campanha-apoio-coracao', ...ALL.slice(2)])
+    expect(queue('2027-05-01T12:00:00Z', true)[0]).toBe('campanha-apoio-coracao')
   })
 
   it('a retrospectiva só some para conta criada a partir de 27/12', () => {

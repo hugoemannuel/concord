@@ -1,3 +1,4 @@
+import { ApoioAnnouncement } from '../../apoio/components/ApoioAnnouncement'
 import { CobbleverseAnnouncement } from '../../gameservers/components/CobbleverseAnnouncement'
 import { GameServersAnnouncement } from '../../gameservers/components/GameServersAnnouncement'
 import { MCP_ANNOUNCEMENT_ID, McpAnnouncement } from '../../mcp/components/McpAnnouncement'
@@ -18,6 +19,7 @@ export const ANNOUNCEMENTS: readonly Announcement[] = [
   // Primeiro: só fica aberta por alguns dias. Cada ano usa um id novo.
   { id: 'retrospectiva-2026', Content: RetrospectivaAnnouncement, available: (ctx) => ctx.retrospectivaOpen, news: '2026-12-27' },
   { id: 'rank-global-servidores', Content: ServerRankingAnnouncement, news: '2026-12-10' },
+  { id: 'campanha-apoio-coracao', Content: ApoioAnnouncement, available: (ctx) => ctx.apoioOpen },
   { id: 'servidores-de-jogos', Content: GameServersAnnouncement },
   { id: 'cobbleverse-da-salinha', Content: CobbleverseAnnouncement, news: '2026-12-13' },
   { id: SALINHAS_ANNOUNCEMENT_ID, Content: SalinhasEmJogoAnnouncement },
