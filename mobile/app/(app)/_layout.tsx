@@ -14,6 +14,7 @@ import { OfficialIntroHost } from '../../src/features/oficial/components/Officia
 import { RetrospectivaHost } from '../../src/features/retrospectiva/components/RetrospectivaHost'
 import { PublishMatchHost } from '../../src/features/salinhasEmJogo/components/PublishMatchHost'
 import { ReportsSync } from '../../src/features/reports/components/ReportsSync'
+import { ConnectionBanner } from '../../src/features/connection/components/ConnectionBanner'
 import { EmailVerifyBanner } from '../../src/features/auth/components/EmailVerifyBanner'
 import { BadgeUnlockToast } from '../../src/features/levels/components/BadgeUnlockToast'
 import { BadgesModal } from '../../src/features/levels/components/BadgesModal'
@@ -24,7 +25,6 @@ import { LevelUpBanner } from '../../src/features/levels/components/LevelUpBanne
 import { ServerProfileHost } from '../../src/features/serverprofile/components/ServerProfileHost'
 import { XpEventBanner } from '../../src/features/xpEvents/components/XpEventBanner'
 import { colors } from '../../src/shared/theme/tokens'
-import { OfflineBanner } from '../../src/shared/ui/OfflineBanner'
 import { screenShell } from '../../src/shared/ui/ScreenShell'
 
 // Coluna única como o app web/desktop (ADR 0007): a lista é a tela principal e o canal abre por cima.
@@ -33,7 +33,7 @@ export default function AppLayout() {
   const insets = useSafeAreaInsets()
   return (
     <View style={{ flex: 1, backgroundColor: colors.bgApp, paddingTop: insets.top, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }}>
-      <OfflineBanner />
+      <ConnectionBanner />
       <AppUpdateBanner />
       <EmailVerifyBanner />
       <XpEventBanner />

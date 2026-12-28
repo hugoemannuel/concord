@@ -1,41 +1,67 @@
+import * as SecureStore from 'expo-secure-store'
 import { useSelectedServerStore } from './selectedServerStore'
 
-const reset = () => useSelectedServerStore.setState(useSelectedServerStore.getInitialState(), true)
+jest.mock('expo-secure-store')
+
+const store = () => useSelectedServerStore.getState()
+
+/** Abre o app de novo com o que ficou guardado. */
+function reopen(saved: string | null) {
+  jest.mocked(SecureStore.getItem).mockReturnValue(saved)
+  let fresh = useSelectedServerStore
+  jest.isolateModules(() => {
+    fresh = (require('./selectedServerStore') as typeof import('./selectedServerStore')).useSelectedServerStore
+  })
+  return fresh
+}
 
 describe('selectedServerStore', () => {
-  beforeEach(reset)
-
-  it('começa nas DMs (nenhum servidor)', () => {
-    expect(useSelectedServerStore.getState().serverId).toBeNull()
+  beforeEach(() => {
+    jest.clearAllMocks()
+    store().reset()
   })
 
-  it('select troca o servidor; null volta às DMs', () => {
-    useSelectedServerStore.getState().select('s1')
-    expect(useSelectedServerStore.getState().serverId).toBe('s1')
-    useSelectedServerStore.getState().select(null)
-    expect(useSelectedServerStore.getState().serverId).toBeNull()
+  it('sem escolha nenhuma, a lista carregada abre o primeiro servidor', () => {
+    expect(store().serverId).toBeNull()
+    store().ensureSelection(['a', 'b'])
+    expect(store().serverId).toBe('a')
   })
 
-  it('ensureSelection escolhe o primeiro servidor quando não há escolha', () => {
-    useSelectedServerStore.getState().ensureSelection(['a', 'b'])
-    expect(useSelectedServerStore.getState().serverId).toBe('a')
+  // Regressão: null queria dizer "DMs" e "nada escolhido"; a cada reconexão a lista recarregava e a pessoa que
+  // estava nas DMs ia parar no primeiro servidor.
+  it('quem escolheu as DMs fica nas DMs quando a lista de servidores recarrega', () => {
+    store().select('a')
+    store().select(null)
+    store().ensureSelection(['a', 'b'])
+    expect(store().serverId).toBeNull()
   })
 
-  it('ensureSelection mantém a escolha que ainda existe', () => {
-    useSelectedServerStore.getState().select('b')
-    useSelectedServerStore.getState().ensureSelection(['a', 'b'])
-    expect(useSelectedServerStore.getState().serverId).toBe('b')
+  it('mantém a escolha que ainda existe', () => {
+    store().select('b')
+    store().ensureSelection(['a', 'b'])
+    expect(store().serverId).toBe('b')
   })
 
-  it('ensureSelection troca a escolha de um servidor que sumiu (saiu/foi removido)', () => {
-    useSelectedServerStore.getState().select('x')
-    useSelectedServerStore.getState().ensureSelection(['a'])
-    expect(useSelectedServerStore.getState().serverId).toBe('a')
+  it('o servidor aberto sumiu (saiu, foi removido): vai para o primeiro; sem nenhum, DMs', () => {
+    store().select('x')
+    store().ensureSelection(['a'])
+    expect(store().serverId).toBe('a')
+    store().ensureSelection([])
+    expect(store().serverId).toBeNull()
   })
 
-  it('sem servidores: fica nas DMs', () => {
-    useSelectedServerStore.getState().select('x')
-    useSelectedServerStore.getState().ensureSelection([])
-    expect(useSelectedServerStore.getState().serverId).toBeNull()
+  it('a escolha vale na próxima abertura, as DMs inclusive; guardado estragado conta como sem escolha', () => {
+    store().select('b')
+    expect(SecureStore.setItemAsync).toHaveBeenCalledWith('salinha.selected-server', '{"serverId":"b"}')
+    expect(reopen('{"serverId":"b"}').getState()).toMatchObject({ serverId: 'b', chosen: true })
+    expect(reopen('{"serverId":null}').getState()).toMatchObject({ serverId: null, chosen: true })
+    expect(reopen('{quebrado').getState()).toMatchObject({ serverId: null, chosen: false })
+  })
+
+  it('saiu da conta: apaga a escolha guardada', () => {
+    store().select('b')
+    store().reset()
+    expect(store()).toMatchObject({ serverId: null, chosen: false })
+    expect(SecureStore.deleteItemAsync).toHaveBeenLastCalledWith('salinha.selected-server')
   })
 })
