@@ -14,7 +14,7 @@ export interface ControllerDeps {
     acceptCall: (callId: string) => Promise<void>
   }
   media: CallMedia
-  ws: { send: (type: string, payload: unknown) => void; subscribe: (room: string) => void; unsubscribe: (room: string) => void }
+  ws: { send: (type: string, payload: Record<string, unknown>) => void; subscribe: (room: string) => void; unsubscribe: (room: string) => void }
   liveKitUrl: string
   /** Mudo e fone do painel do usuário (voiceControlsStore). */
   controls: () => LocalControls

@@ -5,6 +5,7 @@ import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/th
 import { EventsButton } from '../../events/components/EventsButton'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
+import { useRoomLocked, VoiceRoomLock } from '../../call/components/VoiceRoomLock'
 import type { VoiceRosterMember } from '../../call/lib/voiceRoster'
 import { AGE_BADGE } from '../../agegate/lib/ageGate'
 import { VoiceMemberRow } from './VoiceMemberRow'
@@ -69,11 +70,12 @@ function ChannelIcon({ type }: { type: Channel['type'] }) {
 
 /** Um canal: ícone, nome, ponto de não lida e, nos de voz, quem está lá dentro. */
 function ChannelRow({ channel, unread, muted, members, onPress, onLongPress, onOpenChat }: ChannelRowProps) {
+  const locked = useRoomLocked(channel.id)
   return (
     <View>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={channelRowLabel(channel, members.length, muted)}
+        accessibilityLabel={channelRowLabel(channel, members.length, muted, locked)}
         onPress={onPress}
         onLongPress={onLongPress}
         style={({ pressed }) => [styles.row, muted && styles.muted, pressed && styles.pressed]}
@@ -83,6 +85,7 @@ function ChannelRow({ channel, unread, muted, members, onPress, onLongPress, onO
           {channel.name}
         </Text>
         {channel.age_restricted ? <Text style={styles.adult}>{AGE_BADGE}</Text> : null}
+        {channel.type === 'voice' ? <VoiceRoomLock channelId={channel.id} /> : null}
         {channel.type === 'voice' ? <VoiceCapacityBadge people={members.length} limit={channel.user_limit} /> : null}
         {muted ? <Ionicons name="notifications-off-outline" size={14} color={colors.interactiveMuted} /> : unread ? <UnreadDot /> : null}
         {onOpenChat ? (

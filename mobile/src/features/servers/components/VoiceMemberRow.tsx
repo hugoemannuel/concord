@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
+import { LiveTag } from '../../call/components/LiveTag'
 import type { VoiceRosterMember } from '../../call/lib/voiceRoster'
 
 /** O ícone que mostra o estado da voz: ensurdecido pesa mais que silenciado; o do servidor fica em vermelho. */
@@ -15,12 +16,14 @@ function voiceIcon(member: VoiceRosterMember): { name: keyof typeof Ionicons.gly
 /** Uma pessoa embaixo do canal de voz: foto (o GIF fica parado na lista), nome e microfone/fone. */
 export function VoiceMemberRow({ member }: { member: VoiceRosterMember }) {
   const icon = voiceIcon(member)
+  const label = [member.display_name, icon?.label, member.live && 'ao vivo'].filter(Boolean).join(', ')
   return (
-    <View accessible accessibilityLabel={icon ? `${member.display_name}, ${icon.label}` : member.display_name} style={styles.row}>
+    <View accessible accessibilityLabel={label} style={styles.row}>
       <Avatar name={member.display_name} uri={member.avatar_url} size={24} decorationUrl={member.avatar_decoration_url} />
       <Text style={styles.name} numberOfLines={1}>
         {member.display_name}
       </Text>
+      {member.live ? <LiveTag /> : null}
       {icon ? <Ionicons name={icon.name} size={14} color={icon.color} /> : null}
     </View>
   )

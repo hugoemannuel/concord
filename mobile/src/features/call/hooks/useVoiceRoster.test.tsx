@@ -1,6 +1,7 @@
 import { renderHook } from '@testing-library/react-native'
 import { act } from 'react'
 import { useCallSessionStore } from '../store/callSessionStore'
+import { useVoiceListStore } from '../store/voiceListStore'
 
 const mockList = jest.fn()
 jest.mock('../api/calls', () => ({ listServerCalls: (id: string) => mockList(id) }))
@@ -38,6 +39,7 @@ beforeEach(() => {
   mockFocused = true
   mockActive = true
   useCallSessionStore.getState().reset()
+  useVoiceListStore.getState().open(null)
   mockList.mockResolvedValue([state('v1')])
 })
 afterEach(() => jest.useRealTimers())
@@ -69,13 +71,23 @@ describe('useVoiceRoster', () => {
     expect(mockList).toHaveBeenCalledTimes(4)
   })
 
-  it('alguém entra ou sai de um canal de voz: busca de novo na hora', async () => {
-    await renderHook(() => useVoiceRoster('s1'))
+  it('alguém entra, transmite ou sai de um canal de voz: a lista muda na hora, sem buscar de novo', async () => {
+    const { result } = await renderHook(() => useVoiceRoster('s1'))
     await act(async () => {})
-    await act(async () => mockWs?.({ type: 'call:channel_joined' }))
-    await act(async () => mockWs?.({ type: 'call:channel_left' }))
-    await act(async () => mockWs?.({ type: 'message:new' }))
-    expect(mockList).toHaveBeenCalledTimes(3)
+    await act(async () => mockWs?.({ type: 'call:channel_joined', payload: { call: state('v1').call, participant: { user_id: 'u2', display_name: 'Bia' } } }))
+    await act(async () => mockWs?.({ type: 'call:live', payload: { call_id: 'c1', user_id: 'u2', active: true } }))
+    expect(result.current.v1.map((p) => [p.display_name, p.live])).toEqual([['Ana', false], ['Bia', true]])
+    await act(async () => mockWs?.({ type: 'call:channel_ended', payload: { call_id: 'c1', channel_id: 'v1' } }))
+    expect(result.current).toEqual({})
+    expect(mockList).toHaveBeenCalledTimes(1)
+  })
+
+  it('trocar de servidor não mostra as salas do anterior', async () => {
+    const { result, rerender } = await renderHook(({ id }: { id: string }) => useVoiceRoster(id), { initialProps: { id: 's1' } })
+    await act(async () => {})
+    mockList.mockReturnValue(new Promise(() => {}))
+    await rerender({ id: 's2' })
+    expect(result.current).toEqual({})
   })
 
   it.each([

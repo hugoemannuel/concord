@@ -10,6 +10,8 @@ export interface CallInfo {
   server_id?: string | null
   initiator_id: string
   status: 'ringing' | 'active' | 'ended'
+  /** Sala trancada: entrar pede permissão a quem está dentro. */
+  locked?: boolean
 }
 
 export interface CallParticipantInfo extends Partial<CallUser> {
