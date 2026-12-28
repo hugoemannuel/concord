@@ -73,6 +73,50 @@ function HeaderTools({ clock, tools, canSearch, optionsLabel, open }: { clock: R
   )
 }
 
+interface ServerPanelsProps {
+  place: { serverId: string; channelId: string; channelName: string }
+  panel: Panel
+  open: (panel: Panel) => void
+  prefix: string
+  pinCount: number
+  topic?: TopicTop
+  onOpenProfile?: (userId: string) => void
+}
+
+/** As folhas que só existem num canal de servidor: mais opções, plugins e membros. */
+function ServerPanels({ place, panel, open, prefix, pinCount, topic, onOpenProfile }: ServerPanelsProps) {
+  const close = () => open(null)
+  if (panel === 'plugins') return <PluginsSheet place={place} onClose={close} />
+  if (panel === 'members') {
+    return (
+      <MembersSheet
+        serverId={place.serverId}
+        onClose={close}
+        onOpenProfile={(userId) => {
+          close()
+          onOpenProfile?.(userId)
+        }}
+      />
+    )
+  }
+  if (panel !== 'options') return null
+  return (
+    <ChannelOptionsSheet
+      title={`${prefix}${place.channelName}`}
+      pinCount={pinCount}
+      onClose={close}
+      onOpenPins={() => open('pins')}
+      onOpenNotifications={() => {
+        close()
+        useNotifySettingsStore.getState().openModal({ serverId: place.serverId, channelId: place.channelId, name: place.channelName, kind: topic ? 'topic' : undefined })
+      }}
+    >
+      <PluginsOption serverId={place.serverId} onPress={() => open('plugins')} />
+      {topic?.options(close)}
+    </ChannelOptionsSheet>
+  )
+}
+
 /** Topo do chat: cabeçalho com busca, fixadas e membros, a barra da última fixada e as folhas que esses botões abrem. */
 export function ChatTop({ kind, id, title, prefix, serverId, onBack, onPressName, onCall, onOpenProfile, onOpenChannel, clock, canPin, jumpTo, tools, topic }: ChatTopProps) {
   const [panel, setPanel] = useState<Panel>(null)
@@ -104,32 +148,9 @@ export function ChatTop({ kind, id, title, prefix, serverId, onBack, onPressName
       {panel === 'search' && scope ? (
         <SearchSheet scope={scope} name={serverName ?? title} room={`${kind}:${id}`} onClose={close} onOpenChannel={(...target) => onOpenChannel?.(...target)} />
       ) : null}
-      {panel === 'options' && channelServer ? (
-        <ChannelOptionsSheet
-          title={`${prefix}${title}`}
-          pinCount={pins.length}
-          onClose={close}
-          onOpenPins={() => setPanel('pins')}
-          onOpenNotifications={() => {
-            close()
-            useNotifySettingsStore.getState().openModal({ serverId: channelServer, channelId: id, name: title, kind: topic ? 'topic' : undefined })
-          }}
-        >
-          <PluginsOption serverId={channelServer} onPress={() => setPanel('plugins')} />
-          {topic?.options(close)}
-        </ChannelOptionsSheet>
-      ) : null}
-      {panel === 'plugins' && channelServer ? <PluginsSheet place={{ serverId: channelServer, channelId: id, channelName: title }} onClose={close} /> : null}
       {panel === 'pins' ? <PinnedMessagesSheet pins={pins} nicknames={nicknames} loaded={loaded} canUnpin={canPin} onJump={jump} onUnpin={(messageId) => void unpin(messageId)} onClose={close} /> : null}
-      {panel === 'members' && channelServer ? (
-        <MembersSheet
-          serverId={channelServer}
-          onClose={close}
-          onOpenProfile={(userId) => {
-            close()
-            onOpenProfile?.(userId)
-          }}
-        />
+      {channelServer ? (
+        <ServerPanels place={{ serverId: channelServer, channelId: id, channelName: title }} panel={panel} open={setPanel} prefix={prefix} pinCount={pins.length} topic={topic} onOpenProfile={onOpenProfile} />
       ) : null}
     </>
   )
