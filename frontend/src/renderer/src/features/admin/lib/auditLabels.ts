@@ -37,7 +37,9 @@ const ACTIONS: Record<string, string> = {
   'aviso.encerrar': 'encerrou um aviso',
   'xp_event.agendar': 'agendou um evento de XP',
   'xp_event.alterar': 'alterou um evento de XP',
-  'xp_event.cancelar': 'cancelou um evento de XP'
+  'xp_event.cancelar': 'cancelou um evento de XP',
+  'salinhas.cancelar': 'cancelou a partida',
+  'salinhas.apagar': 'apagou a partida e os avisos'
 }
 
 const TARGET_TYPES: Record<string, string> = {
@@ -45,7 +47,8 @@ const TARGET_TYPES: Record<string, string> = {
   servidor: 'Servidor',
   comunicado: 'Comunicado',
   aviso: 'Aviso',
-  evento_xp: 'Evento de XP'
+  evento_xp: 'Evento de XP',
+  partida: 'Partida'
 }
 
 export function actionLabel(action: string): string {

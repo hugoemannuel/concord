@@ -6,6 +6,7 @@ import OverviewTab from '../components/overview/OverviewTab'
 import ServersTab from '../components/servers/ServersTab'
 import UsersTab from '../components/users/UsersTab'
 import ApmTab from '../../apm/components/ApmTab'
+import SalinhasAdminTab from '../../salinhasEmJogo/components/admin/SalinhasAdminTab'
 import XpEventsAdminTab from '../../xpEvents/components/admin/XpEventsAdminTab'
 
 // Registro das abas do painel do time /admin (ADR 0097).
@@ -28,5 +29,6 @@ export const ADMIN_TABS: AdminTab[] = [
   { id: 'apoio', label: 'Apoio', Component: ApoioTab },
   { id: 'auditoria', label: 'Auditoria', Component: AuditTab },
   { id: 'desempenho', label: 'Desempenho', Component: ApmTab },
-  { id: 'eventos-xp', label: 'Eventos de XP', Component: XpEventsAdminTab }
+  { id: 'eventos-xp', label: 'Eventos de XP', Component: XpEventsAdminTab },
+  { id: 'salinhas', label: 'Salinhas em Jogo', Component: SalinhasAdminTab }
 ]
