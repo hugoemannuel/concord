@@ -4,6 +4,7 @@ import {
   pageFailed,
   pageLoaded,
   patchHeld,
+  removeHeld,
   startMore,
   startSearch,
   updateHeld,
@@ -20,12 +21,14 @@ export interface PageResult<T> {
 /** Uma página: a busca, o número dela e o que já está na lista (para cursor). */
 export type FetchPage<T> = (term: string, page: number, loaded: T[]) => Promise<PageResult<T>>
 
-export interface PagedListApi<T> {
+export interface PagedListApi<T extends { id: string | number }> {
   list: Paged<T>
   loadMore: () => void
   reload: () => void
   /** Corrige itens já na lista sem buscar de novo. */
   patch: (fix: (item: T) => T) => void
+  /** Remove um item já na lista sem buscar de novo. */
+  remove: (id: T['id']) => void
 }
 
 /**
@@ -73,5 +76,6 @@ export function usePagedList<T extends { id: string | number }>(
 
   const reload = useCallback(() => setVersion((v) => v + 1), [])
   const patch = useCallback((fix: (item: T) => T) => setHeld((h) => patchHeld(h, fix)), [])
-  return { list, loadMore, reload, patch }
+  const remove = useCallback((id: T['id']) => setHeld((h) => removeHeld(h, id)), [])
+  return { list, loadMore, reload, patch, remove }
 }

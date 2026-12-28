@@ -17,7 +17,7 @@ export function useServerSearch(q: string): ReturnType<typeof usePagedList<Serve
   return usePagedList(fetchServerPage, useSettled(q.trim()))
 }
 
-/** O detalhe do servidor aberto (null = nenhum), só leitura. */
+/** O detalhe do servidor aberto (null = nenhum). */
 export function useServerDetail(id: string | null): { state: LoadState<ServerDetail>; busy: boolean; reload: () => void } {
   return useLoad(fetchServer, id)
 }
