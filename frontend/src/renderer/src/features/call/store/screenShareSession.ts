@@ -1,5 +1,4 @@
 import { putScreenPreview } from '../api/calls'
-import { ScreenShareSetupError } from '../lib/displayMedia'
 import type { CallMedia } from '../lib/livekit'
 import { nativePreviewSnapshot } from '../lib/nativeLivePreview'
 import {
@@ -12,7 +11,9 @@ import {
   type NativeLiveOutcome
 } from '../lib/nativeLiveShare'
 import { askScreenQuality, getDisplayStream } from '../lib/rtc'
+import { discardCapture, joinWindowSound } from '../lib/screenCapture'
 import { notifyScreenShareEnded, releaseMediaStream, stopStreamTracks } from '../lib/screenCleanup'
+import { explainPickFailure } from '../lib/screenPickFailure'
 import { createPreviewSender } from '../lib/screenPreviewFlow'
 import { sameScreenQuality, ScreenQualityQueue } from '../lib/screenQualityQueue'
 import {
@@ -27,7 +28,6 @@ import {
   abortWindowAudio,
   notePickedSource,
   resetWindowAudio,
-  takeWindowAudio,
   type WindowAudio
 } from '../lib/windowAudio'
 import { showToast } from '../../../shared/store/toastStore'
@@ -36,9 +36,6 @@ import type { CallState } from './callStore'
 // A minha live na chamada em que estou, pelo motor nativo ou pelo Chromium:
 // escolher a tela, pôr no ar, trocar a qualidade e parar. Recebe do callStore só
 // o que usa; o estado que a UI lê continua lá.
-
-// Aviso com instruções de instalação (portal de tela no Linux): dá tempo de ler.
-const SETUP_TOAST_MS = 20000
 
 type Update = Partial<CallState> | ((state: CallState) => Partial<CallState>)
 
@@ -73,14 +70,6 @@ const sendScreenPreview = createPreviewSender({
   capture: (stream: MediaStream) => nativePreviewSnapshot(stream) ?? captureScreenPreview(stream),
   upload: putScreenPreview
 })
-
-function explainPickFailure(err: unknown): void {
-  // Ex.: Linux sem o xdg-desktop-portal: diz o que instalar.
-  if (err instanceof ScreenShareSetupError) showToast.error(err.message, SETUP_TOAST_MS)
-  // NotAllowedError: usuário cancelou o picker — sem toast.
-  else if ((err as DOMException)?.name !== 'NotAllowedError')
-    showToast.error('Não foi possível compartilhar a tela.')
-}
 
 export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
   const { get, set, media } = deps
@@ -207,22 +196,12 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
 
   /** Janela no Windows: o som vem do helper (só o app da janela). false = não é mais para transmitir. */
   const addWindowAudio = async (stream: MediaStream, callId: string | null): Promise<boolean> => {
-    const captured = await takeWindowAudio()
+    const sound = await joinWindowSound(stream)
     if (abandoned(callId)) {
-      captured?.stop()
-      stopStreamTracks(stream)
-      notifyScreenShareEnded()
+      discardCapture(stream, sound)
       return false
     }
-    if (captured) {
-      // O som da janela substitui qualquer som de sistema da captura.
-      stream.getAudioTracks().forEach((t) => {
-        stream.removeTrack(t)
-        t.stop()
-      })
-      windowAudio = captured
-      stream.addTrack(captured.track)
-    }
+    windowAudio = sound
     return true
   }
 
