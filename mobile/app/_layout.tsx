@@ -14,6 +14,7 @@ import { useCallEvents } from '../src/features/call/hooks/useCallEvents'
 import { useLevelEvents } from '../src/features/levels/hooks/useLevelEvents'
 import { useStartupPermissions } from '../src/features/permissions/hooks/useStartupPermissions'
 import { useMusicEvents } from '../src/features/music/hooks/useMusicEvents'
+import { YouTubeMusicDock } from '../src/features/music/components/YouTubeMusicDock'
 import { useCallLifecycle } from '../src/features/call/hooks/useCallLifecycle'
 import { useCallPresence } from '../src/features/call/hooks/useCallPresence'
 import { useIncomingCallRoute } from '../src/features/call/hooks/useIncomingCallRoute'
@@ -106,14 +107,19 @@ function Gate() {
 
   return (
     <>
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bgApp } }}>
-        <Stack.Protected guard={status === 'signedIn'}>
-          <Stack.Screen name="(app)" />
-        </Stack.Protected>
-        <Stack.Protected guard={status === 'signedOut'}>
-          <Stack.Screen name="(auth)" />
-        </Stack.Protected>
-      </Stack>
+      {/* O vídeo da música do YouTube fica no topo e as telas ocupam o resto. O provider de dentro
+          mede a área que sobra: sem ele, as telas reservariam a barra de status duas vezes. */}
+      <YouTubeMusicDock />
+      <SafeAreaProvider style={{ flex: 1 }}>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bgApp } }}>
+          <Stack.Protected guard={status === 'signedIn'}>
+            <Stack.Screen name="(app)" />
+          </Stack.Protected>
+          <Stack.Protected guard={status === 'signedOut'}>
+            <Stack.Screen name="(auth)" />
+          </Stack.Protected>
+        </Stack>
+      </SafeAreaProvider>
       {/* Silenciar e nível de aviso: abre do canal, do servidor ou das Configurações. */}
       {status === 'signedIn' ? <NotifySettingsSheet /> : null}
       <AppUpdateHost />

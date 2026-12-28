@@ -5,8 +5,9 @@ import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../sha
 import { IconButton } from '../../../shared/ui/IconButton'
 import { useAuthStore } from '../../auth/store/authStore'
 import { removeQueueItem, skipMusic, type MusicItem, type MusicState } from '../api/music'
-import { formatDuration, QUEUE_PREVIEW, T17, T20 } from '../lib/music'
+import { formatDuration, QUEUE_PREVIEW, T17, T20, T21 } from '../lib/music'
 import { useMusicStore } from '../store/musicStore'
+import { useYouTubeMusicStore } from '../store/youtubeMusicStore'
 
 /** Segundos desde o início da faixa (relógio local), atualizados a cada segundo. */
 function useElapsedMs(startedAt: number | null): number {
@@ -41,6 +42,7 @@ function NowPlaying({ state, serverId, meId }: { state: MusicState; serverId: st
         <Text style={styles.time}>{formatDuration(elapsed)}</Text>
         <Text style={styles.time}>{formatDuration(now.item.duration_ms)}</Text>
       </View>
+      <ResumeButton item={now.item} />
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ disabled: !mine && voted }}
@@ -51,6 +53,18 @@ function NowPlaying({ state, serverId, meId }: { state: MusicState; serverId: st
         <Text style={styles.buttonText}>{mine ? T17.skip : T17.vote(state.skip.votes, state.skip.needed)}</Text>
       </Pressable>
     </View>
+  )
+}
+
+/** Volta a ouvir a música do YouTube que parei só para mim. */
+function ResumeButton({ item }: { item: MusicItem }) {
+  const stopped = useYouTubeMusicStore((s) => s.stoppedId === item.id)
+  const resume = useYouTubeMusicStore((s) => s.resume)
+  if (!item.embed || !stopped) return null
+  return (
+    <Pressable accessibilityRole="button" onPress={resume} style={styles.button}>
+      <Text style={styles.buttonText}>{T21.resume}</Text>
+    </Pressable>
   )
 }
 

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io"
 	"log"
+	"net/http"
 	"os/exec"
 	"runtime/debug"
 	"sync"
@@ -61,7 +62,9 @@ type ManagerDeps struct {
 	Source    Source
 	Prepare   func(ctx context.Context, path string, at time.Duration) (io.ReadCloser, error)
 	NewOutput func(ctx context.Context, callID, channelID string, src FrameSource) (Output, error)
-	Available func() bool
+	// Embeddable: o vídeo abre no player oficial (embed.go).
+	Embeddable func(ctx context.Context, videoID string) bool
+	Available  func() bool
 	// Sessions: onde guardar os players para voltar depois de reiniciar
 	// (restart.go); nil = não guarda.
 	Sessions SessionStore
@@ -99,6 +102,7 @@ func NewManager(cfg Config, deps ManagerDeps) *Manager {
 			deps.Source = NewTestSource(cfg.FFmpeg, ExecRunner)
 		} else {
 			deps.Source = NewYTDLP(cfg.YTDLP, cfg.Cookies, cfg.POTURL, ExecRunner)
+			deps.Embeddable = newEmbedCheck(http.DefaultClient, oembedURL)
 		}
 	}
 	if deps.Prepare == nil {

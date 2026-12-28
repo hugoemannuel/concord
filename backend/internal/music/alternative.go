@@ -33,6 +33,7 @@ type Audio struct {
 	Path       string
 	DurationMs int64
 	Title      string // o da postagem usada
+	Embed      bool   // sem som aqui: toca no player oficial (embed.go)
 }
 
 // alternativeSource: a fonte que sabe procurar a faixa noutro lugar.
