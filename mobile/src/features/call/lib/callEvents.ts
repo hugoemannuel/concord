@@ -83,7 +83,9 @@ function onEnded(p: { call_id: string }): void {
   endCall()
 }
 
-function onBusy(): void {
+function onBusy(p: { call_id?: string }): void {
+  // Resposta atrasada de uma ligação que já desfiz: não encerra a chamada de agora.
+  if (p.call_id && session().callId && !isMine(p.call_id)) return
   notice('Essa pessoa já está em outra chamada.')
   endCall()
 }
@@ -117,6 +119,13 @@ const HANDLERS: Record<string, Handler> = {
   ...(KNOCK_HANDLERS as Record<string, Handler>),
   ...(LIVE_HANDLERS as Record<string, Handler>),
   'call:invite_ended': onInviteEnded as Handler
+}
+
+/** O servidor me tirou da chamada em que ainda estou (quem sai de propósito já esqueceu dela). */
+export function isMyLeft({ type, payload }: WsEvent, meId: string | null): boolean {
+  if (type !== 'call:left') return false
+  const p = payload as UserPayload
+  return isMine(p.call_id) && p.user.id === meId
 }
 
 /** Aplica um evento WS `call:*` às stores. Eventos de outra chamada ou desconhecidos são ignorados. */

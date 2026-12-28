@@ -71,6 +71,12 @@ async function closeRoom(current: Room | null): Promise<void> {
 const expectedDisconnect = (reason: DisconnectReason | undefined): boolean =>
   reason === DisconnectReason.PARTICIPANT_REMOVED || reason === DisconnectReason.ROOM_DELETED || reason === DisconnectReason.CLIENT_INITIATED
 
+/** Como a sala caiu, para a pessoa saber o motivo. */
+function droppedAs(reason: DisconnectReason | undefined): MediaConnection {
+  if (reason === DisconnectReason.DUPLICATE_IDENTITY) return 'replaced'
+  return reason === DisconnectReason.PARTICIPANT_REMOVED ? 'removed' : 'disconnected'
+}
+
 /** Faixas que capturam no aparelho (tela e câmera): liberadas no nativo ao sair, senão a captura fica presa. */
 const isNativeSource = (source: Track.Source): boolean => source === Track.Source.ScreenShare || source === Track.Source.Camera
 
@@ -139,7 +145,7 @@ export function createLiveKitMedia(): CallMedia {
       // Derrubado pelo servidor ou por outro aparelho: as publicações já sumiram, então libera pelo registro.
       void screenAudio.stop().catch(() => {})
       native.releaseAll()
-      emitConnection(reason === DisconnectReason.DUPLICATE_IDENTITY ? 'replaced' : 'disconnected', { expected: expectedDisconnect(reason) })
+      emitConnection(droppedAs(reason), { expected: expectedDisconnect(reason) })
     })
     next.on(RoomEvent.ParticipantConnected, () => {
       setRemoteVolume(next, listening)

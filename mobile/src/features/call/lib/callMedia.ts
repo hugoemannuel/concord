@@ -1,8 +1,11 @@
 import type { CallQuality } from './connectionQuality'
 import type { MicProcessing } from './micProcessing'
 
-/** `replaced`: a mesma conta entrou na chamada em outro aparelho e o LiveKit tirou este (DUPLICATE_IDENTITY). */
-export type MediaConnection = 'connected' | 'reconnecting' | 'disconnected' | 'replaced'
+/**
+ * `replaced`: a mesma conta entrou na chamada em outro aparelho e o LiveKit tirou este (DUPLICATE_IDENTITY).
+ * `removed`: um moderador me tirou da chamada.
+ */
+export type MediaConnection = 'connected' | 'reconnecting' | 'disconnected' | 'replaced' | 'removed'
 
 /**
  * A mídia da chamada (LiveKit). Porta: só `livekitMedia.ts` fala com o SDK; o resto do app e os testes usam esta

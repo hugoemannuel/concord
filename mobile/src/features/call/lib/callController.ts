@@ -95,6 +95,9 @@ export function createCallController(deps: ControllerDeps) {
       // A conta continua na chamada pelo outro aparelho: sair sem call:leave, senão o servidor tira os dois.
       notice('Você entrou nesta chamada em outro aparelho.')
       exit(false)
+    } else if (state === 'removed') {
+      notice('Um moderador desconectou você da chamada.')
+      exit(false)
     } else if (state === 'disconnected' && (phase === 'active' || phase === 'reconnecting')) {
       // Só com a mídia no ar: conectando, isto é a sala da chamada anterior terminando de fechar.
       notice('A conexão com a chamada caiu.')
@@ -193,9 +196,13 @@ export function createCallController(deps: ControllerDeps) {
     return !refusal
   }
 
-  async function joinChannel(channel: ChannelTarget, leaveCurrent = () => leaveForChannel(channel.id)): Promise<void> {
+  async function joinChannel(channel: ChannelTarget): Promise<void> {
     const s = session()
     if (isInCall(s) && s.channelId === channel.id) return
+    await enterChannel(channel, () => leaveForChannel(channel.id))
+  }
+
+  async function enterChannel(channel: ChannelTarget, leaveCurrent: () => Promise<boolean>): Promise<void> {
     const still = await enter({ kind: 'channel', phase: 'connecting', channelId: channel.id, serverId: channel.serverId, name: channel.name }, leaveCurrent)
     if (!still) return
     try {
@@ -313,7 +320,7 @@ export function createCallController(deps: ControllerDeps) {
   async function followMove(): Promise<void> {
     const { movedTo, serverId } = session()
     if (!movedTo || !serverId) return
-    await joinChannel({ id: movedTo.channelId, name: movedTo.name, serverId }, leaveNow(false))
+    await enterChannel({ id: movedTo.channelId, name: movedTo.name, serverId }, leaveNow(false))
   }
 
   /** Para de ouvir os stores (só os testes criam mais de um). */

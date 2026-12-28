@@ -1,3 +1,4 @@
+import { useCallNoticeStore } from '../store/callNoticeStore'
 import { useCallSessionStore } from '../store/callSessionStore'
 import { useCameraStore } from '../store/cameraStore'
 import { useParticipantsStore } from '../store/participantsStore'
@@ -50,6 +51,31 @@ describe('fim da chamada que não veio de mim', () => {
     expect(useScreenShareStore.getState()).toMatchObject({ sharing: false, sharers: [], watching: [] })
     expect(useCameraStore.getState()).toMatchObject({ on: false, cameras: [] })
     expect(useParticipantsStore.getState().people).toEqual([])
+  })
+
+  it('um moderador me desconectou: diz o motivo e não manda a saída de novo', async () => {
+    const { emitConnection, media, deps } = await inDm()
+    emitConnection('removed')
+    await flush()
+    expect(useCallNoticeStore.getState().message).toBe('Um moderador desconectou você da chamada.')
+    expect(media.disconnect).toHaveBeenCalledTimes(1)
+    expect(deps.ws.send).not.toHaveBeenCalledWith('call:leave', expect.anything())
+  })
+
+  it('"ocupado" de uma ligação antiga não encerra a chamada de agora', async () => {
+    await inDm()
+    handleCallEvent({ type: 'call:busy', payload: { call_id: 'outra' } }, 'me')
+    expect(session().phase).toBe('active')
+  })
+
+  it('a chamada do canal acabou durante a queda: a nova, do mesmo canal, abre no lugar', async () => {
+    const { controller, media, deps } = rig()
+    await controller.joinChannel({ id: 'ch1', name: 'Geral', serverId: 's1' })
+    jest.mocked(deps.api.startCall).mockResolvedValue({ id: 'c2', type: 'channel', status: 'active', initiator_id: 'me' })
+    session().setMovedTo({ channelId: 'ch1', name: 'Geral' })
+    await controller.followMove()
+    expect(session()).toMatchObject({ phase: 'active', callId: 'c2', channelId: 'ch1', movedTo: null })
+    expect(media.connect).toHaveBeenCalledTimes(2)
   })
 
   it('dá para entrar de novo na mesma chamada depois', async () => {
