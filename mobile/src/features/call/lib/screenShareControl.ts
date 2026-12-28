@@ -1,9 +1,11 @@
 import { useAnnouncedLivesStore } from '../store/announcedLivesStore'
 import { useCallNoticeStore } from '../store/callNoticeStore'
 import { useCallSessionStore } from '../store/callSessionStore'
+import { useParticipantsStore } from '../store/participantsStore'
 import { usePublishStore } from '../store/publishStore'
 import { mainScreen, useScreenShareStore } from '../store/screenShareStore'
 import type { ControllerDeps } from './controllerDeps'
+import { playLiveStart } from './personSounds'
 import { createLiveHold } from './liveHold'
 import { streamBlockReason } from './publishPermissions'
 import { playSound } from './sounds/soundPlayer'
@@ -69,9 +71,10 @@ export function createScreenShareControl(deps: Deps) {
 
   /** O som de quando alguém abre ou encerra uma transmissão (a minha tem o som dela no botão). */
   function liveSound(before: string[], now: string[]): void {
-    const others = (ids: string[]): number => ids.filter((id) => !isMe(id)).length
-    if (others(now) > others(before)) playSound('liveStart')
-    else if (others(now) < others(before)) playSound('liveEnd')
+    const others = (ids: string[]): string[] => ids.filter((id) => !isMe(id))
+    if (others(now).length < others(before).length) return playSound('liveEnd')
+    const started = others(now).find((id) => !before.includes(id))
+    if (started) playLiveStart(useParticipantsStore.getState().people.find((p) => p.id === started))
   }
 
   /** A chamada acabou: esquece quem transmitia. */

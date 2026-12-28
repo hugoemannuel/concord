@@ -8,7 +8,7 @@ import { useIncomingCallStore } from '../store/incomingCallStore'
 import { useInviteValidityStore } from '../store/inviteValidityStore'
 import { useParticipantsStore } from '../store/participantsStore'
 import { useRecentArrivalsStore } from '../store/recentArrivalsStore'
-import { playSound } from './sounds/soundPlayer'
+import { playPersonSound } from './personSounds'
 import { KNOCK_HANDLERS } from './knockFlow'
 import { isRoomCall, type InvitePayload, type MovedPayload, type UserPayload, type VoicePayload } from './callTypes'
 import { ringGroupInvite } from './groupInvite'
@@ -54,7 +54,7 @@ function onJoined(p: UserPayload, meId: string | null): void {
   people().upsert(p.user)
   const { channelId } = session()
   if (channelId) useRecentArrivalsStore.getState().join(channelId, p.user.id, meId ?? undefined)
-  playSound('userJoin')
+  playPersonSound('entrance', p.user)
 }
 
 function onLeft(p: UserPayload, meId: string | null): void {
@@ -64,7 +64,7 @@ function onLeft(p: UserPayload, meId: string | null): void {
     useAnnouncedLivesStore.getState().removePerson(p.user.id)
     const { channelId } = session()
     if (channelId) useRecentArrivalsStore.getState().leave(channelId, p.user.id)
-    playSound('userLeave')
+    playPersonSound('exit', p.user)
     return
   }
   notice(`${friendName(p.user, friendNicknames())} saiu da chamada.`)

@@ -9,7 +9,7 @@ import { usePublishStore } from '../store/publishStore'
 import { useScreenShareStore } from '../store/screenShareStore'
 import { useSpeakingStore } from '../store/speakingStore'
 import type { ControllerDeps } from './controllerDeps'
-import { playSound } from './sounds/soundPlayer'
+import { playOwnSound } from './personSounds'
 
 interface TeardownDeps extends Pick<ControllerDeps, 'media' | 'ws'> {
   /** A chamada acabou, antes de desligar a mídia (o controlador esquece o que tinha dela). */
@@ -46,7 +46,7 @@ export function createCallTeardown({ media, ws, onIdle }: TeardownDeps) {
   function end(call: CallSession): void {
     const { sharing } = useScreenShareStore.getState()
     const { on } = useCameraStore.getState()
-    if (call.phase === 'active' || call.phase === 'reconnecting') playSound('leave')
+    if (call.phase === 'active' || call.phase === 'reconnecting') playOwnSound('exit', call.kind)
     onIdle()
     resetStores()
     if (call.callId) ws.unsubscribe(`call:${call.callId}`)

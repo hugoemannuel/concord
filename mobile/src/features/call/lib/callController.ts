@@ -18,9 +18,9 @@ import { createCameraControl } from './cameraControl'
 import type { ControllerDeps } from './controllerDeps'
 import { isLockedError } from './knockFlow'
 import { mergeMediaPeers } from './mediaPeers'
+import { playOwnSound } from './personSounds'
 import type { PublishAllowed } from './publishPermissions'
 import { createScreenShareControl } from './screenShareControl'
-import { playSound } from './sounds/soundPlayer'
 import { effectiveAudio } from './voiceState'
 import { bindVolumes } from './volumeSync'
 
@@ -140,7 +140,7 @@ export function createCallController(deps: ControllerDeps) {
     if (!still()) return void (session().phase === 'idle' && (await deps.media.disconnect()))
     if (session().micDenied) notice('Sem permissão do microfone. Você entrou mudo.')
     session().setPhase('active')
-    playSound('join')
+    playOwnSound('entrance', session().kind)
     await applyAudio()
   }
 
