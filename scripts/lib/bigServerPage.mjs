@@ -224,5 +224,14 @@ export async function measureTyping(app, text = 'mensagem de teste para medir a 
     await page.keyboard.type(text, { delay: 40 })
     await sleep(300)
   })
-  return { 'digitar: página ocupada por tecla (ms)': ms / text.length, 'digitar: resposta p95 (ms)': latency(events).p95 ?? 16 }
+  // O navegador só registra a tecla que levou 16 ms ou mais; as outras contam como 16. Sem
+  // elas, quanto mais teclas rápidas, pior ficava o p95.
+  const keys = [...events, ...Array(Math.max(0, text.length - events.length)).fill(16)]
+  const { p50, p95 } = latency(keys)
+  return {
+    'digitar: página ocupada por tecla (ms)': ms / text.length,
+    'digitar: teclas com 16 ms ou mais (%)': (events.length / text.length) * 100,
+    'digitar: resposta p50 (ms)': p50,
+    'digitar: resposta p95 (ms)': p95
+  }
 }
