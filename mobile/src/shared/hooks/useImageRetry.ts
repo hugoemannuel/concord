@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { onRealtimeReconnect } from '../api/realtime'
+import { AppState } from 'react-native'
 import { useNetworkStore } from '../store/networkStore'
 
 /**
- * A imagem que não carregou: `broken` até trocar de endereço ou até a conexão voltar, quando ela é pedida de novo.
+ * A imagem que não carregou: `broken` até trocar de endereço. É pedida de novo quando a rede volta e quando a pessoa volta
+ * ao app (o servidor pode ter ficado fora com a rede de pé).
  */
 export function useImageRetry(src: string | null): { broken: boolean; onError: () => void } {
   const [failed, setFailed] = useState<string | null>(null)
@@ -15,10 +16,12 @@ export function useImageRetry(src: string | null): { broken: boolean; onError: (
     const stopNetwork = useNetworkStore.subscribe((now, before) => {
       if (now.online && !before.online) retry()
     })
-    const stopRealtime = onRealtimeReconnect(retry)
+    const app = AppState.addEventListener('change', (state) => {
+      if (state === 'active') retry()
+    })
     return () => {
       stopNetwork()
-      stopRealtime()
+      app.remove()
     }
   }, [broken])
 
