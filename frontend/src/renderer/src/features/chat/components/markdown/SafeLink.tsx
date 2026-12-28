@@ -12,7 +12,8 @@ function hostOf(href: string): string {
 /**
  * Link de uma mensagem. Abre no navegador de fora: na web pelo target="_blank";
  * no app o mesmo target cai no setWindowOpenHandler, que só deixa passar
- * http/https. Parar o mouse mostra o host de verdade.
+ * http/https. O de uma tela da Salinha abre no próprio app (useAppLinkClicks).
+ * Parar o mouse mostra o host de verdade.
  */
 export default function SafeLink({
   href,

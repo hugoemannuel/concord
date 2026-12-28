@@ -2,6 +2,8 @@ import { useId } from 'react'
 import { API_BASE_URL } from '../../../shared/lib/config'
 import Modal from '../../../shared/ui/Modal'
 import { imageOrigin } from '../../appearance/lib/themeImage'
+import { appPathFromUrl } from '../../links/lib/appRouteLink'
+import { serverOrigins } from '../../servers/lib/appInviteLink'
 import { useApoioStore } from '../../apoio/store/apoioStore'
 import type { Aviso } from '../api/avisos'
 import { resolveTarget, type AvisoAction } from '../lib/avisos'
@@ -12,14 +14,19 @@ const ORIGIN = imageOrigin(API_BASE_URL)
 
 export const avisoImageSrc = (a: Pick<Aviso, 'image_url'>): string => (a.image_url ? `${ORIGIN}${a.image_url}` : '')
 
+/** A tela do app a que o botão leva; null quando ele leva a outro lugar. */
+const screenOf = (action: AvisoAction): string | null =>
+  action.kind === 'route' ? action.path : action.kind === 'url' ? appPathFromUrl(action.url, serverOrigins()) : null
+
 function runAction(action: AvisoAction, { onClose, onOpen }: AnnouncementContentProps): void {
-  if (action.kind === 'route') {
-    onOpen(action.path)
+  const path = screenOf(action)
+  if (path) {
+    onOpen(path)
     return
   }
   onClose()
   if (action.kind === 'apoio') useApoioStore.getState().show()
-  else window.open(action.url, '_blank', 'noopener,noreferrer')
+  else if (action.kind === 'url') window.open(action.url, '_blank', 'noopener,noreferrer')
 }
 
 /** Aviso enviado pelo time tech, uma vez por aparelho (ADR 0093). */
