@@ -21,6 +21,8 @@ const config: ExpoConfig = {
   orientation: 'portrait',
   // O tema é escolhido no app (ADR 0134); "seguir o sistema" precisa ler o modo do aparelho.
   userInterfaceStyle: 'automatic',
+  // A hora do build diz qual versão da Salinha este APK é (src/features/changelog/lib/releaseGate.ts).
+  extra: { builtAt: new Date().toISOString() },
   icon: './assets/icon.png',
   android: {
     package: 'com.salinha.app',

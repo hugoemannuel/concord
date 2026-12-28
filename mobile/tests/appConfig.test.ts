@@ -43,6 +43,10 @@ describe('app.config (voz)', () => {
     }
   })
 
+  it('carimba a hora do build (o "Você está aqui" das Novidades depende dela)', () => {
+    expect(Date.parse(String(config.extra?.builtAt))).toBeLessThanOrEqual(Date.now())
+  })
+
   it('declara POST_NOTIFICATIONS: sem ela o Android 13+ não pergunta nem entrega notificação', () => {
     expect(config.android?.permissions).toContain('android.permission.POST_NOTIFICATIONS')
   })

@@ -7,6 +7,7 @@ import { ApoioGate } from '../../src/features/apoio/components/ApoioGate'
 import { AppUpdateBanner } from '../../src/features/appUpdate/components/AppUpdateBanner'
 import { BotsHost } from '../../src/features/botMessages/components/BotsHost'
 import { BoasVindasHost } from '../../src/features/boasvindas/components/BoasVindasHost'
+import { WhatsNewGate } from '../../src/features/changelog/components/WhatsNewGate'
 import { FestasHost } from '../../src/features/festas/components/FestasHost'
 import { JoinRequestsSync } from '../../src/features/joinrequests/components/JoinRequestsSync'
 import { OfficialIntroHost } from '../../src/features/oficial/components/OfficialIntroHost'
@@ -47,8 +48,10 @@ export default function AppLayout() {
       <QuietWhileAuthorizing>
         {/* Campanha de apoio por Pix (coração dourado no trilho). */}
         <ApoioGate />
-        {/* Novidades que abrem uma vez por aparelho (ADR 0092). */}
-        <AnnouncementHost />
+        {/* As notas da versão nova, uma vez depois de atualizar (ADR 0066); só depois os anúncios (ADR 0092). */}
+        <WhatsNewGate>
+          <AnnouncementHost />
+        </WhatsNewGate>
         {/* O dia de Natal e a virada do ano, em tela cheia, uma vez por conta (ADR 0123). */}
         <FestasHost />
         {/* A Retrospectiva do ano, em tela cheia, enquanto está aberta (ADR 0125). */}
