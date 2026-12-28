@@ -45,6 +45,9 @@ export interface EditTopicInput {
   name?: string
   closed?: boolean
   pinned?: boolean
+  auto_archive_minutes?: AutoArchiveMinutes
+  /** Só post de fórum: troca todas. */
+  tag_ids?: string[]
 }
 
 const json = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) })
@@ -69,6 +72,9 @@ export const getTopic = (id: string): Promise<Topic> => request<Topic>(`/topics/
 export const editTopic = (id: string, input: EditTopicInput): Promise<Topic> => request<Topic>(`/topics/${id}`, json('PATCH', input))
 
 export const deleteTopic = (id: string): Promise<void> => request<void>(`/topics/${id}`, { method: 'DELETE' })
+
+/** Quem participa (os primeiros 100). */
+export const listTopicMembers = async (id: string): Promise<string[]> => (await request<{ user_ids: string[] | null }>(`/topics/${id}/members`)).user_ids ?? []
 
 export const followTopic = (id: string): Promise<Topic> => request<Topic>(`/topics/${id}/members/me`, { method: 'PUT' })
 

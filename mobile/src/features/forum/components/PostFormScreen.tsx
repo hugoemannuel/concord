@@ -11,25 +11,9 @@ import { ComposerAttachments } from '../../chat/components/ComposerAttachments'
 import { MentionSuggestions } from '../../chat/components/MentionSuggestions'
 import type { MentionSuggestion } from '../../chat/lib/mentions'
 import { MAX_TOPIC_NAME } from '../../topics/lib/topicTexts'
-import type { ForumSettings, Post } from '../api/forum'
+import type { Post } from '../api/forum'
 import { usePostForm } from '../hooks/usePostForm'
-import { MAX_POST_TAGS } from '../lib/postForm'
-import { TagChip } from './TagChip'
-
-/** As etiquetas do post novo (até 5; obrigatória se o fórum pedir). */
-function TagPicker({ settings, chosen, onToggle }: { settings: ForumSettings | null; chosen: string[]; onToggle: (id: string) => void }) {
-  if (!settings || settings.tags.length === 0) return null
-  return (
-    <View style={styles.field}>
-      <Text style={styles.label}>{settings.require_tag ? `Etiquetas (pelo menos uma, até ${MAX_POST_TAGS})` : `Etiquetas (até ${MAX_POST_TAGS})`}</Text>
-      <View style={styles.tags}>
-        {settings.tags.map((tag) => (
-          <TagChip key={tag.id} role="checkbox" tag={tag} selected={chosen.includes(tag.id)} onPress={() => onToggle(tag.id)} />
-        ))}
-      </View>
-    </View>
-  )
-}
+import { PostTagsField } from './PostTagsField'
 
 interface PostFormScreenProps {
   channelId: string
@@ -78,7 +62,7 @@ export function PostFormScreen({ channelId, forumName, serverId, onCreated, onBa
           <Banner key={error} message={error} />
         ))}
         {form.canAttach ? <Button title="Anexar arquivo" variant="secondary" onPress={() => setPicking(true)} /> : null}
-        <TagPicker settings={settings} chosen={form.tagIds} onToggle={form.toggleTag} />
+        {settings && settings.tags.length > 0 ? <PostTagsField settings={settings} chosen={form.tagIds} onToggle={form.toggleTag} /> : null}
       </ScrollView>
       <View style={styles.footer}>
         {form.error ? <Banner message={form.error} /> : null}
@@ -95,6 +79,5 @@ const styles = StyleSheet.create({
   field: { gap: spacing.xs },
   label: { color: colors.textSecondary, fontSize: fontSize.xs, fontWeight: '700', textTransform: 'uppercase' },
   message: { minHeight: 140, textAlignVertical: 'top', borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderNormal, backgroundColor: colors.bgInput, color: colors.textNormal, fontSize: fontSize.md, padding: spacing.md },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   footer: { gap: spacing.sm, padding: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderSubtle }
 })
