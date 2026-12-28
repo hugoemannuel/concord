@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useDismiss } from '../../../shared/hooks/useDismiss'
 import { createPinnableHost } from '../../../shared/lib/pinnableHost'
 import type { PanelState } from '../../../shared/lib/pinnablePanel'
@@ -50,8 +50,13 @@ export default function ScreenShareControl({
   const stop = useCallStore((s) => s.stopScreenShare)
   const [state, setState] = useState<PanelState>('closed')
   const [host] = useState(() => createPinnableHost({ delay: DELAY_MS, onChange: setState }))
+  const root = useRef<HTMLDivElement>(null)
   const visible = state !== 'closed' && sharing && connected
 
+  useLayoutEffect(() => {
+    host.attach(root.current)
+    return () => host.attach(null)
+  }, [host])
   // A live começou ou acabou (ou o botão saiu da tela): o painel recomeça fechado, antes de
   // a tela ser pintada com ele.
   useLayoutEffect(() => () => host.close(), [host, sharing])
@@ -86,7 +91,7 @@ export default function ScreenShareControl({
 
   return (
     <div
-      ref={host.attach}
+      ref={root}
       className={`flex ${ANCHOR[anchor].host} ${className}`}
       {...host.events}
       onKeyDown={visible ? host.onKeyDown : undefined}

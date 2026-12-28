@@ -5,7 +5,7 @@ type FocusLeave = { relatedTarget: EventTarget | null; currentTarget: Element }
 
 /** Liga um `createPinnablePanel` ao elemento que contém o botão (primeiro) e o painel (`dialog`). */
 export interface PinnableHost {
-  /** `ref` do elemento. */
+  /** O elemento na tela; null = saiu. */
   attach: (element: HTMLElement | null) => void
   /** Mouse e foco: vão no elemento. */
   events: {
