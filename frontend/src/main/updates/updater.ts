@@ -1,8 +1,6 @@
 import { app, BrowserWindow, ipcMain, net } from 'electron'
 import { autoUpdater } from 'electron-updater'
-import { homedir } from 'os'
 import { readFile, rm } from 'fs/promises'
-import { realpathSync } from 'fs'
 import { basename } from 'path'
 import { markQuitting } from '../window/background'
 import { autoUpdateUnavailable, isRefusedRelease, type ReleaseId } from './updatePolicy'
@@ -12,8 +10,11 @@ import { verifyInstaller } from './updateSignature'
 import { clearCallResume, saveCallResume, takeCallResume } from './callResume'
 import { validCallResume, type CallResume } from '../../shared/callResume'
 import { logUpdate } from './updateLog'
-import { updateBackendKind } from './linuxInstall'
-import { LinuxUpdater } from './linuxUpdater'
+import {
+  createUpdateBackend,
+  type DownloadedUpdate,
+  type UpdateBackend
+} from './updateBackend'
 import type { StartupUpdate, StartupWatcher } from './startupFlow'
 import { readRefused, saveRefused as writeRefused } from './updateMarks'
 import { registerSandboxNotice } from './sandboxNotice'
@@ -36,13 +37,6 @@ import { registerSandboxNotice } from './sandboxNotice'
 // principal é o aviso do servidor (WS app:update → update:check-now); a
 // checagem periódica é a rede de segurança.
 const CHECK_INTERVAL_MS = 60_000
-/** Linux: depois disso aberto, a versão nova "pegou" e o lançador não volta. */
-const BOOT_CONFIRM_MS = 10_000
-
-interface DownloadedUpdate {
-  version: string
-  downloadedFile: string
-}
 
 /** O que o electron-updater (UpdateInfo) e o LinuxUpdater mandam em update-available. */
 interface AvailableUpdate {
@@ -51,19 +45,6 @@ interface AvailableUpdate {
   path?: string
   sha512?: string
   files?: Array<{ url?: string; sha512?: string }>
-}
-
-/** O que o updater usa do autoUpdater (e o LinuxUpdater também oferece). */
-interface UpdateBackend {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  on(event: string, listener: (...args: any[]) => void): unknown
-  checkForUpdates(): Promise<unknown>
-  downloadUpdate(): Promise<unknown>
-  quitAndInstall(isSilent: boolean, isForceRunAfter: boolean): void
-  /** Linux: extrai e confere o pacote (os bytes já com a assinatura válida). */
-  stage?(event: DownloadedUpdate, data: Buffer): Promise<void>
-  /** Linux: false = só com clique (migração, versão que já voltou atrás). */
-  canAutoInstall?(version: string): boolean
 }
 
 let backend: UpdateBackend = autoUpdater
@@ -297,34 +278,9 @@ export function setupUpdater(
   // Sem endereço ou sem chave (build de desenvolvimento): não atualiza.
   if (!app.isPackaged || !config.feedUrl || !config.publicKeyPem) return null
 
-  let realExecPath = process.execPath
-  try {
-    realExecPath = realpathSync(process.execPath)
-  } catch {
-    // fica o caminho como veio
-  }
-  if (updateBackendKind(process.platform, process.env, realExecPath) === 'linux-managed') {
-    const linux = new LinuxUpdater({
-      feedUrl: config.feedUrl,
-      currentVersion: app.getVersion(),
-      execPath: process.execPath,
-      home: homedir(),
-      env: process.env,
-      argv: process.argv.slice(1),
-      fetch: (url) => net.fetch(url),
-      relaunch: (options) => app.relaunch(options),
-      quit: () => app.quit()
-    })
-    setTimeout(() => linux.confirmStartup(), BOOT_CONFIRM_MS)
-    backend = linux
-    linuxSelfUpdating = true
-  } else {
-    autoUpdater.setFeedURL({ provider: 'generic', url: config.feedUrl })
-    autoUpdater.autoDownload = false
-    // A instalação passa pela verificação da assinatura — nunca automática.
-    autoUpdater.autoInstallOnAppQuit = false
-    backend = autoUpdater
-  }
+  const resolved = createUpdateBackend(config.feedUrl)
+  backend = resolved.backend
+  linuxSelfUpdating = resolved.linuxSelfUpdating
 
   // Aviso assim que existe versão nova (antes de baixar); versão mais nova
   // substitui a que já estava pronta.
