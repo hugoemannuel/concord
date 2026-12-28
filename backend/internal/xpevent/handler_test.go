@@ -16,17 +16,19 @@ type fakeSource struct {
 	err      error
 	gotKind  Kind
 	gotDur   time.Duration
+	gotActor string
 	canceled bool
 }
 
 func (f *fakeSource) Active() ActiveView {
 	return ActiveView{Active: &Event{Kind: KindMaratona, Percent: 200}}
 }
-func (f *fakeSource) Start(_ context.Context, k Kind, d time.Duration) (Event, error) {
-	f.gotKind, f.gotDur = k, d
+func (f *fakeSource) StartBy(_ context.Context, actorID string, k Kind, d time.Duration) (Event, error) {
+	f.gotActor, f.gotKind, f.gotDur = actorID, k, d
 	return Event{ID: 1, Kind: k, Percent: 200}, f.err
 }
-func (f *fakeSource) CancelActive(context.Context) error {
+func (f *fakeSource) CancelActiveBy(_ context.Context, actorID string) error {
+	f.gotActor = actorID
 	f.canceled = true
 	return f.err
 }

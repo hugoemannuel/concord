@@ -11,7 +11,7 @@ import {
   SoundboardIcon
 } from '../../../shared/ui/icons'
 import ActivityPickerPopover from './ActivityPickerPopover'
-import ScreenQualityPopover from './ScreenQualityPopover'
+import ScreenShareControl, { type ScreenShareTrigger } from './ScreenShareControl'
 import SoundboardPopover from './SoundboardPopover'
 
 // A fileira de baixo do painel "Voz conectada": câmera, tela, atividades e
@@ -41,6 +41,7 @@ function RowButton({
   tone = 'idle',
   disabled = false,
   expanded,
+  popup,
   onClick,
   children
 }: {
@@ -49,6 +50,7 @@ function RowButton({
   tone?: RowTone
   disabled?: boolean
   expanded?: boolean
+  popup?: ScreenShareTrigger['popup']
   onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void
   children: React.ReactNode
 }): React.JSX.Element {
@@ -59,6 +61,7 @@ function RowButton({
       disabled={disabled}
       aria-label={label}
       aria-expanded={expanded}
+      {...popup}
       title={title}
       className={`flex h-8 min-w-0 flex-1 items-center justify-center rounded-md transition-colors ${
         disabled ? 'cursor-not-allowed bg-fg/5 text-gray-600' : `cursor-pointer ${ROW_TONE[tone]}`
@@ -95,30 +98,21 @@ function CameraButton(): React.JSX.Element {
 }
 
 function ScreenButton(): React.JSX.Element {
-  const connected = useCallStore((s) => s.status === 'active')
-  const canStream = useCallStore((s) => s.canStream)
-  const sharing = useCallStore((s) => s.isScreenSharing)
-  const startScreenShare = useCallStore((s) => s.startScreenShare)
-  const stopScreenShare = useCallStore((s) => s.stopScreenShare)
-  const screenBlocked = !canStream && !sharing
   return (
-    <ScreenQualityPopover className="min-w-0 flex-1" align="start" disabled={!connected}>
-      <RowButton
-        label={sharing ? 'Parar de compartilhar tela' : 'Compartilhar tela'}
-        title={
-          screenBlocked
-            ? 'Você não pode transmitir neste canal'
-            : sharing
-              ? undefined
-              : 'Compartilhar tela'
-        }
-        tone={sharing ? 'on' : 'idle'}
-        disabled={!connected || screenBlocked}
-        onClick={() => (sharing ? stopScreenShare() : void startScreenShare())}
-      >
-        <MonitorIcon className="h-5 w-5" />
-      </RowButton>
-    </ScreenQualityPopover>
+    <ScreenShareControl className="min-w-0 flex-1" anchor="row">
+      {({ label, title, sharing, disabled, onClick, popup }) => (
+        <RowButton
+          label={label}
+          title={title}
+          tone={sharing ? 'on' : 'idle'}
+          disabled={disabled}
+          popup={popup}
+          onClick={onClick}
+        >
+          <MonitorIcon className="h-5 w-5" />
+        </RowButton>
+      )}
+    </ScreenShareControl>
   )
 }
 
@@ -194,7 +188,8 @@ export default function VoicePanelActions(): React.JSX.Element {
   // Os sons são de servidor: na chamada em grupo a mesa nem aparece.
   const group = useCallStore((s) => s.type === 'group')
   return (
-    <div className="mt-2 flex gap-2">
+    // `relative`: as opções da transmissão se alinham à fileira, para caber no celular.
+    <div className="relative mt-2 flex gap-2">
       <CameraButton />
       <ScreenButton />
       <ActivitiesButton />

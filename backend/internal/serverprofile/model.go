@@ -55,11 +55,26 @@ type Game struct {
 	IconHash string `json:"icon_hash,omitempty"`
 }
 
-// Theme é o fundo do servidor: um ponto de partida do app e/ou uma imagem.
+// Theme é o fundo do servidor: um ponto de partida do app e/ou uma imagem, mais o que
+// foi feito à mão. Na edição, Custom ausente (nil) mantém o que havia e vazio volta ao
+// padrão: um app que não conhece o campo não apaga nada (cleanTheme).
 type Theme struct {
-	Starter string `json:"starter"`
-	Image   string `json:"image"`
-	Dim     int    `json:"dim"`
+	Starter string       `json:"starter"`
+	Image   string       `json:"image"`
+	Dim     int          `json:"dim"`
+	Custom  *ThemeCustom `json:"custom,omitempty"`
+}
+
+// ThemeCustom é a parte do fundo feita à mão; campo vazio = automático.
+type ThemeCustom struct {
+	// Colors: 1 cor = fundo liso; 2 a MaxBannerColors = degradê no Angle (graus).
+	Colors []string `json:"colors,omitempty"`
+	Angle  int      `json:"angle,omitempty"`
+	Border string   `json:"border,omitempty"`
+	Text   string   `json:"text,omitempty"`
+	// Blur (px) e Position (ThemePositions) são da imagem.
+	Blur     int    `json:"blur,omitempty"`
+	Position string `json:"position,omitempty"`
 }
 
 // Tag é a tag do servidor; Name vazio = o servidor não tem tag.

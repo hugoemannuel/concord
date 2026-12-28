@@ -76,10 +76,23 @@ describe('shareStreams', () => {
     expect(d.restoreWindow).not.toHaveBeenCalled()
   })
 
-  it('fonte que sumiu ou erro ao listar: recusa', async () => {
-    expect(await shareStreams('window:1:0', deps())).toBeNull()
+  // Regressão: trocar para uma janela que sumiu calava a live, que seguia com a anterior.
+  it('fonte que sumiu ou erro ao listar: recusa, e o som da live no ar segue', async () => {
+    const gone = deps()
+    expect(await shareStreams('screen:9:0', gone)).toBeNull()
+    expect(gone.stopWindowAudio).not.toHaveBeenCalled()
+    expect(gone.stopWatch).not.toHaveBeenCalled()
     const d = deps({ listSources: () => Promise.reject(new Error('x')) })
     expect(await shareStreams(win.id, d)).toBeNull()
     expect(d.log).toHaveBeenCalled()
+    expect(d.stopWindowAudio).not.toHaveBeenCalled()
+  })
+
+  it('fonte achada: o som da janela anterior para antes de o da nova começar', async () => {
+    const d = deps()
+    await shareStreams(win.id, d)
+    const [stopped] = vi.mocked(d.stopWindowAudio).mock.invocationCallOrder
+    const [startedAt] = vi.mocked(d.startWindowAudio).mock.invocationCallOrder
+    expect(stopped).toBeLessThan(startedAt)
   })
 })

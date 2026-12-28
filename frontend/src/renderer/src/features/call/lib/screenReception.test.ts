@@ -284,7 +284,7 @@ describe('ScreenReception — o decodificador caiu', () => {
     setHevcDropped(true)
     decoder.dead = true
     await ticksRenewing(reception, 40)
-    reception.prune([])
+    reception.prune([], {})
     reception.setWatched(['bia'])
     screen.setSubscribed.mockClear()
     await ticksRenewing(reception, 40)

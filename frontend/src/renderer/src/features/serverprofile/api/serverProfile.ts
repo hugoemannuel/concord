@@ -31,10 +31,25 @@ export interface ServerGame {
   icon_hash?: string
 }
 
+/** A parte do fundo feita à mão (ADR 0148); campo ausente = automático. */
+export interface ServerThemeCustom {
+  /** 1 cor = fundo liso; 2 a 4 = degradê na direção de `angle`. */
+  colors?: string[]
+  angle?: number
+  border?: string
+  text?: string
+  /** Desfoque da imagem em px, 0–20. */
+  blur?: number
+  /** Parte da imagem que fica à vista (appearance/lib/imagePosition). */
+  position?: string
+}
+
 export interface ServerTheme {
   starter: string
   image: string
   dim: number
+  /** Ao salvar: ausente mantém o que havia, `{}` volta ao padrão. */
+  custom?: ServerThemeCustom
 }
 
 export interface ServerTag {

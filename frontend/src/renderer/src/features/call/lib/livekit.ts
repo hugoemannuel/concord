@@ -368,11 +368,12 @@ export class CallMedia {
     const reconnecting = this.room.state !== ConnectionState.Connected
     // Parou de transmitir: sai dos assistidos — se voltar, começa pausada de novo.
     // Reconectando, a lista está vazia por engano: poda no Reconnected.
-    if (!reconnecting) this.reception.prune(availableScreens)
+    const screens = toStreams('screen')
+    if (!reconnecting) this.reception.prune(availableScreens, screens)
 
     const media: RemoteMedia = {
       streams: toStreams('voice'),
-      ...this.reception.keepScreens(toStreams('screen'), availableScreens),
+      ...this.reception.keepScreens(screens, availableScreens),
       screenAudioStreams: toStreams('screenAudio'),
       videoStreams: toStreams('camera'),
       mediaPeers,

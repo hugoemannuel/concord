@@ -1,5 +1,5 @@
-// O quadro de uma live segue no lugar enquanto a assinatura dela é refeita: sem isso a
-// tela cheia sairia e a janela flutuante, que fecha quando a live some, fecharia. A
+// O quadro de uma live segue no lugar enquanto a assinatura dela é refeita, ou enquanto a
+// pessoa troca a janela que transmite (docs/adr/0150): sem isso a tela cheia sairia e a janela flutuante, que fecha quando a live some, fecharia. A
 // imagem em si o Chromium apaga quando a faixa antiga acaba. Ver docs/adr/0139.
 
 type Streams = Record<string, MediaStream>
@@ -17,9 +17,17 @@ export class HeldScreens {
     if (!stream) return
     const timer = setTimeout(() => {
       this.held.delete(userId)
+      delete this.last[userId]
       this.onExpire()
     }, ms)
     this.held.set(userId, { stream, timer })
+  }
+
+  /** Segura quem estava com imagem e sumiu de `streams` (quem já está segurado não ganha prazo). */
+  holdMissing(streams: Streams, userIds: string[], ms: number): void {
+    for (const userId of userIds) {
+      if (!streams[userId] && !this.held.has(userId)) this.hold(userId, ms)
+    }
   }
 
   /** As lives da sala, com as seguradas no lugar das que sumiram. */

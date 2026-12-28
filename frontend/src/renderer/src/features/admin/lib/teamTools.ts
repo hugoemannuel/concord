@@ -31,6 +31,4 @@ export interface ApiOnlyTool {
   routes: string[]
 }
 
-export const API_ONLY_TOOLS: ApiOnlyTool[] = [
-  { label: 'Eventos de XP', routes: ['POST /api/xp-events', 'DELETE /api/xp-events/active'] }
-]
+export const API_ONLY_TOOLS: ApiOnlyTool[] = []

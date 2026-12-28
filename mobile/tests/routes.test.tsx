@@ -1,7 +1,7 @@
 import { act, fireEvent, waitFor } from '@testing-library/react-native'
 import * as Notifications from 'expo-notifications'
 import { router } from 'expo-router'
-import { renderRouter, screen } from 'expo-router/testing-library'
+import { getMockContext, renderRouter, screen } from 'expo-router/testing-library'
 import { loadTokens } from '../src/features/auth/lib/secureTokens'
 import { useAuthStore } from '../src/features/auth/store/authStore'
 import { useCallSessionStore } from '../src/features/call/store/callSessionStore'
@@ -76,6 +76,14 @@ jest.mock('@react-native-community/netinfo', () => ({
   __esModule: true,
   default: { addEventListener: jest.fn(() => jest.fn()) }
 }))
+
+// Importar as telas todas leva de 7 s (máquina livre) a mais de 1 min (ocupada e sem cache do Jest), e o
+// primeiro renderRouter pagava isso dentro do limite do teste. Aqui, fora dos testes, não há limite.
+// Timers falsos antes, como o renderRouter faz: o _layout liga um setInterval ao ser importado (fila de
+// erros) e, com o relógio de verdade, o Jest não encerraria.
+jest.useFakeTimers()
+const routes = getMockContext('./app')
+routes.keys().forEach((file: string) => routes(file))
 
 const channel = (id: string, name: string, type: 'text' | 'forum') => ({ id, server_id: 's1', name, type, created_by: 'x', created_at: '', updated_at: '' })
 /** Toque de verdade numa notificação: passa pelo useNotificationTap montado no app, que lê a rota da frente. */

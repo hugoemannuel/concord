@@ -60,7 +60,7 @@ export interface NativeShareRequest {
 }
 
 /** A live nativa no ar (ou começando). */
-interface OnAir {
+export interface OnAir {
   bridge: NativeLiveApi
   callId: string
   media: CallMedia
@@ -85,7 +85,7 @@ let current: OnAir | null = null
 
 const store = useNativeLiveStore
 const wanted = (): boolean => nativeLiveWanted(store.getState())
-const profileHere = (): ScreenProfile =>
+export const profileHere = (): ScreenProfile =>
   nativeProfile(store.getState().availability?.encoders ?? [])
 
 export async function tryNativeLive(request: NativeShareRequest): Promise<NativeShareResult> {
@@ -212,15 +212,21 @@ async function onSessionEnded(onAir: OnAir, end: NativeLiveEnd): Promise<void> {
   if (end === 'dropped' && onAir.kind && again) {
     onAir.restartedAt = Date.now()
     onAir.session?.noteRestart()
-    return resume(onAir)
+    await renewLive(onAir, true)
+    return
   }
   return fallBack(onAir)
 }
 
-async function resume(onAir: OnAir): Promise<void> {
-  const result = await begin(onAir, true)
+/**
+ * A mesma live num helper novo: com a fonte que já estava no ar (`resume`) ou com outra, que o
+ * main guardou ou que o sistema vai perguntar (nativeLiveSwitch).
+ */
+export async function renewLive(onAir: OnAir, resume: boolean): Promise<NativeStartResult> {
+  const result = await begin(onAir, resume)
   if (result === 'started') onAir.onQuality(onAir.quality)
   if (result === 'failed') await fallBack(onAir)
+  return result
 }
 
 /** Não dá para seguir pelo motor nativo: o Chromium assume, com a mesma fonte se houver. */
@@ -233,7 +239,7 @@ async function fallBack(onAir: OnAir): Promise<void> {
   else finish(onAir, { next: 'pickAgain', needsClick: onAir.kind !== null })
 }
 
-function finish(onAir: OnAir, outcome: NativeLiveOutcome): void {
+export function finish(onAir: OnAir, outcome: NativeLiveOutcome): void {
   if (current !== onAir) return
   release(onAir)
   onAir.onEnded(outcome)
@@ -265,6 +271,8 @@ async function handOver(bridge: NativeLiveApi): Promise<string | null> {
 export function nativeLiveActive(): boolean {
   return current !== null && store.getState().live !== null
 }
+
+export const liveOnAir = (): OnAir | null => (nativeLiveActive() ? current : null)
 
 /** Troca de degrau escolhida pela pessoa; devolve o que vale (null = a live não é nativa). */
 export function setNativeLiveQuality(quality: ScreenShareQuality): ScreenShareQuality | null {
@@ -304,7 +312,7 @@ export function followNativeLive(media: CallMedia, callId: string): void {
     return
   }
   onAir.callId = callId
-  if (onAir.kind) return void resume(onAir)
+  if (onAir.kind) return void renewLive(onAir, true)
   onAir.session?.stop()
   finish(onAir, { next: 'pickAgain', needsClick: false })
 }

@@ -94,6 +94,8 @@ describe('live pelo motor nativo', () => {
     await share.start()
     expect(rtc.getDisplayStream).not.toHaveBeenCalled()
     expect(get().isScreenSharing).toBe(false)
+    // Antes quem parava o som que sobrou era o main, em todo cancelamento (mesmo com live no ar).
+    expect(audio.abortWindowAudio).toHaveBeenCalledTimes(1)
   })
 
   it('a chamada mudou enquanto começava: para a live', async () => {

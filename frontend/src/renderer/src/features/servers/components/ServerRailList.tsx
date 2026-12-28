@@ -11,10 +11,12 @@ import { isMutedNow, type NotifySettings } from '../../notifications/lib/notific
 import { useNotifySettingsStore } from '../../notifications/store/notifySettingsStore'
 import type { Server } from '../api/servers'
 import { useServerRailDrag, type ServerRailDrag } from '../hooks/useServerRailDrag'
+import type { MenuPoint } from '../lib/menuPoint'
 import {
   folderRailView,
   reconcileRailLayout,
   resolveRailEntries,
+  type ResolvedRailEntry,
   type ResolvedRailFolder
 } from '../lib/serverRailLayout'
 import { serverRailView, type ServerRailView } from '../lib/serverRailView'
@@ -23,6 +25,7 @@ import { useServerStore } from '../store/serverStore'
 import ServerFolderItem from './ServerFolderItem'
 import ServerFolderModal from './ServerFolderModal'
 import ServerRailContextMenu, { type RailContextTarget } from './ServerRailContextMenu'
+import { ServerRailDragGhost } from './ServerRailDragGhost'
 import ServerRailItem from './ServerRailItem'
 
 interface RailItemEnv {
@@ -68,6 +71,8 @@ function renderFolderEntry(
     anyActive
   )
   const folderSource = { kind: 'folder' as const, folderId: folder.id }
+  const openFolderMenu = (point: MenuPoint): void =>
+    env.openMenu({ kind: 'folder', folderId: folder.id, name: folder.name, ...point })
 
   return (
     <ServerFolderItem
@@ -78,39 +83,53 @@ function renderFolderEntry(
       anyActive={anyActive}
       view={view}
       dragging={env.drag.isDragging(folderSource)}
+      isAnyDragging={env.drag.drag !== null}
       dropZone={env.drag.topZone(topIndex)}
-      dragProps={env.drag.topDragProps(folderSource, {
-        kind: 'folder',
-        topIndex,
-        targetId: folder.id
-      })}
+      shiftPx={env.drag.topShift(folder.id)}
+      entryProps={env.drag.entryProps('folder', folder.id, topIndex, collapsed)}
+      headerDragProps={env.drag.folderHeaderDragProps(folder.id, openFolderMenu)}
       onToggle={onToggle}
-      onContextMenu={(point) =>
-        env.openMenu({ kind: 'folder', folderId: folder.id, name: folder.name, ...point })
-      }
+      onContextMenu={openFolderMenu}
     >
-      {memberStates.map(({ srv, isActive, view: srvView, people }, memberIdx) => (
-        <ServerRailItem
-          key={srv.id}
-          name={srv.name}
-          iconUrl={srv.icon_url}
-          isActive={isActive}
-          view={srvView}
-          people={people}
-          dragging={env.drag.isDragging({ kind: 'server', serverId: srv.id, folderId: folder.id })}
-          dropZone={env.drag.folderMemberZone(folder.id, memberIdx)}
-          dragProps={env.drag.folderMemberDragProps(folder.id, memberIdx, srv.id)}
-          onOpen={() => env.navigate(`/servers/${srv.id}`)}
-          onContextMenu={(point) =>
-            env.openMenu({ kind: 'server', serverId: srv.id, name: srv.name, ...point })
-          }
-        />
-      ))}
+      {memberStates.map(({ srv, isActive, view: srvView, people }, memberIdx) => {
+        const openSrvMenu = (point: MenuPoint): void =>
+          env.openMenu({ kind: 'server', serverId: srv.id, name: srv.name, ...point })
+        return (
+          <ServerRailItem
+            key={srv.id}
+            name={srv.name}
+            iconUrl={srv.icon_url}
+            isActive={isActive}
+            view={srvView}
+            people={people}
+            dragging={env.drag.isDragging({ kind: 'server', serverId: srv.id, folderId: folder.id })}
+            isAnyDragging={env.drag.drag !== null}
+            dropZone={env.drag.folderMemberZone(folder.id, memberIdx)}
+            shiftPx={env.drag.memberShift(srv.id)}
+            dragProps={env.drag.folderMemberDragProps(folder.id, memberIdx, srv.id, openSrvMenu)}
+            onOpen={() => env.navigate(`/servers/${srv.id}`)}
+            onContextMenu={openSrvMenu}
+          />
+        )
+      })}
     </ServerFolderItem>
   )
 }
 
-/** Lista rolável dos servidores e pastas do usuário, com arrasto, selos de não lidas, voz e hover. */
+function resolveGhostContent(
+  entries: readonly ResolvedRailEntry[],
+  servers: readonly Server[],
+  drag: ServerRailDrag['drag']
+): { server?: Server; folderServers?: Server[] } {
+  if (!drag) return {}
+  if (drag.kind === 'server') {
+    return { server: servers.find((s) => s.id === drag.serverId) }
+  }
+  const folder = entries.find((e) => e.kind === 'folder' && e.id === drag.folderId)
+  return { folderServers: folder?.kind === 'folder' ? folder.servers : [] }
+}
+
+/** Lista rolável dos servidores e pastas do usuário, com arrasto por ponteiro, selos de não lidas, voz e hover. */
 function ServerRailList(): React.JSX.Element {
   const location = useLocation()
   const navigate = useNavigate()
@@ -131,7 +150,10 @@ function ServerRailList(): React.JSX.Element {
 
   const reconciledItems = reconcileRailLayout(layoutItems, servers)
   const entries = resolveRailEntries(layoutItems, servers)
-  const drag = useServerRailDrag(reconciledItems)
+  const drag = useServerRailDrag(reconciledItems, {
+    onDragStart: () => setMenuTarget(null)
+  })
+  const ghostContent = resolveGhostContent(entries, servers, drag.drag)
 
   const env: RailItemEnv = {
     pathname: location.pathname,
@@ -150,16 +172,18 @@ function ServerRailList(): React.JSX.Element {
   return (
     <>
       <div
-        onDragLeave={drag.clearOnLeave}
-        className="-my-1 flex flex-col items-center gap-2 overflow-y-auto no-scrollbar px-2 py-2"
+        data-dnd="rail-list"
+        className="relative -my-1 flex min-h-0 flex-col items-center gap-2 overflow-y-auto no-scrollbar px-2 py-2"
       >
         {!serversLoaded && servers.length === 0 && <ServerRailSkeleton />}
         {entries.map((entry, topIndex) => {
           if (entry.kind === 'folder') {
+            const effectivelyCollapsed =
+              Boolean(collapsedFolders[entry.id]) && !drag.isPeeked(entry.id)
             return renderFolderEntry(
               entry,
               topIndex,
-              Boolean(collapsedFolders[entry.id]),
+              effectivelyCollapsed,
               () => toggleFolder(entry.id),
               env
             )
@@ -167,6 +191,8 @@ function ServerRailList(): React.JSX.Element {
           const srv = entry.server
           const { isActive, view, people } = buildServerView(srv, env)
           const srvSource = { kind: 'server' as const, serverId: srv.id, folderId: null }
+          const openSrvMenu = (point: MenuPoint): void =>
+            setMenuTarget({ kind: 'server', serverId: srv.id, name: srv.name, ...point })
           return (
             <ServerRailItem
               key={srv.id}
@@ -176,20 +202,31 @@ function ServerRailList(): React.JSX.Element {
               view={view}
               people={people}
               dragging={drag.isDragging(srvSource)}
+              isAnyDragging={drag.drag !== null}
               dropZone={drag.topZone(topIndex)}
-              dragProps={drag.topDragProps(srvSource, {
-                kind: 'server',
-                topIndex,
-                targetId: srv.id
-              })}
+              shiftPx={drag.topShift(srv.id)}
+              dragProps={{
+                ...drag.entryProps('server', srv.id, topIndex),
+                ...drag.serverTopDragProps(srv.id, openSrvMenu)
+              }}
               onOpen={() => navigate(`/servers/${srv.id}`)}
-              onContextMenu={(point) =>
-                setMenuTarget({ kind: 'server', serverId: srv.id, name: srv.name, ...point })
-              }
+              onContextMenu={openSrvMenu}
             />
           )
         })}
       </div>
+      <p role="status" className="sr-only">
+        {drag.announcement}
+      </p>
+      {drag.drag && (
+        <ServerRailDragGhost
+          drag={drag.drag}
+          actionKind={drag.actionKind}
+          server={ghostContent.server}
+          folderServers={ghostContent.folderServers}
+          attach={drag.attachGhost}
+        />
+      )}
       <ServerRailContextMenu
         target={menuTarget}
         items={reconciledItems}

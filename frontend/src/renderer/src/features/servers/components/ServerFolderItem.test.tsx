@@ -44,6 +44,8 @@ describe('ServerFolderItem', () => {
         collapsed={false}
         anyActive={true}
         view={quiet}
+        dropZone="inside"
+        shiftPx={5}
         onToggle={noop}
         onContextMenu={noop}
       >
@@ -53,5 +55,8 @@ describe('ServerFolderItem', () => {
     expect(html).toContain('aria-label="Comunidades"')
     expect(html).toContain('aria-expanded="true"')
     expect(html).toContain('Servidores da pasta')
+    expect(html).toContain('translateY(5px)')
+    expect(html).toContain('ring-2 ring-brand bg-brand/20')
+    expect(html).not.toContain('scale-110')
   })
 })

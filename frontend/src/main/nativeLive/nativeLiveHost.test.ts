@@ -170,6 +170,28 @@ describe('NativeLiveHost', () => {
     expect(events.some((e) => e.event === 'ended')).toBe(false)
   })
 
+  it('trocar a janela: o seletor não toca na live no ar; escolheu, ela segue com a nova', async () => {
+    const { host, picker, events, until } = setup()
+    await host.pick()
+    await host.start(request('ok'))
+    await until('stats')
+    events.length = 0
+    picker.pick.mockResolvedValueOnce(null)
+    expect(await host.pick()).toEqual({ status: 'cancelled' })
+    // Desistiu: a mesma live ainda responde.
+    host.setQuality({ ...QUALITY, fps: 30 })
+    expect(echo(await until('stats'))).toMatchObject({ quality: { fps: 30 } })
+
+    events.length = 0
+    picker.pick.mockResolvedValueOnce('window:7:0')
+    expect(await host.pick()).toEqual({ status: 'picked', kind: 'window' })
+    expect(await host.start(request('ok'))).toBe(true)
+    expect(echo(await until('stats'))).toMatchObject({ source: { kind: 'window', hwnd: 7 } })
+    expect(events.some((event) => event.event === 'ended')).toBe(false)
+    // Se o motor cair agora, quem vai para o Chromium é a janela nova.
+    expect(host.handOver()).toBe('window:7:0')
+  })
+
   it('a sala caiu: dá para recomeçar; depois de parar, não', async () => {
     const { host, until } = setup()
     await host.pick()

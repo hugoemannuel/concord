@@ -1,6 +1,7 @@
 import { useServerStore } from '../store/serverStore'
-import Button from '../../../shared/ui/Button'
-import { ForumIcon, UserPlusIcon, VolumeIcon, PinIcon } from '../../../shared/ui/icons'
+import { ForumIcon, VolumeIcon, PinIcon } from '../../../shared/ui/icons'
+import ChannelBarInviteButton from './ChannelBarInviteButton'
+import type { ChannelBarInvite } from '../lib/channelBarInvite'
 import PinnedMessagesPopover from '../../chat/components/PinnedMessagesPopover'
 import PluginHeaderButtons from '../../plugins/components/PluginHeaderButtons'
 import MessageSearchBar from '../../chat/components/MessageSearchBar'
@@ -46,21 +47,21 @@ interface ChannelActionsProps {
   pinsOpen: boolean
   onTogglePins: () => void
   onClosePins: () => void
-  /** Quem tem CREATE_INVITE convida (por padrão, todo membro). */
-  canInvite: boolean
-  onInvite: () => void
+  /** Ação de convite: call ativa, servidor (CREATE_INVITE) ou nenhum. */
+  invite: ChannelBarInvite
+  onInviteServer: () => void
   canModerate: boolean
 }
 
-/** Ações do canal na barra de cima: mensagens fixadas e "Convidar". */
+/** Ações do canal na barra de cima: mensagens fixadas e convite. */
 export function ChannelActions({
   channelId,
   hasChat,
   pinsOpen,
   onTogglePins,
   onClosePins,
-  canInvite,
-  onInvite,
+  invite,
+  onInviteServer,
   canModerate
 }: ChannelActionsProps): React.JSX.Element {
   const showPins = hasChat && Boolean(channelId)
@@ -84,17 +85,7 @@ export function ChannelActions({
           </button>
         )}
         {showPins && <PluginHeaderButtons channelId={channelId} />}
-        {canInvite && (
-          <Button
-            variant="secondary"
-            // No celular estreito o nome do canal precisa do espaço; convidar está no menu do servidor.
-            className="flex items-center gap-1.5 px-3 py-1.5 text-ds-sm font-medium max-sm:hidden max-md:size-10 max-md:justify-center max-md:px-0"
-            onClick={onInvite}
-          >
-            <UserPlusIcon className="h-4 w-4" />
-            <span className="max-md:sr-only">Convidar</span>
-          </Button>
-        )}
+        <ChannelBarInviteButton invite={invite} onInviteServer={onInviteServer} />
       </div>
       {pinsOpen && channelId && (
         <PinnedMessagesPopover

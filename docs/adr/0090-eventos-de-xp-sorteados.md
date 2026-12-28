@@ -87,3 +87,25 @@ evento, para se organizar e estar na call. Muda o "cliente sabe só do ativo":
 - O `xp:event` sai também quando só o `next` muda; o toast de início continua
   só quando o ativo muda.
 - O Evento Surpresa aparece com tipo e horário como os outros (decisão do dono).
+
+## Adendo (2026-12-27): gestão no Painel do time
+
+O time tech (`TECH_TEAM_USER_IDS`) ganhou a aba `Eventos de XP` (`/admin/eventos-xp`)
+com rotas próprias em `/api/admin/xp-events` (`GET`, `POST`, `PATCH /:id`,
+`DELETE /:id`), protegidas por `admin.RequireTeam` (404 para fora do time). As
+rotas legadas `/api/xp-events` continuam funcionando com as mesmas regras:
+
+- **Agendar e alterar:** criação manual (agora ou futura) aceita até 24 h;
+  edição de evento futuro (manual ou sorteado) aceita até 48 h para `weekend`
+  sorteado e 24 h nos demais, sem exigir `minGap` de 10 dias (o `minGap` segue
+  valendo para o próximo sorteio automático depois dele).
+- **Colisões:** criação e edição recusam (`409`) sobreposição com feriado
+  nacional ou outro evento não cancelado; o sorteio automático (`DrawAvoiding`)
+  também evita manuais futuros agendados.
+- **Cancelamento e re-sorteio:** cancelar um sorteado futuro aciona
+  imediatamente um novo sorteio ancorado no último sorteado já iniciado.
+- **Banner e WS:** `next` passa a incluir manuais agendados no futuro, e
+  `eventKey` inclui `EndsAt.Unix()` para avisar quando só a duração muda.
+- **Auditoria:** toda ação do time grava em `admin_audit_log`
+  (`xp_event.agendar`, `xp_event.alterar`, `xp_event.cancelar`, alvo
+  `evento_xp`).

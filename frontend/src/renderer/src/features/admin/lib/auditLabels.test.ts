@@ -85,3 +85,12 @@ describe('ações dos comunicados', () => {
     expect(targetTypeLabel('comunicado')).toBe('Comunicado')
   })
 })
+
+describe('ações de eventos de XP', () => {
+  it('têm rótulo em português', () => {
+    expect(actionLabel('xp_event.agendar')).toBe('agendou um evento de XP')
+    expect(actionLabel('xp_event.alterar')).toBe('alterou um evento de XP')
+    expect(actionLabel('xp_event.cancelar')).toBe('cancelou um evento de XP')
+    expect(targetTypeLabel('evento_xp')).toBe('Evento de XP')
+  })
+})

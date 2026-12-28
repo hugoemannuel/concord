@@ -91,3 +91,26 @@ func TestAvisaQuandoSoOProximoMuda(t *testing.T) {
 		t.Fatalf("avisos = %+v", pub.sent)
 	}
 }
+
+// Evento manual agendado no futuro aparece como próximo quando vem antes do sorteado e do feriado.
+func TestNextIncluiManualFuturo(t *testing.T) {
+	loc := saoPaulo()
+	now := time.Date(2026, 10, 8, 10, 0, 0, 0, loc)
+	s, st, _ := newTestService(&now)
+	ctx := context.Background()
+	if err := s.Refresh(ctx); err != nil {
+		t.Fatal(err)
+	}
+	manual := newEvent(KindSurpresa, time.Date(2026, 10, 8, 14, 0, 0, 0, loc), time.Date(2026, 10, 8, 15, 0, 0, 0, loc))
+	manual.Manual = true
+	if _, err := st.Insert(ctx, manual); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Refresh(ctx); err != nil {
+		t.Fatal(err)
+	}
+	n := s.Active().Next
+	if n == nil || n.Kind != KindSurpresa || !n.StartsAt.Equal(manual.StartsAt) {
+		t.Fatalf("next = %+v, quero manual surpresa às 14h", n)
+	}
+}

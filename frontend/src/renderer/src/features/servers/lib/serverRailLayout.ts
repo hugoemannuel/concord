@@ -154,13 +154,21 @@ export function moveTopLevelItem(
   return moveItem(items, from, to)
 }
 
+function removedTopIndex(items: readonly RailLayoutItem[], serverId: string): number {
+  return items.findIndex(
+    (i) =>
+      (i.kind === 'server' && i.server_id === serverId) ||
+      (i.kind === 'folder' && i.server_ids.length === 1 && i.server_ids[0] === serverId)
+  )
+}
+
 /** Coloca um servidor (vindo do topo ou de dentro de uma pasta) na posição `insertion` do topo. */
 export function placeServerAtTopLevel(
   items: readonly RailLayoutItem[],
   serverId: string,
   insertion: number
 ): RailLayoutItem[] {
-  const topIdx = items.findIndex((i) => i.kind === 'server' && i.server_id === serverId)
+  const topIdx = removedTopIndex(items, serverId)
   const target = topIdx >= 0 && insertion > topIdx ? insertion - 1 : insertion
   const without = removeServerFromLayout(items, serverId)
   const clamped = Math.max(0, Math.min(without.length, target))

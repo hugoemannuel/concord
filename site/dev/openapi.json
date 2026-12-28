@@ -1813,6 +1813,16 @@
    },
    "FundoDoServidor": {
     "properties": {
+     "custom": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/FundoFeitoAMao"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "dim": {
       "type": "integer"
      },
@@ -1828,6 +1838,32 @@
      "image",
      "dim"
     ],
+    "type": "object"
+   },
+   "FundoFeitoAMao": {
+    "properties": {
+     "angle": {
+      "type": "integer"
+     },
+     "blur": {
+      "type": "integer"
+     },
+     "border": {
+      "type": "string"
+     },
+     "colors": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "position": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     }
+    },
     "type": "object"
    },
    "Game": {
@@ -19482,6 +19518,54 @@
          "theme": {
           "description": "O fundo do servidor. Não aceita imagem animada.",
           "properties": {
+           "custom": {
+            "description": "Cores e ajustes feitos à mão, por cima do fundo pronto. Sem ele, ficam os que já havia; {} volta ao padrão; o que veio troca tudo.",
+            "properties": {
+             "angle": {
+              "description": "Ângulo do degradê, em graus.",
+              "maximum": 359,
+              "minimum": 0,
+              "type": "integer"
+             },
+             "blur": {
+              "description": "Desfoque da imagem, em px.",
+              "maximum": 20,
+              "minimum": 0,
+              "type": "integer"
+             },
+             "border": {
+              "description": "Cor da borda, #rrggbb.",
+              "type": "string"
+             },
+             "colors": {
+              "description": "Cor do fundo, #rrggbb; mais de uma vira degradê.",
+              "items": {
+               "type": "string"
+              },
+              "maxItems": 4,
+              "type": "array"
+             },
+             "position": {
+              "description": "Parte da imagem que continua à vista quando ela não cabe. Sem ela, o centro.",
+              "enum": [
+               "top-left",
+               "top",
+               "top-right",
+               "left",
+               "right",
+               "bottom-left",
+               "bottom",
+               "bottom-right"
+              ],
+              "type": "string"
+             },
+             "text": {
+              "description": "Cor do texto, #rrggbb. O app ajusta o tom se ficar difícil de ler.",
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
            "dim": {
             "description": "Quanto escurecer a imagem. Sem ele, 0.",
             "maximum": 100,

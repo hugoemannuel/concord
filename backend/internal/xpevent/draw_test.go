@@ -157,3 +157,48 @@ func TestNextEarliest(t *testing.T) {
 		t.Errorf("anterior recente = %s", got)
 	}
 }
+
+func TestMaxDuration(t *testing.T) {
+	if got := maxDuration(KindWeekend, false); got != 48*time.Hour {
+		t.Errorf("weekend sorteado = %s, quero 48h", got)
+	}
+	if got := maxDuration(KindWeekend, true); got != 24*time.Hour {
+		t.Errorf("weekend manual = %s, quero 24h", got)
+	}
+	if got := maxDuration(KindMaratona, false); got != 24*time.Hour {
+		t.Errorf("maratona sorteada = %s, quero 24h", got)
+	}
+	if got := maxDuration(KindHappyHour, true); got != 24*time.Hour {
+		t.Errorf("happy_hour manual = %s, quero 24h", got)
+	}
+}
+
+func TestOverlaps(t *testing.T) {
+	base := time.Date(2026, 10, 8, 10, 0, 0, 0, time.UTC)
+	a := Event{StartsAt: base, EndsAt: base.Add(2 * time.Hour)}
+	encostado := Event{StartsAt: base.Add(2 * time.Hour), EndsAt: base.Add(4 * time.Hour)}
+	if overlaps(a, encostado) || overlaps(encostado, a) {
+		t.Error("janelas encostadas não devem colidir")
+	}
+	parcial := Event{StartsAt: base.Add(time.Hour), EndsAt: base.Add(3 * time.Hour)}
+	if !overlaps(a, parcial) || !overlaps(parcial, a) {
+		t.Error("sobreposição parcial deve colidir")
+	}
+	contido := Event{StartsAt: base.Add(30 * time.Minute), EndsAt: base.Add(90 * time.Minute)}
+	if !overlaps(a, contido) || !overlaps(contido, a) {
+		t.Error("janela contida deve colidir")
+	}
+}
+
+func TestDrawAvoidingPulaExistentes(t *testing.T) {
+	loc := saoPaulo()
+	earliest := time.Date(2026, 10, 8, 0, 0, 0, 0, loc)
+	existing := []Event{
+		{ID: 1, Kind: KindHappyHour, StartsAt: time.Date(2026, 10, 8, 19, 0, 0, 0, loc), EndsAt: time.Date(2026, 10, 8, 22, 0, 0, 0, loc), Manual: true},
+	}
+	ev := DrawAvoiding(&fixedRNG{vals: []int{kindIndex(KindMaratona), 0}}, earliest, loc, existing)
+	want := time.Date(2026, 10, 9, 0, 0, 0, 0, loc)
+	if !ev.StartsAt.Equal(want) {
+		t.Errorf("DrawAvoiding = %s, quero %s", ev.StartsAt, want)
+	}
+}

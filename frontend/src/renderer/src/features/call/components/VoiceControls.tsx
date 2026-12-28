@@ -21,7 +21,7 @@ import {
 } from '../../../shared/ui/icons'
 import SoundboardPopover from './SoundboardPopover'
 import ActivityPickerPopover from './ActivityPickerPopover'
-import ScreenQualityPopover from './ScreenQualityPopover'
+import ScreenShareControl from './ScreenShareControl'
 import AudioDeviceMenu, { type AudioDeviceKind } from './AudioDeviceMenu'
 import { openOnContextMenu } from '../lib/anchorMenu'
 
@@ -149,29 +149,22 @@ function CameraButton({
   )
 }
 
-function ScreenButton({ connected }: { connected: boolean }): React.JSX.Element {
-  const sharing = useCallStore((s) => s.isScreenSharing)
-  const canStream = useCallStore((s) => s.canStream)
-  const startScreenShare = useCallStore((s) => s.startScreenShare)
-  const stopScreenShare = useCallStore((s) => s.stopScreenShare)
-  const blocked = !canStream && !sharing
-  const title = blocked
-    ? 'Você não pode transmitir neste canal'
-    : sharing
-      ? undefined
-      : 'Compartilhar tela'
+function ScreenButton(): React.JSX.Element {
   return (
-    <ScreenQualityPopover disabled={!connected}>
-      <button
-        onClick={() => (sharing ? stopScreenShare() : void startScreenShare())}
-        disabled={!connected || blocked}
-        aria-label={sharing ? 'Parar de compartilhar tela' : 'Compartilhar tela'}
-        title={title}
-        className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors ${mediaBtnClass(!connected || blocked, sharing)}`}
-      >
-        <MonitorIcon className="h-5 w-5" />
-      </button>
-    </ScreenQualityPopover>
+    <ScreenShareControl>
+      {({ label, title, sharing, disabled, onClick, popup }) => (
+        <button
+          onClick={onClick}
+          disabled={disabled}
+          aria-label={label}
+          title={title}
+          {...popup}
+          className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors ${mediaBtnClass(disabled, sharing)}`}
+        >
+          <MonitorIcon className="h-5 w-5" />
+        </button>
+      )}
+    </ScreenShareControl>
   )
 }
 
@@ -304,7 +297,8 @@ function VoiceControls(): React.JSX.Element {
     setActivityAnchor((open) => (open ? null : button))
 
   return (
-    <div className="flex items-center gap-1.5 rounded-full border border-subtle bg-secondary p-1.5 shadow-2xl backdrop-blur-xl">
+    // O desfoque prende os painéis da barra na camada dela: ela fica acima dos rótulos do palco.
+    <div className="relative z-40 flex items-center gap-1.5 rounded-full border border-subtle bg-secondary p-1.5 shadow-2xl backdrop-blur-xl">
       <MicButton open={deviceMenu?.kind === 'input'} onOpenMenu={openDeviceMenu('input')} />
       <AudioButton open={deviceMenu?.kind === 'output'} onOpenMenu={openDeviceMenu('output')} />
       <CameraButton
@@ -312,7 +306,7 @@ function VoiceControls(): React.JSX.Element {
         open={deviceMenu?.kind === 'camera'}
         onOpenMenu={openDeviceMenu('camera')}
       />
-      <ScreenButton connected={connected} />
+      <ScreenButton />
       <VoiceLockButton connected={connected} />
       <SoundboardButton
         connected={connected}

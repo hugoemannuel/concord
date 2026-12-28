@@ -7,6 +7,11 @@ vi.mock('../../chat/components/PinnedMessagesPopover', () => ({
     <div data-fixadas={p.channelId} data-modera={String(p.canModerate)} />
   )
 }))
+vi.mock('../../call/components/InviteFriendsModal', () => ({
+  default: (p: { open: boolean; callId: string }) => (
+    <div data-convite-call={p.callId} data-aberto={String(p.open)} />
+  )
+}))
 vi.mock('../../chat/components/MessageSearchBar', () => ({
   default: (p: {
     name: string
@@ -39,8 +44,8 @@ function actions(over: Partial<React.ComponentProps<typeof ChannelActions>> = {}
       pinsOpen={false}
       onTogglePins={noop}
       onClosePins={noop}
-      canInvite
-      onInvite={noop}
+      invite={{ kind: 'server' }}
+      onInviteServer={noop}
       canModerate={false}
       {...over}
     />
@@ -77,8 +82,15 @@ describe('ChannelActions', () => {
   })
 
   it('sem permissão de convidar, sem o botão; canal de voz, sem fixadas', () => {
-    const html = actions({ canInvite: false, hasChat: false })
+    const html = actions({ invite: { kind: 'none' }, hasChat: false })
     expect(html).not.toContain('Convidar')
+    expect(html).not.toContain('Mensagens fixadas')
+  })
+
+  it('canal de voz conectado na call: exibe Convidar para a call sem fixadas', () => {
+    const html = actions({ invite: { kind: 'call', callId: 'call-1' }, hasChat: false })
+    expect(html).toContain('Convidar para a call')
+    expect(html).toContain('data-convite-call="call-1"')
     expect(html).not.toContain('Mensagens fixadas')
   })
 

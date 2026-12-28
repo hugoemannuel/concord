@@ -171,7 +171,7 @@ export function registerScreenShareHandlers(
 
   ipcMain.on('screen-picker:cancel', (event) => {
     if (!fromWindow(event, getWindow)) return
-    stopWindowAudio()
+    // Sem mexer no som: pode haver uma live no ar, e a pessoa só desistiu de trocar a janela.
     nativePick.settle(null)
     pendingDisplay.deny()
   })

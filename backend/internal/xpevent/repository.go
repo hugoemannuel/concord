@@ -15,18 +15,16 @@ type Repository struct {
 
 func NewRepository(db *pgxpool.Pool) *Repository { return &Repository{db: db} }
 
-const eventColumns = `id, kind, percent, starts_at, ends_at, manual`
+const eventColumns = `id, kind, percent, starts_at, ends_at, manual, cancelled_at`
 
 func scanEvent(row pgx.Row) (Event, error) {
 	var e Event
-	err := row.Scan(&e.ID, &e.Kind, &e.Percent, &e.StartsAt, &e.EndsAt, &e.Manual)
+	err := row.Scan(&e.ID, &e.Kind, &e.Percent, &e.StartsAt, &e.EndsAt, &e.Manual, &e.CancelledAt)
 	return e, err
 }
 
-// LatestDrawn: o último sorteado, cancelado ou não (nil = nenhum).
-func (r *Repository) LatestDrawn(ctx context.Context) (*Event, error) {
-	e, err := scanEvent(r.db.QueryRow(ctx,
-		`SELECT `+eventColumns+` FROM xp_events WHERE NOT manual ORDER BY starts_at DESC LIMIT 1`))
+func (r *Repository) queryOne(ctx context.Context, sql string, args ...any) (*Event, error) {
+	e, err := scanEvent(r.db.QueryRow(ctx, sql, args...))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -34,6 +32,24 @@ func (r *Repository) LatestDrawn(ctx context.Context) (*Event, error) {
 		return nil, err
 	}
 	return &e, nil
+}
+
+// LatestNonCancelledDrawn: o último sorteado não cancelado (nil = nenhum).
+func (r *Repository) LatestNonCancelledDrawn(ctx context.Context) (*Event, error) {
+	return r.queryOne(ctx,
+		`SELECT `+eventColumns+` FROM xp_events WHERE NOT manual AND cancelled_at IS NULL ORDER BY starts_at DESC LIMIT 1`)
+}
+
+// LatestStartedDrawn: o último sorteado que já começou (cancelado ou não),
+// usado como âncora do minGap quando o futuro é cancelado.
+func (r *Repository) LatestStartedDrawn(ctx context.Context, now time.Time) (*Event, error) {
+	return r.queryOne(ctx,
+		`SELECT `+eventColumns+` FROM xp_events WHERE NOT manual AND starts_at <= $1 ORDER BY starts_at DESC LIMIT 1`, now)
+}
+
+// FindByID busca um evento pelo ID (cancelado ou não; nil = não existe).
+func (r *Repository) FindByID(ctx context.Context, id int64) (*Event, error) {
+	return r.queryOne(ctx, `SELECT `+eventColumns+` FROM xp_events WHERE id = $1`, id)
 }
 
 // Pending: os não cancelados que ainda não acabaram, do mais cedo ao mais tarde.
@@ -47,12 +63,35 @@ func (r *Repository) Pending(ctx context.Context, now time.Time) ([]Event, error
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (Event, error) { return scanEvent(row) })
 }
 
+// History: os encerrados ou cancelados, do mais novo para o mais antigo.
+func (r *Repository) History(ctx context.Context, now time.Time, limit int) ([]Event, error) {
+	rows, err := r.db.Query(ctx,
+		`SELECT `+eventColumns+` FROM xp_events
+		WHERE ends_at <= $1 OR cancelled_at IS NOT NULL ORDER BY starts_at DESC LIMIT $2`, now, limit)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (Event, error) { return scanEvent(row) })
+}
+
 func (r *Repository) Insert(ctx context.Context, e Event) (Event, error) {
 	err := r.db.QueryRow(ctx,
 		`INSERT INTO xp_events (kind, percent, starts_at, ends_at, manual)
 		VALUES ($1, $2, $3, $4, $5) RETURNING id`,
 		e.Kind, e.Percent, e.StartsAt, e.EndsAt, e.Manual).Scan(&e.ID)
 	return e, err
+}
+
+// Update atualiza tipo, multiplicador e janela de um evento não cancelado.
+func (r *Repository) Update(ctx context.Context, e Event) (Event, error) {
+	updated, err := scanEvent(r.db.QueryRow(ctx,
+		`UPDATE xp_events SET kind = $2, percent = $3, starts_at = $4, ends_at = $5
+		WHERE id = $1 AND cancelled_at IS NULL RETURNING `+eventColumns,
+		e.ID, e.Kind, e.Percent, e.StartsAt, e.EndsAt))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Event{}, ErrNotFound
+	}
+	return updated, err
 }
 
 func (r *Repository) Cancel(ctx context.Context, id int64) error {

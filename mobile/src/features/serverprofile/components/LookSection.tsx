@@ -9,6 +9,7 @@ import type { ServerTheme } from '../api/serverProfile'
 import { useProfileDraft } from '../hooks/useProfileDraft'
 import { serverBackdrop } from '../lib/serverBackdrop'
 import { serverThemeInput } from '../lib/serverThemeInput'
+import { pickStarter, removeImage } from '../lib/themeCustom'
 import { ImageButtons } from './ImageButtons'
 import { BackdropArt } from './ServerBackdrop'
 
@@ -31,7 +32,7 @@ export function LookSection({ serverId }: { serverId: string }) {
   const { draft } = form
   if (!draft) return <ActivityIndicator color={colors.textMuted} />
   const { theme } = draft
-  const setTheme = (next: Partial<ServerTheme>): void => form.change({ theme: { ...theme, ...next } })
+  const change = (next: ServerTheme): void => form.change({ theme: next })
   const save = async (): Promise<void> => {
     if (await form.save()) showToast('Fundo atualizado!')
   }
@@ -39,11 +40,11 @@ export function LookSection({ serverId }: { serverId: string }) {
     <View style={styles.section}>
       <LookPreview theme={theme} />
       <SettingsBlock title="Tema de fundo" hint="Cada membro vê este fundo enquanto está no servidor; quem preferir desliga em Aparência, nas Configurações.">
-        <ChipGroup label="Ponto de partida do fundo" options={OPTIONS} value={theme.starter} onPick={(starter) => setTheme({ starter })} />
+        <ChipGroup label="Ponto de partida do fundo" options={OPTIONS} value={theme.starter} onPick={(starter) => change(pickStarter(theme, starter))} />
       </SettingsBlock>
       <SettingsBlock title="Imagem de fundo">
-        <ImageButtons serverId={serverId} aspect={[9, 16]} hasImage={Boolean(theme.image)} onImage={(image) => setTheme({ image })} onRemove={() => setTheme({ image: '' })} />
-        {theme.image ? <RangeField label="Escurecer a imagem" value={theme.dim} min={0} max={100} step={10} display={`${theme.dim}%`} onChange={(dim) => setTheme({ dim })} /> : null}
+        <ImageButtons serverId={serverId} aspect={[9, 16]} hasImage={Boolean(theme.image)} onImage={(image) => change({ ...theme, image })} onRemove={() => change(removeImage(theme))} />
+        {theme.image ? <RangeField label="Escurecer a imagem" value={theme.dim} min={0} max={100} step={10} display={`${theme.dim}%`} onChange={(dim) => change({ ...theme, dim })} /> : null}
       </SettingsBlock>
       {form.dirty ? <UnsavedBar saving={form.saving} onReset={form.reset} onSave={() => void save()} /> : null}
     </View>

@@ -1,14 +1,15 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { Icon, type IconProps } from '../../../shared/ui/icons'
 import ServerIcon from '../../../shared/ui/ServerIcon'
 import type { Server } from '../api/servers'
+import type { RailDragProps, RailEntryProps } from '../hooks/useServerRailDrag'
 import type { RailDropZone } from '../lib/serverRailDrop'
 import type { ServerRailView } from '../lib/serverRailView'
 import type { MenuPoint } from '../lib/menuPoint'
 import { useRailMenuTrigger } from '../hooks/useRailMenuTrigger'
 import ServerHoverCard from './ServerHoverCard'
 import ServerRailBadges from './ServerRailBadges'
-import { RailDropIndicator } from './ServerRailItem'
+import { RailDropIndicator, railShiftStyle } from './ServerRailItem'
 
 export function FolderGlyph(props: IconProps): React.JSX.Element {
   return (
@@ -18,21 +19,8 @@ export function FolderGlyph(props: IconProps): React.JSX.Element {
   )
 }
 
-interface ServerFolderItemProps {
-  name: string
-  servers: Server[]
-  collapsed: boolean
-  anyActive: boolean
-  view: ServerRailView
-  dragging?: boolean
-  dropZone?: RailDropZone | null
-  dragProps?: React.HTMLAttributes<HTMLDivElement> & { draggable?: boolean }
-  onToggle: () => void
-  onContextMenu: (point: MenuPoint) => void
-  children: React.ReactNode
-}
-
-function MiniServerGrid({ servers }: { servers: Server[] }): React.JSX.Element {
+/** Grade 2×2 com miniaturas dos primeiros quatro servidores da pasta. */
+export function MiniServerGrid({ servers }: { servers: Server[] }): React.JSX.Element {
   const preview = servers.slice(0, 4)
   return (
     <span className="pointer-events-none select-none grid h-full w-full grid-cols-2 grid-rows-2 gap-1 p-1.5">
@@ -53,13 +41,43 @@ function MiniServerGrid({ servers }: { servers: Server[] }): React.JSX.Element {
   )
 }
 
+interface ServerFolderItemProps {
+  name: string
+  servers: Server[]
+  collapsed: boolean
+  anyActive: boolean
+  view: ServerRailView
+  dragging?: boolean
+  isAnyDragging?: boolean
+  dropZone?: RailDropZone | null
+  shiftPx?: number
+  entryProps?: RailEntryProps
+  headerDragProps?: RailDragProps
+  onToggle: () => void
+  onContextMenu: (point: MenuPoint) => void
+  children: React.ReactNode
+}
+
 function leftBarClass(collapsed: boolean, anyActive: boolean): string {
   if (!collapsed) return 'h-0'
   return anyActive ? 'h-10' : 'h-0 group-hover/folder:h-5'
 }
 
 function folderRingClass(dropZone?: RailDropZone | null): string {
-  return dropZone === 'inside' ? 'ring-2 ring-brand bg-brand/25 scale-110' : ''
+  return dropZone === 'inside' ? 'ring-2 ring-brand bg-brand/20' : ''
+}
+
+function folderWrapperClass(collapsed: boolean, dropZone?: RailDropZone | null): string {
+  if (collapsed) return 'relative flex items-center justify-center'
+  return `flex flex-col items-center gap-2 rounded-xl border border-subtle bg-fg/10 px-1 py-1.5 transition-colors ${folderRingClass(dropZone)}`
+}
+
+function folderButtonClass(collapsed: boolean, dimmed: boolean, dropZone?: RailDropZone | null): string {
+  const fade = collapsed && dimmed ? 'opacity-50' : ''
+  const surface = collapsed
+    ? `bg-fg/10 text-strong hover:bg-brand/20 ${folderRingClass(dropZone)}`
+    : 'bg-surface text-brand hover:bg-brand/20'
+  return `${fade} ${surface}`
 }
 
 /**
@@ -73,29 +91,37 @@ function ServerFolderItem({
   anyActive,
   view,
   dragging = false,
+  isAnyDragging = false,
   dropZone = null,
-  dragProps,
+  shiftPx = 0,
+  entryProps,
+  headerDragProps,
   onToggle,
   onContextMenu,
   children
 }: ServerFolderItemProps): React.JSX.Element {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const cardId = useId()
-  const menu = useRailMenuTrigger(onContextMenu)
+  const handlesTouchDrag = Boolean(headerDragProps?.onPointerDown)
+  const menu = useRailMenuTrigger(onContextMenu, { touchLongPress: !handlesTouchDrag })
+  const hideCard = isAnyDragging || dragging
+
+  useEffect(() => {
+    if (hideCard) setAnchor(null)
+  }, [hideCard])
+
+  const shownAnchor = hideCard ? null : anchor
+  const touchLock = handlesTouchDrag ? 'select-none [-webkit-touch-callout:none]' : ''
 
   return (
     <div
-      className={`relative flex flex-col items-center group/folder ${dragging ? 'opacity-40' : ''}`}
+      {...entryProps}
+      style={railShiftStyle(shiftPx)}
+      className={`relative flex flex-col items-center group/folder transition-transform duration-150 ease-out motion-reduce:transition-none ${dragging ? 'opacity-30' : ''}`}
     >
       <RailDropIndicator zone={dropZone} />
-      <div
-        className={
-          collapsed
-            ? 'relative flex items-center justify-center'
-            : `flex flex-col items-center gap-2 rounded-xl border border-subtle bg-fg/10 px-1 py-1.5 transition-colors ${folderRingClass(dropZone)}`
-        }
-      >
-        <div {...dragProps} className="relative flex items-center justify-center">
+      <div className={folderWrapperClass(collapsed, dropZone)}>
+        <div {...headerDragProps} className={`relative flex items-center justify-center ${touchLock}`}>
           <span
             className={`absolute -left-3.5 w-2 rounded-r-full bg-[var(--text-strong)] transition-all duration-200 ${leftBarClass(collapsed, anyActive)}`}
           />
@@ -107,23 +133,17 @@ function ServerFolderItem({
             onPointerMove={menu.onPointerMove}
             onPointerUp={menu.onPointerUp}
             onPointerCancel={menu.onPointerCancel}
-            onPointerEnter={(e) => e.pointerType !== 'touch' && setAnchor(e.currentTarget)}
+            onPointerEnter={(e) => e.pointerType !== 'touch' && !hideCard && setAnchor(e.currentTarget)}
             onPointerLeave={() => {
               menu.cancel()
               setAnchor(null)
             }}
-            onFocus={(e) => e.currentTarget.matches(':focus-visible') && setAnchor(e.currentTarget)}
+            onFocus={(e) => e.currentTarget.matches(':focus-visible') && !hideCard && setAnchor(e.currentTarget)}
             onBlur={() => setAnchor(null)}
             aria-label={name}
             aria-expanded={!collapsed}
-            aria-describedby={anchor ? cardId : undefined}
-            className={`relative flex h-12 w-12 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-subtle transition-all duration-200 ${
-              collapsed && view.dimmed ? 'opacity-50' : ''
-            } ${
-              collapsed
-                ? `bg-fg/10 text-strong hover:bg-brand/20 ${folderRingClass(dropZone)}`
-                : 'bg-surface text-brand hover:bg-brand/20'
-            }`}
+            aria-describedby={shownAnchor ? cardId : undefined}
+            className={`relative flex h-12 w-12 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-subtle transition-[background-color,box-shadow,opacity] duration-200 ${folderButtonClass(collapsed, view.dimmed, dropZone)}`}
           >
             {collapsed ? <MiniServerGrid servers={servers} /> : <FolderGlyph size={24} />}
           </button>
@@ -131,10 +151,10 @@ function ServerFolderItem({
         </div>
         {!collapsed && <div className="flex flex-col items-center gap-2">{children}</div>}
       </div>
-      {anchor && (
+      {shownAnchor && (
         <ServerHoverCard
           id={cardId}
-          anchor={anchor}
+          anchor={shownAnchor}
           name={name}
           people={[]}
           onClose={() => setAnchor(null)}

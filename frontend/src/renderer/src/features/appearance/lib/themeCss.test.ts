@@ -52,6 +52,17 @@ describe('customThemesCss', () => {
     expect(parsed['custom-deg']['fill-brand-hover']).toMatch(/^linear-gradient\(135deg,/)
   })
 
+  it('imagem: na posição escolhida ou no centro, e nunca texto de fora', () => {
+    const image = '/api/server-profile-images/01234567-89ab-cdef-0123-456789abcdef'
+    const at = (imagePosition?: string): string =>
+      parseThemeCss(mainBlocks(customThemesCss([{ key: 'custom-img', input: { ...PRESET_SEEDS['escuro'], image, imagePosition } }])))[
+        'custom-img'
+      ]['app-image-position']
+    expect(at()).toBe('center')
+    expect(at('bottom-right')).toBe('right bottom')
+    expect(at('url(x)')).toBe('center')
+  })
+
   it('vidro: janela pintada, desfoque e versão opaca para menos transparência', () => {
     expect(parsed['custom-neo']['panel-backdrop']).toBe('blur(10px)')
     expect(parsed['custom-neo']['app-image']).toMatch(/^linear-gradient\(/)

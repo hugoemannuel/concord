@@ -34,17 +34,36 @@ func nextEarliest(now time.Time, last *Event) time.Time {
 // de earliest) e a janela do tipo nesse dia. Janela que começaria antes de
 // earliest ou que toca um feriado anda um dia.
 func Draw(r RNG, earliest time.Time, loc *time.Location) Event {
+	return DrawAvoiding(r, earliest, loc, nil)
+}
+
+// DrawAvoiding sorteia como Draw, pulando também dias cuja janela sobreponha
+// algum evento já existente (ex.: manuais futuros agendados).
+func DrawAvoiding(r RNG, earliest time.Time, loc *time.Location, existing []Event) Event {
 	kind := randomKinds[r.IntN(len(randomKinds))]
 	day := startOfDay(earliest.Add(time.Duration(r.IntN(spreadHours))*time.Hour), loc)
 	var ev Event
 	for i := 0; i < maxTries; i++ {
 		ev = window(kind, day, r)
-		if !ev.StartsAt.Before(earliest) && !touchesHoliday(ev, loc) {
+		if !ev.StartsAt.Before(earliest) && !touchesHoliday(ev, loc) && !overlapsAny(ev, existing, 0) {
 			return ev
 		}
 		day = day.AddDate(0, 0, 1)
 	}
 	return ev
+}
+
+// overlapsAny: ev sobrepõe algum evento da lista (ignorando ignoreID, se > 0).
+func overlapsAny(ev Event, list []Event, ignoreID int64) bool {
+	for _, other := range list {
+		if ignoreID > 0 && other.ID == ignoreID {
+			continue
+		}
+		if overlaps(ev, other) {
+			return true
+		}
+	}
+	return false
 }
 
 // window: a janela do tipo no dia (meia-noite em loc).

@@ -44,7 +44,7 @@ var renamed = map[string]string{
 	"botcommand.Command": "Comando", "botcommand.Option": "OpcaoDoComando", "botcommand.Choice": "Escolha",
 	"interaction.User": "QuemUsou", "interaction.Member": "MembroDaInteracao", "interaction.Message": "MensagemDaInteracao",
 	"interaction.CommandUse": "ComandoUsado", "interaction.ComponentUse": "ComponenteUsado", "interaction.ModalUse": "ModalEnviado",
-	"serverprofile.Theme": "FundoDoServidor", "audit.Page": "PaginaDaAuditoria",
+	"serverprofile.Theme": "FundoDoServidor", "serverprofile.ThemeCustom": "FundoFeitoAMao", "audit.Page": "PaginaDaAuditoria",
 	"message.Interaction": "InteracaoDaMensagem", "message.InteractionUser": "AutorDaInteracao",
 	"topic.Page": "PaginaDeTopicos", "forum.Page": "PaginaDoForum", "forum.Tag": "EtiquetaDoForum",
 }

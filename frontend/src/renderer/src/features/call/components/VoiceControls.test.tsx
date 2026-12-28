@@ -37,9 +37,8 @@ vi.mock('../lib/voiceModPresets', () => ({ isVoiceModActive: () => false }))
 vi.mock('./SoundboardPopover', () => ({ default: () => null }))
 vi.mock('./ActivityPickerPopover', () => ({ default: () => null }))
 vi.mock('./AudioDeviceMenu', () => ({ default: () => null }))
-vi.mock('./ScreenQualityPopover', () => ({
-  default: ({ children }: { children: React.ReactNode }) => children
-}))
+vi.mock('./LiveOptionsCard', () => ({ default: () => null }))
+vi.mock('../lib/screenSourceSwitch', () => ({ switchScreenSource: vi.fn() }))
 
 import { renderToStaticMarkup } from 'react-dom/server'
 import VoiceControls from './VoiceControls'

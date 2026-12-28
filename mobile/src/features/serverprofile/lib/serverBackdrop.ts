@@ -12,6 +12,8 @@ export interface ServerBackdropLook {
   color: string
   gradient?: string
   image?: string
+  /** Desfoque da imagem que o servidor escolheu. */
+  blur?: number
   /** Quanto a cor do fundo da pessoa cobre a arte (0 a 1). */
   veil: number
 }
@@ -35,5 +37,5 @@ export function serverBackdrop(input: ThemeInput, mine: { background: string; te
   if (!isThemeImage(input.image)) return { ...base, veil: veilFor(stops, mine.background, mine.text) }
   // A imagem pode ter qualquer cor: vale o pior caso (preto e branco), já com o escurecer escolhido pelo servidor.
   const dimmed = ['#000000', '#ffffff'].map((c) => mix(c, mine.background, input.imageDim / 100))
-  return { ...base, image: mediaSrc(input.image) ?? undefined, veil: veilFor(dimmed, mine.background, mine.text) }
+  return { ...base, image: mediaSrc(input.image) ?? undefined, blur: input.imageBlur, veil: veilFor(dimmed, mine.background, mine.text) }
 }

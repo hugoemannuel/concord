@@ -1,5 +1,6 @@
 import type { ServerProfile } from '../api/serverProfile'
 import { draftFromProfile, patchFromDraft, overlayDraft, previewCard, EMPTY_TRAIT, MAX_TRAITS } from './profileDraft'
+import { DEFAULT_SERVER_THEME } from './themeCustom'
 
 const profile: ServerProfile = {
   banner: { preset: 'azul', image: '' },
@@ -98,5 +99,19 @@ describe('previewCard', () => {
     expect(previewCard(null, draft, 's')).toBeNull()
     expect(previewCard({ ...card, profile: undefined }, draft, 's')).toBeNull()
     expect(previewCard(card, null, 's')).toBeNull()
+  })
+})
+
+describe('patchFromDraft: fundo', () => {
+  const draft = draftFromProfile(profile)
+
+  it('a parte feita à mão vazia não conta como mudança', () => {
+    expect(patchFromDraft(profile, { ...draft, theme: { ...draft.theme, custom: {} } })).toEqual({})
+  })
+
+  it('leva a parte feita à mão sempre junto, para o vazio restaurar o padrão', () => {
+    const saved = { ...profile, theme: { ...profile.theme, custom: { text: '#ffffff' } } }
+    expect(patchFromDraft(saved, { ...draft, theme: DEFAULT_SERVER_THEME }).theme).toEqual({ starter: '', image: '', dim: 50, custom: {} })
+    expect(patchFromDraft(profile, { ...draft, theme: saved.theme }).theme?.custom).toEqual({ text: '#ffffff' })
   })
 })
