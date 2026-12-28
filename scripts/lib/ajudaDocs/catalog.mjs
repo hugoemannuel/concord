@@ -38,6 +38,7 @@ export const CATEGORIES = [
       { slug: 'canais-e-categorias', title: 'Canais e categorias' },
       { slug: 'cargos-e-permissoes', title: 'Cargos e permissões' },
       { slug: 'membros-convites-e-moderacao', title: 'Membros, convites e moderação' },
+      { slug: 'eventos-do-servidor', title: 'Eventos do servidor' },
       { slug: 'eventos-bots-e-plugins', title: 'Eventos, bots, webhooks e plugins' }
     ]
   },
