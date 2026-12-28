@@ -104,6 +104,27 @@ describe('viewScene', () => {
     expect(ctx.calls).toEqual(['translate', 'rotate', 'scale', 'fillRect'])
     expect(ctx.bad).toEqual([])
   })
+  it.each(['down', 'left', 'up', 'right'] as const)('desenha no lugar que screenPoint promete, para %s', (direction) => {
+    for (const flow of ['down', 'right'] as const) {
+      const v = view({ size: 2, flow, direction })
+      // Uma matriz de verdade no lugar do canvas: [a c e; b d f].
+      let m = [1, 0, 0, 1, 0, 0]
+      const times = (n: number[]): void => {
+        m = [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]]
+      }
+      const ctx = {
+        translate: (x: number, y: number) => times([1, 0, 0, 1, x, y]),
+        scale: (x: number, y: number) => times([x, 0, 0, y, 0, 0]),
+        rotate: (r: number) => times([Math.cos(r), Math.sin(r), -Math.sin(r), Math.cos(r), 0, 0]),
+        fillRect: () => {}
+      } as never
+      const wrapped = viewScene(inner() as Scene, v)
+      wrapped.draw(ctx, wrapped.init(300, 400, P, () => 0.5))
+      const [x, y] = screenPoint(10, 20, 300, 400, v)
+      expect(m[0] * 10 + m[2] * 20 + m[4]).toBeCloseTo(x)
+      expect(m[1] * 10 + m[3] * 20 + m[5]).toBeCloseTo(y)
+    }
+  })
   it('tamanho grande não dispara a velocidade na tela', () => {
     const scene = inner()
     const wrapped = viewScene(scene as Scene, view({ size: 4 }))

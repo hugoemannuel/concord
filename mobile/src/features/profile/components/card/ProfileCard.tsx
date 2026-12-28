@@ -7,16 +7,14 @@ import type { ProfileData } from '../../lib/profileTypes'
 import { CardFrame } from './CardFrame'
 import { CardGlow } from './CardGlow'
 import { EffectCanvas } from './EffectCanvas'
-import { CardAvatar } from './CardAvatar'
 import { BANNER_HEIGHT, CardBanner } from './CardBanner'
 import { CardBio } from './CardBio'
 import { CardLinks, openExternal } from './CardLinks'
 import { CardInfoBox, type CardVoiceInfo } from './CardInfoBox'
+import { CardHeader } from './CardHeader'
 import { CardNames } from './CardNames'
-import { CardNote } from './CardNote'
-import { CardNoteEditor } from './CardNoteEditor'
-import { noteScopeKey, type NoteScope } from '../../lib/noteEditor'
-import { resetMyServerNote, saveMyNote } from '../../lib/myNote'
+import { QuickNote, useNoteEditing } from './QuickNote'
+import type { NoteScope } from '../../lib/noteEditor'
 import { useAuthStore } from '../../../auth/store/authStore'
 import { useFriendNickname } from '../../../personalNotes/store/friendNicknameStore'
 import { hasCardInfo } from '../../lib/cardInfo'
@@ -24,8 +22,6 @@ import { useCardInfo } from '../../hooks/useCardInfo'
 import { UserServerTag } from '../../../serverprofile/components/ServerTagChip'
 import { useServerMembersStore } from '../../../servers/store/serverMembersStore'
 import { BadgeRow } from '../../../levels/components/BadgeRow'
-import { LevelBadge } from '../../../levels/components/LevelBadge'
-import { replayLevelUp } from '../../../levels/lib/replayLevelUp'
 import { ProfileActivities } from '../../../activity/components/ProfileActivities'
 
 /** Largura máxima do cartão: em tela larga fica centrado em vez de esticar. */
@@ -92,18 +88,48 @@ function CardDetails({ profile, look, serverId, preview, voice, live, onOpenLink
   )
 }
 
+/** Os apelidos que valem neste cartão (o do servidor e o que eu dei) e o nome que aparece. */
+function useCardNicknames(profile: ProfileData, serverId: string | undefined, preview: boolean) {
+  const nickname = useServerMembersStore((s) => (serverId ? s.byServer[serverId]?.find((m) => m.user_id === profile.id)?.nickname : undefined))
+  const friendNickname = useFriendNickname(preview ? undefined : profile.id)
+  return { nickname, friendNickname, shown: friendNickname || nickname || profile.display_name }
+}
+
+interface IdentityProps {
+  profile: ProfileData
+  look: CardLook
+  names: ReturnType<typeof useCardNicknames>
+  you: boolean
+  /** Fora da prévia e do servidor dá para dar um apelido por aqui. */
+  editable: boolean
+}
+
+/** O nome, os apelidos, os badges e a tag do servidor. */
+function Identity({ profile, look, names, you, editable }: IdentityProps) {
+  return (
+    <CardNames
+      userId={editable ? profile.id : undefined}
+      displayName={profile.display_name}
+      username={profile.username}
+      nameStyle={profile.name_style}
+      nickname={names.nickname}
+      friendNickname={names.friendNickname}
+      pronouns={profile.pronouns}
+      you={you}
+      isBot={profile.is_bot}
+      badges={<BadgeRow userId={profile.id} name={names.shown} compact />}
+      tag={<UserServerTag userId={profile.is_bot ? undefined : profile.id} />}
+      look={look}
+    />
+  )
+}
+
 /** O cartão do perfil como os outros o veem, com o fundo, a borda e o efeito animado do tema. */
 export function ProfileCard({ profile, status, onOpenLink = openExternal, serverId, preview = false, noteScope, voice, live }: ProfileCardProps) {
   const isMe = useAuthStore((s) => s.user?.id === profile.id)
-  const nickname = useServerMembersStore((s) => (serverId ? s.byServer[serverId]?.find((m) => m.user_id === profile.id)?.nickname : undefined))
-  const friendNickname = useFriendNickname(preview ? undefined : profile.id)
-  const shownName = friendNickname || nickname || profile.display_name
+  const names = useCardNicknames(profile, serverId, preview)
   const [size, setSize] = useState(NO_SIZE)
-  const [editingScope, setEditingScope] = useState<string | null>(null)
-  const canEditNote = isMe && !preview && Boolean(noteScope)
-  const activeScope: NoteScope = noteScope ?? { kind: 'global' }
-  const scopeKey = noteScopeKey(activeScope)
-  const editingNote = canEditNote && editingScope === scopeKey
+  const note = useNoteEditing(isMe && !preview ? noteScope : undefined)
   const look = cardLook(profile.profile_theme)
   // O desenho do Skia precisa do tamanho real do cartão: antes de medir, valem os estilos do React Native.
   const measured = size.width > 0 && size.height > 0
@@ -116,44 +142,10 @@ export function ProfileCard({ profile, status, onOpenLink = openExternal, server
       <View testID="profile-card" onLayout={onLayout} style={[styles.card, surfaceStyle(look, framed)]}>
       {framed ? <CardFrame look={look} layer="background" width={size.width} height={size.height} /> : null}
       <CardBanner url={profile.banner_url} color={profile.banner_color} />
-      <View style={styles.avatar}>
-        <View style={styles.avatarLeft}>
-          <CardAvatar name={shownName} uri={profile.avatar_url} status={status} cutout={look.backgroundColor} decorationUrl={profile.avatar_decoration_url} />
-          <CardNote
-            note={profile.status_text}
-            ink={look.ink}
-            onPress={canEditNote ? () => setEditingScope((current) => (current === scopeKey ? null : scopeKey)) : undefined}
-          />
-        </View>
-        <View style={styles.level}>
-          {profile.is_bot ? null : <LevelBadge userId={profile.id} size="md" onPress={() => replayLevelUp(profile.id, shownName)} />}
-        </View>
-      </View>
+      <CardHeader profile={profile} look={look} name={names.shown} status={status} onEditNote={note.toggle} />
       <View style={styles.body}>
-        {editingNote ? (
-          <CardNoteEditor
-            key={scopeKey}
-            initialNote={profile.status_text?.trim() ?? ''}
-            scope={activeScope}
-            onSave={(text) => saveMyNote(text, activeScope)}
-            onResetToGlobal={activeScope.kind === 'server' ? () => resetMyServerNote(activeScope.serverId) : undefined}
-            onClose={() => setEditingScope(null)}
-          />
-        ) : null}
-        <CardNames
-          userId={preview || serverId ? undefined : profile.id}
-          displayName={profile.display_name}
-          username={profile.username}
-          nameStyle={profile.name_style}
-          nickname={nickname}
-          friendNickname={friendNickname}
-          pronouns={profile.pronouns}
-          you={isMe}
-          isBot={profile.is_bot}
-          badges={<BadgeRow userId={profile.id} name={shownName} compact />}
-          tag={<UserServerTag userId={profile.is_bot ? undefined : profile.id} />}
-          look={look}
-        />
+        <QuickNote note={profile.status_text ?? ''} editing={note} />
+        <Identity profile={profile} look={look} names={names} you={isMe} editable={!preview && !serverId} />
         <CardDetails profile={profile} look={look} serverId={serverId} preview={preview} voice={voice} live={live} onOpenLink={onOpenLink} />
       </View>
       {framed ? <CardFrame look={look} layer="border" width={size.width} height={size.height} /> : null}
@@ -166,8 +158,5 @@ export function ProfileCard({ profile, status, onOpenLink = openExternal, server
 const styles = StyleSheet.create({
   shell: { width: '100%', maxWidth: MAX_CARD_WIDTH, alignSelf: 'center' },
   card: { width: '100%', borderRadius: radius.lg, overflow: 'hidden' },
-  avatarLeft: { flexDirection: 'row', alignItems: 'flex-start', flexShrink: 1 },
-  avatar: { marginTop: -44, paddingHorizontal: spacing.lg, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
-  level: { marginTop: 56 },
   body: { gap: spacing.md, padding: spacing.lg, paddingTop: spacing.sm }
 })
