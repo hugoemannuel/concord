@@ -255,8 +255,9 @@ describe('seções das configurações', () => {
       true
     )
     html = renderToStaticMarkup(<LookSection />)
-    expect(html).toContain('Escurecer a imagem: 70%')
-    expect(html).toContain('Remover imagem')
+    expect(html).toContain('Escurecer a imagem')
+    expect(html).toContain('aria-valuetext="70%"')
+    expect(html).toContain('Sem imagem')
     expect(html).toContain('alterações não salvas')
   })
 })

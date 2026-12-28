@@ -1,11 +1,17 @@
-import { useRef } from 'react'
-import Button from '../../../../shared/ui/Button'
-import { ImageIcon, TrashIcon } from '../../../../shared/ui/icons'
+import { useEffect, useRef } from 'react'
+import { ImageIcon } from '../../../../shared/ui/icons'
 import { THEME_IMAGE_ACCEPT } from '../../../appearance/lib/themeImageFile'
+import { ChipGroup, RangeField } from '../../../settings/components/profile/controls'
 import type { ServerTheme } from '../../api/serverProfile'
 import { useProfileImageUpload } from '../../hooks/useProfileImageUpload'
+import { LOOK_GRID } from './lookGrid'
 
-/** A imagem de fundo: enviar, trocar, tirar e o escurecimento. */
+function uploadLabel(busy: boolean, image: string): string {
+  if (busy) return 'Enviando…'
+  return image ? 'Trocar imagem' : 'Enviar imagem'
+}
+
+/** A imagem de fundo: nenhuma ou a enviada, e o escurecimento dela. */
 export default function ThemeImageField({
   serverId,
   theme,
@@ -16,42 +22,43 @@ export default function ThemeImageField({
   onChange: (next: ServerTheme) => void
 }): React.JSX.Element {
   const fileRef = useRef<HTMLInputElement>(null)
-  const upload = useProfileImageUpload(serverId, 'still', ({ url }) => onChange({ ...theme, image: url }))
+  // O envio demora: a imagem entra no fundo como ele estiver quando ela chegar.
+  const latest = useRef(theme)
+  useEffect(() => {
+    latest.current = theme
+  }, [theme])
+  const upload = useProfileImageUpload(serverId, 'still', ({ url }) => onChange({ ...latest.current, image: url }))
+  const options = [
+    { id: 'none', label: 'Sem imagem' },
+    { id: 'image', label: uploadLabel(upload.busy, theme.image), icon: ImageIcon }
+  ]
+  const pick = (id: string): void => {
+    if (id === 'none') onChange({ ...theme, image: '' })
+    else if (!upload.busy) fileRef.current?.click()
+  }
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <Button variant="secondary" size="sm" icon={ImageIcon} loading={upload.busy} onClick={() => fileRef.current?.click()}>
-          {theme.image ? 'Trocar imagem' : 'Enviar imagem'}
-        </Button>
-        {theme.image && (
-          <Button variant="ghost" size="sm" icon={TrashIcon} onClick={() => onChange({ ...theme, image: '' })}>
-            Remover imagem
-          </Button>
-        )}
-        <input
-          ref={fileRef}
-          type="file"
-          accept={THEME_IMAGE_ACCEPT}
-          hidden
-          aria-label="Arquivo da imagem de fundo"
-          onChange={(e) => {
-            void upload.pick(e.target.files?.[0])
-            e.target.value = ''
-          }}
-        />
-      </div>
+      <ChipGroup label="Imagem de fundo" options={options} value={theme.image ? 'image' : 'none'} onPick={pick} className={LOOK_GRID} />
+      <input
+        ref={fileRef}
+        type="file"
+        accept={THEME_IMAGE_ACCEPT}
+        hidden
+        aria-label="Arquivo da imagem de fundo"
+        onChange={(e) => {
+          void upload.pick(e.target.files?.[0])
+          e.target.value = ''
+        }}
+      />
       {theme.image && (
-        <label className="flex flex-col gap-1 text-ds-sm text-normal">
-          Escurecer a imagem: {theme.dim}%
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={theme.dim}
-            onChange={(e) => onChange({ ...theme, dim: Number(e.target.value) })}
-            className="focus-ring w-full cursor-pointer"
-          />
-        </label>
+        <RangeField
+          label="Escurecer a imagem"
+          value={theme.dim}
+          min={0}
+          max={100}
+          display={`${theme.dim}%`}
+          onChange={(dim) => onChange({ ...theme, dim })}
+        />
       )}
     </div>
   )

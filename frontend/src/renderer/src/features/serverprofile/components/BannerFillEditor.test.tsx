@@ -40,7 +40,7 @@ describe('BannerFillEditor', () => {
     expect(html).toContain('aria-label="Cor 1 do degradê: saturação e brilho"')
     expect(html).toContain('Mais uma cor')
     expect(html).toContain('aria-label="Para baixo e à direita"')
-    expect(html).toContain('Ângulo: 135°')
+    expect(html).toContain('aria-valuetext="135°"')
     // Com duas cores não dá para tirar: o mínimo do degradê.
     expect(html).not.toContain('Tirar a cor')
   })
@@ -52,8 +52,8 @@ describe('BannerFillEditor', () => {
   })
 
   it('a marca da cor escolhida tem contraste com ela', () => {
-    expect(render({ preset: '', image: '', colors: ['#ffffff', '#000000'], angle: 0 })).toMatch(/text-black[^"]*ring-brand/)
-    expect(render({ preset: '', image: '', colors: ['#000000', '#ffffff'], angle: 0 })).toMatch(/text-white[^"]*ring-brand/)
+    expect(render({ preset: '', image: '', colors: ['#ffffff', '#000000'], angle: 0 })).toMatch(/aria-pressed="true"[^>]*aria-label="Cor 1[^>]*text-black/)
+    expect(render({ preset: '', image: '', colors: ['#000000', '#ffffff'], angle: 0 })).toMatch(/aria-pressed="true"[^>]*aria-label="Cor 1[^>]*text-white/)
   })
 })
 

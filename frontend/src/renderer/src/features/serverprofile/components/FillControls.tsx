@@ -3,7 +3,7 @@ import Button from '../../../shared/ui/Button'
 import ColorPicker from '../../../shared/ui/colorPicker/ColorPicker'
 import IconButton from '../../../shared/ui/IconButton'
 import { CheckIcon, PlusIcon, TrashIcon } from '../../../shared/ui/icons'
-import { ChipGroup } from '../../settings/components/profile/controls'
+import { ChipGroup, RangeField } from '../../settings/components/profile/controls'
 import { gradientArrow } from '../../settings/components/profile/theme/effectIcons'
 import {
   addStop,
@@ -50,9 +50,9 @@ function GradientStops({
             title={`Cor ${i + 1}`}
             onClick={() => onSelect(i)}
             style={{ background: color }}
-            className={`focus-ring flex size-10 cursor-pointer items-center justify-center rounded-md border ${
+            className={`focus-ring flex size-10 cursor-pointer items-center justify-center rounded-lg border ${
               fillInk([color]) === 'light' ? 'text-white' : 'text-black'
-            } ${i === selected ? 'border-strong ring-2 ring-brand' : 'border-subtle'}`}
+            } ${i === selected ? 'border-strong' : 'border-subtle'}`}
           >
             {i === selected && <CheckIcon size={16} />}
           </button>
@@ -81,17 +81,7 @@ function GradientDirection({ angle, onChange }: { angle: number; onChange: (angl
         onPick={(id) => onChange(Number(id))}
         className="grid-cols-4 sm:grid-cols-8"
       />
-      <label className="flex flex-col gap-1 text-ds-sm text-normal">
-        Ângulo: {angle}°
-        <input
-          type="range"
-          min={0}
-          max={359}
-          value={angle}
-          onChange={(e) => onChange(Number(e.target.value))}
-          className="focus-ring w-full cursor-pointer"
-        />
-      </label>
+      <RangeField label="Ângulo" value={angle} min={0} max={359} display={`${angle}°`} onChange={onChange} />
     </div>
   )
 }
