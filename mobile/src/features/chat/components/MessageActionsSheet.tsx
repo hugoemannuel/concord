@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
+import { Sheet } from '../../../shared/ui/sheet/Sheet'
 import type { MessageMenuAction, MessageMenuItem } from '../lib/messageMenu'
 
 const ICONS: Record<MessageMenuAction, keyof typeof Ionicons.glyphMap> = {
@@ -38,16 +38,13 @@ interface MessageActionsSheetProps {
  * cima e os itens em grupos; excluir por último, em vermelho.
  */
 export function MessageActionsSheet({ groups, quickReactions, myReactions, onReact, onAction, onClose }: MessageActionsSheetProps) {
-  const { bottom } = useSafeAreaInsets()
   const run = (fn: () => void) => () => {
     onClose()
     fn()
   }
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Fechar ações da mensagem" />
-      <View accessibilityRole="menu" accessibilityLabel="Ações da mensagem" style={[styles.sheet, { paddingBottom: Math.max(spacing.md, bottom) }]}>
-        <View style={styles.handle} />
+    <Sheet closeLabel="Fechar ações da mensagem" onClose={onClose} maxHeight="75%" style={styles.sheet}>
+      <View accessibilityRole="menu" accessibilityLabel="Ações da mensagem" style={styles.menu}>
         <ScrollView contentContainerStyle={styles.body}>
           {quickReactions.length > 0 ? (
             <View style={styles.quick}>
@@ -85,23 +82,13 @@ export function MessageActionsSheet({ groups, quickReactions, myReactions, onRea
           ))}
         </ScrollView>
       </View>
-    </Modal>
+    </Sheet>
   )
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' },
-  sheet: {
-    maxHeight: '75%',
-    backgroundColor: colors.bgFloating,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
-    borderTopWidth: 1,
-    borderColor: colors.borderSubtle,
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.sm
-  },
-  handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: radius.pill, backgroundColor: colors.borderStrong, marginBottom: spacing.md },
+  sheet: { paddingHorizontal: spacing.md },
+  menu: { flexShrink: 1 },
   body: { gap: spacing.md, paddingBottom: spacing.sm },
   quick: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm },
   quickButton: {

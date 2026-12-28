@@ -2,14 +2,19 @@ import type { WsEvent } from '../../../shared/api/ws'
 import { friendName } from '../../personalNotes/lib/friendNames'
 import { friendNicknames } from '../../personalNotes/store/friendNicknameStore'
 import { useCallNoticeStore } from '../store/callNoticeStore'
+import { useAnnouncedLivesStore } from '../store/announcedLivesStore'
 import { useCallSessionStore } from '../store/callSessionStore'
 import { useIncomingCallStore } from '../store/incomingCallStore'
 import { useInviteValidityStore } from '../store/inviteValidityStore'
 import { useParticipantsStore } from '../store/participantsStore'
-import { playSound } from './sounds/soundPlayer'
+import { useRecentArrivalsStore } from '../store/recentArrivalsStore'
+import { playPersonSound } from './personSounds'
 import { KNOCK_HANDLERS } from './knockFlow'
 import { isRoomCall, type InvitePayload, type MovedPayload, type UserPayload, type VoicePayload } from './callTypes'
+import { DRAW_HANDLERS } from './drawingEvents'
 import { ringGroupInvite } from './groupInvite'
+import { LIVE_HANDLERS } from './liveEvents'
+import { LOCK_HANDLERS } from './roomLock'
 
 type Handler = (payload: never, meId: string | null) => void
 
@@ -18,11 +23,8 @@ const people = () => useParticipantsStore.getState()
 const notice = (message: string): void => useCallNoticeStore.getState().show(message)
 const isMine = (callId: string): boolean => session().callId === callId
 
-/** Volta tudo a ocioso: a mídia desconecta sozinha ao ver a fase `idle` (useCallLifecycle). */
-function endCall(): void {
-  session().reset()
-  people().reset()
-}
+/** Volta a ocioso: a mídia, a sala de eventos e os outros estados são desligados pelo callTeardown, que ouve a sessão. */
+const endCall = (): void => session().reset()
 
 /** Toca mesmo comigo em outra call (estilo Discord): atender troca de call. */
 function onInvite(p: InvitePayload): void {
@@ -51,14 +53,19 @@ function onJoined(p: UserPayload, meId: string | null): void {
   if (!isMine(p.call_id) || p.user.id === meId) return
   if (!isRoomCall(session().kind)) return
   people().upsert(p.user)
-  playSound('userJoin')
+  const { channelId } = session()
+  if (channelId) useRecentArrivalsStore.getState().join(channelId, p.user.id, meId ?? undefined)
+  playPersonSound('entrance', p.user)
 }
 
 function onLeft(p: UserPayload, meId: string | null): void {
   if (!isMine(p.call_id) || p.user.id === meId) return
   if (isRoomCall(session().kind)) {
     people().remove(p.user.id)
-    playSound('userLeave')
+    useAnnouncedLivesStore.getState().removePerson(p.user.id)
+    const { channelId } = session()
+    if (channelId) useRecentArrivalsStore.getState().leave(channelId, p.user.id)
+    playPersonSound('exit', p.user)
     return
   }
   notice(`${friendName(p.user, friendNicknames())} saiu da chamada.`)
@@ -83,7 +90,9 @@ function onEnded(p: { call_id: string }): void {
   endCall()
 }
 
-function onBusy(): void {
+function onBusy(p: { call_id?: string }): void {
+  // Resposta atrasada de uma ligação que já desfiz: não encerra a chamada de agora.
+  if (p.call_id && session().callId && !isMine(p.call_id)) return
   notice('Essa pessoa já está em outra chamada.')
   endCall()
 }
@@ -115,7 +124,17 @@ const HANDLERS: Record<string, Handler> = {
   'call:error': onError as Handler,
   'call:moved': onMoved as Handler,
   ...(KNOCK_HANDLERS as Record<string, Handler>),
+  ...(LIVE_HANDLERS as Record<string, Handler>),
+  ...(DRAW_HANDLERS as Record<string, Handler>),
+  ...(LOCK_HANDLERS as Record<string, Handler>),
   'call:invite_ended': onInviteEnded as Handler
+}
+
+/** O servidor me tirou da chamada em que ainda estou (quem sai de propósito já esqueceu dela). */
+export function isMyLeft({ type, payload }: WsEvent, meId: string | null): boolean {
+  if (type !== 'call:left') return false
+  const p = payload as UserPayload
+  return isMine(p.call_id) && p.user.id === meId
 }
 
 /** Aplica um evento WS `call:*` às stores. Eventos de outra chamada ou desconhecidos são ignorados. */

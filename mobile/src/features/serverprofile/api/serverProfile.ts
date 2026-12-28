@@ -1,4 +1,4 @@
-// Cópia do desktop (frontend/src/renderer/src/features/serverprofile/api/serverProfile.ts): aqui a imagem vem do aparelho e é sempre parada.
+// Cópia do desktop (frontend/src/renderer/src/features/serverprofile/api/serverProfile.ts): aqui a imagem vem do aparelho.
 import { rawRequest, request } from '../../../shared/api/client'
 import { uploadFile, type UploadFile } from '../../../shared/api/upload'
 import { PROFILE_IMAGE_ERRORS } from '../../profile/api/profileImages'
@@ -138,8 +138,10 @@ export interface UploadedImage {
   animated?: boolean
 }
 
+/** Com o quadro parado junto, a imagem pode animar (só o banner anima). */
 export function uploadServerProfileImage(serverId: string, file: UploadFile): Promise<UploadedImage> {
-  return uploadFile<UploadedImage>(`/servers/${serverId}/profile/image`, file, {}, {}, PROFILE_IMAGE_ERRORS)
+  const path = `/servers/${serverId}/profile/image`
+  return uploadFile<UploadedImage>(file.still ? `${path}?use=banner` : path, file, {}, {}, PROFILE_IMAGE_ERRORS)
 }
 
 export async function getMemberGames(serverId: string): Promise<ServerGame[]> {

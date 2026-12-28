@@ -1,11 +1,16 @@
 // Serviço em primeiro plano da chamada (ADR 0030): o notifee declara o serviço dele como "shortService" (o Android
-// encerra em ~3 min); a chamada precisa dos tipos microphone e camera. O prebuild sobrescreve o tipo no manifest
+// encerra em ~3 min); a chamada precisa dos tipos microphone e camera, e do
+// mediaPlayback para quem negou o microfone e só ouve. O prebuild sobrescreve o tipo no manifest
 // final e declara as permissões. JavaScript (e não TypeScript) pelo mesmo motivo do withProguardRules.
 const { withAndroidManifest } = require('expo/config-plugins')
 
 const CALL_SERVICE = 'app.notifee.core.ForegroundService'
-const SERVICE_TYPES = 'microphone|camera'
-const PERMISSIONS = ['android.permission.FOREGROUND_SERVICE_MICROPHONE', 'android.permission.FOREGROUND_SERVICE_CAMERA']
+const SERVICE_TYPES = 'microphone|camera|mediaPlayback'
+const PERMISSIONS = [
+  'android.permission.FOREGROUND_SERVICE_MICROPHONE',
+  'android.permission.FOREGROUND_SERVICE_CAMERA',
+  'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK'
+]
 
 /** Aplica o serviço e as permissões ao manifest (objeto do xml2js que o Expo usa), sem duplicar. */
 function applyCallForegroundService(config) {

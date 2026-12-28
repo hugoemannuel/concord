@@ -62,6 +62,14 @@ export interface Badge {
   tiers: BadgeTier[]
 }
 
+/** Sequência de dias usando a Salinha; recorde e aviso só vêm para a própria pessoa. */
+export interface BadgeStreak {
+  current: number
+  longest?: number
+  /** Hoje ainda não contou: usar a Salinha hoje mantém a sequência. */
+  at_risk?: boolean
+}
+
 export interface BadgesResponse {
   user_id: string
   /** true: a própria pessoa (visão completa). */
@@ -72,6 +80,7 @@ export interface BadgesResponse {
    * quais). Servidor antigo não manda.
    */
   hidden_remaining?: number
+  streak?: BadgeStreak
 }
 
 /** Evento badge:unlock (só para a própria pessoa). */

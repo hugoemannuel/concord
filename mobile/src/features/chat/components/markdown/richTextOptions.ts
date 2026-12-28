@@ -16,6 +16,8 @@ export interface RichTextOptions {
   plain?: boolean
   /** Letra dos parágrafos e das listas, quando não é a da mensagem (cartão de bot). */
   textStyle?: StyleProp<TextStyle>
+  /** Mensagem só de emojis: eles saem grandes. */
+  jumbo?: boolean
 }
 
 /** Dentro de um spoiler fechado o texto some: links, chips e emojis viram texto escondido. */

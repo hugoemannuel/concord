@@ -101,11 +101,33 @@ export function versionCodeFrom(gitCountOutput) {
 }
 
 // Conteúdo do android.json publicado ao lado do APK: o app compara o versionCode com o dele.
-export const updateManifest = (versionCode, apkUrl) => ({ versionCode, apk: apkUrl })
+// minVersionCode: abaixo dela o app bloqueia até atualizar (ADR 0158); 0 = ninguém é obrigado.
+export const updateManifest = (versionCode, apkUrl, minVersionCode = 0) => ({
+  versionCode,
+  apk: apkUrl,
+  ...(minVersionCode > 0 ? { minVersionCode } : {})
+})
+
+// A mínima do android.json: --obrigatoria sobe para a versão publicada agora; sem ela, vale a do anterior
+// (publicar uma versão opcional não pode desobrigar quem ainda não fez a obrigatória).
+export function minVersionFor({ required, versionCode, previous }) {
+  return required ? versionCode : Math.min(previous?.minVersionCode ?? 0, versionCode)
+}
 
 // Argumentos do robocopy que espelha o app na pasta curta. A pasta android gerada fica de fora pelo caminho (na
 // origem e no destino, que o /MIR limparia): pelo nome, iriam junto os módulos nativos de modules/<nome>/android.
 export function syncArgs(from, to) {
   const generated = [path.join(from, 'android'), path.join(to, 'android')]
   return [from, to, '/MIR', '/XD', 'node_modules', '.expo', '.cmake', 'dist', ...generated, '/NFL', '/NDL', '/NJH', '/NJS', '/NP']
+}
+
+// Digests SHA-256 de quem assinou o APK, na saída do `apksigner verify --print-certs` (um por assinante).
+export function signerDigests(printCerts) {
+  return [...printCerts.matchAll(/certificate SHA-256 digest: ([0-9a-f]{64})/gi)].map((m) => m[1].toLowerCase()).sort()
+}
+
+// O Android só instala por cima um APK com a mesma assinatura do que já está no aparelho.
+export function sameSigner(oneCerts, otherCerts) {
+  const [one, other] = [signerDigests(oneCerts), signerDigests(otherCerts)]
+  return one.length > 0 && one.join() === other.join()
 }

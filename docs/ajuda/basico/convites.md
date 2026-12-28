@@ -19,7 +19,7 @@ Abra o servidor desejado, clique no nome dele no topo da lista de canais e selec
 
 Você pode entrar de duas formas:
 
-- **Clicando no link de convite**: o link abre a prévia do servidor (no app ou no navegador). Se você já estiver logado, basta confirmar a entrada; se ainda não tiver conta, pode criar uma e entrar em seguida.
+- **Clicando no link de convite**: o link abre a prévia do servidor. Dentro de uma conversa da Salinha, ela abre no próprio app, no computador e no celular. Se você já estiver logado, basta confirmar a entrada; se ainda não tiver conta, pode criar uma e entrar em seguida.
 - **Usando o código de convite**: clique no botão **`+`** na barra lateral esquerda de servidores, escolha **Entrar em um servidor**, cole o código ou link completo e confirme.
 
 ## Pedidos de entrada em servidores fechados
@@ -37,7 +37,8 @@ Precisa chamar alguém rápido para uma conversa de voz ou assistir a uma transm
 Em canais de voz compatíveis, você pode usar a opção **Convidar visitante**:
 
 - Gere um link de acesso temporário específico para aquele canal de voz.
-- A pessoa abre o link direto no navegador, escolhe um nome e entra na chamada como **visitante**, sem precisar se cadastrar.
+- A pessoa abre o link no navegador ou no app Android, escolhe um nome e entra na chamada como **visitante**, sem precisar se cadastrar. Quem já tem conta entra com ela, e a visita aparece em **Visitas**, na barra de servidores.
 - No mesmo modal, quem tem permissão pode acompanhar os links de visitante ativos e revogá-los quando quiser.
+- No celular, entre no canal de voz e toque em **Convidar visitante**, no topo da chamada. Você escolhe por quanto tempo o link vale e se a pessoa pode falar e usar câmera e tela, e depois copia ou compartilha o link.
 
 > Visitantes têm acesso limitado à chamada para a qual foram convidados e podem criar uma conta completa na Salinha quando quiserem participar do restante do servidor.

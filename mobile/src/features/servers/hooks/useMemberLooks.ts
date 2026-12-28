@@ -7,7 +7,7 @@ import { useServerRolesStore } from '../store/serverRolesStore'
 const NONE: never[] = []
 
 /** Alguém ganhou ou perdeu um cargo no servidor aberto: o nome muda na hora. */
-function useLiveMemberRoles(serverId: string | undefined): void {
+export function useLiveMemberRoles(serverId: string | undefined): void {
   useEffect(() => {
     if (!serverId) return
     return onWsEvent((event) => {

@@ -1,4 +1,4 @@
-// Adaptado do desktop (settings/lib/themes.ts): os temas prontos e a preferência. O Natal, que é cenário e não só cor, fica no desktop.
+// Adaptado do desktop (settings/lib/themes.ts): os temas prontos e a preferência. O Natal é à parte: uma camada por cima da escolha (shared/theme/natalSeason).
 
 export type ThemeId =
   | 'escuro'

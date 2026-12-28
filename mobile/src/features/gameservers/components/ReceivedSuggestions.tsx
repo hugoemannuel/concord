@@ -1,24 +1,37 @@
+import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
-import type { GameSuggestionGroup } from '../api/gameSuggestions'
-import { groupLine, suggestersLine } from '../lib/suggestionGroups'
+import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
+import { Input } from '../../../shared/ui/Input'
+import type { GameSuggestionList } from '../api/gameSuggestions'
+import { filterGroups, groupsOf, summaryLabel } from '../lib/suggestionGroups'
+import { SuggestionGroupRow } from './SuggestionGroupRow'
 
-/** Sugestões que chegaram, para o time tech: cada jogo uma vez, do mais pedido ao menos. */
-export function ReceivedSuggestions({ groups }: { groups: GameSuggestionGroup[] }) {
+function Groups({ view }: { view: GameSuggestionList }) {
+  const [query, setQuery] = useState('')
+  const { groups, total } = groupsOf(view)
+  if (groups.length === 0) return <Text style={styles.muted}>Nenhuma sugestão ainda.</Text>
+  const shown = filterGroups(groups, query)
+  const max = groups[0]?.people ?? 0
+  return (
+    <>
+      <Text style={styles.summary}>{summaryLabel(total, groups.length)}</Text>
+      <Input label="Buscar jogo" value={query} onChangeText={setQuery} autoCorrect={false} returnKeyType="search" />
+      {shown.length === 0 ? <Text style={styles.muted}>Nenhum jogo encontrado.</Text> : null}
+      {shown.map((g) => (
+        <SuggestionGroupRow key={g.game} group={g} max={max} />
+      ))}
+    </>
+  )
+}
+
+/** Sugestões que chegaram, para o time: cada jogo uma vez, do mais pedido ao menos, com busca. */
+export function ReceivedSuggestions({ view }: { view: GameSuggestionList }) {
   return (
     <View style={styles.section}>
       <Text accessibilityRole="header" style={styles.title}>
         Sugestões recebidas
       </Text>
-      {groups.length === 0 ? <Text style={styles.empty}>Nenhuma sugestão ainda.</Text> : null}
-      {groups.map((g) => (
-        <View key={g.game} style={styles.row}>
-          <Text style={styles.game}>{g.game}</Text>
-          <Text style={styles.meta}>{groupLine(g)}</Text>
-          {g.spellings.length > 0 ? <Text style={styles.meta}>{`Também escrito como: ${g.spellings.join(', ')}`}</Text> : null}
-          <Text style={styles.meta}>{`Quem pediu: ${suggestersLine(g)}`}</Text>
-        </View>
-      ))}
+      <Groups view={view} />
     </View>
   )
 }
@@ -26,8 +39,6 @@ export function ReceivedSuggestions({ groups }: { groups: GameSuggestionGroup[] 
 const styles = StyleSheet.create({
   section: { gap: spacing.sm },
   title: { color: colors.textStrong, fontSize: fontSize.md, fontWeight: '700' },
-  empty: { color: colors.textMuted, fontSize: fontSize.sm },
-  row: { gap: 2, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.bgSurface },
-  game: { color: colors.textNormal, fontSize: fontSize.sm, fontWeight: '600' },
-  meta: { color: colors.textMuted, fontSize: fontSize.xs }
+  summary: { color: colors.textMuted, fontSize: fontSize.xs },
+  muted: { color: colors.textMuted, fontSize: fontSize.sm }
 })

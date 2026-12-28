@@ -29,7 +29,7 @@ describe('useVoiceRecorder', () => {
     expect(hook.result.current.elapsed).toBeGreaterThanOrEqual(1800)
     await act(async () => hook.result.current.release())
     expect(recorder.stop).toHaveBeenCalled()
-    expect(onRecorded).toHaveBeenCalledWith(expect.objectContaining({ uri: 'file:///gravacao.m4a', name: 'gravacao.m4a', mimeType: 'audio/mp4' }))
+    expect(onRecorded).toHaveBeenCalledWith(expect.objectContaining({ uri: 'file:///gravacao.m4a', name: 'gravacao.m4a', mimeType: 'audio/mp4' }), false)
     expect(onRecorded.mock.calls[0][0].duration_ms).toBeGreaterThanOrEqual(1800)
   })
 
@@ -45,6 +45,20 @@ describe('useVoiceRecorder', () => {
     await act(async () => hook.result.current.release())
     expect(onRecorded).not.toHaveBeenCalled()
     expect(recorder.stop).toHaveBeenCalledTimes(2)
+    expect(useToastStore.getState().current?.text).toBe('Segure o botão para gravar.')
+  })
+
+  it('soltou antes de o microfone abrir (a permissão estava na tela): não envia, avisa', async () => {
+    let allow: (p: unknown) => void = () => {}
+    jest.mocked(ExpoAudio.requestRecordingPermissionsAsync).mockReturnValueOnce(new Promise((r) => (allow = r)) as never)
+    const { hook, onRecorded } = await setup()
+    await act(async () => hook.result.current.press())
+    await act(async () => jest.advanceTimersByTime(4000))
+    await act(async () => hook.result.current.release())
+    await act(async () => allow({ granted: true }))
+    expect(onRecorded).not.toHaveBeenCalled()
+    expect(recorder.stop).toHaveBeenCalled()
+    expect(useToastStore.getState().current?.text).toBe('Não foi possível gravar. Segure de novo.')
   })
 
   it('sem permissão do microfone: avisa e não grava', async () => {

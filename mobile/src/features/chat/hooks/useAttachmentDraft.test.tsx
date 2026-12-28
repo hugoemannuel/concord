@@ -23,9 +23,9 @@ describe('useAttachmentDraft', () => {
   it('arquivo recusado não sobe e deixa o motivo; passar de 10 também', async () => {
     const upload = jest.fn().mockResolvedValue(att('x'))
     const { result } = await renderHook(() => useAttachmentDraft('channel:c1', upload))
-    await act(async () => result.current.addFiles([pic('x.exe', { mimeType: 'application/octet-stream' })]))
+    await act(async () => result.current.addFiles([pic('a.zip', { mimeType: 'application/zip', size: 26 * 1024 * 1024 })]))
     expect(upload).not.toHaveBeenCalled()
-    expect(result.current.errors[0]).toMatch(/não é um tipo aceito/)
+    expect(result.current.errors[0]).toBe('"a.zip" tem mais de 25 MB.')
     await act(async () => result.current.addFiles(Array.from({ length: 11 }, (_, i) => pic(`f${i}.png`))))
     expect(result.current.drafts).toHaveLength(10)
     expect(result.current.errors).toContain('Máximo de 10 arquivos por mensagem.')
@@ -40,7 +40,17 @@ describe('useAttachmentDraft', () => {
     expect(result.current.errors).toEqual(['"a.png": Arquivo maior que 25 MB.'])
   })
 
-  it('remover cancela o envio em andamento e libera a vaga; limpar zera tudo', async () => {
+  it('falhou: tentar de novo sobe o mesmo arquivo', async () => {
+    const upload = jest.fn().mockRejectedValueOnce(new ApiError(0, 'x')).mockResolvedValue(att('a1'))
+    const { result } = await renderHook(() => useAttachmentDraft('channel:c1', upload))
+    await act(async () => result.current.addFiles([pic()]))
+    expect(result.current.drafts[0].status).toBe('error')
+    await act(async () => result.current.retry(result.current.drafts[0]))
+    expect(result.current.drafts[0]).toMatchObject({ status: 'done', attachment: { id: 'a1' } })
+    expect(result.current.errors).toEqual([])
+  })
+
+  it('remover cancela o envio em andamento e libera a vaga', async () => {
     let signal: AbortSignal | undefined
     const upload = jest.fn().mockImplementation((_r, _f, opts) => {
       signal = opts.signal
@@ -51,10 +61,8 @@ describe('useAttachmentDraft', () => {
     await act(async () => result.current.remove(result.current.drafts[0].localId))
     expect(signal?.aborted).toBe(true)
     expect(result.current.drafts).toEqual([])
-    await act(async () => result.current.addFiles([pic('b.png')]))
-    await act(async () => result.current.clear())
-    expect(signal?.aborted).toBe(true)
-    expect(result.current.drafts).toEqual([])
+    await act(async () => result.current.addFiles(Array.from({ length: 10 }, (_, i) => pic(`f${i}.png`))))
+    expect(result.current.drafts).toHaveLength(10)
   })
 
   it('trocar de sala cancela e zera o rascunho', async () => {

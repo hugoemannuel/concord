@@ -2,12 +2,19 @@ import { useEffect } from 'react'
 import { useAgeGateStore } from '../../agegate/store/ageGateStore'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useBoasVindasStore } from '../../boasvindas/store/boasVindasStore'
+import { useVoiceChannelsStore } from '../../call/store/voiceChannelsStore'
+import { resetCreditos } from '../../creditos/store/creditosLive'
+import { useConductRecordsStore } from '../../conduta/store/conductRecordsStore'
 import { useActiveRoomStore } from '../../chat/store/activeRoomStore'
 import { useConversationsStore } from '../../chat/store/conversationsStore'
+import { useSeenUntilStore } from '../../chat/store/seenUntilStore'
 import { useUnreadStore } from '../../chat/store/unreadStore'
 import { resetEventAccessStore } from '../../events/store/eventAccessStore'
+import { usePostDraftStore } from '../../forum/store/postDraftStore'
 import { useFriendsStore } from '../../friends/store/friendsStore'
 import { usePresenceStore } from '../../friends/store/presenceStore'
+import { usePalpitesStore } from '../../palpites/store/palpitesStore'
+import { resetGameAccounts } from '../../jogos/store/contasDeJogo'
 import { usePendingCountsStore } from '../../joinrequests/store/pendingCountsStore'
 import { useBadgeStore } from '../../levels/store/badgeStore'
 import { useLevelStore } from '../../levels/store/levelStore'
@@ -16,7 +23,10 @@ import { useMessageFavoritesStore } from '../../messageFavorites/store/messageFa
 import { useNotifySettingsStore } from '../../notifications/store/notifySettingsStore'
 import { useInvitePreviewCache } from '../store/invitePreviewCacheStore'
 import { useOfficialServerStore } from '../../oficial/store/officialServerStore'
+import { resetPlugins } from '../../plugins/store/resetPlugins'
 import { useProfileCardStore } from '../../profile/store/profileCardStore'
+import { useNameStyleStore } from '../../profile/store/nameStyleStore'
+import { resetProposals } from '../../proposals/store/resetProposals'
 import { useSalinhasStore } from '../../salinhasEmJogo/store/salinhasStore'
 import { useCustomThemesStore } from '../../appearance/store/customThemesStore'
 import { useSavedProfilesStore } from '../../savedProfiles/store/savedProfilesStore'
@@ -38,6 +48,10 @@ export function useResetOnSignOut(): void {
     if (!signedOut) return
     useServersStore.getState().reset()
     useSalinhasStore.getState().reset()
+    resetProposals()
+    resetCreditos()
+    resetGameAccounts()
+    usePalpitesStore.getState().reset()
     usePendingCountsStore.getState().reset()
     useServerLevelStore.getState().reset()
     useSavedProfilesStore.getState().reset()
@@ -48,6 +62,7 @@ export function useResetOnSignOut(): void {
     resetEventAccessStore()
     useServerRolesStore.getState().reset()
     useServerMembersStore.getState().reset()
+    useConductRecordsStore.getState().reset()
     useBoasVindasStore.getState().reset()
     useOfficialServerStore.getState().reset()
     useMessageFavoritesStore.getState().reset()
@@ -56,7 +71,11 @@ export function useResetOnSignOut(): void {
     usePresenceStore.getState().reset()
     useFriendsStore.getState().reset()
     useUnreadStore.getState().reset()
+    resetPlugins()
+    useVoiceChannelsStore.getState().reset()
+    useSeenUntilStore.getState().reset()
     useProfileCardStore.getState().reset()
+    useNameStyleStore.getState().reset()
     useLevelStore.getState().reset()
     useBadgeStore.getState().reset()
     useSearchStore.getState().close()
@@ -67,6 +86,7 @@ export function useResetOnSignOut(): void {
     useSearchStore.getState().clearJump()
     useActiveRoomStore.getState().reset()
     useTopicsStore.getState().reset()
-    useSelectedServerStore.getState().select(null)
+    usePostDraftStore.getState().reset()
+    useSelectedServerStore.getState().reset()
   }, [signedOut])
 }

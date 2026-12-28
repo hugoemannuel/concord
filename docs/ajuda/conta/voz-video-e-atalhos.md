@@ -13,38 +13,54 @@ Acesse **Configurações do aplicativo** → **Voz e áudio** para ajustar tudo 
 
 ### Modo de entrada
 
-Escolha como o microfone abre durante uma chamada:
+Escolha como o microfone abre durante uma chamada no computador:
 
 - **Detecção de voz:** o microfone abre automaticamente quando você fala e fecha quando fica em silêncio.
 - **Apertar para falar:** o microfone só transmite áudio enquanto você mantém pressionada a tecla configurada.
 
 ### Supressão de ruído e teste do microfone
 
-- **Supressão de ruído:** usa o filtro **RNNoise** para remover barulhos constantes de fundo, como ventilador, teclado e ar-condicionado, deixando apenas a sua voz.
+- **Supressão de ruído:** remove barulhos constantes de fundo, como ventilador, teclado e ar-condicionado, deixando apenas a sua voz.
 - **Teste do microfone:** grave e ouça sua própria voz na hora para conferir volume, qualidade e o efeito da supressão de ruído antes de entrar em uma chamada.
 
 ### Mensagens de TTS
 
 A opção **Ouvir mensagens de TTS** controla se você quer escutar em voz alta as mensagens enviadas com `/tts` no servidor ou na conversa direta da chamada em que você estiver conectado. Se desligar, as mensagens continuam aparecendo normalmente no chat.
 
+No celular dá para enviar mensagens com `/tts`, mas a leitura em voz alta acontece só para quem está no computador ou no navegador.
+
 ![Configurações de Voz e áudio com dispositivos, modo de entrada e supressão de ruído](/ajuda/imagens/config-voz-audio.webp)
+
+### Voz modificada
+
+No computador, a **Mesa de áudio** da chamada tem a aba **Voz**, com vozes prontas e ajustes de tom e timbre. Todos na chamada ouvem a sua voz alterada. Use **Ouvir minha voz** para conferir antes.
+
+### Voz e áudio no celular
+
+No app Android, toque na engrenagem e abra **Voz e áudio**. As mudanças valem na hora, inclusive durante uma chamada:
+
+- **Volume de saída:** o volume de todas as pessoas da chamada.
+- **Modo de entrada:** com **Microfone aberto**, todos ouvem você enquanto o microfone estiver ligado. Com **Apertar para falar**, ele só abre enquanto você segura o botão na tela da chamada, e **Atraso ao soltar** evita cortar o fim da frase.
+- **Supressão de ruído**, **Cancelamento de eco** e **Ganho automático:** ligue ou desligue cada ajuste do microfone.
+- **Teste do microfone:** confira como a sua voz está chegando.
+- **Vídeo:** use **Testar vídeo** para ver como você aparece, **Trocar câmera** para alternar entre a da frente e a de trás, e **Sempre ver prévia do vídeo** para conferir antes de ligar a câmera.
 
 ## Vídeo
 
-Acesse **Configurações do aplicativo** → **Vídeo** para configurar sua webcam:
+No computador, acesse **Configurações do aplicativo** → **Vídeo** para configurar sua webcam:
 
 - **Câmera:** selecione qual câmera usar nas chamadas de vídeo.
 - **Testar vídeo:** clique para abrir uma prévia ao vivo e ver exatamente como você aparece; clique em **Parar teste** quando terminar.
 - **Sempre ver prévia do vídeo:** quando ligada, mostra sua prévia antes de ligar a câmera em uma chamada.
 - **Fundo do vídeo:** escolha desfoque ou envie uma imagem ou GIF próprio para substituir seu plano de fundo.
 
-> **Privacidade:** a separação do fundo do vídeo roda inteiramente no seu computador — a imagem original da sua câmera não sai do seu aparelho.
+> **Privacidade:** a separação do fundo do vídeo é feita inteiramente no seu computador. A imagem original da sua câmera não sai do seu aparelho. O fundo do vídeo ainda não existe no celular.
 
 ![Configurações de Vídeo com seleção de câmera, prévia e fundos virtuais](/ajuda/imagens/config-video.webp)
 
 ## Atalhos
 
-Acesse **Configurações do aplicativo** → **Atalhos** para ver e personalizar as combinações de teclas da Salinha, organizadas em **Navegação**, **Voz** e **Chat**.
+No computador, acesse **Configurações do aplicativo** → **Atalhos** para ver e personalizar as combinações de teclas da Salinha, organizadas em **Navegação**, **Voz** e **Chat**.
 
 ![Tela de Atalhos de teclado personalizáveis](/ajuda/imagens/config-atalhos.webp)
 

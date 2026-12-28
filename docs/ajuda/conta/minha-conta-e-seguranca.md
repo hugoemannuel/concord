@@ -4,7 +4,7 @@ Gerencie seus dados de acesso, atualize e-mail e senha, encerre sessões abertas
 
 ## Onde encontrar
 
-Abra as configurações clicando no ícone de engrenagem (ou apertando `Ctrl+,`) e acesse **Configurações de usuário** → **Minha conta**.
+Abra as configurações clicando no ícone de engrenagem (ou apertando `Ctrl+,`) e acesse **Configurações de usuário** → **Minha conta**. No celular, toque na engrenagem do painel de baixo e em **Minha conta**.
 
 No topo da página aparece um cartão com o seu banner, avatar e um botão de atalho para ir direto à seção **Perfis** quando você quiser mudar sua aparência pública.
 
@@ -31,7 +31,7 @@ No final da página **Minha conta**, você encontra duas ações sensíveis na �
 
 ### Sair de todos os dispositivos
 
-Encerra imediatamente a sua sessão em todos os computadores, celulares e navegadores conectados — inclusive o aparelho que você está usando agora.
+Encerra imediatamente a sua sessão em todos os computadores, celulares e navegadores conectados, inclusive no aparelho que você está usando agora. Está disponível no computador e no celular.
 
 Use essa opção sempre que:
 
@@ -41,9 +41,13 @@ Use essa opção sempre que:
 
 ### Excluir conta
 
-Apaga sua conta e os seus dados de forma permanente.
+Apaga sua conta e os seus dados de forma permanente. Funciona no computador e no celular:
 
-> **Atenção:** a exclusão da conta não pode ser desfeita. Antes de confirmar, verifique se você não precisa transferir a posse de algum servidor ou salvar informações importantes.
+1. Em **Minha conta**, escolha **Excluir conta**.
+2. Se você é dono de servidores com outros membros, a Salinha lista cada um, e é preciso passar a posse ou apagar o servidor antes. No celular, **Transferir posse** aparece ali mesmo. No computador, transfira pela aba **Membros** das configurações do servidor.
+3. Digite a sua senha atual, marque **Entendo que a exclusão é definitiva.** e confirme.
+
+> **Atenção:** a exclusão da conta não pode ser desfeita. Antes de confirmar, salve as informações importantes.
 
 ## Boas práticas de segurança
 

@@ -65,3 +65,30 @@ describe('stateToPeople: aparência (#482)', () => {
     expect(people[0]).toMatchObject(look)
   })
 })
+
+// Regressão: o silêncio que um moderador me deu some da lista sem mim, e o Maestro só existe na sala de mídia.
+describe('o que a busca do estado não pode perder', () => {
+  const mine = { ...state, participants: [...state.participants.slice(0, 1), { user_id: 'me', display_name: 'Eu', server_muted: true }] }
+
+  it('o meu silêncio de servidor vem junto, sem eu entrar na lista dos outros', () => {
+    const { people, voice } = stateToPeople(mine, 'me')
+    expect(people.map((p) => p.id)).toEqual(['u1'])
+    expect(voice.me).toMatchObject({ serverMuted: true })
+  })
+
+  it('reconectar mantém o Maestro na chamada', async () => {
+    useCallSessionStore.getState().begin({ callId: 'c1', kind: 'channel', phase: 'active', name: 'Geral' })
+    useParticipantsStore.getState().upsert({ id: 'bot-music:ch1', username: '', display_name: 'Maestro', is_bot: true })
+    useParticipantsStore.getState().upsert({ id: 'saiu', username: 'saiu', display_name: 'Saiu' })
+    await resyncCall({ getState: jest.fn().mockResolvedValue(mine), meId: 'me', onEnded: jest.fn() })
+    expect(useParticipantsStore.getState().people.map((p) => p.id)).toEqual(['u1', 'bot-music:ch1'])
+    expect(useParticipantsStore.getState().voice.me).toMatchObject({ serverMuted: true })
+  })
+
+  it('na DM que ainda chama, a pessoa que não atendeu continua na tela', async () => {
+    useCallSessionStore.getState().begin({ callId: 'c1', kind: 'dm', phase: 'outgoing', name: 'Ana' })
+    useParticipantsStore.getState().upsert({ id: 'u1', username: 'ana', display_name: 'Ana' })
+    await resyncCall({ getState: jest.fn().mockResolvedValue({ ...mine, participants: [{ user_id: 'me' }] }), meId: 'me', onEnded: jest.fn() })
+    expect(useParticipantsStore.getState().people.map((p) => p.id)).toEqual(['u1'])
+  })
+})

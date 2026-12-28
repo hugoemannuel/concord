@@ -3,10 +3,15 @@
 import { createElement } from 'react'
 import { View } from 'react-native'
 
-export const BlendMode = { SrcOver: 3, DstOut: 8, Plus: 12 } as const
+export const BlendMode = { SrcOver: 3, DstIn: 6, DstOut: 8, SrcATop: 9, Plus: 12 } as const
 export const PaintStyle = { Fill: 0, Stroke: 1 } as const
 export const StrokeCap = { Butt: 0, Round: 1, Square: 2 } as const
-export const TileMode = { Clamp: 0 } as const
+export const TileMode = { Clamp: 0, Decal: 3 } as const
+export const FilterMode = { Nearest: 0, Linear: 1 } as const
+export const MipmapMode = { None: 0, Nearest: 1, Linear: 2 } as const
+export const ImageFormat = { JPEG: 3, PNG: 4, WEBP: 6 } as const
+export const ColorType = { RGBA_8888: 4 } as const
+export const AlphaType = { Unpremul: 3 } as const
 
 const NAMED: Record<string, number[]> = { transparent: [0, 0, 0, 0] }
 
@@ -32,6 +37,7 @@ export interface PaintSnapshot {
   color: number[]
   alpha: number
   shader: unknown
+  imageFilter?: unknown
   style: number
   strokeWidth: number
   cap: number
@@ -56,6 +62,10 @@ class MockPaint {
   setShader(s: unknown): void {
     this.state.setCalls++
     this.state.shader = s
+  }
+  setImageFilter(f: unknown): void {
+    this.state.setCalls++
+    this.state.imageFilter = f
   }
   setStyle(s: number): void {
     this.state.setCalls++
@@ -121,9 +131,12 @@ export function createRecordingCanvas(): { calls: CanvasCall[] } & Record<string
     clear: (color: unknown) => rec('clear', { color }),
     save: () => rec('save'),
     restore: () => rec('restore'),
+    saveLayer: (paint?: MockPaint) => rec('saveLayer', { paint: paint?.snapshot() }),
+    drawPicture: (picture: unknown) => rec('drawPicture', { picture }),
     translate: (x: number, y: number) => rec('translate', { x, y }),
     rotate: (degrees: number) => rec('rotate', { degrees }),
     scale: (x: number, y: number) => rec('scale', { x, y }),
+    drawCircle: (x: number, y: number, r: number, paint: MockPaint) => rec('drawCircle', { x, y, r, paint: paint.snapshot() }),
     drawRect: (rect: unknown, paint: MockPaint) => rec('drawRect', { rect, paint: paint.snapshot() }),
     drawPath: (path: unknown, paint: MockPaint) => rec('drawPath', { path, paint: paint.snapshot() }),
     drawText: (text: string, x: number, y: number, paint: MockPaint, font: { size: number; family: string }) =>
@@ -154,6 +167,7 @@ export const Skia = {
   XYWHRect: (x: number, y: number, width: number, height: number) => ({ x, y, width, height }),
   PathBuilder: { Make: () => new MockPathBuilder() },
   Shader: { MakeLinearGradient: gradient('linear'), MakeTwoPointConicalGradient: gradient('conical') },
+  ImageFilter: { MakeBlur: (...args: unknown[]) => ({ kind: 'blur', args }) },
   // O Skia real recusa fonte sem typeface ("Expected Typeface but got non-object"): o mock também.
   Font: (typeface?: unknown, size = 14) => {
     if (typeof typeface !== 'object' || typeface === null) throw new Error('Expected Typeface but got non-object')
@@ -184,6 +198,9 @@ export const Line = component('Line')
 export const DashPathEffect = component('DashPathEffect')
 export const LinearGradient = component('LinearGradient')
 export const RadialGradient = component('RadialGradient')
+export const SweepGradient = component('SweepGradient')
+export const FractalNoise = component('FractalNoise')
+export const ColorMatrix = component('ColorMatrix')
 export const Circle = component('Circle')
 export const Rect = component('Rect')
 export const Image = component('Image')

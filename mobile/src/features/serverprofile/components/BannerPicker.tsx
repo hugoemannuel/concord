@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { colors, radius, spacing } from '../../../shared/theme/tokens'
 import type { ServerArt } from '../api/serverProfile'
-import { ART_PRESETS } from '../lib/serverArt'
+import { ART_PRESETS } from '../lib/artPresets'
 import { ArtView } from './ArtView'
 import { BannerFillEditor } from './BannerFillEditor'
 import { ImageButtons } from './ImageButtons'
@@ -24,7 +24,7 @@ export function BannerPicker({ serverId, value, onChange }: { serverId: string; 
         })}
       </View>
       <BannerFillEditor value={value} onChange={onChange} />
-      <ImageButtons serverId={serverId} aspect={[3, 1]} hasImage={value.image !== ''} onImage={(image) => onChange({ ...value, image, animated: undefined })} onRemove={() => onChange({ ...value, image: '', animated: undefined })} />
+      <ImageButtons serverId={serverId} use="banner" hasImage={value.image !== ''} onImage={({ url, animated }) => onChange({ ...value, image: url, animated })} onRemove={() => onChange({ ...value, image: '', animated: undefined })} />
     </View>
   )
 }

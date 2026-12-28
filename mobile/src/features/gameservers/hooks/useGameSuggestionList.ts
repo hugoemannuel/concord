@@ -1,18 +1,17 @@
 import { useEffect, useState } from 'react'
-import { fetchGameSuggestions, type GameSuggestionGroup } from '../api/gameSuggestions'
-import { groupsOf } from '../lib/suggestionGroups'
+import { fetchGameSuggestions, type GameSuggestionList } from '../api/gameSuggestions'
 
-/** Jogos pedidos (agrupados), só para o time tech; nulo enquanto carrega, para quem não é do time ou se falhar. */
-export function useGameSuggestionList(): GameSuggestionGroup[] | null {
-  const [list, setList] = useState<GameSuggestionGroup[] | null>(null)
+/** Jogos pedidos, só para o time tech; nulo enquanto carrega, para quem não é do time ou se falhar. */
+export function useGameSuggestionList(): GameSuggestionList | null {
+  const [view, setView] = useState<GameSuggestionList | null>(null)
   useEffect(() => {
     let alive = true
     fetchGameSuggestions()
-      .then((res) => alive && setList(res.can_view ? groupsOf(res) : null))
+      .then((res) => alive && setView(res.can_view ? res : null))
       .catch(() => {})
     return () => {
       alive = false
     }
   }, [])
-  return list
+  return view
 }

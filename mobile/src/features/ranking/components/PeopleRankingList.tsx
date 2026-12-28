@@ -1,12 +1,12 @@
 import { Ionicons } from '@expo/vector-icons'
 import type { ReactNode } from 'react'
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
+import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { Button } from '../../../shared/ui/Button'
 import { Nameplate } from '../../../shared/ui/Nameplate'
 import { LevelPill } from '../../levels/components/LevelBadge'
-import { nameColorOf } from '../../profile/lib/cardName'
+import { StyledName } from '../../profile/components/name/StyledName'
 import { HIDDEN_PERSON_NAME } from '../../rankprivacy/lib/rankPrivacy'
 import type { MyRank, Ranking, RankingEntry } from '../api/ranking'
 import { formatXp, myPositionText, plateOf, podiumSlots, positionLabel, splitRanking, type PodiumSlot } from '../lib/ranking'
@@ -49,7 +49,10 @@ function PersonAvatar({ entry, size }: { entry: RankingEntry; size: number }) {
   return <Avatar name={nameOf(entry)} uri={entry.avatar_url} size={size} decorationUrl={entry.avatar_decoration_url} />
 }
 
-const nameStyleOf = (entry: RankingEntry) => (entry.hidden ? styles.hiddenName : { color: nameColorOf(entry.name_style, colors.textStrong) })
+/** O nome com o estilo da pessoa; quem escondeu o perfil aparece sem estilo. */
+function EntryName({ entry, style }: { entry: RankingEntry; style: StyleProp<TextStyle> }) {
+  return <StyledName name={nameOf(entry)} userId={entry.user_id} nameStyle={entry.hidden ? null : entry.name_style} style={[style, entry.hidden && styles.hiddenName]} />
+}
 
 function Podium({ slot, onOpenProfile }: { slot: PodiumSlot; onOpenProfile: (id: string) => void }) {
   const { entry, place } = slot
@@ -61,9 +64,7 @@ function Podium({ slot, onOpenProfile }: { slot: PodiumSlot; onOpenProfile: (id:
         <View style={[styles.ring, { borderColor: look.color }]}>
           <PersonAvatar entry={entry} size={look.avatar} />
         </View>
-        <Text numberOfLines={1} style={[styles.podiumName, nameStyleOf(entry)]}>
-          {nameOf(entry)}
-        </Text>
+        <EntryName entry={entry} style={styles.podiumName} />
         <LevelPill level={entry.level} size="md" />
         <Text style={styles.xp}>{formatXp(entry.xp)}</Text>
       </PersonTap>
@@ -79,9 +80,7 @@ function Row({ entry, isMe, onOpenProfile }: { entry: RankingEntry; isMe: boolea
       <Nameplate url={plate} fade={colors.bgPrimary} />
       <Text style={styles.position}>{positionLabel(entry.position)}</Text>
       <PersonAvatar entry={entry} size={36} />
-      <Text numberOfLines={1} style={[styles.rowName, nameStyleOf(entry)]}>
-        {nameOf(entry)}
-      </Text>
+      <EntryName entry={entry} style={styles.rowName} />
       <RowXp xp={entry.xp} onPlate={plate !== null} />
       {/* O selo se alinha ao topo sozinho (alignSelf): a caixa o centraliza na linha. */}
       <View>
@@ -163,14 +162,14 @@ const styles = StyleSheet.create({
   podiumItem: { flex: 1, minWidth: 0, justifyContent: 'flex-end' },
   podiumTap: { minHeight: MIN_TOUCH, alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.sm },
   ring: { borderRadius: 999, borderWidth: 2, padding: 2 },
-  podiumName: { fontSize: fontSize.sm, fontWeight: '600', maxWidth: '100%' },
+  podiumName: { color: colors.textStrong, fontSize: fontSize.sm, fontWeight: '600', maxWidth: '100%' },
   xp: { color: colors.textMuted, fontSize: fontSize.xs },
   row: { minHeight: MIN_TOUCH + 4, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.md, borderRadius: radius.md, overflow: 'hidden' },
   rowMe: { backgroundColor: 'rgba(139,92,246,0.1)' },
   // A faixa cobre o fundo da minha linha: o contorno mantém o destaque.
   rowMePlate: { borderWidth: 1, borderColor: colors.brand },
   position: { width: 40, textAlign: 'right', color: colors.textMuted, fontSize: fontSize.sm, fontWeight: '700' },
-  rowName: { flex: 1, fontSize: fontSize.sm, fontWeight: '600' },
+  rowName: { flex: 1, color: colors.textStrong, fontSize: fontSize.sm, fontWeight: '600' },
   errorRow: { gap: spacing.md, alignItems: 'flex-start' },
   error: { color: colors.textDanger, fontSize: fontSize.sm },
   empty: { color: colors.textMuted, fontSize: fontSize.sm },

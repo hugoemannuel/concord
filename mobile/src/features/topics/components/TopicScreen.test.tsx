@@ -7,14 +7,19 @@ import { Perm } from '../../servers/lib/permissions'
 import { useMyRolesStore } from '../../servers/store/myRolesStore'
 import { useServerRolesStore } from '../../servers/store/serverRolesStore'
 import { useServersStore } from '../../servers/store/serversStore'
-import { deleteTopic, editTopic, followTopic, getTopic } from '../api/topics'
+import { useSearchStore } from '../../search/store/searchStore'
+import { getForumSettings } from '../../forum/api/forum'
+import { useServerMembersStore } from '../../servers/store/serverMembersStore'
+import { deleteTopic, editTopic, followTopic, getTopic, listTopicMembers } from '../api/topics'
 import { topicFixture } from '../lib/topicFixture'
 import { useTopicsStore } from '../store/topicsStore'
 import { TopicScreen } from './TopicScreen'
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }))
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
-jest.mock('../api/topics', () => ({ getTopic: jest.fn(), editTopic: jest.fn(), followTopic: jest.fn(), leaveTopic: jest.fn(), deleteTopic: jest.fn() }))
+jest.mock('../api/topics', () => ({ getTopic: jest.fn(), editTopic: jest.fn(), followTopic: jest.fn(), leaveTopic: jest.fn(), deleteTopic: jest.fn(), listTopicMembers: jest.fn() }))
+jest.mock('../../forum/api/forum', () => ({ getForumSettings: jest.fn() }))
+jest.mock('../../profile/api/users', () => ({ getProfile: jest.fn(() => new Promise(() => {})) }))
 jest.mock('../../servers/api/roles', () => ({ listServerRoles: jest.fn() }))
 jest.mock('../../servers/api/members', () => ({ getServerDetail: jest.fn(() => new Promise(() => {})) }))
 jest.mock('../../pins/api/pins', () => ({ listChannelPins: jest.fn().mockResolvedValue([]) }))
@@ -35,8 +40,10 @@ async function open(over = {}, myRoles: string[] = [], me = 'bia') {
   useMyRolesStore.setState({ userId: me, byServer: { s1: myRoles } })
   useTopicsStore.getState().put(active(over))
   const onBack = jest.fn()
-  await render(<TopicScreen topicId="t1" onBack={onBack} />)
-  return { onBack }
+  const onOpenChannel = jest.fn()
+  const onOpenProfile = jest.fn()
+  await render(<TopicScreen topicId="t1" onBack={onBack} onOpenChannel={onOpenChannel} onOpenProfile={onOpenProfile} />)
+  return { onBack, onOpenChannel, onOpenProfile }
 }
 const openOptions = () => fireEvent.press(screen.getByRole('button', { name: 'Mais opções do tópico' }))
 
@@ -120,5 +127,54 @@ describe('TopicScreen', () => {
     jest.mocked(getTopic).mockResolvedValue(active())
     await render(<TopicScreen topicId="t1" serverId="s1" onBack={jest.fn()} />)
     expect(await screen.findByLabelText('Mensagem em Raid de sábado')).toBeOnTheScreen()
+  })
+
+  it('participantes: mostra quem segue, com o apelido do servidor, e abre o perfil', async () => {
+    jest.mocked(listTopicMembers).mockRejectedValueOnce(new Error('rede')).mockResolvedValue(['ana', 'bia'])
+    useServerMembersStore.setState({ byServer: { s1: [{ user_id: 'ana', username: 'ana', display_name: 'Ana', nickname: 'Capitã' }] } } as never)
+    const { onOpenProfile } = await open()
+    await openOptions()
+    await fireEvent.press(screen.getByRole('button', { name: 'Participantes' }))
+    expect(await screen.findByText('Não foi possível carregar os participantes.')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('button', { name: 'Tentar de novo' }))
+    await fireEvent.press(await screen.findByRole('button', { name: 'Capitã' }))
+    expect(onOpenProfile).toHaveBeenCalledWith('ana')
+  })
+
+  it('vai para a mensagem de onde o tópico saiu', async () => {
+    const { onOpenChannel } = await open({ source_message_id: 'm7' })
+    await openOptions()
+    await fireEvent.press(screen.getByRole('button', { name: 'Ir para a mensagem de origem' }))
+    expect(onOpenChannel).toHaveBeenCalledWith('c1', 'geral')
+    expect(useSearchStore.getState().pendingJump).toEqual({ room: 'channel:c1', messageId: 'm7' })
+  })
+
+  it('muda o prazo de inatividade', async () => {
+    jest.mocked(editTopic).mockResolvedValue(active({ auto_archive_minutes: 10080 }))
+    await open({}, [], 'ana')
+    await openOptions()
+    await fireEvent.press(screen.getByRole('button', { name: 'Mudar inatividade' }))
+    await fireEvent.press(screen.getByRole('radio', { name: '7 dias' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }))
+    expect(editTopic).toHaveBeenCalledWith('t1', { auto_archive_minutes: 10080 })
+    await waitFor(() => expect(screen.queryByText('Arquivar depois de parado por')).toBeNull())
+  })
+
+  it('post: mostra as etiquetas e troca; obrigatória, não salva sem nenhuma', async () => {
+    const forum = { ...parent, type: 'forum' }
+    useServersStore.setState({ channelsByServer: { s1: [forum] } } as never)
+    const tags = [{ id: 'g1', name: 'Dúvida', emoji: '' }, { id: 'g2', name: 'Resolvido', emoji: '' }]
+    jest.mocked(getForumSettings).mockResolvedValue({ channel_id: 'c1', guidelines: '', default_sort: 'activity', require_tag: true, tags })
+    jest.mocked(editTopic).mockResolvedValue(active({ tag_ids: ['g2'] }))
+    await open({ tag_ids: ['g1', 'apagada'] }, [], 'ana')
+    expect(await screen.findByText('Dúvida')).toBeOnTheScreen()
+    await openOptions()
+    await fireEvent.press(screen.getByRole('button', { name: 'Editar etiquetas' }))
+    await fireEvent.press(await screen.findByRole('checkbox', { name: 'Etiqueta Dúvida' }))
+    expect(screen.getByRole('button', { name: 'Salvar' })).toBeDisabled()
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Etiqueta Resolvido' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }))
+    expect(editTopic).toHaveBeenCalledWith('t1', { tag_ids: ['g2'] })
+    expect(await screen.findByText('Resolvido')).toBeOnTheScreen()
   })
 })

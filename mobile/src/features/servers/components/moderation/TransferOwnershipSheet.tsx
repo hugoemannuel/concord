@@ -10,7 +10,7 @@ import { useServersStore } from '../../store/serversStore'
 import type { ModerationTarget } from './moderationTarget'
 
 /** Confirma a transferência: depois dela, só o novo dono pode devolver. */
-export function TransferOwnershipSheet({ target, onClose }: { target: ModerationTarget; onClose: () => void }) {
+export function TransferOwnershipSheet({ target, onClose, onDone = onClose }: { target: ModerationTarget; onClose: () => void; /** Transferida (padrão: fecha). */ onDone?: () => void }) {
   const serverName = useServersStore((s) => s.servers.find((sv) => sv.id === target.serverId)?.name ?? '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -19,7 +19,7 @@ export function TransferOwnershipSheet({ target, onClose }: { target: Moderation
     try {
       useServersStore.getState().replaceServer(await transferOwnership(target.serverId, target.userId))
       showToast(`${target.name} agora é dono de ${serverName}.`)
-      onClose()
+      onDone()
     } catch (err) {
       setError(transferErrorMessage(err))
       setBusy(false)

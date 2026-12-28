@@ -1,8 +1,10 @@
+import { useRouter } from 'expo-router'
 import { StyleSheet, View } from 'react-native'
 import { spacing } from '../../../../shared/theme/tokens'
 import { MenuItem } from '../../../../shared/ui/MenuItem'
 import { SelectField } from '../../../../shared/ui/SelectField'
 import { useChannelMoves } from '../../hooks/useChannelMoves'
+import { useChannelEditorStore } from '../../store/channelEditorStore'
 
 const NO_CATEGORY = ''
 
@@ -16,6 +18,17 @@ export function ChannelMoveItems({ serverId, channelId }: { serverId: string; ch
       {moves.canMoveChannel(channelId, 'down') ? <MenuItem icon="chevron-down" label="Mover para baixo" onPress={() => moves.moveChannel(channelId, 'down')} /> : null}
     </>
   )
+}
+
+/** A tela de arrastar canais e categorias; só depois de a organização chegar (antes não dá para gravar). */
+export function OrganizeItem({ serverId }: { serverId: string }) {
+  const router = useRouter()
+  if (!useChannelMoves(serverId)) return null
+  const open = (): void => {
+    useChannelEditorStore.getState().close()
+    router.push(`/servidor/${serverId}/organizar`)
+  }
+  return <MenuItem icon="swap-vertical-outline" label="Organizar canais" onPress={open} />
 }
 
 /** "Mover para categoria": some no servidor sem categorias. */

@@ -3,6 +3,8 @@ import { StyleSheet, View } from 'react-native'
 import { spacing } from '../../../shared/theme/tokens'
 import { MenuItem, MenuList } from '../../../shared/ui/MenuItem'
 import { ModalSheet } from '../../../shared/ui/ModalSheet'
+import { NotifyUserMenuItem } from '../../announcements/components/notify/NotifyUserMenuItem'
+import { NotifyUserSheet } from '../../announcements/components/notify/NotifyUserSheet'
 import { useFriendsStore } from '../../friends/store/friendsStore'
 import { friendName } from '../../personalNotes/lib/friendNames'
 import { friendNicknames } from '../../personalNotes/store/friendNicknameStore'
@@ -22,9 +24,9 @@ interface PersonSheetProps {
   onClose: () => void
 }
 
-type Panel = { kind: 'menu' } | { kind: FriendConfirmKind } | { kind: 'server'; panel: ServerPanel } | { kind: 'report' }
+type Panel = { kind: 'menu' } | { kind: FriendConfirmKind } | { kind: 'server'; panel: ServerPanel } | { kind: 'report' } | { kind: 'notify' }
 
-/** O "Mais" do perfil de alguém (o menu de contexto do desktop): ligar, amizade, bloqueio, denúncia e, num servidor, moderação. */
+/** O "Mais" do perfil de alguém (o menu de contexto do desktop): ligar, amizade, bloqueio, denúncia, aviso do time e, num servidor, moderação. */
 export function PersonSheet({ profile, serverId, relation, onCall, onClose }: PersonSheetProps) {
   const [panel, setPanel] = useState<Panel>({ kind: 'menu' })
   if (panel.kind === 'server') return <ServerPanelSheet panel={panel.panel} onClose={onClose} />
@@ -43,9 +45,12 @@ export function PersonSheet({ profile, serverId, relation, onCall, onClose }: Pe
       />
     )
   }
-  if (panel.kind !== 'menu') return <FriendConfirmSheet kind={panel.kind} profile={profile} onClose={onClose} />
   // Num servidor o menu traz a moderação de lá: vale o nome de sempre.
   const name = serverId ? profile.display_name : friendName(profile, friendNicknames())
+  if (panel.kind === 'notify') {
+    return <NotifyUserSheet target={{ userId: profile.id, name, username: profile.username, avatarUrl: profile.avatar_url }} onClose={onClose} />
+  }
+  if (panel.kind !== 'menu') return <FriendConfirmSheet kind={panel.kind} profile={profile} onClose={onClose} />
   const blocked = relation === 'blocked'
   const closeThen = (action: () => void) => () => {
     onClose()
@@ -65,6 +70,7 @@ export function PersonSheet({ profile, serverId, relation, onCall, onClose }: Pe
               <MenuItem icon="ban-outline" label="Bloquear" tone="danger" onPress={() => setPanel({ kind: 'block' })} />
             </>
           )}
+          <NotifyUserMenuItem userId={profile.id} isBot={profile.is_bot} onPress={() => setPanel({ kind: 'notify' })} />
           <MenuItem icon="flag-outline" label="Denunciar perfil" tone="danger" onPress={() => setPanel({ kind: 'report' })} />
         </MenuList>
         {serverId ? <PersonServerSection serverId={serverId} profile={profile} onAsk={(p) => setPanel({ kind: 'server', panel: p })} onDone={onClose} /> : null}

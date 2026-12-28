@@ -85,7 +85,7 @@ describe('ProfileCard', () => {
 
   it('fica centrado com no máximo 480 dp (telas largas)', async () => {
     await render(<ProfileCard profile={FULL} />)
-    expect(screen.getByTestId('profile-card')).toHaveStyle({ width: '100%', maxWidth: 480, alignSelf: 'center' })
+    expect(screen.getByTestId('profile-card-shell')).toHaveStyle({ width: '100%', maxWidth: 480, alignSelf: 'center' })
   })
 })
 

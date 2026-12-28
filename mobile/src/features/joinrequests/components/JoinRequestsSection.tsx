@@ -52,7 +52,7 @@ export function JoinRequestsSection({ serverId }: { serverId: string }) {
       ) : (
         <View style={styles.list}>
           {requests.map((r) => (
-            <JoinRequestRow key={r.id} request={r} busy={busyId === r.id} now={now} onAccept={() => void answer(acceptRequest, r)} onRefuse={() => void answer(refuseRequest, r)} onOpenProfile={() => openProfile(r.user_id)} />
+            <JoinRequestRow key={r.id} serverId={serverId} request={r} busy={busyId === r.id} now={now} onAccept={() => void answer(acceptRequest, r)} onRefuse={() => void answer(refuseRequest, r)} onOpenProfile={() => openProfile(r.user_id)} />
           ))}
         </View>
       )}
