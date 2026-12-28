@@ -40,38 +40,9 @@ jest.mock('@shopify/react-native-skia', () => require('./tests/mocks/skia'))
 
 // O Reanimated é módulo nativo: no Jest as shared values são objetos comuns, o estilo animado é
 // calculado uma vez e as animações vão direto ao valor final (efeito do perfil, zoom do lightbox).
-jest.mock('react-native-reanimated', () => {
-  const { useRef } = require('react')
-  const { Text, View } = require('react-native')
-  return {
-    __esModule: true,
-    default: { View, Text, createAnimatedComponent: (component) => component },
-    useSharedValue: (initial) => {
-      const ref = useRef(null)
-      if (ref.current === null) ref.current = { value: initial }
-      return ref.current
-    },
-    useAnimatedStyle: (style) => style(),
-    useDerivedValue: (compute) => ({ value: compute() }),
-    withTiming: (value, _config, done) => {
-      done?.(true)
-      return value
-    },
-    // Usados por dentro do gesture-handler (detector e eventos dos gestos).
-    isSharedValue: () => false,
-    useEvent: () => () => {},
-    useHandler: () => ({ context: {}, doDependenciesDiffer: false }),
-    useComposedEventHandler: () => () => {},
-    setGestureState: () => {},
-    // Animações de entrada e saída (toast, folhas): no Jest não animam; `.duration()` só encadeia.
-    ...Object.fromEntries(
-      ['FadeIn', 'FadeOut', 'FadeInDown', 'FadeOutDown', 'FadeInUp', 'FadeOutUp', 'SlideInLeft', 'SlideOutLeft', 'SlideOutDown'].map((name) => {
-        const layout = { duration: () => layout, delay: () => layout }
-        return [name, layout]
-      })
-    )
-  }
-})
+jest.mock('react-native-reanimated', () => require('./tests/mocks/reanimated'))
+// O expo-router/testing-library (teste das rotas) troca o de cima por este.
+jest.mock('react-native-reanimated/mock', () => require('./tests/mocks/reanimated'))
 jest.mock('react-native-worklets', () => ({ scheduleOnRN: (fn, ...args) => fn(...args) }))
 
 
