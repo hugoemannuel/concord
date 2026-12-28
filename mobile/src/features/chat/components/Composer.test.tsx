@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { createAudioPlayer } from 'expo-audio'
 import { useNetworkStore } from '../../../shared/store/networkStore'
 import type { SendOutcome } from '../hooks/useRoomMessages'
 import { uploadAttachment } from '../api/upload'
@@ -7,6 +8,7 @@ import { pickDocuments, pickFromCamera, pickFromGallery } from '../lib/pickFiles
 import { useToastStore } from '../../../shared/store/toastStore'
 import { createScheduled } from '../../agenda/api/agenda'
 import { useRecentExpressions } from '../../emojis/store/recentExpressions'
+import { RECORD_MIN_MS } from '../lib/voiceRecord'
 import { OPEN_ACCESS } from '../lib/writeAccess'
 import { textDrafts } from '../store/drafts'
 import { slowmodeUntil } from '../store/slowmodeStore'
@@ -216,6 +218,23 @@ describe('Composer', () => {
     await press()
     await waitFor(() => expect(onSend).toHaveBeenCalledWith('oi', undefined))
     await waitFor(() => expect(screen.getByLabelText('Mensagem para #geral').props.value).toBe(''))
+  })
+
+  it('áudio para ouvir antes: usa a linha toda, toca do aparelho e trocar de sala descarta', async () => {
+    const onSend = jest.fn()
+    const view = await setup(onSend)
+    const mic = screen.getByRole('button', { name: 'Gravar áudio' })
+    const at = (pageY: number) => ({ nativeEvent: { pageX: 300, pageY } })
+    await act(async () => fireEvent(mic, 'responderGrant', at(700)))
+    await act(() => new Promise((r) => setTimeout(r, RECORD_MIN_MS + 50)))
+    await act(async () => fireEvent(mic, 'responderMove', at(500)))
+    await act(async () => fireEvent(mic, 'responderRelease', at(500)))
+    expect(screen.queryByRole('button', { name: 'Anexar arquivo' })).toBeNull()
+    await fireEvent.press(screen.getByRole('button', { name: 'Tocar' }))
+    expect(createAudioPlayer).toHaveBeenCalledWith({ uri: 'file:///gravacao.m4a' })
+    await view.rerender(<Composer label="Mensagem para #outro" room="channel:c2" onSend={onSend} />)
+    expect(screen.queryByRole('button', { name: 'Enviar gravação' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Anexar arquivo' })).toBeOnTheScreen()
   })
 
   it('campo vazio: o microfone fica no lugar do Enviar; com texto, volta o Enviar', async () => {

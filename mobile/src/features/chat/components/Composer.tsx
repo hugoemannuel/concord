@@ -78,9 +78,19 @@ function ComposerForm(props: ComposerProps) {
       <ComposerAttachments drafts={attachments.drafts} onRemove={attachments.remove} onRetry={attachments.retry} viewOnce={c.viewOnce} />
       <SlowmodeBar text={c.slowmode.text} />
       <View style={styles.row}>
-        {c.isEditing ? null : <IconButton icon="add-circle-outline" label="Anexar arquivo" onPress={() => c.setSheet('attach')} />}
-        <IconButton icon="happy-outline" label="Emojis, GIFs e figurinhas" onPress={() => c.setSheet('picker')} />
-        <VoiceRecordSlot showMic={c.buttons.showMic} disabled={c.micOff} onRecorded={c.sendVoice}>
+        {/* Outra sala, outra gravação: o que estava gravado aqui não vai parar lá. */}
+        <VoiceRecordSlot
+          key={props.room}
+          showMic={c.buttons.showMic}
+          disabled={c.micOff}
+          onRecorded={c.sendVoice}
+          tools={
+            <>
+              {c.isEditing ? null : <IconButton icon="add-circle-outline" label="Anexar arquivo" onPress={() => c.setSheet('attach')} />}
+              <IconButton icon="happy-outline" label="Emojis, GIFs e figurinhas" onPress={() => c.setSheet('picker')} />
+            </>
+          }
+        >
           <ComposerField inputRef={input.ref} label={label} placeholder={placeholderOf(props)} value={field.text} onChangeText={c.type} onSelect={field.select} />
         </VoiceRecordSlot>
         {c.buttons.showMic ? null : <SendButton editing={c.isEditing} disabled={!c.buttons.canPress} onPress={c.submit} />}
