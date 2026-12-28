@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
 import { useNow } from '../../disappearing/hooks/useNow'
 import { useXpEventSync } from '../hooks/useXpEventSync'
-import { formatRemaining, isLive, multiplierLabel, xpEventName, type XpEvent } from '../lib/xpEvents'
+import { formatRemaining, liveXpEvent, multiplierLabel, xpEventName, type XpEvent } from '../lib/xpEvents'
 import { useXpEventStore } from '../store/xpEventStore'
 import { XP_EVENT_ICONS } from './xpEventIcons'
 import { XpNextEventBanner } from './XpNextEventBanner'
@@ -32,7 +32,7 @@ function BannerView({ event, now }: { event: XpEvent; now: number }) {
  */
 function BannerSwitch({ active, next }: { active: XpEvent | null; next: XpEvent | null }) {
   const now = useNow(1000)
-  const live = [active, next].find((e): e is XpEvent => isLive(e, now))
+  const live = liveXpEvent(active, next, now)
   if (live) return <BannerView event={live} now={now} />
   if (next && now < Date.parse(next.starts_at)) return <XpNextEventBanner event={next} />
   return null

@@ -1,6 +1,7 @@
 import {
   formatRemaining,
   isLive,
+  liveXpEvent,
   multiplierLabel,
   parseXpEventView,
   startToastText,
@@ -41,6 +42,15 @@ describe('xpEvents', () => {
     expect(isLive(e, Date.parse('2026-10-08T22:00:00Z'))).toBe(true)
     expect(isLive(e, Date.parse('2026-10-09T01:00:00Z'))).toBe(false)
     expect(isLive(null, 0)).toBe(false)
+  })
+
+  it('o que vale agora: o ativo ou o próximo que já começou', () => {
+    const active = ev()
+    const next = ev({ id: 2, starts_at: '2026-10-09T01:00:00Z', ends_at: '2026-10-09T03:00:00Z' })
+    expect(liveXpEvent(active, next, Date.parse('2026-10-08T23:00:00Z'))).toBe(active)
+    expect(liveXpEvent(active, next, Date.parse('2026-10-09T01:00:00Z'))).toBe(next)
+    expect(liveXpEvent(null, next, Date.parse('2026-10-08T23:00:00Z'))).toBeNull()
+    expect(liveXpEvent(null, null, 0)).toBeNull()
   })
 
   it('tempo restante: mm:ss, horas e dias', () => {

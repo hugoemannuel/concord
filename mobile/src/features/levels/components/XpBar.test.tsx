@@ -1,5 +1,7 @@
-import { act, render, renderHook, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native'
+import type { ReactElement } from 'react'
 import { StyleSheet } from 'react-native'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { onWsEvent, type WsEvent } from '../../../shared/api/ws'
 import { useAuthStore } from '../../auth/store/authStore'
 import { fetchMyLevel } from '../api/levels'
@@ -8,6 +10,7 @@ import { formatVoiceTime, levelPercent, levelTier, minutesToNext } from '../lib/
 import { useLevelStore } from '../store/levelStore'
 import { XpBar } from './XpBar'
 import { useBoostStore } from '../store/boostStore'
+import { useXpEventStore } from '../../xpEvents/store/xpEventStore'
 import { useCallSessionStore } from '../../call/store/callSessionStore'
 
 jest.mock('../../../shared/api/ws', () => ({ onWsEvent: jest.fn() }))
@@ -69,6 +72,50 @@ describe('XpBar', () => {
       backgroundColor: '#4b5563',
       opacity: 1
     })
+  })
+})
+
+describe('XpBar: explicação ao tocar', () => {
+  const renderBar = (bar: ReactElement) =>
+    render(
+      <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 360, height: 740 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
+        {bar}
+      </SafeAreaProvider>
+    )
+
+  beforeEach(() => {
+    useLevelStore.setState({ me, levels: {} })
+    useBoostStore.getState().reset()
+    useXpEventStore.setState({ active: null, next: null })
+    useCallSessionStore.setState({ phase: 'active', callId: 'c1' })
+  })
+
+  it('fechada até tocar; tocar mostra quanto falta, como ganhar e o que faz parar', async () => {
+    await renderBar(<XpBar pauseReason={null} />)
+    expect(screen.queryByText('Como funciona o seu XP')).toBeNull()
+    await fireEvent.press(screen.getByRole('progressbar'))
+    expect(screen.getByText('Como funciona o seu XP')).toBeOnTheScreen()
+    expect(screen.getByText('Ganhando 10 XP por minuto')).toBeOnTheScreen()
+    expect(screen.getByText('Faltam 75 XP para o nível 13, cerca de 8 min de call.')).toBeOnTheScreen()
+    expect(screen.getByText(/10 XP a cada minuto completo de call/)).toBeOnTheScreen()
+    expect(screen.getByText('Ficar 10 minutos sem falar', { exact: false })).toBeOnTheScreen()
+    await fireEvent.press(screen.getByLabelText('Fechar'))
+    expect(screen.queryByText('Como funciona o seu XP')).toBeNull()
+  })
+
+  it('pausado diz por quê; bônus e evento de agora aparecem somados', async () => {
+    useBoostStore.setState({ byCall: { c1: { percent: 150, eligible: 5 } } })
+    const now = Date.now()
+    useXpEventStore.setState({
+      active: { id: 1, kind: 'happy_hour', percent: 200, starts_at: new Date(now - 60_000).toISOString(), ends_at: new Date(now + 7_200_000).toISOString() }
+    })
+    await renderBar(<XpBar pauseReason="afk" />)
+    await fireEvent.press(screen.getByRole('progressbar'))
+    expect(screen.getByText('XP pausado: 10 minutos sem falar')).toBeOnTheScreen()
+    expect(screen.getByText('É só falar para voltar a ganhar.')).toBeOnTheScreen()
+    expect(screen.getByLabelText('5 pessoas ganhando XP: 1,5x')).toBeOnTheScreen()
+    expect(screen.getByLabelText(/^Happy Hour, termina em .*: 2x$/)).toBeOnTheScreen()
+    expect(screen.getByLabelText('Tudo junto: 3x')).toBeOnTheScreen()
   })
 })
 
