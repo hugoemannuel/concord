@@ -68,6 +68,26 @@ describe('SalinhaReportsQueue', () => {
     expect(showToast).toHaveBeenCalledWith('Conta suspensa.')
   })
 
+  it('avisar: trocar o motivo troca a mensagem pronta, mas nunca a que a pessoa do time escreveu', async () => {
+    jest.mocked(moderacao.sendNotice).mockResolvedValue(undefined)
+    await open()
+    await fireEvent.press(button('Avisar a pessoa'))
+    expect(screen.getByText('Conta: Bia (@bia)')).toBeOnTheScreen()
+    const message = () => screen.getByLabelText('Mensagem para a pessoa (pode editar)')
+    const pick = async (from: string, to: string) => {
+      await fireEvent.press(button(`Motivo (já traz uma mensagem pronta): ${from}`))
+      await fireEvent.press(screen.getByRole('radio', { name: to }))
+    }
+    await pick('Apologia à violência ou a assassinos', 'Discurso de ódio')
+    expect(message().props.value).toMatch(/ataca ou diminui um grupo/)
+    await fireEvent.changeText(message(), 'Troque a bio, por favor.')
+    await pick('Discurso de ódio', 'Apologia à violência ou a assassinos')
+    expect(message().props.value).toBe('Troque a bio, por favor.')
+    await fireEvent.press(screen.getByRole('radio', { name: '7 dias' }))
+    await fireEvent.press(button('Enviar aviso'))
+    expect(moderacao.sendNotice).toHaveBeenCalledWith('r1', { rule: 'violencia', items: ['bio'], days: 7, text: 'Troque a bio, por favor.' })
+  })
+
   it('falhou: a folha continua aberta com o motivo', async () => {
     jest.mocked(moderacao.cleanProfile).mockRejectedValue(new Error('rede'))
     await open()
