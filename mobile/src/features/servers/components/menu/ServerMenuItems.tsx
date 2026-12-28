@@ -1,70 +1,51 @@
-import { useRouter } from 'expo-router'
-import { MenuItem as Item, MenuList } from '../../../../shared/ui/MenuItem'
+import { Fragment, type ReactNode } from 'react'
+import { StyleSheet, Text, View } from 'react-native'
+import { colors, fontSize, spacing } from '../../../../shared/theme/tokens'
+import { MenuItem, MenuList } from '../../../../shared/ui/MenuItem'
 import { ModalSheet } from '../../../../shared/ui/ModalSheet'
-import { useCanReviewWelcome } from '../../../boasvindas/hooks/useCanReviewWelcome'
-import { useBoasVindasStore } from '../../../boasvindas/store/boasVindasStore'
-import { useEventAccess } from '../../../events/hooks/useEventAccess'
-import { useNotifySettingsStore } from '../../../notifications/store/notifySettingsStore'
-import { usePublishMatchStore } from '../../../salinhasEmJogo/store/publishMatchStore'
 import { ServerLevelCard } from '../../../serverlevel/components/ServerLevelCard'
-import { useServerCardStore } from '../../../serverprofile/store/serverCardStore'
 import type { Server } from '../../api/servers'
-import { useServerAccess } from '../../hooks/useServerAccess'
-import { useServerSettingsAccess } from '../../hooks/useServerSettingsAccess'
-import { appServerSections } from '../../lib/appServerSettings'
-import { Perm } from '../../lib/permissions'
-import { useChannelEditorStore } from '../../store/channelEditorStore'
+import { useServerMenuActions, type ServerMenuPanel } from '../../hooks/useServerMenuActions'
+import { useServerMenuContext } from '../../hooks/useServerMenuContext'
+import { insideMenuGroups, railMenuGroups, type ServerMenuItem } from '../../lib/serverMenu'
+import { SERVER_MENU_LOOK } from '../../lib/serverMenuLook'
+import { HideMutedItem } from './HideMutedItem'
 import { MarkServerReadItem } from './MarkReadItems'
-import type { Panel } from './ServerMenuSheet'
-
-/** Reler as regras e trocar as respostas das boas-vindas; some se o servidor não tem o que rever. */
-function ReviewWelcomeItem({ serverId, onPicked }: { serverId: string; onPicked: () => void }) {
-  if (!useCanReviewWelcome(serverId)) return null
-  const open = (): void => {
-    onPicked()
-    useBoasVindasStore.getState().openReview(serverId)
-  }
-  return <Item icon="flag-outline" label="Regras e respostas" onPress={open} />
-}
+import { MuteItem } from './MuteItem'
 
 interface ServerMenuItemsProps {
   server: Server
-  canNickname: boolean
-  onPanel: (panel: Panel) => void
+  /** Só no menu do ícone: criar pasta, mover, subir e descer. */
+  moveItems?: ReactNode
+  onPanel: (panel: ServerMenuPanel) => void
   onClose: () => void
 }
 
-/** Os itens do menu do servidor, conforme o que a pessoa pode fazer. */
-export function ServerMenuItems({ server, canNickname, onPanel, onClose }: ServerMenuItemsProps) {
-  const { isOwner, canInvite } = useServerAccess(server.id)
-  const router = useRouter()
-  const access = useServerSettingsAccess(server.id)
-  const canConfigureEvents = useEventAccess(server.id)?.configure
-  const hasSettings = appServerSections(access.perms, access.isOwner, canConfigureEvents).length > 0
-  const canManageChannels = access.can(Perm.MANAGE_CHANNELS)
-  const channels = useChannelEditorStore.getState()
-  const and = (action: () => void) => () => {
-    onClose()
-    action()
+/** Os itens do menu do servidor, conforme o que a pessoa pode fazer: o do nome e o do ícone, cada um no seu arranjo. */
+export function ServerMenuItems({ server, moveItems, onPanel, onClose }: ServerMenuItemsProps) {
+  const context = useServerMenuContext(server.id)
+  const actions = useServerMenuActions(server, onPanel, onClose)
+  const draw = (item: ServerMenuItem): ReactNode => {
+    if (item === 'moveTo') return <Fragment key={item}>{moveItems}</Fragment>
+    if (item === 'markRead') return <MarkServerReadItem key={item} serverId={server.id} onDone={onClose} />
+    if (item === 'hideMuted') return <HideMutedItem key={item} serverId={server.id} />
+    if (item === 'mute') return <MuteItem key={item} serverId={server.id} onPick={() => onPanel('mute')} onClose={onClose} />
+    return <MenuItem key={item} {...SERVER_MENU_LOOK[item]} onPress={actions[item]} />
   }
   return (
     <ModalSheet title={server.name} onClose={onClose}>
-      <ServerLevelCard serverId={server.id} onOpen={() => onPanel('level')} />
-      <MenuList>
-        <MarkServerReadItem serverId={server.id} onDone={onClose} />
-        {canInvite ? <Item icon="person-add-outline" label="Convidar pessoas" tone="brand" onPress={() => onPanel('invite')} /> : null}
-        {canManageChannels ? <Item icon="add" label="Criar canal" onPress={and(() => channels.open({ kind: 'create-channel', serverId: server.id }))} /> : null}
-        {canManageChannels ? <Item icon="folder-outline" label="Criar categoria" onPress={and(() => channels.open({ kind: 'create-category', serverId: server.id }))} /> : null}
-        <Item icon="game-controller-outline" label="Publicar partida" onPress={and(() => usePublishMatchStore.getState().open(server.id))} />
-        <Item icon="image-outline" label="Perfil do servidor" onPress={and(() => useServerCardStore.getState().open(server.id))} />
-        <Item icon="person-circle-outline" label="Editar perfil do servidor" onPress={and(() => router.push(`/configuracoes/profiles?servidor=${server.id}`))} />
-        {canNickname ? <Item icon="pencil-outline" label="Alterar apelido" onPress={() => onPanel('nickname')} /> : null}
-        <ReviewWelcomeItem serverId={server.id} onPicked={onClose} />
-        <Item icon="notifications-outline" label="Notificações do servidor" onPress={and(() => useNotifySettingsStore.getState().openModal({ serverId: server.id, name: server.name }))} />
-        {hasSettings ? <Item icon="settings-outline" label="Configurações do servidor" onPress={and(() => router.push(`/servidor/${server.id}/configuracoes`))} /> : null}
-        {isOwner ? null : <Item icon="flag-outline" label="Denunciar servidor" tone="danger" onPress={() => onPanel('report')} />}
-        {isOwner ? <Item icon="trash-outline" label="Deletar servidor" tone="danger" onPress={() => onPanel('delete')} /> : <Item icon="exit-outline" label="Sair do servidor" tone="danger" onPress={() => onPanel('leave')} />}
-      </MenuList>
+      {moveItems ? null : <ServerLevelCard serverId={server.id} onOpen={() => onPanel('level')} />}
+      {(moveItems ? railMenuGroups : insideMenuGroups)(context).map((group) => (
+        <View key={group[0]} style={styles.group}>
+          {group[0] === 'moveTo' ? <Text style={styles.title}>Mover para…</Text> : null}
+          <MenuList>{group.map(draw)}</MenuList>
+        </View>
+      ))}
     </ModalSheet>
   )
 }
+
+const styles = StyleSheet.create({
+  group: { gap: spacing.xs },
+  title: { color: colors.textMuted, fontSize: fontSize.xs, fontWeight: '700', paddingHorizontal: spacing.sm }
+})

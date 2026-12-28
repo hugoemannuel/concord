@@ -1,17 +1,24 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
-import { Linking } from 'react-native'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { openBrowserAsync } from 'expo-web-browser'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useAvisosStore } from '../../announcements/store/avisosStore'
+import { creditsView } from '../../creditos/components/creditosFixtures'
+import { useCreditosStore } from '../../creditos/store/creditosStore'
 import { SettingsHome } from './SettingsHome'
 
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 jest.mock('../../auth/lib/secureTokens')
 jest.mock('../../creditos/api/creditos', () => ({ fetchCredits: jest.fn() }))
 jest.mock('../../riot/api/riot', () => ({ fetchRiotAccount: jest.fn() }))
+jest.mock('../../jogos/api/dota', () => ({ fetchDotaAccount: jest.fn() }))
+jest.mock('../../jogos/api/cs2', () => ({ fetchCS2Account: jest.fn() }))
 const mockPush = jest.fn()
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
 import { fetchCredits } from '../../creditos/api/creditos'
 import { fetchRiotAccount } from '../../riot/api/riot'
+import { fetchCS2Account } from '../../jogos/api/cs2'
+import { fetchDotaAccount } from '../../jogos/api/dota'
+import { resetGameAccounts, useCS2Store } from '../../jogos/store/contasDeJogo'
 
 const user = { id: 'u1', username: 'ana', display_name: 'Ana', email: 'a@b.co' }
 const props = { onBack: () => {}, onOpenSection: () => {} }
@@ -19,8 +26,12 @@ const props = { onBack: () => {}, onOpenSection: () => {} }
 describe('SettingsHome', () => {
   beforeEach(() => {
     useAuthStore.setState({ ...useAuthStore.getInitialState(), status: 'signedIn', accessToken: 'a', refreshToken: 'r', user })
-    jest.mocked(fetchCredits).mockResolvedValue({ enabled: false, balance_cents: 0, entries: [] })
+    useCreditosStore.getState().reset()
+    jest.mocked(fetchCredits).mockResolvedValue(creditsView({ enabled: false, balance_cents: 0 }))
+    resetGameAccounts()
     jest.mocked(fetchRiotAccount).mockResolvedValue({ enabled: false, linked: false, riot_id: '', platform: '', platforms: [] })
+    jest.mocked(fetchDotaAccount).mockResolvedValue({ enabled: false, linked: false, account_id: 0, name: '' })
+    jest.mocked(fetchCS2Account).mockResolvedValue({ enabled: false, linked: false, nickname: '' })
   })
 
   it('Pontos e Contas de jogo só aparecem quando o servidor liga', async () => {
@@ -28,6 +39,16 @@ describe('SettingsHome', () => {
     await render(<SettingsHome {...props} />)
     expect(await screen.findByRole('button', { name: 'Contas de jogo' })).toBeOnTheScreen()
     expect(screen.queryByRole('button', { name: 'Pontos' })).toBeNull()
+  })
+
+  it('Contas de jogo aparece mesmo com só o Dota 2 ou só o CS2 ligado', async () => {
+    jest.mocked(fetchDotaAccount).mockResolvedValue({ enabled: true, linked: false, account_id: 0, name: '' })
+    await render(<SettingsHome {...props} />)
+    expect(await screen.findByRole('button', { name: 'Contas de jogo' })).toBeOnTheScreen()
+    await act(async () => resetGameAccounts())
+    expect(screen.queryByRole('button', { name: 'Contas de jogo' })).toBeNull()
+    await act(async () => useCS2Store.setState({ view: { enabled: true, linked: false, nickname: '' } }))
+    expect(screen.getByRole('button', { name: 'Contas de jogo' })).toBeOnTheScreen()
   })
 
   it('lista as seções por grupo e abre a escolhida', async () => {
@@ -66,10 +87,10 @@ describe('SettingsHome', () => {
   })
 
   it('Central de Ajuda abre no navegador', async () => {
-    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
+    const open = jest.mocked(openBrowserAsync)
     await render(<SettingsHome {...props} />)
     await fireEvent.press(screen.getByRole('link', { name: 'Central de Ajuda' }))
-    expect(open).toHaveBeenCalledWith('https://salinha.bhrx.com.br/ajuda/')
+    expect(open).toHaveBeenCalledWith('https://salinha.bhrx.com.br/ajuda/', expect.anything())
   })
 
   it('o voltar chama onBack', async () => {

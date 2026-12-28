@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { API_BASE_URL } from '../../../shared/lib/config'
+import { mediaSrc } from '../../../shared/lib/mediaUrl'
 import { mediaFileUrl } from '../lib/attachments'
 import { ensureMediaToken, invalidateMediaToken } from '../store/mediaToken'
 
@@ -8,14 +9,20 @@ import { ensureMediaToken, invalidateMediaToken } from '../store/mediaToken'
  * fixada na primeira vez. Se o arquivo falhar (token vencido), tenta uma vez
  * com token novo; na segunda falha, failed = true (retry começa de novo).
  */
-export function useMediaSrc(attachmentId: string, active: boolean): { src: string | null; onError: () => void; failed: boolean; retry: () => void } {
+export function useMediaSrc(
+  attachmentId: string,
+  active: boolean,
+  /** Anexo de comentário de proposta: arquivo público, sem token. */
+  directUrl?: string | null
+): { src: string | null; onError: () => void; failed: boolean; retry: () => void } {
   const [src, setSrc] = useState<string | null>(null)
   const [usedToken, setUsedToken] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
   const [retried, setRetried] = useState(false)
+  const [directFailed, setDirectFailed] = useState(false)
 
   useEffect(() => {
-    if (!active || src || failed) return
+    if (directUrl || !active || src || failed) return
     let cancelled = false
     ensureMediaToken()
       .then((token) => {
@@ -29,7 +36,7 @@ export function useMediaSrc(attachmentId: string, active: boolean): { src: strin
     return () => {
       cancelled = true
     }
-  }, [active, src, failed, attachmentId])
+  }, [directUrl, active, src, failed, attachmentId])
 
   const onError = useCallback(() => {
     if (retried) {
@@ -45,7 +52,11 @@ export function useMediaSrc(attachmentId: string, active: boolean): { src: strin
     setRetried(false)
     setSrc(null)
     setFailed(false)
+    setDirectFailed(false)
   }, [])
 
+  const onDirectError = useCallback(() => setDirectFailed(true), [])
+
+  if (directUrl) return { src: active && !directFailed ? mediaSrc(directUrl) : null, onError: onDirectError, failed: directFailed, retry }
   return { src, onError, failed, retry }
 }

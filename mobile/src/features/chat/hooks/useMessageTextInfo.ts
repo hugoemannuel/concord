@@ -5,6 +5,7 @@ import { useServerProfiles } from '../../memberProfiles/hooks/useServerProfiles'
 import { useMemberLooks } from '../../servers/hooks/useMemberLooks'
 import { useKnownNicknames } from '../../servers/hooks/useServerNicknames'
 import { roleIdsOf, useMyRolesStore } from '../../servers/store/myRolesStore'
+import { useServerInk } from '../../serverprofile/hooks/useServerLook'
 import { useServersStore } from '../../servers/store/serversStore'
 import type { Message } from '../api/messages'
 import type { MessageTextInfo } from '../components/markdown/messageTextContext'
@@ -22,9 +23,10 @@ export function useMessageTextInfo(directory: MentionDirectory, serverId: string
   const nicknames = useKnownNicknames(serverId)
   const serverName = useServersStore((s) => s.servers.find((sv) => sv.id === serverId)?.name)
   const links = useTextLinks(serverId)
+  const ink = useServerInk(serverId)
   const { labels, roleColors } = directory
   return useMemo(
-    () => ({ labels, roleColors, looks, profiles, mentionsMe, nicknames, serverId, serverName, ...links }),
-    [labels, roleColors, looks, profiles, mentionsMe, nicknames, serverId, serverName, links]
+    () => ({ labels, roleColors, looks, profiles, mentionsMe, nicknames, serverId, serverName, ink, ...links }),
+    [labels, roleColors, looks, profiles, mentionsMe, nicknames, serverId, serverName, ink, links]
   )
 }

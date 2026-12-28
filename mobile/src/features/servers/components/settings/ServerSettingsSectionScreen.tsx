@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, spacing } from '../../../../shared/theme/tokens'
 import { IconButton } from '../../../../shared/ui/IconButton'
 import { KeyboardScreen } from '../../../../shared/ui/KeyboardScreen'
+import { UnsavedGuard } from '../../../../shared/ui/UnsavedGuard'
 import { useServerSettingsAccess } from '../../hooks/useServerSettingsAccess'
 import { findAppServerSection } from '../../lib/appServerSettings'
 import type { ServerAccess } from '../../lib/serverAccess'
@@ -74,16 +75,22 @@ export function ServerSettingsSectionScreen({ serverId, id, onBack }: { serverId
   const render = section && CONTENT[section.id]
   return (
     <KeyboardScreen style={styles.screen}>
-      <View style={styles.header}>
-        <IconButton icon="arrow-back" label="Voltar" onPress={onBack} />
-        <Text accessibilityRole="header" style={styles.title}>
-          {section?.label ?? 'Configurações do servidor'}
-        </Text>
-      </View>
-      <SettingsBody ownList={section?.id === 'members'}>
-        {render?.({ serverId, access })}
-        {section ? null : <Text style={styles.empty}>Você não tem acesso a esta seção.</Text>}
-      </SettingsBody>
+      <UnsavedGuard onBack={onBack}>
+        {(back) => (
+          <>
+            <View style={styles.header}>
+              <IconButton icon="arrow-back" label="Voltar" onPress={back} />
+              <Text accessibilityRole="header" style={styles.title}>
+                {section?.label ?? 'Configurações do servidor'}
+              </Text>
+            </View>
+            <SettingsBody ownList={section?.id === 'members'}>
+              {render?.({ serverId, access })}
+              {section ? null : <Text style={styles.empty}>Você não tem acesso a esta seção.</Text>}
+            </SettingsBody>
+          </>
+        )}
+      </UnsavedGuard>
     </KeyboardScreen>
   )
 }

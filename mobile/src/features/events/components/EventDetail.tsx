@@ -1,16 +1,17 @@
 import { Ionicons } from '@expo/vector-icons'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { showToast } from '../../../shared/store/toastStore'
-import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
+import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { Button } from '../../../shared/ui/Button'
-import { fetchGoing, type EventGoing, type ServerEvent } from '../api/events'
+import type { ServerEvent } from '../api/events'
 import { durationLabel } from '../lib/duration'
 import { goingText, nextRsvp, roomText } from '../lib/eventText'
 import { endTimeLabel, formatWhen } from '../lib/eventTime'
 import { recurrenceLabel } from '../lib/recurrence'
 import { useEventsStore } from '../store/eventsStore'
 import { EventBanner } from './EventBanner'
+import { GoingPeople } from './GoingPeople'
 
 function Fact({ icon, children }: { icon: keyof typeof Ionicons.glyphMap; children: ReactNode }) {
   return (
@@ -40,29 +41,6 @@ function Rsvp({ event }: { event: ServerEvent }) {
       <View style={styles.rsvpCell}>
         <Button title="Não vou" variant={event.my_rsvp === false ? 'danger' : 'secondary'} onPress={() => void answer(false)} disabled={busy} />
       </View>
-    </View>
-  )
-}
-
-function GoingPeople({ event }: { event: ServerEvent }) {
-  const [people, setPeople] = useState<EventGoing[]>([])
-  useEffect(() => {
-    let alive = true
-    fetchGoing(event.server_id, event.id)
-      .then((list) => alive && setPeople(list))
-      .catch(() => undefined)
-    return () => {
-      alive = false
-    }
-  }, [event.server_id, event.id, event.going_count])
-  if (people.length === 0) return null
-  return (
-    <View accessibilityLabel="Quem vai" style={styles.people}>
-      {people.map((p) => (
-        <Text key={p.user_id} style={styles.person} numberOfLines={1}>
-          {p.display_name || p.username}
-        </Text>
-      ))}
     </View>
   )
 }
@@ -98,7 +76,5 @@ const styles = StyleSheet.create({
   factText: { flex: 1, color: colors.textNormal, fontSize: fontSize.sm },
   description: { color: colors.textNormal, fontSize: fontSize.sm },
   rsvp: { flexDirection: 'row', gap: spacing.sm },
-  rsvpCell: { flex: 1 },
-  people: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  person: { maxWidth: '100%', color: colors.textNormal, fontSize: fontSize.xs, paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.md, backgroundColor: colors.bgAccent }
+  rsvpCell: { flex: 1 }
 })

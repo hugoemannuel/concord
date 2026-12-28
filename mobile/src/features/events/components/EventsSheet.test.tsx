@@ -1,11 +1,15 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
+import { mockHardwareBack } from '../../../../tests/mocks/hardwareBack'
+import { fetchActivities } from '../../activity/api/activities'
 import { fetchEvents, fetchGoing, sendRsvp } from '../api/events'
 import { useEventsStore } from '../store/eventsStore'
 import { EventsButton } from './EventsButton'
 
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 jest.mock('../../chat/store/mediaToken', () => ({ ensureMediaToken: jest.fn(() => Promise.resolve('tok')) }))
+jest.mock('../../../shared/api/realtime', () => ({ onRealtimeReconnect: jest.fn(() => () => {}) }))
 jest.mock('../../../shared/api/ws', () => ({ onWsEvent: jest.fn(() => () => {}) }))
+jest.mock('../../activity/api/activities', () => ({ fetchActivities: jest.fn(() => Promise.resolve({})) }))
 jest.mock('../api/events', () => ({
   fetchEvents: jest.fn(),
   sendRsvp: jest.fn(() => Promise.resolve()),
@@ -58,6 +62,41 @@ describe('Eventos do servidor', () => {
     expect(screen.getByText('1 vai')).toBeOnTheScreen()
     await fireEvent.press(screen.getByRole('button', { name: 'Voltar à lista' }))
     expect(screen.getByRole('button', { name: 'Noite do jogo, você vai' })).toBeOnTheScreen()
+  })
+
+  it('no detalhe, o Voltar do Android volta à lista; na lista, fecha', async () => {
+    const back = mockHardwareBack()
+    jest.mocked(fetchEvents).mockResolvedValue([ev()])
+    await openSheet()
+    await fireEvent.press(await screen.findByRole('button', { name: 'Noite do jogo' }))
+    await back()
+    expect(screen.queryByText('Traga pipoca')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Noite do jogo' })).toBeOnTheScreen()
+    await back()
+    expect(screen.queryByRole('button', { name: 'Noite do jogo' })).toBeNull()
+  })
+
+  it('evento em andamento: quem está com o jogo aberto ganha o selo Jogando', async () => {
+    jest.mocked(fetchActivities).mockResolvedValue({ u1: { kind: 'game', name: 'Valorant', started_at: 1 }, u2: { kind: 'game', name: 'Minecraft', started_at: 1 } })
+    jest.mocked(fetchGoing).mockResolvedValue([
+      { user_id: 'u1', username: 'ana', display_name: 'Ana' },
+      { user_id: 'u2', username: 'bia', display_name: 'Bia' }
+    ])
+    jest.mocked(fetchEvents).mockResolvedValue([ev({ going_count: 2, next_start_at: new Date(Date.now() - 60_000).toISOString() })])
+    await openSheet()
+    await fireEvent.press(await screen.findByRole('button', { name: 'Noite do jogo' }))
+    expect(await screen.findByText('Jogando')).toBeOnTheScreen()
+    expect(screen.getAllByText('Jogando')).toHaveLength(1)
+    expect(fetchActivities).toHaveBeenCalledWith(['u1', 'u2'])
+  })
+
+  it('antes de começar, ninguém aparece jogando', async () => {
+    jest.mocked(fetchGoing).mockResolvedValue([{ user_id: 'u1', username: 'ana', display_name: 'Ana' }])
+    jest.mocked(fetchEvents).mockResolvedValue([ev({ going_count: 1, next_start_at: new Date(Date.now() + 3_600_000).toISOString() })])
+    await openSheet()
+    await fireEvent.press(await screen.findByRole('button', { name: 'Noite do jogo' }))
+    expect(await screen.findByText('Ana')).toBeOnTheScreen()
+    expect(fetchActivities).not.toHaveBeenCalled()
   })
 
   it('sala aberta: mostra o nome e entra', async () => {

@@ -5,7 +5,7 @@
 import { contrastRatio } from '../../../shared/lib/contrast'
 import { hexToHsv, hsvToHex } from '../../../shared/lib/hsv'
 import type { ServerArt } from '../api/serverProfile'
-import { findPreset } from './serverArt'
+import { findPreset } from './artPresets'
 
 export const MAX_FILL_COLORS = 4
 export const MIN_GRADIENT_COLORS = 2

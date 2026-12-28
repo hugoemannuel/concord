@@ -25,9 +25,9 @@ const IDLE: InlineAudioState = { playing: false, current: 0, duration: NaN }
  * depois toca, pausa e pula, e volta ao começo quando acaba. Se o arquivo falhar no meio (endereço vencido), tenta
  * mais uma vez do mesmo ponto.
  */
-export function useInlineAudio(attachmentId: string) {
+export function useInlineAudio(attachmentId: string, directUrl?: string | null) {
   const [activated, setActivated] = useState(false)
-  const { src, failed, onError, retry } = useMediaSrc(attachmentId, activated)
+  const { src, failed, onError, retry } = useMediaSrc(attachmentId, activated, directUrl)
   const player = useRef<AudioPlayer | null>(null)
   const [state, setState] = useState<InlineAudioState>(IDLE)
   /** Ponto pedido antes de o arquivo carregar (ou de onde continuar depois de uma falha). */

@@ -9,6 +9,14 @@ jest.mock('../api/salinhas', () => ({ listMatches: jest.fn(), getMatch: jest.fn(
 jest.mock('../hooks/useMatchActions', () => ({ useMatchActions: () => ({ busy: null }), joinMatchCall: jest.fn() }))
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 
+let mockPublished: (match: unknown) => void
+jest.mock('./PublishSheet', () => ({
+  PublishSheet: ({ onPublished }: { onPublished: (match: unknown) => void }) => {
+    mockPublished = onPublished
+    return null
+  }
+}))
+
 const list = listMatches as jest.Mock
 
 const setup = async () => {
@@ -45,9 +53,30 @@ describe('SalinhasScreen', () => {
     expect(onOpen).toHaveBeenCalledWith('m2')
   })
 
-  it('falha ao carregar', async () => {
+  it('falha ao carregar: diz o que houve e deixa tentar de novo', async () => {
+    list.mockRejectedValueOnce(new Error('x')).mockResolvedValue([vagas({ game: 'CS2' })])
+    await setup()
+    expect(screen.getByText('Não deu para carregar as partidas.')).toBeOnTheScreen()
+    await act(async () => fireEvent.press(screen.getByText('Tentar de novo')))
+    expect(screen.queryByText('Não deu para carregar as partidas.')).toBeNull()
+    expect(screen.getByText('CS2')).toBeOnTheScreen()
+  })
+
+  it('falha ao atualizar não some com a lista que já estava na tela', async () => {
+    useSalinhasStore.setState({ lists: { vagas: [vagas({ game: 'CS2' })] } })
     list.mockRejectedValue(new Error('x'))
     await setup()
     expect(screen.getByText('Não deu para carregar as partidas.')).toBeOnTheScreen()
+    expect(screen.getByText('CS2')).toBeOnTheScreen()
+  })
+
+  it('publicar um desafio pelo painel leva para a aba Duelos', async () => {
+    useServersStore.setState({ servers: [{ id: 'toca', name: 'Toca', owner_id: 'ana' }] })
+    list.mockResolvedValue([])
+    await setup()
+    await fireEvent.press(screen.getByText('Publicar partida'))
+    await act(async () => mockPublished(duelo(false)))
+    expect(screen.getByRole('tab', { name: 'Duelos' })).toBeSelected()
+    expect(list).toHaveBeenLastCalledWith('duelo')
   })
 })

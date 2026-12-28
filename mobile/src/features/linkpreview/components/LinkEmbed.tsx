@@ -1,14 +1,13 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useState } from 'react'
-import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize } from '../../../shared/theme/tokens'
 import { IconButton } from '../../../shared/ui/IconButton'
+import { openLink } from '../../bots/lib/openLink'
 import { linkPreviewImageUrl, type LinkPreview } from '../api/linkPreviews'
 import { safeEmbedColor, youtubeEmbedSrc } from '../lib/embedView'
 import { embedStyles } from './embedStyles'
 import { YoutubePlayer } from './YoutubePlayer'
-
-const open = (url: string): void => void Linking.openURL(url).catch(() => {})
 
 /** A imagem do cartão, no lugar dela desde o começo; se não carregar, o lugar fica com o ícone. */
 function EmbedImage({ imageId }: { imageId: string }) {
@@ -41,7 +40,7 @@ function EmbedMedia({ preview }: { preview: LinkPreview }) {
 }
 
 /**
- * Cartão de prévia de um link, como no desktop: faixa na cor do site, nome do site, título (abre fora), descrição
+ * Cartão de prévia de um link, como no desktop: faixa na cor do site, nome do site, título (abre o link), descrição
  * e imagem. O X (onRemove) só vem para o autor da mensagem.
  */
 export function LinkEmbed({ preview, onRemove }: { preview: LinkPreview; onRemove?: () => void }) {
@@ -54,7 +53,7 @@ export function LinkEmbed({ preview, onRemove }: { preview: LinkPreview; onRemov
         </Text>
       ) : null}
       {preview.title ? (
-        <Text accessibilityRole="link" style={styles.title} onPress={() => open(preview.url)}>
+        <Text accessibilityRole="link" style={styles.title} onPress={() => openLink(preview.url)}>
           {preview.title}
         </Text>
       ) : null}

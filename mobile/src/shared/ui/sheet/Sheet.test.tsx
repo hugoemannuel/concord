@@ -80,6 +80,21 @@ describe('folhas', () => {
     expect(screen.getByRole('button', { name: 'Abrir' })).toBeOnTheScreen()
   })
 
+  it('com onBack, o voltar do Android faz o que ele manda, sem fechar', async () => {
+    const back = mockBack()
+    const [onClose, onBack] = [jest.fn(), jest.fn()]
+    await render(
+      app(
+        <ModalSheet title="Detalhe" onClose={onClose} onBack={onBack}>
+          <Text>evento</Text>
+        </ModalSheet>
+      )
+    )
+    await back.press()
+    expect(onBack).toHaveBeenCalledTimes(1)
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
   it('empilhadas: o voltar do Android fecha a de cima, depois a de baixo; sem folha, ele é da tela', async () => {
     const back = mockBack()
     await render(app(<Screen />))

@@ -2,6 +2,7 @@ import { addBotPath, botIdFromLink } from '../../bots/lib/addBotLink'
 import { guestTokenFromUrl } from '../../guests/lib/guestLink'
 import { AUTHORIZE_PATH, authorizeHref, safeAuthorizePath } from '../../oauth/lib/authorizeRequest'
 import { INVITE_WEB_ORIGIN, parseOwnInviteUrl } from '../../servers/lib/inviteLink'
+import { screenPath } from './screenLink'
 
 // Os links nossos que abrem o app: https://<app web>/<rota> (App Links) e salinha://<rota>. Qualquer site ou
 // app pode abrir um deles, então só passam as rotas daqui, e o destino é sempre montado de novo, nunca o texto
@@ -73,7 +74,7 @@ function guestPath(url: URL): string | null {
   return token && `/visitante/${token}`
 }
 
-const WITH_ACCOUNT: Reader[] = [invitePath, botPath, noticePath, authorizePath]
+const WITH_ACCOUNT: Reader[] = [invitePath, botPath, noticePath, authorizePath, screenPath]
 const FOR_ANYONE: Reader[] = [emailPath, guestPath]
 
 const firstPath = (readers: Reader[], url: URL): string | null => {
@@ -82,6 +83,12 @@ const firstPath = (readers: Reader[], url: URL): string | null => {
     if (path) return path
   }
   return null
+}
+
+/** O endereço do app web sem tela nenhuma (https://<app web>/): a tela inicial. */
+export function isHomeLink(raw: string, serverUrl: string): boolean {
+  const url = /^https?:/i.test(raw) ? ownUrl(raw, serverUrl) : null
+  return url?.pathname === '/' && url.search === ''
 }
 
 export function incomingLink(raw: string, serverUrl: string): IncomingLink | null {

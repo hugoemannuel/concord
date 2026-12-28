@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { mockHardwareBack } from '../../../../../tests/mocks/hardwareBack'
 import { useAuthStore } from '../../../auth/store/authStore'
 import { useToastStore } from '../../../../shared/store/toastStore'
 import { setCategoryOverwrite, syncChannelWithCategory } from '../../api/categories'
@@ -9,6 +10,7 @@ import { useServerRolesStore } from '../../store/serverRolesStore'
 import { useServersStore } from '../../store/serversStore'
 import { PermissionsScreen } from './PermissionsScreen'
 
+jest.mock('expo-router', () => ({ useIsFocused: () => true, useRouter: () => ({ push: jest.fn() }) }))
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 jest.mock('../../api/members', () => ({ getServerDetail: jest.fn(() => new Promise(() => {})) }))
 jest.mock('../../api/roles', () => ({ listServerRoles: jest.fn(() => new Promise(() => {})) }))
@@ -91,6 +93,28 @@ describe('PermissionsScreen', () => {
     expect(screen.getByText('Permissões de Jogos')).toBeOnTheScreen()
     await fireEvent(screen.getByLabelText('Categoria privada'), 'valueChange', true)
     await waitFor(() => expect(setCategoryOverwrite).toHaveBeenCalledWith('s1', 'k1', 'role', 'e', 0, Perm.VIEW_CHANNEL))
+  })
+
+  it('Voltar do Android: da pessoa para a lista; com mudança, pergunta antes de perder', async () => {
+    const pressBack = mockHardwareBack()
+    const onBack = jest.fn()
+    await render(<PermissionsScreen serverId="s1" target="canal" id="c1" onBack={onBack} />)
+    const openMods = () => fireEvent.press(screen.getByRole('button', { name: 'Mods, tem regras neste canal' }))
+    await openMods()
+    expect(await pressBack()).toBe(true)
+    expect(screen.getByText('Permissões de #geral')).toBeOnTheScreen()
+    await openMods()
+    await fireEvent.press(screen.getByRole('radio', { name: 'Ver canais: Negar' }))
+    expect(await pressBack()).toBe(true)
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.getByRole('radio', { name: 'Ver canais: Negar' })).toBeChecked()
+    await pressBack()
+    await fireEvent.press(screen.getByRole('button', { name: 'Sair sem salvar' }))
+    await openMods()
+    expect(screen.getByRole('radio', { name: 'Ver canais: Negar' })).not.toBeChecked()
+    await pressBack()
+    expect(await pressBack()).toBe(false)
+    expect(onBack).not.toHaveBeenCalled()
   })
 
   it('sem Gerenciar cargos: sem acesso', async () => {

@@ -1,4 +1,5 @@
-import { addMemberRole, createRole, deleteRole, removeMemberRole, removeRoleIcon, reorderRoles, setRoleEmoji, updateRole, type RoleInput } from '../api/roles'
+import type { UploadFile } from '../../../shared/api/upload'
+import { addMemberRole, createRole, deleteRole, removeMemberRole, removeRoleIcon, reorderRoles, setRoleEmoji, updateRole, uploadRoleIcon, type RoleInput } from '../api/roles'
 import { useServerMembersStore } from '../store/serverMembersStore'
 import { useServerRolesStore } from '../store/serverRolesStore'
 import type { Role } from './permissions'
@@ -24,6 +25,11 @@ export async function updateServerRole(serverId: string, roleId: string, input: 
 export async function setServerRoleIcon(serverId: string, roleId: string, emoji: string | null): Promise<void> {
   const role = emoji === null ? await removeRoleIcon(serverId, roleId) : await setRoleEmoji(serverId, roleId, emoji)
   setRoles(serverId, upsertRole(rolesOf(serverId), role))
+}
+
+/** Troca o ícone do cargo por uma imagem (já quadrada e reduzida). Vale na hora. */
+export async function setServerRoleImage(serverId: string, roleId: string, file: UploadFile): Promise<void> {
+  setRoles(serverId, upsertRole(rolesOf(serverId), await uploadRoleIcon(serverId, roleId, file)))
 }
 
 export async function deleteServerRole(serverId: string, roleId: string): Promise<void> {

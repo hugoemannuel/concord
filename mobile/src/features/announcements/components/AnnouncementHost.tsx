@@ -2,11 +2,11 @@ import { useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { useAppUpdateStore } from '../../appUpdate/store/appUpdateStore'
 import { useAuthStore } from '../../auth/store/authStore'
+import { useApoioStore } from '../../apoio/store/apoioStore'
+import { useAnnouncementContext } from '../hooks/useAnnouncementContext'
 import { useAvisosSync } from '../hooks/useAvisosSync'
 import { useKeyboardVisible } from '../hooks/useKeyboardVisible'
 import { useScreenTaken } from '../hooks/useScreenTaken'
-import { isNatalTheme } from '../../../shared/theme/tokens'
-import { announcesRetro, useRetrospectivaStore } from '../../retrospectiva/store/retrospectivaStore'
 import { avisoSeenId, nextAviso } from '../lib/avisos'
 import { canShowAnnouncement } from '../lib/canShowAnnouncement'
 import { NameVoteFirstTime } from '../../namevote/components/NameVoteHost'
@@ -45,9 +45,11 @@ export function AnnouncementHost() {
   const avisos = useAvisosStore((s) => s.list)
   const [seen, mark] = useSeen()
   const account = useAuthStore((s) => s.user)
-  const retrospectivaOpen = useRetrospectivaStore(announcesRetro)
+  const context = useAnnouncementContext(account?.created_at)
   const taken = useScreenTaken()
-  if (!seen || !free || taken) return null
+  // No celular as duas folhas ficariam uma por cima da outra.
+  const supporting = useApoioStore((s) => s.open)
+  if (!seen || !free || taken || supporting) return null
 
   const handlers = (id: string) => ({
     onClose: () => mark(id),
@@ -62,7 +64,7 @@ export function AnnouncementHost() {
 
   // A sessão abre antes de a conta chegar (/users/me): até lá não dá para saber o que é novidade para a pessoa.
   if (!account) return null
-  const announcement = nextAnnouncement(ANNOUNCEMENTS, seen, { natalOn: isNatalTheme, retrospectivaOpen, accountCreatedAt: account.created_at })
+  const announcement = nextAnnouncement(ANNOUNCEMENTS, seen, context)
   if (!announcement) return typing ? null : <NameVoteFirstTime seen={seen} />
   const { Content } = announcement
   return <Content {...handlers(announcement.id)} />

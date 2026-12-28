@@ -1,8 +1,9 @@
-import { Image, Linking, StyleSheet, Text, View } from 'react-native'
+import { Image, StyleSheet, Text, View } from 'react-native'
 import { mediaSrc } from '../../../shared/lib/mediaUrl'
 import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
 import { Button } from '../../../shared/ui/Button'
 import { ModalSheet } from '../../../shared/ui/ModalSheet'
+import { openLink } from '../../bots/lib/openLink'
 import { useApoioStore } from '../../apoio/store/apoioStore'
 import type { Aviso } from '../api/avisos'
 import { resolveTarget, type AvisoAction } from '../lib/avisos'
@@ -15,7 +16,7 @@ function runAction(action: AvisoAction, { onClose, onOpen }: AnnouncementContent
   }
   onClose()
   if (action.kind === 'apoio') useApoioStore.getState().show()
-  else void Linking.openURL(action.url).catch(() => {})
+  else openLink(action.url)
 }
 
 /** Aviso enviado pelo time tech, uma vez por aparelho (ADR 0093): folha de baixo. */

@@ -1,5 +1,5 @@
 // Cor e ícone dos cargos (do desktop: servers/lib/rolePaint.ts e memberLook.ts). Mudou lá, mude aqui.
-// No Android o nome usa a primeira cor: degradê em texto pede uma máscara por linha da lista. Puro.
+// A cor que o nome mostra (legível no tema de agora) sai de roleInk.ts. Puro.
 import { roleColorCss } from './permissions'
 
 export type RoleColorStyle = 'solid' | 'gradient' | 'holographic'
@@ -37,6 +37,8 @@ export function roleColors(role: Pick<LookRole, 'color' | 'color_style' | 'color
 export interface MemberLook {
   /** A cor do cargo mais alto que tem cor. */
   color?: string
+  /** O cargo mais alto que tem cor: RoleName pinta o nome com ele. */
+  colorRole?: LookRole
   /** O cargo mais alto que tem ícone (pode não ser o da cor). */
   iconRole?: LookRole
 }
@@ -47,5 +49,6 @@ const hasIcon = (role: LookRole): boolean => Boolean(role.icon_url || role.icon_
 export function memberLook(roles: readonly LookRole[], roleIds: string[] | undefined): MemberLook {
   const ids = new Set(roleIds ?? [])
   const own = roles.filter((r) => !r.is_default && ids.has(r.id)).sort((a, b) => b.position - a.position)
-  return { color: roleColorCss(own.find((r) => r.color != null)?.color), iconRole: own.find(hasIcon) }
+  const colorRole = own.find((r) => r.color != null)
+  return { color: roleColorCss(colorRole?.color), colorRole, iconRole: own.find(hasIcon) }
 }

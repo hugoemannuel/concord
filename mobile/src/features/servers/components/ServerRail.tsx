@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { colors, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { PathIcon } from '../../../shared/ui/PathIcon'
 import { DIAMOND_PATHS } from '../../../shared/ui/icons/hubIcons'
+import { ProposalsBadge } from '../../proposals/components/ProposalsBadge'
 import type { Server } from '../api/servers'
 import type { RailItem } from '../lib/railDms'
 import { useRailDms } from '../hooks/useRailDms'
@@ -11,6 +12,7 @@ import { useRailScroller } from '../hooks/useRailScroller'
 import { RailDms } from './RailDms'
 import { RailHome } from './rail/RailHome'
 import { RailServers } from './rail/RailServers'
+import { GuestVisitsRail } from '../../guests/components/GuestVisitsRail'
 import { ApoioRailButton } from '../../apoio/components/ApoioRailButton'
 
 interface ServerRailProps {
@@ -18,7 +20,7 @@ interface ServerRailProps {
   /** Servidor aberto; null = área de DMs. */
   selectedId: string | null
   onSelect: (serverId: string | null) => void
-  /** O diamante logo abaixo das DMs (como na web): Melhorias (Novidades e Rank global; Propostas em breve). */
+  /** O diamante logo abaixo das DMs (como na web): Melhorias (Propostas, Novidades e Rank global). */
   onOpenHub?: () => void
   /** Tocar numa conversa logo abaixo do ícone de DMs: a da minha chamada privada e as não lidas. */
   onOpenDm?: (dm: RailItem) => void
@@ -47,10 +49,12 @@ export const ServerRail = memo(function ServerRail({ servers, selectedId, onSele
       {onOpenHub ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Melhorias" onPress={onOpenHub} style={({ pressed }) => [styles.item, styles.hub, pressed && styles.pressed]}>
           <PathIcon paths={DIAMOND_PATHS} color={colors.textBrand} size={24} />
+          <ProposalsBadge />
         </Pressable>
       ) : null}
       <ApoioRailButton />
       <RailServers servers={servers} selectedId={selectedId} onSelect={onSelect} scroller={scroller} />
+      <GuestVisitsRail />
       {onAddServer ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Adicionar um servidor" onPress={onAddServer} style={({ pressed }) => [styles.item, styles.add, pressed && styles.addPressed]}>
           <Ionicons name="add" size={26} color={addColor} />

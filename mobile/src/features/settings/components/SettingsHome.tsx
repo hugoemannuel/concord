@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useState } from 'react'
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { openWeb } from '../../../shared/lib/openWeb'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { Button } from '../../../shared/ui/Button'
@@ -67,7 +68,7 @@ function SectionList({ query, onOpenSection }: { query: string; onOpenSection: O
 function HelpRow() {
   return (
     <View style={styles.list}>
-      <Pressable accessibilityRole="link" accessibilityLabel="Central de Ajuda" onPress={() => void Linking.openURL(HELP_URL).catch(() => {})} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+      <Pressable accessibilityRole="link" accessibilityLabel="Central de Ajuda" onPress={() => openWeb(HELP_URL)} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
         <Text style={styles.rowText}>Central de Ajuda</Text>
         <Ionicons name="help-circle-outline" size={20} color={colors.interactiveNormal} />
       </Pressable>

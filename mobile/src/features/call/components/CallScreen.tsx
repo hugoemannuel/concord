@@ -33,6 +33,7 @@ import { ScreenViewer } from './ScreenViewer'
 import { UserAudioSheet } from './UserAudioSheet'
 import { CastigoCallLayer } from '../../castigo/components/CastigoCallLayer'
 import { useSoundboardSheet } from '../../soundboard/hooks/useSoundboardSheet'
+import { PalpiteChip } from '../../palpites/components/PalpiteChip'
 import { SoundPlayBadge } from '../../soundboard/components/SoundPlayBadge'
 
 interface CallScreenProps {
@@ -132,6 +133,7 @@ export function CallScreen({ onBack, onLeave, onOpenSettings, onToggleShare, onW
               badge={
                 <>
                   <SoundPlayBadge userId={item.id} />
+                  <PalpiteChip userId={item.id} />
                   <TileQuality userId={item.id} name={item.id === me?.id ? null : item.display_name} />
                 </>
               }

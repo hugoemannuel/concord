@@ -3,7 +3,6 @@ import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, Pressable, SectionList, StyleSheet, Text, View } from 'react-native'
 import { useShallow } from 'zustand/react/shallow'
 import { useStableCallback } from '../../../shared/hooks/useStableCallback'
-import { legible } from '../../../shared/theme/legible'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { Nameplate } from '../../../shared/ui/Nameplate'
@@ -17,6 +16,7 @@ import { usePresenceStore } from '../../friends/store/presenceStore'
 import { UserServerTag } from '../../serverprofile/components/ServerTagChip'
 import { getServerDetail, type Role, type ServerDetail, type ServerMember } from '../api/members'
 import { groupMembers } from '../lib/memberGroups'
+import { roleInk } from '../lib/roleInk'
 import { memberLook } from '../lib/roleLook'
 import { ListSheet } from './members/ListSheet'
 import { RoleIcon } from './roles/RoleIcon'
@@ -54,7 +54,7 @@ const MemberRow = memo(function MemberRow({ member, roles, owner, onOpen }: Memb
       </View>
       <View style={styles.texts}>
         <View style={styles.nameLine}>
-          <StyledName name={name} {...serverNameStyle(member)} roleColors={look.color ? [legible(look.color)] : undefined} style={styles.name} />
+          <StyledName name={name} {...serverNameStyle(member)} roleColors={roleInk(look.colorRole)} style={styles.name} />
           <UserServerTag userId={member.is_bot ? undefined : member.user_id} still />
           <RoleIcon role={look.iconRole} />
           {owner ? (

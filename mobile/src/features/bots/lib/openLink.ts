@@ -1,17 +1,18 @@
 import { router } from 'expo-router'
-import { Linking } from 'react-native'
 import { API_BASE_URL } from '../../../shared/lib/config'
-import { guestTokenFromUrl } from '../../guests/lib/guestLink'
+import { openWeb } from '../../../shared/lib/openWeb'
+import { incomingLink, isHomeLink } from '../../links/lib/incomingLink'
 import { isNameVoteLink } from '../../namevote/lib/inviteLink'
 import { openNameVote } from '../../namevote/store/nameVoteStore'
-import { addBotPath, botIdFromLink } from './addBotLink'
 
-/** Link de uma mensagem (já conferido por safeHref): os de adicionar bot, votar no nome e visitar uma call abrem aqui; o resto, no navegador. */
+/**
+ * Link tocado no app (já conferido por safeHref): o de uma tela da Salinha (convite, servidor, canal, visita...)
+ * abre a tela; o de outro site, uma aba por cima do app.
+ */
 export function openLink(href: string): void {
   if (isNameVoteLink(href) && openNameVote()) return
-  const botId = botIdFromLink(href, API_BASE_URL)
-  const guestToken = guestTokenFromUrl(href, [new URL(API_BASE_URL).origin])
-  if (botId) router.push(addBotPath(botId))
-  else if (guestToken) router.push(`/visitante/${guestToken}` as never)
-  else void Linking.openURL(href).catch(() => {})
+  const link = incomingLink(href, API_BASE_URL)
+  if (link) router.push(link.path as never)
+  else if (isHomeLink(href, API_BASE_URL)) router.dismissTo('/')
+  else openWeb(href)
 }

@@ -149,6 +149,7 @@ export interface ReportEvidenceCardProps {
   report: ReportItem
   busy?: boolean
   onResolve: (action: 'resolved' | 'dismissed', note: string) => Promise<void>
+  onJumpToMessage?: () => void
   onDeleteMessage?: () => void
   resolveLabel?: string
   /** Ações a mais, entre a evidência e a resolução (a moderação da Salinha). */
@@ -156,7 +157,7 @@ export interface ReportEvidenceCardProps {
 }
 
 /** Cartão com snapshot da evidência (imagem ocultável se sensível, links não clicáveis e controles de resolução). */
-export function ReportEvidenceCard({ report, busy = false, onResolve, onDeleteMessage, resolveLabel = 'Resolver', children }: ReportEvidenceCardProps) {
+export function ReportEvidenceCard({ report, busy = false, onResolve, onJumpToMessage, onDeleteMessage, resolveLabel = 'Resolver', children }: ReportEvidenceCardProps) {
   return (
     <View style={styles.card}>
       <ReportHeader report={report} />
@@ -166,6 +167,7 @@ export function ReportEvidenceCard({ report, busy = false, onResolve, onDeleteMe
         </View>
       ) : null}
       <Evidence report={report} />
+      {onJumpToMessage ? <Button title="Ir para mensagem" variant="secondary" onPress={onJumpToMessage} /> : null}
       {onDeleteMessage ? (
         <Button title="Excluir mensagem" variant="danger" disabled={busy} onPress={onDeleteMessage} />
       ) : null}

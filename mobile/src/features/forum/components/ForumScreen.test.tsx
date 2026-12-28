@@ -28,7 +28,7 @@ jest.mock('../../chat/store/mediaToken', () => ({ ensureMediaToken: jest.fn().mo
 jest.mock('../../servers/api/roles', () => ({ listServerRoles: jest.fn(() => new Promise(() => {})) }))
 jest.mock('../../servers/api/members', () => ({ getServerDetail: jest.fn(() => new Promise(() => {})) }))
 jest.mock('../api/forum', () => ({ getForumSettings: jest.fn(), listPosts: jest.fn(), saveForumSettings: jest.fn() }))
-jest.mock('expo-secure-store', () => ({ getItem: () => null, setItemAsync: jest.fn(() => Promise.resolve()) }))
+jest.mock('expo-secure-store', () => ({ getItem: () => null, setItemAsync: jest.fn(() => Promise.resolve()), deleteItemAsync: jest.fn(() => Promise.resolve()) }))
 
 const emit = (type: string, payload: object) => act(async () => mockListeners.forEach((l) => l({ type, payload })))
 const settings: ForumSettings = { channel_id: 'f1', guidelines: 'Um assunto por post.', default_sort: 'created', require_tag: false, tags: [{ id: 'g1', name: 'Bug', emoji: '🐛' }, { id: 'g2', name: 'Ideia', emoji: '' }] }

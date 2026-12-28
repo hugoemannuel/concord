@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
-import { Linking, StyleSheet, Text } from 'react-native'
+import { openBrowserAsync } from 'expo-web-browser'
+import { StyleSheet, Text } from 'react-native'
 import { MessageTextContext } from './messageTextContext'
 import { RichMessageText } from './RichMessageText'
 
@@ -16,10 +17,10 @@ describe('RichMessageText', () => {
   })
 
   it('link abre no navegador', async () => {
-    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
+    const open = jest.mocked(openBrowserAsync)
     await render(<RichMessageText message={msg('olha https://exemplo.com.br/x.')} />)
     await fireEvent.press(screen.getByRole('link'))
-    expect(open).toHaveBeenCalledWith('https://exemplo.com.br/x')
+    expect(open).toHaveBeenCalledWith('https://exemplo.com.br/x', expect.anything())
   })
 
   it('menção mostra o nome da pessoa; @all só vira chip liberado pelo servidor', async () => {
@@ -42,6 +43,12 @@ describe('RichMessageText', () => {
     expect(screen.getByText('citado')).toBeOnTheScreen()
     expect(screen.getByText('dois')).toBeOnTheScreen()
     expect(screen.getByText('const a = 1')).toBeOnTheScreen()
+  })
+
+  it('no servidor que escolheu a cor do texto, a mensagem usa ela', async () => {
+    const info = { labels: {}, roleColors: {}, mentionsMe: () => false, ink: { color: '#ffd0a0' } }
+    await render(<RichMessageText message={msg('oi')} />, { wrapper: ({ children }) => <MessageTextContext.Provider value={info}>{children}</MessageTextContext.Provider> })
+    expect(screen.getByText('oi')).toHaveStyle({ color: '#ffd0a0' })
   })
 
   it('(editada) vai no fim do texto', async () => {

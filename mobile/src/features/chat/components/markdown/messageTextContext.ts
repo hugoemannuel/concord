@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react'
+import type { TextStyle } from 'react-native'
 import type { Message } from '../../api/messages'
 import type { MemberProfile } from '../../../memberProfiles/lib/memberProfile'
 import type { MemberLook } from '../../../servers/lib/roleLook'
@@ -24,6 +25,8 @@ export interface MessageTextInfo {
   openMention?: (username: string) => void
   openChannel?: (channel: LinkedChannel) => void
   mentionsMe: (message: Message) => boolean
+  /** A cor de texto que o servidor escolheu no fundo dele. */
+  ink?: TextStyle
 }
 
 export const MessageTextContext = createContext<MessageTextInfo | null>(null)

@@ -14,6 +14,8 @@ export interface SheetProps {
   closeLabel: string
   /** Sem ele (ex.: salvando) a folha não fecha por toque fora, arraste nem voltar. */
   onClose?: () => void
+  /** O Voltar do Android, quando ele não fecha a folha (ex.: do detalhe para a lista). */
+  onBack?: () => void
   /** Título e botões do topo: arrastar por aqui também fecha. */
   header?: ReactNode
   /** Altura fixa (listas e grades que buscam); sem ela, a folha tem o tamanho do conteúdo. */
@@ -58,7 +60,7 @@ function SheetFrame({ closeLabel, onClose, header, height, maxHeight = '90%', st
  */
 export function Sheet(props: SheetProps) {
   return (
-    <SheetPortal onBack={props.onClose}>
+    <SheetPortal onBack={props.onBack ?? props.onClose}>
       <SheetFrame {...props} />
     </SheetPortal>
   )

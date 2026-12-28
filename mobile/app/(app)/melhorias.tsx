@@ -8,6 +8,7 @@ export default function ImprovementsRoute() {
   return (
     <ImprovementsHub
       onBack={goBack}
+      onOpenProposals={() => router.push('/propostas')}
       onOpenRanking={() => router.push('/ranking')}
       onOpenChangelog={() => router.push('/novidades')}
       onOpenGameServers={() => router.push('/servidores-de-jogos')}

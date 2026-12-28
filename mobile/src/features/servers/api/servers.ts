@@ -51,6 +51,11 @@ export function updateServer(serverId: string, input: { name: string }): Promise
   return request<Server>(`/servers/${serverId}`, { method: 'PUT', body: JSON.stringify(input) })
 }
 
+/** Dono ou quem gerencia o servidor: o canal que recebe os avisos. */
+export function setPrimaryChannel(serverId: string, channelId: string): Promise<Server> {
+  return request<Server>(`/servers/${serverId}/primary-channel`, { method: 'PUT', body: JSON.stringify({ channel_id: channelId }) })
+}
+
 const ICON_ERRORS: Record<number, string> = {
   413: fileTooLarge(MAX_PROFILE_IMAGE_BYTES),
   415: 'Use uma imagem PNG, JPG, GIF ou WebP.',

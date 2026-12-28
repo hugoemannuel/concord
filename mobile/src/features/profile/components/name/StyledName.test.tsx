@@ -58,7 +58,16 @@ describe('StyledName', () => {
   })
 
   it('a cor do cargo aparece no nome sem cor própria', async () => {
-    await render(<StyledName name="Ana" roleColors={['#ff8800']} style={base} />)
+    const view = await render(<StyledName name="Ana" roleColors={['#ff8800']} style={base} />)
     expect(styleOf('Ana').color).toBe('#ff8800')
+    await view.rerender(<StyledName name="Ana" roleColors={[]} style={base} />)
+    expect(styleOf('Ana').color).toBe('#ffffff')
+  })
+
+  it('cargo em degradê: da primeira à segunda cor, e o nome continua um texto só para o leitor de tela', async () => {
+    await render(<StyledName name="Bia" roleColors={['#ff8800', '#3498db']} style={base} />)
+    expect(screen.getByText('Bia')).toBeOnTheScreen()
+    expect(styleOf('B').color).toBe('#ff8800')
+    expect(styleOf('a').color).toBe('#3498db')
   })
 })

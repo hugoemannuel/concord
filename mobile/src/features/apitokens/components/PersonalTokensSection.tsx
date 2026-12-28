@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { ActivityIndicator, Linking } from 'react-native'
 import { useNow } from '../../../shared/hooks/useNow'
+import { openWeb } from '../../../shared/lib/openWeb'
 import { colors } from '../../../shared/theme/tokens'
 import { LoadFailed } from '../../../shared/ui/LoadFailed'
 import { SettingsBlock } from '../../../shared/ui/SettingsBlock'
@@ -31,7 +32,7 @@ export function PersonalTokensSection() {
   useEffect(() => void useTokensStore.getState().load(), [])
   return (
     <SettingsBlock title="Tokens pessoais" hint="Um token deixa um programa seu usar a Salinha pela sua conta, só com as permissões que você marcar.">
-      <TextLink title="Ver a referência da API" onPress={() => void Linking.openURL(API_DOCS_URL).catch(() => {})} />
+      <TextLink title="Ver a referência da API" onPress={() => openWeb(API_DOCS_URL)} />
       <Tokens />
     </SettingsBlock>
   )

@@ -1,6 +1,9 @@
 // Os ícones do @expo/vector-icons carregam fonte/asset que o Jest não registra.
 jest.mock('@expo/vector-icons', () => ({ Ionicons: Object.assign(() => null, { glyphMap: {} }) }))
 
+// A aba de navegador por cima do app (openWeb) é nativa.
+jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn().mockResolvedValue({ type: 'opened' }) }))
+
 // O módulo nativo de notificações não existe no Jest; o comportamento real é coberto por testes com portas.
 jest.mock('expo-notifications', () => ({
   AndroidImportance: { HIGH: 4 },

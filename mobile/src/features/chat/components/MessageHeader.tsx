@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons'
 import { StyleSheet, Text, View } from 'react-native'
-import { legible } from '../../../shared/theme/legible'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { AuthorTag } from '../../botMessages/components/AuthorTag'
 import { authorTag } from '../../botMessages/lib/richMessage'
@@ -10,6 +9,7 @@ import { StyledName } from '../../profile/components/name/StyledName'
 import { ProfileTap } from '../../profile/components/ProfileTap'
 import { UserServerTag } from '../../serverprofile/components/ServerTagChip'
 import { RoleIcon } from '../../servers/components/roles/RoleIcon'
+import { roleInk } from '../../servers/lib/roleInk'
 import type { Message } from '../api/messages'
 import { timeLabel } from '../lib/dayLabel'
 import { useMessageTextInfo } from './markdown/messageTextContext'
@@ -45,7 +45,7 @@ export function MessageHeader({ message, name, timeZone, onOpenProfile }: Messag
     <View style={styles.head}>
       <View style={styles.name}>
         <ProfileTap userId={personId} label={name} onOpen={onOpenProfile}>
-          <StyledName name={name} {...nameStyle} roleColors={look?.color ? [legible(look.color)] : undefined} style={styles.author} />
+          <StyledName name={name} {...nameStyle} roleColors={roleInk(look?.colorRole)} style={styles.author} />
         </ProfileTap>
       </View>
       <UserServerTag userId={personId} />

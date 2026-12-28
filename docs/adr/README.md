@@ -179,3 +179,4 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0152. Servidor grande leve: foto pequena feita no servidor e animação só na placa de vídeo](0152-servidor-grande-leve.md)
 - [0153. Segunda fonte do Maestro: só o SoundCloud, e só com prova de que é a mesma música](0153-maestro-segunda-fonte.md)
 - [0154. Atualização obrigatória no app Android](0154-atualizacao-obrigatoria-no-android.md)
+- [0157. Links abrem dentro do app](0157-links-abrem-no-app.md)

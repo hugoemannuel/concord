@@ -1,5 +1,6 @@
-import { Linking, View } from 'react-native'
+import { View } from 'react-native'
 import { WebView } from 'react-native-webview'
+import { openWeb } from '../../../shared/lib/openWeb'
 import { API_BASE_URL } from '../../../shared/lib/config'
 import { isPlayerUrl } from '../lib/embedView'
 import { embedStyles } from './embedStyles'
@@ -7,7 +8,7 @@ import { embedStyles } from './embedStyles'
 /** Sem saber de que site veio o pedido, o player do YouTube recusa tocar ("erro 153"). */
 const HEADERS = { Referer: `${API_BASE_URL}/` }
 
-/** O vídeo tocando dentro da conversa, no lugar da imagem. O que não é o player abre fora. */
+/** O vídeo tocando dentro da conversa, no lugar da imagem. O que não é o player abre como qualquer link. */
 export function YoutubePlayer({ src, title }: { src: string; title: string }) {
   return (
     <View style={embedStyles.image}>
@@ -21,7 +22,7 @@ export function YoutubePlayer({ src, title }: { src: string; title: string }) {
         setSupportMultipleWindows={false}
         onShouldStartLoadWithRequest={({ url }) => {
           if (isPlayerUrl(url)) return true
-          if (/^https:/i.test(url)) void Linking.openURL(url).catch(() => {})
+          if (/^https:/i.test(url)) openWeb(url)
           return false
         }}
       />
