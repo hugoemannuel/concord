@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"strings"
 
 	"gin-quickstart/backend/internal/report"
 	"gin-quickstart/backend/internal/server"
@@ -68,7 +69,7 @@ func toServerSnapshot(card *serverprofile.Card) report.ServerSnapshot {
 		out.Tag = card.Profile.Tag.Name
 	}
 	for _, t := range card.Profile.Traits {
-		out.Traits = append(out.Traits, t.Emoji+" "+t.Text)
+		out.Traits = append(out.Traits, strings.TrimSpace(t.Emoji+" "+t.Text))
 	}
 	for _, g := range card.Profile.Games {
 		out.Games = append(out.Games, g.Name)
