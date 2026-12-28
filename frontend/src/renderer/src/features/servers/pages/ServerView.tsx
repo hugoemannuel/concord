@@ -1,6 +1,7 @@
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { useEffect } from 'react'
 import { Navigate, useParams } from 'react-router-dom'
+import type { Server } from '../api/servers'
 import { useServerStore } from '../store/serverStore'
 import { useMusicStore } from '../../music/store/musicStore'
 import { useFriendStore } from '../../friends/store/friendStore'
@@ -16,6 +17,7 @@ import {
   rememberVisited
 } from '../lib/serverChannel'
 import ServerViewLayout, { ServerViewSkeleton } from '../components/ServerViewLayout'
+import SuspendedServerView from '../components/SuspendedServerView'
 import ProfileScope from '../../memberProfiles/components/ProfileScope'
 import ServerRightPanel from '../components/ServerRightPanel'
 import BoasVindasHost from '../../boasvindas/components/BoasVindasHost'
@@ -45,72 +47,56 @@ import { canCreateTopicIn } from '../../topics/lib/topicRules'
 const keepsChannel = (channel: Channel | undefined, fullTopic: boolean): boolean =>
   !fullTopic || channel?.type === 'forum'
 
-export function ServerView(): React.JSX.Element {
-  const { id, channelId } = useParams<{ id: string; channelId: string }>()
-
-  const currentServer = useServerStore((s) => s.currentServer)
+function ActiveServerView({
+  server,
+  channelId
+}: {
+  server: Server
+  channelId?: string
+}): React.JSX.Element {
   const access = useServerAccess()
   const channels = useServerStore((s) => s.channels)
-  const loading = useServerStore((s) => s.loading)
-  const selectServer = useServerStore((s) => s.selectServer)
   const fetchChannels = useServerStore((s) => s.fetchChannels)
-
-  const loadFriends = useFriendStore((s) => s.refresh)
-
   const closeInviteModal = useUIStore((s) => s.closeServerInviteModal)
 
   const activeChannel = channels.find((c) => c.id === channelId)
   const isVoice = activeChannel?.type === 'voice'
-  const { gate, readableId, topicId, place } = useReadableRoom(id, channelId, activeChannel)
+  const { gate, readableId, topicId, place } = useReadableRoom(server.id, channelId, activeChannel)
   const openTopic = useOpenTopic(topicId)
   const fullTopic = place === 'full'
-  const resolving = useTopicRedirect(id, channelId)
+  const resolving = useTopicRedirect(server.id, channelId)
   useTopicFocus(topicId, place)
   const { right, chatOverlay } = useServerRightColumn(
-    id,
+    server.id,
     isVoice ? readableId : undefined,
     place === 'panel'
   )
 
-  useEffect(() => {
-    return () => closeInviteModal()
-  }, [closeInviteModal])
+  useEffect(() => () => closeInviteModal(), [closeInviteModal])
 
   useEffect(() => {
-    if (id) {
-      selectServer(id).catch((err) => {
-        showToast.error(errorMessage(err, 'Falha ao carregar servidor.'))
-      })
-      fetchChannels(id)
-      useMusicStore
-        .getState()
-        .loadPresence(id)
-        .catch(() => {})
-    }
-  }, [id, selectServer, fetchChannels])
+    fetchChannels(server.id)
+    useMusicStore
+      .getState()
+      .loadPresence(server.id)
+      .catch(() => {})
+  }, [server.id, fetchChannels])
 
   // Guarda o canal de texto (ou fórum) aberto para voltar nele ao reabrir o servidor.
   useEffect(() => {
-    if (id && channelId) rememberVisited(id, channelId, channels)
-  }, [id, channelId, channels])
+    if (channelId) rememberVisited(server.id, channelId, channels)
+  }, [server.id, channelId, channels])
 
-  useMemberPresenceFetch(id)
-
-  useEffect(() => {
-    loadFriends()
-  }, [loadFriends])
-
-  // currentServer ainda é o anterior no 1º render após clicar noutro servidor.
-  if (loading || !currentServer || currentServer.id !== id) return <ServerViewSkeleton />
+  useMemberPresenceFetch(server.id)
 
   // O que a pessoa pode no canal aberto; o servidor confere de novo ao gravar.
   const channelPerms = channelId ? access.channelPerms(channelId) : 0
   const chatPermissions = chatPermissionsFor(channelPerms)
-  const landing = channelId ? null : landingPath(currentServer, channels)
+  const landing = channelId ? null : landingPath(server, channels)
   if (landing) return <Navigate to={landing} replace />
 
   return (
-    <ProfileScope serverId={currentServer.id}>
+    <ProfileScope serverId={server.id}>
       <ServerViewLayout
         right={right}
         bar={fullTopic ? (
@@ -118,7 +104,7 @@ export function ServerView(): React.JSX.Element {
         ) : (
           <ChannelBar
             key={channelId}
-            serverName={currentServer.name}
+            serverName={server.name}
             channelId={readableId}
             channel={activeChannel}
             // Com o tópico ao lado a barra é estreita; convidar continua no menu do servidor.
@@ -128,14 +114,14 @@ export function ServerView(): React.JSX.Element {
         )}
         search={
           <CollapsibleSearch>
-            <ServerSearch server={currentServer} />
+            <ServerSearch server={server} />
           </CollapsibleSearch>
         }
         content={
-          <AgeGate serverId={currentServer.id} view={gate}>
+          <AgeGate serverId={server.id} view={gate}>
             {keepsChannel(activeChannel, fullTopic) && (
               <ServerChannelContent
-                server={currentServer}
+                server={server}
                 channelId={channelId}
                 channel={activeChannel}
                 permissions={chatPermissions}
@@ -145,22 +131,46 @@ export function ServerView(): React.JSX.Element {
             )}
           </AgeGate>
         }
-        rightPanel={<ServerRightPanel right={right} server={currentServer} channelId={channelId} />}
+        rightPanel={<ServerRightPanel right={right} server={server} channelId={channelId} />}
         topic={topicId && <TopicPane open={openTopic} full={fullTopic} />}
         fullTopic={fullTopic}
       >
         {/* Tela estreita: o chat da call é uma sobreposição em tela cheia. */}
         {chatOverlay && channelId && <VoiceChatPanel channelId={channelId} />}
-        <ServerThemeHost serverId={currentServer.id} />
-        <OfficialArrival server={currentServer}>
-          <BoasVindasHost server={currentServer} />
+        <ServerThemeHost serverId={server.id} />
+        <OfficialArrival server={server}>
+          <BoasVindasHost server={server} />
         </OfficialArrival>
-        <ServerInviteModal server={currentServer} />
-        <ServerMembersDrawer server={currentServer} />
-        <TopicDialogs serverId={currentServer.id} />
+        <ServerInviteModal server={server} />
+        <ServerMembersDrawer server={server} />
+        <TopicDialogs serverId={server.id} />
       </ServerViewLayout>
     </ProfileScope>
   )
+}
+
+export function ServerView(): React.JSX.Element {
+  const { id, channelId } = useParams<{ id: string; channelId: string }>()
+  const currentServer = useServerStore((s) => s.currentServer)
+  const loading = useServerStore((s) => s.loading)
+  const selectServer = useServerStore((s) => s.selectServer)
+  const loadFriends = useFriendStore((s) => s.refresh)
+
+  useEffect(() => {
+    if (!id) return
+    selectServer(id).catch((err) => {
+      showToast.error(errorMessage(err, 'Falha ao carregar servidor.'))
+    })
+  }, [id, selectServer])
+
+  useEffect(() => {
+    loadFriends()
+  }, [loadFriends])
+
+  // currentServer ainda é o anterior no 1º render após clicar noutro servidor.
+  if (loading || !currentServer || currentServer.id !== id) return <ServerViewSkeleton />
+  if (currentServer.suspended_at) return <SuspendedServerView server={currentServer} />
+  return <ActiveServerView server={currentServer} channelId={channelId} />
 }
 
 export default ServerView

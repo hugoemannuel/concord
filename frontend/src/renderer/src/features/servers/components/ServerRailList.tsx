@@ -44,6 +44,9 @@ interface RailItemEnv {
 
 function buildServerView(srv: Server, env: RailItemEnv): { isActive: boolean; view: ServerRailView; people?: VoiceMember[] } {
   const isActive = env.pathname === `/servers/${srv.id}`
+  if (srv.suspended_at) {
+    return { isActive, view: { dimmed: !isActive, badge: 0, voice: null, requests: 0 } }
+  }
   const people = env.voiceActivity.get(srv.id)
   const view = serverRailView({
     muted: isMutedNow(env.notifyServers[srv.id], env.now),
@@ -100,6 +103,7 @@ function renderFolderEntry(
             name={srv.name}
             iconUrl={srv.icon_url}
             isActive={isActive}
+            suspended={Boolean(srv.suspended_at)}
             view={srvView}
             people={people}
             dragging={env.drag.isDragging({ kind: 'server', serverId: srv.id, folderId: folder.id })}
@@ -199,6 +203,7 @@ function ServerRailList(): React.JSX.Element {
               name={srv.name}
               iconUrl={srv.icon_url}
               isActive={isActive}
+              suspended={Boolean(srv.suspended_at)}
               view={view}
               people={people}
               dragging={drag.isDragging(srvSource)}

@@ -69,7 +69,9 @@ func (a *app) wireCore() {
 	serverRepository := server.ServerRepository(a.db)
 	// Cache de permissões sem TTL: entrar no servidor, sair e apagá-lo invalidam.
 	serverRepository.SetPermissionCache(a.permissionService)
+	a.serverRepository = serverRepository
 	a.serverService = server.ServerService(serverRepository, a.hub, a.roleRepository)
+	a.serverService.SetSuspensionHooks(a.permissionService, a.hub.RevalidateServer)
 	a.serverService.AddJoinStep(a.roleRepository.AssignAutoRoles)
 	// Online na prévia do link de convite (invisível conta como offline).
 	a.serverService.SetPresence(a.hub.PresenceMap)

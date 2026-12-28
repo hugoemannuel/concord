@@ -280,7 +280,7 @@ func (r *Repository) InvitePreview(ctx context.Context, serverID string) (*Invit
 			COALESCE((SELECT array_agg(sm.user_id::text) FROM server_members sm JOIN users u ON u.id = sm.user_id AND u.bot_kind IS NULL
 				WHERE sm.server_id = s.id), '{}')
 		FROM servers s
-		WHERE s.id = $1`,
+		WHERE s.id = $1 AND s.suspended_at IS NULL`,
 		serverID,
 	).Scan(&p.ServerID, &p.Name, &iconURL, &memberIDs)
 	if err != nil {

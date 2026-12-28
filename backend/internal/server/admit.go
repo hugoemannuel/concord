@@ -80,14 +80,34 @@ func (s *Service) admit(ctx context.Context, serverID, userID string, spend func
 	return nil
 }
 
-// canEnter recusa quem já é membro e quem está banido.
+// enterCheckStore: o pedaço do Repository que canEnter e InviteUser conferem.
+type enterCheckStore interface {
+	IsSuspended(ctx context.Context, serverID string) (bool, error)
+	IsMember(ctx context.Context, serverID, userID string) (bool, error)
+	IsBanned(ctx context.Context, serverID, userID string) (bool, error)
+}
+
+func (s *Service) enterStore() enterCheckStore {
+	if s.enterChecks != nil {
+		return s.enterChecks
+	}
+	return s.repository
+}
+
+// canEnter recusa servidor suspenso, quem já é membro e quem está banido.
 func (s *Service) canEnter(ctx context.Context, serverID, userID string) error {
-	if isMember, err := s.repository.IsMember(ctx, serverID, userID); err != nil {
+	store := s.enterStore()
+	if suspended, err := store.IsSuspended(ctx, serverID); err != nil {
+		return err
+	} else if suspended {
+		return ErrServerSuspended
+	}
+	if isMember, err := store.IsMember(ctx, serverID, userID); err != nil {
 		return err
 	} else if isMember {
 		return ErrAlreadyMember
 	}
-	if banned, err := s.repository.IsBanned(ctx, serverID, userID); err != nil {
+	if banned, err := store.IsBanned(ctx, serverID, userID); err != nil {
 		return err
 	} else if banned {
 		return ErrBanned

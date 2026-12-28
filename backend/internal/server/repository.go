@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -53,34 +54,36 @@ func (r *Repository) Create(
 	)
 }
 
-func (r *Repository) FindByID(ctx context.Context, id string) (*Server, error) {
-	s := &Server{}
-	err := r.db.QueryRow(
-		ctx,
-		`
-		SELECT
+const serverSelectColumns = `
 			s.id,
 			s.name,
 			s.icon_url,
 			s.owner_id,
-			`+primaryChannelColumn+`,
+			` + primaryChannelColumn + `,
 			s.official,
+			s.suspended_at,
+			COALESCE(s.suspended_reason, ''),
 			s.created_at,
-			s.updated_at
-		FROM servers s
-		WHERE s.id = $1
-		`,
-		id,
-	).Scan(
+			s.updated_at`
+
+func scanServer(row pgx.Row, s *Server) error {
+	return row.Scan(
 		&s.ID,
 		&s.Name,
 		&s.IconURL,
 		&s.OwnerID,
 		&s.PrimaryChannelID,
 		&s.Official,
+		&s.SuspendedAt,
+		&s.SuspendedReason,
 		&s.CreatedAt,
 		&s.UpdatedAt,
 	)
+}
+
+func (r *Repository) FindByID(ctx context.Context, id string) (*Server, error) {
+	s := &Server{}
+	err := scanServer(r.db.QueryRow(ctx, `SELECT `+serverSelectColumns+` FROM servers s WHERE s.id = $1`, id), s)
 	if err != nil {
 		return nil, err
 	}
@@ -133,51 +136,24 @@ func (r *Repository) Delete(ctx context.Context, id string) error {
 func (r *Repository) ListByUserID(ctx context.Context, userID string) ([]Server, error) {
 	rows, err := r.db.Query(
 		ctx,
-		`
-		SELECT
-			s.id,
-			s.name,
-			s.icon_url,
-			s.owner_id,
-			`+primaryChannelColumn+`,
-			s.official,
-			s.created_at,
-			s.updated_at
+		`SELECT `+serverSelectColumns+`
 		FROM servers s
 		JOIN server_members sm ON sm.server_id = s.id
 		WHERE sm.user_id = $1
-		ORDER BY s.name
-		`,
+		ORDER BY s.name`,
 		userID,
 	)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
-	var servers []Server
-	for rows.Next() {
+	servers, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Server, error) {
 		var s Server
-		if err := rows.Scan(
-			&s.ID,
-			&s.Name,
-			&s.IconURL,
-			&s.OwnerID,
-			&s.PrimaryChannelID,
-			&s.Official,
-			&s.CreatedAt,
-			&s.UpdatedAt,
-		); err != nil {
-			return nil, err
-		}
-		servers = append(servers, s)
-	}
-
+		return s, scanServer(row, &s)
+	})
 	if servers == nil {
 		servers = []Server{}
 	}
-
-	return servers, nil
+	return servers, err
 }
 
 // SharesServer: os dois estão em pelo menos um servidor em comum. O oficial, em que

@@ -293,4 +293,23 @@ describe('ServerView', () => {
     useServerStore.setState({ channels: [] })
     expect(render('/servers/s1')).toContain('data-conteudo="boas-vindas"')
   })
+
+  it('servidor suspenso: mostra tela de suspensão sem barra de canal nem convite', () => {
+    useServerStore.setState({
+      currentServer: {
+        id: 's1',
+        name: 'Salinha',
+        owner_id: 'dono',
+        suspended_at: '2026-12-28T15:00:00Z',
+        suspended_reason: 'Regra quebrada'
+      } as never
+    })
+    const html = render('/servers/s1/channels/t1')
+    expect(html).toContain('Este servidor foi suspenso')
+    expect(html).toContain('Regra quebrada')
+    expect(html).toContain('Sair do servidor')
+    expect(html).not.toContain('data-conteudo')
+    expect(html).not.toContain('data-convite')
+    expect(html).not.toContain('data-membros=""')
+  })
 })

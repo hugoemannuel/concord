@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"gin-quickstart/backend/internal/channel"
 	"gin-quickstart/backend/internal/permission"
@@ -242,6 +243,17 @@ func TestGetByIDServidorSumiu(t *testing.T) {
 	h, f, _ := serverHandlerSetup()
 	delete(f.servers, "s1")
 	confere(t, h, "dono", http.MethodGet, "/servers/s1", "", respostaHTTP{http.StatusNotFound, `{"error":"server not found"}`})
+}
+
+func TestGetByIDServidorSuspensoDevolveListasVazias(t *testing.T) {
+	h, f, _ := serverHandlerSetup()
+	now := time.Now().UTC()
+	f.servers["s1"].SuspendedAt = &now
+	f.servers["s1"].SuspendedReason = "violação das regras"
+	// Mesmo com ListMembers e Roles falhando, servidor suspenso nem chama eles.
+	f.fail["ListMembers"] = errBanco
+	f.fail["Roles"] = errBanco
+	confere(t, h, "mod", http.MethodGet, "/servers/s1", "", respostaHTTP{http.StatusOK, `"members":[],"roles":[]`})
 }
 
 func TestListByUser(t *testing.T) {

@@ -826,7 +826,7 @@ Quase todo erro é um JSON com `error`, um texto para gente (alguns ainda em ing
 - `ServerLeaveData`: `{ server_id: string }`
 - `ServerPlugin`: `{ author_id: string, author_username: string, created_at: string, description: string, enabled: boolean, granted: string[], icon: string, id: string, link_enabled: boolean, live_version: integer, name: string, panel_url: string, permissions: string[], review_note: string | null, review_version: integer | null, source: string, status: string, updated_at: string, version: integer }`
 - `ServerStickers`: `{ server_icon_url?: string | null, server_id: string, server_name: string, stickers: Sticker[] }`
-- `Servidor`: `{ created_at: string, icon_url: string, id: string, name: string, official?: boolean, owner_id: string, primary_channel_id?: string | null, updated_at: string }`
+- `Servidor`: `{ created_at: string, icon_url: string, id: string, name: string, official?: boolean, owner_id: string, primary_channel_id?: string | null, suspended_at: string | null, suspended_reason: string, updated_at: string }`
 - `ServidorDoBot`: `{ icon_url: string, id: string, name: string, owner_id: string, permissions: integer, reads_messages: boolean }`
 - `Settings`: `{ channel_id: string, default_sort: string, guidelines: string, require_tag: boolean, tags: EtiquetaDoForum[] }`
 - `Sticker`: `{ content_type: string, created_at: string, id: string, name: string, server_id: string, size_bytes: integer, uploader_id: string, uploader_name?: string }`

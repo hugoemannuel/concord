@@ -8,18 +8,25 @@ import (
 // Ações do painel gravadas na auditoria. Outras áreas usam as próprias
 // (texto curto, "<assunto>.<verbo>", até MaxActionLen).
 const (
-	ActionConfirmEmail      = "usuario.confirmar_email"
-	ActionEndSessions       = "usuario.encerrar_sessoes"
-	ActionSuspend           = "usuario.suspender"
-	ActionReactivate        = "usuario.reativar"
-	ActionFounderGrant      = "usuario.fundador_dar"
-	ActionFounderRevoke     = "usuario.fundador_tirar"
-	ActionResetPassword     = "usuario.resetar_senha"
-	ActionClearTyping       = "usuario.limpar_digitando"
-	ActionChangeUsername    = "usuario.alterar_username"
-	ActionChangeDisplayName = "usuario.alterar_nome"
-	ActionChangeEmail       = "usuario.alterar_email"
-	ActionCleanProfile      = "usuario.limpar_perfil"
+	ActionConfirmEmail        = "usuario.confirmar_email"
+	ActionEndSessions         = "usuario.encerrar_sessoes"
+	ActionSuspend             = "usuario.suspender"
+	ActionReactivate          = "usuario.reativar"
+	ActionFounderGrant        = "usuario.fundador_dar"
+	ActionFounderRevoke       = "usuario.fundador_tirar"
+	ActionResetPassword       = "usuario.resetar_senha"
+	ActionClearTyping         = "usuario.limpar_digitando"
+	ActionChangeUsername      = "usuario.alterar_username"
+	ActionChangeDisplayName   = "usuario.alterar_nome"
+	ActionChangeEmail         = "usuario.alterar_email"
+	ActionCleanProfile        = "usuario.limpar_perfil"
+	ActionServerSuspend       = "servidor.suspender"
+	ActionServerReactivate    = "servidor.reativar"
+	ActionServerDelete        = "servidor.apagar"
+	ActionServerRename        = "servidor.renomear"
+	ActionServerClean         = "servidor.limpar"
+	ActionServerTransfer      = "servidor.transferir_posse"
+	ActionServerRevokeInvites = "servidor.revogar_convites"
 )
 
 // Tipos de alvo.
