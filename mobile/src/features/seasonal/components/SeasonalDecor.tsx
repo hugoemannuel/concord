@@ -1,6 +1,5 @@
 import { usePathname } from 'expo-router'
 import { StyleSheet, useWindowDimensions, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { isNatalTheme } from '../../../shared/theme/tokens'
 import { useAppActive, useReduceMotion } from '../../profile/hooks/pauseSignals'
 import { useNatalPrefsStore } from '../store/natalPrefsStore'
@@ -11,24 +10,42 @@ import { Snowfall } from './Snowfall'
 /** Telas em que os botões não podem dividir o toque com um presente, e o vídeo é que importa. */
 const CALL_SCREENS = ['/chamada', '/chamada-recebida']
 
-/** Os enfeites do tema de Natal. Com "reduzir movimento" fica só o pisca-pisca, aceso; nas telas de chamada, nada. */
-export function Decor() {
-  const { width: w, height: h } = useWindowDimensions()
-  const { top } = useSafeAreaInsets()
+/** O que os enfeites podem fazer agora: somem nas telas de chamada e param em segundo plano. */
+function useDecorState() {
   const active = useAppActive()
   const still = useReduceMotion()
   const inCallScreen = CALL_SCREENS.includes(usePathname())
+  return { still, inCallScreen, running: active && !inCallScreen }
+}
+
+/** Neve, trenó e presentes. Com "reduzir movimento", nada; nas telas de chamada, também não. */
+export function Decor() {
+  const { width: w, height: h } = useWindowDimensions()
+  const { still, inCallScreen, running } = useDecorState()
   const snow = useNatalPrefsStore((s) => s.snow)
   const fun = useNatalPrefsStore((s) => s.fun)
   const stage = { w, h }
-  const running = active && !inCallScreen
   return (
     <View pointerEvents="box-none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.decor, inCallScreen && styles.hidden]}>
-      <LightString width={w} top={top} running={running && !still} />
       {snow && !still ? <Snowfall stage={stage} running={running} /> : null}
       {fun && !still ? <FestiveShow stage={stage} paused={!running} /> : null}
     </View>
   )
+}
+
+/** O pisca-pisca, preso no alto das telas: abaixo dos avisos do topo, para não passar por cima do texto deles. */
+export function Lights() {
+  const { width } = useWindowDimensions()
+  const { still, inCallScreen, running } = useDecorState()
+  return (
+    <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.decor, inCallScreen && styles.hidden]}>
+      <LightString width={width} running={running && !still} />
+    </View>
+  )
+}
+
+export function SeasonalLights() {
+  return isNatalTheme ? <Lights /> : null
 }
 
 /** Por cima do app inteiro; fora do tema de Natal não desenha nada. */

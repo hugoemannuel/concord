@@ -13,14 +13,14 @@ const TURNS = BULBS.map((bulb) => phased(TWINKLE, bulb.color / BULB_COLORS))
 const indexes = (count: number): number[] => Array.from({ length: count }, (_, i) => i)
 
 /**
- * Pisca-pisca no topo da tela: o fio, desenhado uma vez, e uma camada por cor, que pisca inteira (só a opacidade de
+ * Pisca-pisca no alto de quem o contém: o fio, desenhado uma vez, e uma camada por cor, que pisca inteira (só a opacidade de
  * quatro camadas anima). Fica aceso sem piscar com "reduzir movimento" e em segundo plano.
  */
-export function LightString({ width, top, running }: { width: number; top: number; running: boolean }) {
+export function LightString({ width, running }: { width: number; running: boolean }) {
   const clock = useLoop(3600, running)
   const swags = indexes(Math.ceil(width / SWAG.width))
   return (
-    <View testID="natal-lights" pointerEvents="none" style={[styles.string, { top }]}>
+    <View testID="natal-lights" pointerEvents="none" style={styles.string}>
       <Canvas style={StyleSheet.absoluteFill}>
         {swags.map((swag) => (
           <Group key={swag} transform={[{ translateX: swag * SWAG.width }]}>
@@ -43,6 +43,6 @@ export function LightString({ width, top, running }: { width: number; top: numbe
 }
 
 const styles = StyleSheet.create({
-  string: { position: 'absolute', left: 0, right: 0, height: SWAG.height, overflow: 'hidden' },
+  string: { position: 'absolute', top: 0, left: 0, right: 0, height: SWAG.height, overflow: 'hidden' },
   bulb: { position: 'absolute', width: 5, height: 7, borderRadius: 3 }
 })

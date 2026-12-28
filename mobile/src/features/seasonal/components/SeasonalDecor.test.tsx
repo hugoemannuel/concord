@@ -5,10 +5,9 @@ import { useReduceMotion } from '../../profile/hooks/pauseSignals'
 import type { Gift } from '../lib/giftDrop'
 import { startShow } from '../lib/showDriver'
 import { useNatalPrefsStore } from '../store/natalPrefsStore'
-import { Decor, SeasonalDecor } from './SeasonalDecor'
+import { Decor, Lights, SeasonalDecor, SeasonalLights } from './SeasonalDecor'
 
 jest.mock('expo-router', () => ({ usePathname: jest.fn(() => '/') }))
-jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 24, bottom: 0, left: 0, right: 0 }) }))
 jest.mock('../../profile/hooks/pauseSignals', () => ({ useAppActive: () => true, useReduceMotion: jest.fn(() => false) }))
 jest.mock('../../../shared/api/client', () => ({ request: jest.fn(), ApiError: class extends Error {} }))
 jest.mock('../lib/showDriver', () => ({ startShow: jest.fn(() => () => {}) }))
@@ -26,17 +25,29 @@ beforeEach(() => {
 
 describe('enfeites do tema de Natal', () => {
   it('fora do tema de Natal não desenha nada', async () => {
-    await render(<SeasonalDecor />)
+    await render(
+      <>
+        <SeasonalLights />
+        <SeasonalDecor />
+      </>
+    )
     expect(screen.toJSON()).toBeNull()
   })
 
-  it('cada opção desliga a sua parte; o pisca-pisca fica abaixo da barra de status', async () => {
+  // Regressão: o pisca-pisca passava por cima do texto dos avisos do topo (evento de XP, conexão, versão nova).
+  it('o pisca-pisca fica preso à área das telas, e some na chamada', async () => {
+    const view = await render(<Lights />)
+    expect(screen.getByTestId('natal-lights', hidden)).toHaveStyle({ top: 0 })
+    jest.mocked(usePathname).mockReturnValue('/chamada')
+    await view.rerender(<Lights />)
+    expect(screen.toJSON()).toHaveStyle({ display: 'none' })
+  })
+
+  it('cada opção desliga a sua parte', async () => {
     await render(<Decor />)
-    expect(screen.getByTestId('natal-lights', hidden)).toHaveStyle({ top: 24 })
     expect(screen.getByTestId('natal-snow', hidden)).toBeTruthy()
     await act(() => useNatalPrefsStore.setState({ snow: false, fun: false }))
     expect(screen.queryByTestId('natal-snow', hidden)).toBeNull()
-    expect(screen.getByTestId('natal-lights', hidden)).toBeTruthy()
   })
 
   it('com "reduzir movimento" não cai neve nem presente', async () => {

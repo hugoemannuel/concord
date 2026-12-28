@@ -27,7 +27,7 @@ import { useXpStatusEvents } from '../../src/features/levels/hooks/useXpStatusEv
 import { LevelSceneOverlay } from '../../src/features/levels/components/LevelSceneOverlay'
 import { LevelUpBanner } from '../../src/features/levels/components/LevelUpBanner'
 import { ImageCropHost } from '../../src/features/profile/components/crop/ImageCropHost'
-import { SeasonalDecor } from '../../src/features/seasonal/components/SeasonalDecor'
+import { SeasonalDecor, SeasonalLights } from '../../src/features/seasonal/components/SeasonalDecor'
 import { ServerLevelUpOverlay } from '../../src/features/serverlevel/components/ServerLevelUpOverlay'
 import { ServerProfileHost } from '../../src/features/serverprofile/components/ServerProfileHost'
 import { XpEventBanner } from '../../src/features/xpEvents/components/XpEventBanner'
@@ -44,8 +44,11 @@ export default function AppLayout() {
       <AppUpdateBanner />
       <EmailVerifyBanner />
       <XpEventBanner />
-      <Stack screenLayout={screenShell} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bgPrimary } }} />
-      {/* Neve, pisca-pisca, trenó e presentes, só com o tema de Natal (ADR 0101). */}
+      <View style={{ flex: 1 }}>
+        <Stack screenLayout={screenShell} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bgPrimary } }} />
+        <SeasonalLights />
+      </View>
+      {/* Neve, trenó e presentes, só com o tema de Natal (ADR 0101). */}
       <SeasonalDecor />
       <LevelSceneOverlay />
       <ServerLevelUpOverlay />

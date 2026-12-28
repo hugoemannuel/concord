@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native'
 import { radius, spacing } from '../../../../shared/theme/tokens'
+import { openLink } from '../../../bots/lib/openLink'
 import type { PresenceStatus } from '../../../friends/lib/presenceStatus'
 import { cardLook, needsFrame, type CardLook } from '../../lib/cardLook'
 import type { ProfileData } from '../../lib/profileTypes'
@@ -9,7 +10,7 @@ import { CardGlow } from './CardGlow'
 import { EffectCanvas } from './EffectCanvas'
 import { BANNER_HEIGHT, CardBanner } from './CardBanner'
 import { CardBio } from './CardBio'
-import { CardLinks, openExternal } from './CardLinks'
+import { CardLinks } from './CardLinks'
 import { CardInfoBox, type CardVoiceInfo } from './CardInfoBox'
 import { CardHeader } from './CardHeader'
 import { CardNames } from './CardNames'
@@ -125,7 +126,7 @@ function Identity({ profile, look, names, you, editable }: IdentityProps) {
 }
 
 /** O cartão do perfil como os outros o veem, com o fundo, a borda e o efeito animado do tema. */
-export function ProfileCard({ profile, status, onOpenLink = openExternal, serverId, preview = false, noteScope, voice, live }: ProfileCardProps) {
+export function ProfileCard({ profile, status, onOpenLink = openLink, serverId, preview = false, noteScope, voice, live }: ProfileCardProps) {
   const isMe = useAuthStore((s) => s.user?.id === profile.id)
   const names = useCardNicknames(profile, serverId, preview)
   const [size, setSize] = useState(NO_SIZE)
