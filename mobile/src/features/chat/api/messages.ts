@@ -1,5 +1,6 @@
 import { request } from '../../../shared/api/client'
 import type { CosmeticLook } from '../../../shared/lib/cosmetics'
+import type { NameStyle } from '../../profile/lib/nameStyle'
 import type { RichMessageFields } from '../../botMessages/lib/types'
 import { sendTTSMessage, ttsTextOf } from '../../tts/api/tts'
 
@@ -10,8 +11,11 @@ export interface MessageAuthor extends CosmeticLook {
   display_name: string
   avatar_url?: string | null
   is_bot?: boolean
+  /** Letra, efeito e cores que a pessoa escolheu para o nome. */
+  name_style?: Partial<NameStyle> | null
 }
 
+/** `file`: qualquer outro arquivo (PDF, zip, texto…), que aparece como cartão. */
 export type AttachmentKind = 'image' | 'video' | 'audio' | 'file'
 
 export interface Attachment {

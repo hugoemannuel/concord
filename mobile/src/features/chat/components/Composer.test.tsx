@@ -26,7 +26,7 @@ jest.mock('../api/stickers', () => ({
 }))
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 jest.mock('../api/upload', () => ({ uploadAttachment: jest.fn() }))
-jest.mock('../lib/textFile', () => ({ messageTextFile: (text: string) => ({ uri: 'file:///message.txt', name: 'message.txt', mimeType: 'text/plain', size: text.length }) }))
+jest.mock('../lib/deviceFile', () => ({ messageTextFile: (text: string) => ({ uri: 'file:///message.txt', name: 'message.txt', mimeType: 'text/plain', size: text.length }) }))
 jest.mock('../lib/pasteImage', () => ({ hasCopiedImage: jest.fn().mockResolvedValue(false), pasteImage: jest.fn() }))
 jest.mock('../lib/pickFiles', () => ({ pickDocuments: jest.fn(), pickFromGallery: jest.fn(), pickFromCamera: jest.fn() }))
 jest.mock('../store/mediaToken', () => ({ ensureMediaToken: jest.fn().mockResolvedValue('tk'), invalidateMediaToken: jest.fn() }))

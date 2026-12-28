@@ -1,6 +1,6 @@
 import * as Clipboard from 'expo-clipboard'
 import type { PickedFile } from './attachments'
-import { pastedImageFile } from './textFile'
+import { pastedImageFile } from './deviceFile'
 
 /** Há uma imagem copiada para colar? */
 export const hasCopiedImage = (): Promise<boolean> => Clipboard.hasImageAsync().catch(() => false)

@@ -44,9 +44,27 @@ export function stickerFileUrl(apiBaseUrl: string, stickerId: string, token?: st
   return `${apiBaseUrl}/stickers/${encodeURIComponent(stickerId)}/file${query}`
 }
 
-/** Imagens/vídeos ficam lado a lado; áudios, um por linha. */
-export function splitAttachments(attachments: Attachment[]): { visual: Attachment[]; audios: Attachment[] } {
-  return { visual: attachments.filter((a) => a.kind !== 'audio'), audios: attachments.filter((a) => a.kind === 'audio') }
+/** Tipo MIME sem parâmetros e em minúsculas ("image/png; x=1" → "image/png"). */
+export function baseMime(contentType: string): string {
+  return contentType.split(';')[0].trim().toLowerCase()
+}
+
+/** Arquivo genérico que o servidor detectou como texto (UTF-8): tem prévia. */
+export function isTextFile(attachment: Pick<Attachment, 'kind' | 'content_type'>): boolean {
+  return attachment.kind === 'file' && baseMime(attachment.content_type) === 'text/plain'
+}
+
+/** Formatos copiáveis. GIF fica de fora: a cópia perderia a animação. */
+const COPYABLE_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp']
+
+export function canCopyImage(contentType: string): boolean {
+  return COPYABLE_IMAGE_TYPES.includes(baseMime(contentType))
+}
+
+/** Anexos da mensagem por lugar na tela: imagens lado a lado; vídeos, áudios e arquivos um por linha. */
+export function groupAttachments<T extends Pick<Attachment, 'kind'>>(attachments: T[]): Record<'images' | 'videos' | 'audios' | 'files', T[]> {
+  const of = (kind: AttachmentKind): T[] => attachments.filter((a) => a.kind === kind)
+  return { images: of('image'), videos: of('video'), audios: of('audio'), files: of('file') }
 }
 
 // Limites iguais aos do backend (internal/platform/media e internal/message).

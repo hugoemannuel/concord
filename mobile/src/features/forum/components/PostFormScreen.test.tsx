@@ -10,6 +10,7 @@ import { useServerRolesStore } from '../../servers/store/serverRolesStore'
 import { useServersStore } from '../../servers/store/serversStore'
 import { createPost, getForumSettings, type ForumSettings } from '../api/forum'
 import { postFixture as post } from '../lib/postFixture'
+import { usePostDraftStore } from '../store/postDraftStore'
 import { PostFormScreen } from './PostFormScreen'
 
 jest.mock('../../../shared/api/realtime', () => ({ realtime: { sendEvent: jest.fn() }, onRealtimeReconnect: () => () => {} }))
@@ -37,6 +38,7 @@ const fill = async () => {
 
 beforeEach(() => {
   jest.clearAllMocks()
+  usePostDraftStore.getState().reset()
   useAuthStore.setState({ user: { id: 'bia', username: 'bia' } as never })
   useMyRolesStore.setState({ userId: 'bia', byServer: { s1: [] } })
   useServerMembersStore.setState({ byServer: { s1: [{ user_id: 'ana', username: 'ana', display_name: 'Ana' }] } } as never)
@@ -98,5 +100,32 @@ describe('PostFormScreen', () => {
     await fireEvent(screen.getByLabelText('Mensagem'), 'selectionChange', { nativeEvent: { selection: { start: 6, end: 6 } } })
     await fireEvent.press(await screen.findByRole('button', { name: 'Mencionar Ana' }))
     expect(screen.getByLabelText('Mensagem').props.value).toBe('oi @ana ')
+  })
+
+  it('voltar sem publicar guarda o título e o texto; publicar limpa', async () => {
+    jest.mocked(createPost).mockResolvedValue(post())
+    await open()
+    await fill()
+    await screen.unmount()
+    const { onCreated } = await open()
+    expect(screen.getByLabelText('Título').props.value).toBe(' Áudio falhando ')
+    expect(screen.getByLabelText('Mensagem').props.value).toBe('começou hoje')
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Etiqueta Bug' }))
+    await publish()
+    await waitFor(() => expect(onCreated).toHaveBeenCalled())
+    await screen.unmount()
+    await open()
+    expect(screen.getByLabelText('Mensagem').props.value).toBe('')
+  })
+
+  it('etiqueta apagada no meio: relê as do fórum para escolher de novo', async () => {
+    jest.mocked(createPost).mockRejectedValue(new ApiError(400, 'x', 'invalid_tags'))
+    await open()
+    await fill()
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Etiqueta Bug' }))
+    jest.mocked(getForumSettings).mockResolvedValue({ ...settings, tags: [{ id: 'g9', name: 'Nova', emoji: '' }] })
+    await publish()
+    expect(await screen.findByText('Uma das etiquetas não existe mais. Escolha de novo.')).toBeOnTheScreen()
+    expect(await screen.findByRole('checkbox', { name: 'Etiqueta Nova' })).toBeOnTheScreen()
   })
 })

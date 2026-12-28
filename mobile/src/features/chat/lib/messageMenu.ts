@@ -56,7 +56,7 @@ export function canReportMessage(message: Message, meId: string | undefined): bo
 
 /** A mensagem que já abriu um tópico leva até ele; as outras (menos as de sistema) podem abrir um. */
 function topicItem(message: Message, ctx: MessageMenuContext): MaybeItem {
-  if (message.topic) return { action: 'open-topic', label: 'Abrir tópico' }
+  if (message.topic) return { action: 'open-topic', label: 'Ver tópico' }
   return ctx.permissions.canCreateTopic && !message.system_kind && { action: 'create-topic', label: 'Criar tópico' }
 }
 

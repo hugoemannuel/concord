@@ -1,11 +1,11 @@
 import { StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { Button } from '../../../shared/ui/Button'
-import { ConfirmSheet } from '../../../shared/ui/ConfirmSheet'
 import { ChatScreen } from '../../chat/components/ChatScreen'
 import type { OpenChannel } from '../../chat/components/ChatTop'
+import { PostTagsBar } from '../../forum/components/PostTags'
 import { useTopicScreen } from '../hooks/useTopicScreen'
-import { RenameTopicSheet } from './TopicFormSheet'
+import { TopicDialogs } from './TopicDialogs'
 import { TopicNotice } from './TopicNotice'
 import { TopicOptions } from './TopicOptions'
 
@@ -21,7 +21,7 @@ interface TopicScreenProps {
 
 /** Um tópico (ou post de fórum) em tela cheia: o chat do canal com o id dele, mais seguir, renomear, fechar e apagar. */
 export function TopicScreen({ topicId, name = '', serverId: serverIdHint, onOpenProfile, onOpenChannel, onBack }: TopicScreenProps) {
-  const { topic, gone, serverId, isPost, closed, lockedOut, subtitle, items, run, dialog, closeDialog, confirmDelete } = useTopicScreen(topicId, serverIdHint)
+  const { topic, gone, serverId, isPost, closed, lockedOut, subtitle, items, run, dialog, closeDialog, confirmDelete } = useTopicScreen(topicId, serverIdHint, onOpenChannel)
   if (gone) return <Gone onBack={onBack} />
   return (
     <>
@@ -33,6 +33,7 @@ export function TopicScreen({ topicId, name = '', serverId: serverIdHint, onOpen
         onOpenProfile={onOpenProfile}
         onOpenChannel={onOpenChannel}
         onBack={onBack}
+        banner={topic && isPost ? <PostTagsBar topic={topic} /> : undefined}
         topic={{
           subtitle,
           readOnly: lockedOut,
@@ -48,12 +49,7 @@ export function TopicScreen({ topicId, name = '', serverId: serverIdHint, onOpen
           )
         }}
       />
-      {dialog === 'rename' && topic ? <RenameTopicSheet topic={topic} isPost={isPost} onClose={closeDialog} /> : null}
-      {dialog === 'delete' ? (
-        <ConfirmSheet title={isPost ? 'Apagar post' : 'Apagar tópico'} confirmLabel="Apagar" onConfirm={confirmDelete} onClose={closeDialog}>
-          {topic?.name ?? name} e todas as mensagens dele serão apagados. Esta ação não pode ser desfeita.
-        </ConfirmSheet>
-      ) : null}
+      {topic ? <TopicDialogs dialog={dialog} topic={topic} isPost={isPost} onDelete={confirmDelete} onOpenProfile={onOpenProfile} onClose={closeDialog} /> : null}
     </>
   )
 }

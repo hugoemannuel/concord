@@ -53,6 +53,6 @@ export function useDmScreenProps({ conversationId, name, type }: DmParams): Chat
     onCall: summary?.other_user?.is_bot ? undefined : call,
     banner: isGroup ? createElement(GroupCallBanner, { conversationId, onJoin: callGroup, onOpen: () => router.push('/chamada') }) : undefined,
     onBack: back,
-    headerTools: isGroup ? createElement(GroupInfoButton, { conversationId, onLeft: back }) : undefined
+    headerTools: isGroup ? createElement(GroupInfoButton, { conversationId, onLeft: back, onOpenProfile: openProfile }) : undefined
   }
 }

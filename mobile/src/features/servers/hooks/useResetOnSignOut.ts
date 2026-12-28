@@ -6,6 +6,7 @@ import { useActiveRoomStore } from '../../chat/store/activeRoomStore'
 import { useConversationsStore } from '../../chat/store/conversationsStore'
 import { useUnreadStore } from '../../chat/store/unreadStore'
 import { resetEventAccessStore } from '../../events/store/eventAccessStore'
+import { usePostDraftStore } from '../../forum/store/postDraftStore'
 import { useFriendsStore } from '../../friends/store/friendsStore'
 import { usePresenceStore } from '../../friends/store/presenceStore'
 import { usePendingCountsStore } from '../../joinrequests/store/pendingCountsStore'
@@ -67,6 +68,7 @@ export function useResetOnSignOut(): void {
     useSearchStore.getState().clearJump()
     useActiveRoomStore.getState().reset()
     useTopicsStore.getState().reset()
+    usePostDraftStore.getState().reset()
     useSelectedServerStore.getState().select(null)
   }, [signedOut])
 }

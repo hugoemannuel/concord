@@ -1,6 +1,7 @@
 import type { Message, Poll } from '../api/messages'
 import type { Topic } from '../../topics/api/topics'
 import { withoutTopicCard, withTopicCard } from '../../topics/lib/sourceCard'
+import { LOCAL_PURGE, purgeReaches, wasPurged, type LocalPurge } from '../../messagepurge/lib/purgeLocal'
 import { applyPollUpdate } from './polls'
 import { mergeMessages, removeMessage } from './messageList'
 import { applyReactionAdd, applyReactionRemove } from './reactions'
@@ -33,6 +34,8 @@ type Payload = {
   topic?: Topic
   parent_id?: string
   topic_id?: string
+  /** Limpeza das minhas mensagens, pedida neste aparelho. */
+  purge?: LocalPurge
 }
 
 export const belongsTo = (target: EventTarget, ids: { channel_id?: string | null; conversation_id?: string | null }): boolean =>
@@ -92,6 +95,10 @@ const HANDLERS: Record<string, EventHandler> = {
   'channel:pin:remove': {
     matches: (t, p) => Boolean(p.message_id && belongsTo(t, p)),
     apply: (l, p) => mapMessage(l, p.message_id!, (m) => ({ ...m, pinned_at: null }))
+  },
+  [LOCAL_PURGE]: {
+    matches: (t, p) => Boolean(p.purge && purgeReaches(t, p.purge)),
+    apply: (l, p) => l.filter((m) => wasPurged(m, p.purge!)).reduce((rest, m) => withDeleted(rest, m.id), l)
   },
   'topic:create': TOPIC_CARD,
   'topic:update': TOPIC_CARD,

@@ -42,7 +42,8 @@ export function onWsEvent(listener: WsListener): () => void {
   return () => listeners.delete(listener)
 }
 
-function emitWsEvent(event: WsEvent): void {
+/** Também para um evento só deste aparelho (a limpeza das minhas mensagens, que o servidor não avisa). */
+export function emitWsEvent(event: WsEvent): void {
   listeners.forEach((listener) => listener(event))
 }
 

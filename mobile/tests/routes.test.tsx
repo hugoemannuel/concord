@@ -201,7 +201,7 @@ describe('rotas do app', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Publicar' }))
     expect(await screen.findByLabelText('Mensagem em Áudio falhando')).toBeOnTheScreen()
     await act(async () => router.back())
-    expect(await screen.findByText('Nenhum post ainda')).toBeOnTheScreen()
+    expect(await screen.findByText('Nenhum post ainda.')).toBeOnTheScreen()
   })
 
   it('sessão salva: /amigos abre a tela de Amigos com as abas', async () => {
@@ -241,7 +241,7 @@ describe('rotas do app', () => {
       }
     ])
     await renderRouter('./app', { initialUrl: '/dm/d1?name=Zed&type=dm' })
-    await fireEvent.press(await screen.findByRole('button', { name: 'Zed' }))
+    await fireEvent.press(await screen.findByRole('button', { name: /^Zed, @zed/ }))
     expect((await screen.findAllByText(/^zed/)).length).toBeGreaterThan(0)
   })
 

@@ -76,7 +76,7 @@ describe('canReportMessage', () => {
     const last = (over: Partial<Message>, p = permissions) => messageMenuGroups(msg(over), { ...base, permissions: p })[0].at(-1)
     expect(last({})).toEqual({ action: 'create-topic', label: 'Criar tópico' })
     const topic = { id: 't1', name: 'Raid', message_count: 1, last_activity_at: '', archived: false, locked: false }
-    expect(last({ topic }, DIRECT_CHAT_PERMISSIONS)).toEqual({ action: 'open-topic', label: 'Abrir tópico' })
+    expect(last({ topic }, DIRECT_CHAT_PERMISSIONS)).toEqual({ action: 'open-topic', label: 'Ver tópico' })
     expect(last({ system_kind: 'birthday' })?.action).toBe('reply')
   })
 })

@@ -5,7 +5,11 @@ import type { TopicAction, TopicActionItem } from '../lib/topicActions'
 const ICONS: Record<TopicAction, keyof typeof Ionicons.glyphMap> = {
   follow: 'eye-outline',
   leave: 'exit-outline',
+  members: 'people-outline',
+  source: 'arrow-up-outline',
   rename: 'pencil-outline',
+  tags: 'pricetag-outline',
+  archive: 'time-outline',
   close: 'archive-outline',
   reopen: 'arrow-undo-outline',
   pin: 'pin-outline',

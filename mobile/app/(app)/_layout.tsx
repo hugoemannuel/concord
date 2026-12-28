@@ -9,6 +9,7 @@ import { BotsHost } from '../../src/features/botMessages/components/BotsHost'
 import { BoasVindasHost } from '../../src/features/boasvindas/components/BoasVindasHost'
 import { FestasHost } from '../../src/features/festas/components/FestasHost'
 import { JoinRequestsSync } from '../../src/features/joinrequests/components/JoinRequestsSync'
+import { NameVoteHost } from '../../src/features/namevote/components/NameVoteHost'
 import { OfficialIntroHost } from '../../src/features/oficial/components/OfficialIntroHost'
 import { RetrospectivaHost } from '../../src/features/retrospectiva/components/RetrospectivaHost'
 import { PublishMatchHost } from '../../src/features/salinhasEmJogo/components/PublishMatchHost'
@@ -65,6 +66,8 @@ export default function AppLayout() {
       <PublishMatchHost />
       {/* Cartão, tag e nível dos servidores em tempo real. */}
       <ServerProfileHost />
+      {/* A votação do novo nome, aberta pelo convite, pelas Novidades ou sozinha na primeira vez. */}
+      <NameVoteHost />
     </View>
   )
 }

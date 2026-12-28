@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import type { FlatList } from 'react-native'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useMessageFavoritesStore } from '../../messageFavorites/store/messageFavoritesStore'
+import type { Nicknames } from '../../personalNotes/lib/friendNames'
 import { friendNicknames } from '../../personalNotes/store/friendNicknameStore'
 import type { Message } from '../api/messages'
 import type { ComposerContext } from '../components/ComposerContextBar'
@@ -32,11 +33,11 @@ interface ChatActionsInput {
 }
 
 /** A barra em cima do campo: editando ou respondendo (nenhuma das duas = sem barra). */
-export function composerContext(actions: Pick<MessageActions, 'editing' | 'replyTo'>): ComposerContext | null {
+export function composerContext(actions: Pick<MessageActions, 'editing' | 'replyTo'>, nicknames: Nicknames): ComposerContext | null {
   if (actions.editing) return { kind: 'edit', messageId: actions.editing.id }
   const reply = actions.replyTo
   if (!reply) return null
-  return { kind: 'reply', messageId: reply.id, authorName: authorNameOf(reply, friendNicknames()), preview: messagePreview(reply) }
+  return { kind: 'reply', messageId: reply.id, authorName: authorNameOf(reply, nicknames), preview: messagePreview(reply) }
 }
 
 /**
@@ -67,7 +68,7 @@ export function useChatActions({ target, serverId, messages, send, patchMessage,
   const composer = {
     onSend,
     access,
-    context: composerContext(actions),
+    context: composerContext(actions, inChannel ? (textInfo.nicknames ?? {}) : friendNicknames()),
     onCancelContext: editing ? cancelEdit : cancelReply,
     editing: editing ? { id: editing.id, content: editing.content } : null,
     onSubmitEdit: submitEdit,

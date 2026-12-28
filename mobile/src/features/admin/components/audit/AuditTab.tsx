@@ -15,7 +15,8 @@ import { dateTimeLabel } from '../../lib/format'
 /** A tela do alvo (conta ou servidor); outro tipo não abre nada. */
 function targetRoute(entry: AuditEntry): Href | null {
   if (entry.target_type === 'usuario') return accountRoute(entry.target_id)
-  return entry.target_type === 'servidor' ? serverRoute(entry.target_id) : null
+  if (entry.target_type === 'servidor') return serverRoute(entry.target_id)
+  return null
 }
 
 function Entry({ entry }: { entry: AuditEntry }) {

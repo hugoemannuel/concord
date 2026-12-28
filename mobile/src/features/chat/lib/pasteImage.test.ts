@@ -2,7 +2,7 @@ import * as Clipboard from 'expo-clipboard'
 import { hasCopiedImage, pasteImage } from './pasteImage'
 
 jest.mock('expo-clipboard', () => ({ hasImageAsync: jest.fn(), getImageAsync: jest.fn() }))
-jest.mock('./textFile', () => ({ pastedImageFile: (data: string, width: number, height: number) => ({ name: 'imagem.png', data, width, height }) }))
+jest.mock('./deviceFile', () => ({ pastedImageFile: (data: string, width: number, height: number) => ({ name: 'imagem.png', data, width, height }) }))
 
 describe('colar imagem', () => {
   it('imagem copiada: vira anexo; sem imagem (ou sem acesso), nada', async () => {
