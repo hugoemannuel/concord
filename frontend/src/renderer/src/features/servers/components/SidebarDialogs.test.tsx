@@ -169,6 +169,13 @@ describe('SidebarDialogs', () => {
     expect(html).toContain('data-modal="Sair de Salinha"')
     expect(html).toContain('só volta com um novo convite')
   })
+
+  it('sair do servidor oficial: volta sem convite, pelo rank', () => {
+    useChannelSidebarStore.setState({ confirm: 'leave' })
+    const html = render(<SidebarDialogs server={{ ...server, official: true }} />)
+    expect(html).toContain('Para voltar, é só abrir o rank de servidores.')
+    expect(html).not.toContain('convite.')
+  })
 })
 
 describe('PrivateRolesPicker', () => {

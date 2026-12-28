@@ -92,6 +92,8 @@ func TestTrackerAwayGetsNoCameraNorPeak(t *testing.T) {
 	}
 }
 
+// Quem não confirmou o e-mail não faz número no Festeiro dos outros, mas leva
+// o próprio: conta as contas reais da call e a si mesmo.
 func TestTrackerPeakCountsOnlyRealAccounts(t *testing.T) {
 	tr := newTracker(t0, time.UTC)
 	ids := []string{"a", "b", "c", "d", "e"}
@@ -102,14 +104,15 @@ func TestTrackerPeakCountsOnlyRealAccounts(t *testing.T) {
 	if d["a"].PeakCallSize != 3 {
 		t.Fatalf("pico = %d, want 3 (d e e não são contas reais)", d["a"].PeakCallSize)
 	}
-	if d["d"].PeakCallSize != 0 {
-		t.Fatalf("conta não real levou pico %d, want 0", d["d"].PeakCallSize)
+	if d["d"].PeakCallSize != 4 {
+		t.Fatalf("pico de quem não confirmou = %d, want 4 (as 3 reais e ela)", d["d"].PeakCallSize)
 	}
 
-	// Só uma conta real na call: não há festa.
+	// Só uma conta real na call: para ela não há festa.
 	tr.setRealAccounts(map[string]bool{"a": true})
 	runTicks(tr, t0.Add(tickInterval), 1, snap("c1", ids, nil, nil))
-	if got := tr.drain()["a"].PeakCallSize; got != 0 {
-		t.Fatalf("pico com uma conta real = %d, want 0", got)
+	d = tr.drain()
+	if d["a"].PeakCallSize != 0 || d["b"].PeakCallSize != 2 {
+		t.Fatalf("pico com uma conta real = a %d / b %d, want 0/2", d["a"].PeakCallSize, d["b"].PeakCallSize)
 	}
 }

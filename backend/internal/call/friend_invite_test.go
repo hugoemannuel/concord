@@ -38,8 +38,16 @@ func (f fakeAccess) ChannelPerms(_ context.Context, _ string, userID string) (in
 
 // fakePoster guarda os cartões "postados" na DM.
 type fakePoster struct {
-	posts []postedInvite
-	err   error
+	posts  []postedInvite
+	err    error
+	closed map[string]bool
+}
+
+func (f *fakePoster) CanInvite(_ context.Context, _, inviteeID string) error {
+	if f.closed[inviteeID] {
+		return ErrInviteeDMsClosed
+	}
+	return nil
 }
 
 type postedInvite struct {
@@ -220,6 +228,18 @@ func TestInviteRejectsBusyAndBlockedButNotOffline(t *testing.T) {
 	res, _ := s.InviteFriends(context.Background(), "call-1", "ana", []string{"bia", "caio", "davi"})
 	if statusOf(res, "bia") != InviteBlocked || statusOf(res, "caio") != InviteSent || statusOf(res, "davi") != InviteBusy {
 		t.Fatalf("res = %+v", res)
+	}
+}
+
+// Quem não pode receber DM minha é um estranho: não conto que ele está em outra call.
+func TestInviteHidesBusyFromStrangers(t *testing.T) {
+	s, poster := inviteService(&fakePublisher{})
+	s.busy["davi"] = "outra-call"
+	poster.closed = map[string]bool{"davi": true}
+
+	res, _ := s.InviteFriends(context.Background(), "call-1", "ana", []string{"davi"})
+	if got := statusOf(res, "davi"); got != InviteDMsClosed {
+		t.Fatalf("davi = %q; quer %q", got, InviteDMsClosed)
 	}
 }
 

@@ -26,8 +26,7 @@ func do(t *testing.T, f fixture, perms fakePerms, method, path string) *httptest
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	pass := func(c *gin.Context) {}
-	Routes(r.Group("/api"), NewHandler(f.svc, perms), func(c *gin.Context) { c.Set("userID", "ana") }, pass)
+	Routes(r.Group("/api"), NewHandler(f.svc, perms), func(c *gin.Context) { c.Set("userID", "ana") })
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, httptest.NewRequest(method, "/api"+path, strings.NewReader("")))
 	return w
@@ -93,7 +92,7 @@ func TestHandlerPedeEmQuantosServidoresQuiser(t *testing.T) {
 	f := setup()
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	Routes(r.Group("/api"), NewHandler(f.svc, fakePerms{}), func(c *gin.Context) { c.Set("userID", "ana") }, func(*gin.Context) {})
+	Routes(r.Group("/api"), NewHandler(f.svc, fakePerms{}), func(c *gin.Context) { c.Set("userID", "ana") })
 	for i := range 50 {
 		id := fmt.Sprintf("6f1c1b7e-8a5e-4a51-9f2a-%012d", i)
 		f.listing.listed[id] = true

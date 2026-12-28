@@ -29,6 +29,6 @@ var xpPerMinute = map[string]int64{
 	SourcePresence: 1,
 }
 
-// presenceMin: pessoas ativas (ouvindo, sem AFK, contas reais) para a call
+// presenceMin: pessoas ativas (ouvindo, sem AFK) para a call
 // contar como cheia e render o bônus de presença.
 const presenceMin = 3

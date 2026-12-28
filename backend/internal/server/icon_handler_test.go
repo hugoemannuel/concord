@@ -83,7 +83,7 @@ func iconSetup(t *testing.T) (*gin.Engine, *fakeIcons, string) {
 		c.Next()
 	}
 	next := func(c *gin.Context) { c.Next() }
-	ServerRoutes(router.Group("/api"), h, auth, next, next)
+	ServerRoutes(router.Group("/api"), h, auth, next)
 	return router, icons, filepath.Join(dir, "profile")
 }
 

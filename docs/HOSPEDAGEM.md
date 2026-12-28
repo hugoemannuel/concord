@@ -1507,7 +1507,7 @@ desbloqueio sai pelo aviso de badge novo, como o DJ e o Barulhento.
 - **Temporada:** de 01/12/2026 00:00 a 05/01/2027 23:59, horário de Brasília
   (`internal/natal/season.go`). Fora dela a leva e o pegar respondem 409 e
   nada conta; o badge fica para sempre.
-- **Anti-farm:** só conta real (não é bot nem visitante, e-mail confirmado);
+- **Anti-farm:** só pessoa com conta (nem bot, nem visitante);
   uma leva por conta a cada 110 s; cada presente vale uma vez, até 60 s depois
   da leva. Os presentes pendentes ficam na memória do backend: reiniciar perde
   no máximo a leva em andamento.

@@ -50,7 +50,6 @@ export function deadlineLabel(iso: string): string {
 }
 
 const BLOCKED: Record<string, string> = {
-  email: 'Confirme seu e-mail para apoiar',
   guest: 'Crie sua conta para apoiar',
   bot: 'Bots não apoiam'
 }

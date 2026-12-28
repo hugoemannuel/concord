@@ -58,7 +58,7 @@ func TestRepositoryDB(t *testing.T) {
 	})
 	ana, bia, bot, guest, sem := newUser(t, db, "real"), newUser(t, db, "real"), newUser(t, db, "bot"), newUser(t, db, "guest"), newUser(t, db, "sememail")
 
-	for id, want := range map[string]string{ana: "", bot: BlockedBot, guest: BlockedGuest, sem: BlockedEmail} {
+	for id, want := range map[string]string{ana: "", bot: BlockedBot, guest: BlockedGuest, sem: ""} {
 		if blocked, err := repo.Eligibility(c, id); err != nil || blocked != want {
 			t.Errorf("Eligibility(%s) = %q, %v; want %q", id, blocked, err, want)
 		}
@@ -124,6 +124,15 @@ func TestRepositoryDB(t *testing.T) {
 		t.Fatalf("id inválido: %v", err)
 	}
 
+	// Quem não confirmou o e-mail apoia e entra no ranking como qualquer um.
+	pay(ins(sem, 5000), base.Add(4*time.Minute))
+	if totals, _ := repo.Totals(c, camp, nil); len(totals) != 3 || Rank(totals)[0].UserID != sem {
+		t.Fatalf("sem e-mail confirmado: %+v", totals)
+	}
+	if list, err := repo.Supporters(c, camp, nil); err != nil || len(list) != 3 {
+		t.Fatalf("Supporters = %+v, %v; quer 3", list, err)
+	}
+
 	profiles, err := repo.Profiles(c, []string{ana})
 	if err != nil || profiles[ana].Username == "" {
 		t.Fatalf("Profiles = %+v, %v", profiles, err)
@@ -155,7 +164,7 @@ func TestRepositoryDB(t *testing.T) {
 	if _, err := db.Exec(c, `DELETE FROM users WHERE id = $1`, bia); err != nil {
 		t.Fatal(err)
 	}
-	if totals, _ := repo.Totals(c, camp, nil); len(totals) != 1 || totals[0].UserID != ana {
+	if totals, _ := repo.Totals(c, camp, nil); len(totals) != 2 || Rank(totals)[0].UserID != sem || Rank(totals)[1].UserID != ana {
 		t.Fatalf("depois de excluir bia: %+v", totals)
 	}
 	if d, _ := repo.Donation(c, b1); d.UserID != "" {

@@ -15,8 +15,17 @@ import (
 // abre a conversa (com as regras de DM, como bloqueio) e grava o cartão como
 // mensagem do convidador.
 type callInviteDM struct {
+	friends       *friendship.Service
 	conversations *conversation.Service
 	messages      *message.Service
+}
+
+func (d callInviteDM) CanInvite(ctx context.Context, inviterID, inviteeID string) error {
+	err := d.friends.CanDirectMessage(ctx, inviterID, inviteeID)
+	if errors.Is(err, friendship.ErrCannotMessage) {
+		return call.ErrInviteeDMsClosed
+	}
+	return err
 }
 
 func (d callInviteDM) PostCallInvite(ctx context.Context, inviterID, inviteeID string, card call.InviteCard) error {

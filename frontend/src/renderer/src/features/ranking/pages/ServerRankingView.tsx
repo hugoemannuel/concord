@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import Button from '../../../shared/ui/Button'
+import OfficialServerButton from '../../oficial/components/OfficialServerButton'
 import type { ServerRanking } from '../api/serverRanking'
 import MyServersBar from '../components/MyServersBar'
 import RankingShell from '../components/RankingShell'
@@ -15,6 +16,7 @@ interface ViewProps {
   error: string | null
   onRetry: () => void
   tabs?: ReactNode
+  action?: ReactNode
   panelLabelledBy?: string
 }
 
@@ -57,10 +59,11 @@ function ServerRankingBody({ ranking, loading, error, onRetry }: ViewProps): Rea
 }
 
 export function ServerRankingView(props: ViewProps): React.JSX.Element {
-  const { ranking, error, onRetry, tabs, panelLabelledBy } = props
+  const { ranking, error, onRetry, tabs, action, panelLabelledBy } = props
   return (
     <RankingShell
       tabs={tabs}
+      action={action}
       panelLabelledBy={panelLabelledBy}
       staleError={ranking ? error : null}
       onRetry={onRetry}
@@ -82,7 +85,17 @@ function ServerRanking({ tabs, panelLabelledBy }: { tabs?: ReactNode; panelLabel
     void fetch()
   }, [fetch])
 
-  return <ServerRankingView ranking={ranking} loading={loading} error={error} onRetry={() => void fetch()} tabs={tabs} panelLabelledBy={panelLabelledBy} />
+  return (
+    <ServerRankingView
+      ranking={ranking}
+      loading={loading}
+      error={error}
+      onRetry={() => void fetch()}
+      tabs={tabs}
+      action={<OfficialServerButton />}
+      panelLabelledBy={panelLabelledBy}
+    />
+  )
 }
 
 export default ServerRanking

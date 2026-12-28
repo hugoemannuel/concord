@@ -60,6 +60,8 @@ type InviteCard struct {
 // InviteDMPoster posta o cartão de convite na DM entre quem convida e o amigo
 // (cria a conversa se não existir, respeitando as regras de DM).
 type InviteDMPoster interface {
+	// CanInvite: a DM do convite pode ser aberta (ErrInviteeDMsClosed = só aceita amigos).
+	CanInvite(ctx context.Context, inviterID, inviteeID string) error
 	PostCallInvite(ctx context.Context, inviterID, inviteeID string, card InviteCard) error
 }
 
@@ -190,13 +192,28 @@ func (s *Service) inviteOne(ctx context.Context, ic inviteContext, inviteeID str
 	s.mu.RLock()
 	st := s.inviteStateStatusLocked(ic.callID, inviteeID, time.Now())
 	s.mu.RUnlock()
-	if st != "" {
+	if st != "" && st != InviteBusy {
 		return st
 	}
-	if st := s.inviteeEligibility(ctx, ic, inviteeID); st != "" {
-		return st
+	if refused := s.inviteeEligibility(ctx, ic, inviteeID); refused != "" {
+		return refused
+	}
+	if st == InviteBusy {
+		return s.busyFor(ctx, ic.inviter.ID, inviteeID)
 	}
 	return s.sendInvite(ctx, ic, inviteeID)
+}
+
+// busyFor: que a pessoa está em outra chamada só sabe quem pode mandar DM para ela.
+// Para os outros, a resposta é a que teriam com ela livre.
+func (s *Service) busyFor(ctx context.Context, inviterID, inviteeID string) string {
+	if s.invite.poster == nil {
+		return InviteFailed
+	}
+	if err := s.invite.poster.CanInvite(ctx, inviterID, inviteeID); err != nil {
+		return postFailureStatus(err)
+	}
+	return InviteBusy
 }
 
 // inviteStateStatusLocked: motivos que dependem só do estado da chamada (sob s.mu).

@@ -19,6 +19,8 @@ interface BoasVindasState {
   openEntry: (serverId: string) => void
   openReview: (serverId: string) => void
   close: () => void
+  /** Saí da tela do servidor com elas abertas: param de contar como "na tela" e voltam quando eu voltar. */
+  release: (serverId: string) => void
   /** O dono mudou as boas-vindas: relê o que já estava na tela. */
   configChanged: (serverId: string) => Promise<void>
   /** Saí do servidor: se voltar, começo de novo. */
@@ -75,6 +77,8 @@ export const useBoasVindasStore = create<BoasVindasState>((set, get) => {
 
     close: () =>
       set((s) => (s.open ? { open: null, dismissed: { ...s.dismissed, [s.open.serverId]: true } } : {})),
+
+    release: (serverId) => set((s) => (s.open?.serverId === serverId ? { open: null } : {})),
 
     configChanged: async (serverId) => {
       if (!get().byServer[serverId]) return

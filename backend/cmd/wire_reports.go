@@ -42,7 +42,7 @@ func (a *app) wireReports() {
 	a.wireModeracao(svc)
 	handler := report.NewHandler(svc)
 	a.route(func(_ *gin.Engine, api *gin.RouterGroup) {
-		report.Routes(api, handler, a.authMiddleware, a.requireVerified)
+		report.Routes(api, handler, a.authMiddleware)
 	})
 }
 

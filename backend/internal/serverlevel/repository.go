@@ -8,7 +8,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// O teto diário, a conta real e as fontes contadas por trigger ficam no banco
+// O teto diário, quem conta e as fontes contadas por trigger ficam no banco
 // (migration 000150): tudo passa pelo server_level_add.
 
 // recentWindow: o sync relê o que mudou nesse tempo (bem mais que o flush, para
@@ -30,7 +30,7 @@ type levelRow struct {
 	level    *int
 }
 
-// AddAll soma, numa escrita só, o xp de cada grant (teto diário e conta real
+// AddAll soma, numa escrita só, o xp de cada grant (teto diário e quem conta
 // no banco, em server_level_add). Servidor ou pessoa que sumiu no meio da call
 // é pulado, para não derrubar o lote.
 func (r *Repository) AddAll(ctx context.Context, grants []grant) error {
@@ -61,8 +61,8 @@ func grantColumns(grants []grant) (servers, users, sources []string, xps []int64
 	return servers, users, sources, xps
 }
 
-// GrantNewMembers dá o XP de membro novo a quem é conta real e ainda não
-// rendeu (entrou agora ou virou conta real depois). Uma vez por pessoa por
+// GrantNewMembers dá o XP de membro novo a quem ainda não
+// rendeu (entrou agora). Uma vez por pessoa por
 // servidor.
 func (r *Repository) GrantNewMembers(ctx context.Context) error {
 	_, err := r.db.Exec(ctx, `

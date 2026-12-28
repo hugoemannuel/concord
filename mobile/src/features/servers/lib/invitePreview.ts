@@ -20,8 +20,5 @@ export function inviteErrorMessage(err: unknown): string {
   const code = (err as { code?: unknown } | null)?.code
   if (status === 404) return GONE_MESSAGES[String(code)] ?? 'Este convite é inválido ou expirou.'
   if (status === 403 && code === 'banned') return 'Você foi banido deste servidor.'
-  if (status === 403 && code === 'email_not_verified') {
-    return 'Confirme seu e-mail para entrar no servidor.'
-  }
   return commonMessage(status) ?? 'Não foi possível abrir o convite.'
 }

@@ -12,7 +12,7 @@ export interface ApoioRankEntry {
 }
 
 /** Motivo de não poder apoiar ("" = pode). */
-export type ApoioBlocked = '' | 'email' | 'guest' | 'bot'
+export type ApoioBlocked = '' | 'guest' | 'bot'
 
 export interface ApoioView {
   open: boolean

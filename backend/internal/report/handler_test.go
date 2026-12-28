@@ -21,8 +21,7 @@ func setupHandlerRouter(svc *Service, actorID string) *gin.Engine {
 		c.Set("userID", actorID)
 		c.Next()
 	}
-	verify := func(c *gin.Context) { c.Next() }
-	Routes(api, NewHandler(svc), auth, verify)
+	Routes(api, NewHandler(svc), auth)
 	return r
 }
 

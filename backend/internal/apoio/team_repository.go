@@ -9,7 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Supporters: cada conta real com doação aprovada na campanha (até until, se
+// Supporters: cada pessoa com doação aprovada na campanha (até until, se
 // dado): soma, quantos Pix, o primeiro e o último pagamento. Para o time.
 func (r *Repository) Supporters(ctx context.Context, campaign string, until *time.Time) ([]Supporter, error) {
 	rows, err := r.db.Query(ctx, `
@@ -17,7 +17,7 @@ func (r *Repository) Supporters(ctx context.Context, campaign string, until *tim
 		       SUM(d.valor_centavos)::int, COUNT(*)::int, MIN(d.pago_em), MAX(d.pago_em), NOT `+rankprivacy.Column("u")+`
 		FROM apoio_doacoes d JOIN users u ON u.id = d.user_id
 		WHERE d.campanha = $1 AND d.status = 'approved' AND d.pago_em IS NOT NULL
-		  AND ($2::timestamptz IS NULL OR d.pago_em <= $2) AND `+contaReal+`
+		  AND ($2::timestamptz IS NULL OR d.pago_em <= $2) AND `+podeApoiar+`
 		GROUP BY u.id
 		ORDER BY SUM(d.valor_centavos) DESC, MAX(d.pago_em)
 		LIMIT $3`, campaign, until, supportersLimit)

@@ -79,14 +79,10 @@ describe('confirmação do convite', () => {
     expect(html).not.toContain('Aceitar como')
   })
 
-  it('e-mail sem confirmar: pede para confirmar', () => {
+  it('e-mail sem confirmar não impede de entrar', () => {
     state.me = { ...state.me, email_verified: false }
-    state.join = { notice: 'Enviamos um novo e-mail.' }
     const html = render()
-    expect(html).toContain('Confirme seu e-mail (a@ex.com)')
-    expect(html).toContain('Reenviar e-mail')
-    expect(html).toContain('Enviamos um novo e-mail.')
-    state.join = { checking: true }
-    expect(render()).toContain('Conferindo...')
+    expect(html).toContain('Aceitar como Ana')
+    expect(html).not.toContain('Confirme seu e-mail')
   })
 })

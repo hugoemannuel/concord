@@ -35,7 +35,7 @@ export function EmailVerifyBanner() {
   return (
     <View accessibilityRole="alert" style={styles.banner}>
       <View style={styles.texts}>
-        <Text style={styles.text}>{message ?? `Confirme seu e-mail (${user.email}) para liberar convites e entrada em servidores.`}</Text>
+        <Text style={styles.text}>{message ?? `Confirme seu e-mail (${user.email}): é por ele que você recupera a conta se esquecer a senha.`}</Text>
         {status !== 'sent' ? (
           <Pressable accessibilityRole="button" disabled={status === 'sending'} onPress={() => void resend(user.email)} style={styles.resend}>
             <Text style={styles.resendText}>{status === 'sending' ? 'Enviando…' : 'Reenviar e-mail'}</Text>

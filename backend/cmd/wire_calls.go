@@ -39,7 +39,7 @@ func (a *app) wireCalls() {
 	a.callService.SetFriendChecker(a.friendshipService)
 	a.callService.SetMemberChecker(a.serverService)
 	a.callService.SetPlaceSources(a.channelService, a.serverService)
-	a.callService.SetInvitePoster(callInviteDM{conversations: a.conversationService, messages: a.messageService})
+	a.callService.SetInvitePoster(callInviteDM{friends: a.friendshipService, conversations: a.conversationService, messages: a.messageService})
 	a.wireGroupCalls()
 	// AFK: XP de voz e badges de call param depois de 10 min sem falar.
 	a.callAFK = call.NewAFK(a.callService, time.Now)

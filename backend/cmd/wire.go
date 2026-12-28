@@ -23,6 +23,7 @@ import (
 	"gin-quickstart/backend/internal/message"
 	"gin-quickstart/backend/internal/moderacao"
 	"gin-quickstart/backend/internal/music"
+	"gin-quickstart/backend/internal/oficial"
 	"gin-quickstart/backend/internal/permission"
 	"gin-quickstart/backend/internal/platform/bodylimit"
 	"gin-quickstart/backend/internal/platform/livekit"
@@ -60,8 +61,7 @@ type app struct {
 	authService    *auth.Service
 	authMiddleware gin.HandlerFunc
 	// memberOrGuest: rotas da call, que o visitante sem conta também usa.
-	memberOrGuest   gin.HandlerFunc
-	requireVerified gin.HandlerFunc
+	memberOrGuest gin.HandlerFunc
 	// apiCredentials: tokens da API pública (wireAPI).
 	apiCredentials *apicredential.Service
 	// bots e botAccess: os bots da comunidade e o que cada um lê (wireBots).
@@ -90,6 +90,8 @@ type app struct {
 	serverService     *server.Service
 	moderationService *server.Moderation
 	nicknameService   *server.Nicknames
+	// oficial: o servidor em que toda conta nasce (wireOficial).
+	oficial *oficial.Service
 
 	friendshipService *friendship.Service
 	// rankListeners: ranks que querem saber quando alguém troca "aparecer nos
@@ -187,6 +189,7 @@ func wire(ctx context.Context, db *pgxpool.Pool) *app {
 	a.wireLinkPreviews()
 	a.wireInviteLinks()
 	a.wireBoasVindas()
+	a.wireOficial()
 	a.wireServerProfile()
 	a.wireRoleIcons()
 	a.wirePush()

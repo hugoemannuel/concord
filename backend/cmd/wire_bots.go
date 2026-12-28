@@ -36,6 +36,6 @@ func (a *app) wireBots() {
 
 	handler := botapp.NewHandler(a.bots, botapp.NewListings(a.bots, repository), installer, a.profileHandler)
 	a.route(func(_ *gin.Engine, api *gin.RouterGroup) {
-		botapp.Routes(api, handler, a.authMiddleware, a.requireVerified)
+		botapp.Routes(api, handler, a.authMiddleware)
 	})
 }

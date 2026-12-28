@@ -7,7 +7,7 @@ import (
 )
 
 // optionalAuth: põe o userID de quem está logado sem recusar anônimos (prévia do convite).
-func ServerRoutes(router *gin.RouterGroup, handler *Handler, authMiddleware, requireVerified, optionalAuth gin.HandlerFunc) {
+func ServerRoutes(router *gin.RouterGroup, handler *Handler, authMiddleware, optionalAuth gin.HandlerFunc) {
 	servers := router.Group("/servers")
 	servers.Use(authMiddleware)
 	{
@@ -20,7 +20,7 @@ func ServerRoutes(router *gin.RouterGroup, handler *Handler, authMiddleware, req
 		servers.DELETE("/:id", handler.Delete)
 		servers.POST("/:id/icon", handler.UploadIcon)
 		servers.DELETE("/:id/icon", handler.DeleteIcon)
-		servers.POST("/:id/invite", requireVerified, handler.InviteMember)
+		servers.POST("/:id/invite", handler.InviteMember)
 		servers.GET("/:id/invites", handler.ListServerInvites)
 		servers.GET("/:id/invite-code", handler.InviteCode)
 		servers.POST("/:id/invite-code/reset", handler.RotateInviteCode)
@@ -40,8 +40,8 @@ func ServerRoutes(router *gin.RouterGroup, handler *Handler, authMiddleware, req
 	{
 		invites.GET("", handler.ListInvites)
 		invites.GET("/", handler.ListInvites)
-		invites.POST("/join", requireVerified, handler.JoinByCode)
-		invites.POST("/:id/accept", requireVerified, handler.AcceptInvite)
+		invites.POST("/join", handler.JoinByCode)
+		invites.POST("/:id/accept", handler.AcceptInvite)
 		invites.POST("/:id/decline", handler.DeclineInvite)
 	}
 

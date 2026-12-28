@@ -33,11 +33,10 @@ func newTestRouter(t *testing.T) (*gin.Engine, *fakeStore) {
 		c.Set("userID", c.GetHeader("X-User"))
 		c.Next()
 	}
-	pass := func(c *gin.Context) { c.Next() }
 	r := gin.New()
 	// Registrar as rotas já prova que não há conflito entre elas (o gin entra
 	// em pânico no registro).
-	ProposalRoutes(r.Group("/api"), h, auth, pass)
+	ProposalRoutes(r.Group("/api"), h, auth)
 	return r, st
 }
 

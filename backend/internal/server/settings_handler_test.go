@@ -88,7 +88,7 @@ func settingsRequest(t *testing.T, h *Handler, actor, method, path, body string)
 		c.Next()
 	}
 	next := func(c *gin.Context) { c.Next() }
-	ServerRoutes(router.Group("/api"), h, auth, next, next)
+	ServerRoutes(router.Group("/api"), h, auth, next)
 	req := httptest.NewRequest(method, "/api"+path, strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
