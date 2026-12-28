@@ -12,7 +12,8 @@ const OPTIONS: { icon: keyof typeof Ionicons.glyphMap; label: string; pick: () =
 ]
 
 interface AttachMenuProps {
-  onPicked: (files: PickedFile[]) => void
+  /** Arquivos escolhidos; sem isso (não pode mandar arquivos), as opções de anexo somem. */
+  onPicked?: (files: PickedFile[]) => void
   onClose: () => void
   /** Criar enquete (o botão de enquete do campo, no desktop). */
   onPoll?: () => void
@@ -25,7 +26,7 @@ export function AttachMenu({ onPicked, onClose, onPoll, onSchedule }: AttachMenu
   async function choose(pick: () => Promise<PickedFile[]>): Promise<void> {
     onClose()
     try {
-      onPicked(await pick())
+      onPicked?.(await pick())
     } catch {
       // seletor indisponível ou fechado de forma anormal: nada a anexar
     }
@@ -38,7 +39,7 @@ export function AttachMenu({ onPicked, onClose, onPoll, onSchedule }: AttachMenu
 
   return (
     <Sheet closeLabel="Fechar menu de anexos" onClose={onClose} style={styles.sheet}>
-      {OPTIONS.map((o) => (
+      {(onPicked ? OPTIONS : []).map((o) => (
         <Pressable key={o.label} accessibilityRole="button" accessibilityLabel={o.label} onPress={() => void choose(o.pick)} style={styles.row}>
           <Ionicons name={o.icon} size={22} color={colors.textBrand} />
           <Text style={styles.label}>{o.label}</Text>

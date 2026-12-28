@@ -72,7 +72,7 @@ export function PostFormScreen({ channelId, forumName, serverId, onCreated, onBa
           />
           <MentionSuggestions items={composer.suggestions} onPick={pickMention} />
         </View>
-        <ComposerAttachments drafts={attachments.drafts} onRemove={attachments.remove} />
+        <ComposerAttachments drafts={attachments.drafts} onRemove={attachments.remove} onRetry={attachments.retry} />
         {attachments.errors.map((error) => (
           <Banner key={error} message={error} />
         ))}

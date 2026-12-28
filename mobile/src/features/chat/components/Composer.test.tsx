@@ -1,10 +1,13 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { useNetworkStore } from '../../../shared/store/networkStore'
 import type { SendOutcome } from '../hooks/useRoomMessages'
 import { uploadAttachment } from '../api/upload'
 import { pickDocuments, pickFromCamera, pickFromGallery } from '../lib/pickFiles'
 import { useToastStore } from '../../../shared/store/toastStore'
 import { createScheduled } from '../../agenda/api/agenda'
+import { OPEN_ACCESS } from '../lib/writeAccess'
+import { textDrafts } from '../store/drafts'
+import { slowmodeUntil } from '../store/slowmodeStore'
 import { Composer } from './Composer'
 
 jest.mock('../../agenda/api/agenda', () => ({ createScheduled: jest.fn(), listScheduled: jest.fn().mockResolvedValue([]), listReminders: jest.fn().mockResolvedValue([]) }))
@@ -20,6 +23,7 @@ jest.mock('../hooks/useServerStickers', () => ({
 }))
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 jest.mock('../api/upload', () => ({ uploadAttachment: jest.fn() }))
+jest.mock('../lib/textFile', () => ({ messageTextFile: (text: string) => ({ uri: 'file:///message.txt', name: 'message.txt', mimeType: 'text/plain', size: text.length }) }))
 jest.mock('../lib/pickFiles', () => ({ pickDocuments: jest.fn(), pickFromGallery: jest.fn(), pickFromCamera: jest.fn() }))
 jest.mock('../store/mediaToken', () => ({ ensureMediaToken: jest.fn().mockResolvedValue('tk'), invalidateMediaToken: jest.fn() }))
 
@@ -30,7 +34,12 @@ const setup = (onSend: (t: string) => Promise<SendOutcome>, forbiddenNotice: str
   render(<Composer label="Mensagem para #geral" room="channel:c1" onSend={onSend} forbiddenNotice={forbiddenNotice ?? undefined} />)
 
 describe('Composer', () => {
-  beforeEach(() => useNetworkStore.setState({ online: true }))
+  beforeEach(() => {
+    useNetworkStore.setState({ online: true })
+    useToastStore.setState({ current: null })
+    textDrafts.store.getState().clear()
+    slowmodeUntil.store.getState().clear()
+  })
 
   it('modo lento: avisa quanto falta e o texto fica no campo', async () => {
     await setup(jest.fn().mockResolvedValue({ slowmode: 12 }))
@@ -103,11 +112,11 @@ describe('Composer', () => {
     expect(screen.getByRole('button', { name: 'Enviar' })).toBeEnabled()
   })
 
-  it('anexo recusado (tipo) mostra o motivo; câmera cancelada não anexa nada', async () => {
-    jest.mocked(pickDocuments).mockResolvedValue([{ ...picked, name: 'x.exe', mimeType: 'application/octet-stream' }])
+  it('anexo grande demais mostra o motivo; câmera cancelada não anexa nada', async () => {
+    jest.mocked(pickDocuments).mockResolvedValue([{ ...picked, name: 'x.zip', size: 30 * 1024 * 1024 }])
     await setup(jest.fn())
     await attach('Arquivos')
-    expect(await screen.findByText(/não é um tipo aceito/)).toBeOnTheScreen()
+    expect(await screen.findByText('"x.zip" tem mais de 25 MB.')).toBeOnTheScreen()
     jest.mocked(pickFromCamera).mockResolvedValue([])
     await attach('Câmera')
     expect(screen.queryByRole('progressbar')).toBeNull()
@@ -130,15 +139,26 @@ describe('Composer', () => {
     expect(screen.queryByRole('tablist')).toBeNull()
   })
 
-  it('seletor: escolher um GIF envia na hora com a URL e as medidas', async () => {
+  it('seletor: emoji entra onde está o cursor, não no fim', async () => {
+    await setup(jest.fn())
+    await type('oi gente')
+    await fireEvent(screen.getByLabelText('Mensagem para #geral'), 'selectionChange', { nativeEvent: { selection: { start: 2, end: 2 } } })
+    await openPicker()
+    await fireEvent.press(await screen.findByRole('button', { name: 'Joinha' }))
+    expect(screen.getByLabelText('Mensagem para #geral').props.value).toBe('oi👍 gente')
+  })
+
+  it('seletor: escolher um GIF envia na hora com a URL, as medidas e o texto do campo, que sai junto', async () => {
     const onSend = jest.fn().mockResolvedValue('ok')
     await setup(onSend)
+    await type('olha isso')
     await openPicker()
     await fireEvent.press(await screen.findByRole('tab', { name: /GIFs/ }))
     await fireEvent.press(screen.getByRole('button', { name: 'gatinho' }))
     await waitFor(() =>
-      expect(onSend).toHaveBeenCalledWith('', { gifUrl: 'https://g/u.gif', gifMetadata: { width: 200, height: 100, preview_url: 'https://g/p.gif' } })
+      expect(onSend).toHaveBeenCalledWith('olha isso', { gifUrl: 'https://g/u.gif', gifMetadata: { width: 200, height: 100, preview_url: 'https://g/p.gif' } })
     )
+    await waitFor(() => expect(screen.getByLabelText('Mensagem para #geral').props.value).toBe(''))
   })
 
   it('seletor: figurinha do servidor envia o id', async () => {
@@ -157,12 +177,14 @@ describe('Composer', () => {
     expect(screen.getByText('Figurinhas ficam disponíveis em canais de servidores.')).toBeOnTheScreen()
   })
 
-  it('seletor: falha ao enviar o GIF mostra o aviso', async () => {
+  it('seletor: falha ao enviar o GIF mostra o aviso e o texto continua no campo', async () => {
     await setup(jest.fn().mockResolvedValue('error'))
+    await type('olha isso')
     await openPicker()
     await fireEvent.press(await screen.findByRole('tab', { name: /GIFs/ }))
     await fireEvent.press(screen.getByRole('button', { name: 'gatinho' }))
-    expect(await screen.findByText('Não foi possível enviar. Tente de novo.')).toBeOnTheScreen()
+    expect(await screen.findByText('Não foi possível enviar o GIF.')).toBeOnTheScreen()
+    expect(screen.getByLabelText('Mensagem para #geral').props.value).toBe('olha isso')
   })
 
   it('enviar chama onSend com o texto e limpa o campo', async () => {
@@ -214,20 +236,46 @@ describe('Composer', () => {
     expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled()
   })
 
-  it('durante o envio o botão fica desativado (sem envio duplo)', async () => {
+  it('o campo libera na hora: o que for digitado durante o envio não some quando a resposta chega', async () => {
     let finish: (o: SendOutcome) => void = () => {}
     const onSend = jest.fn().mockReturnValue(new Promise((r) => (finish = r)))
     await setup(onSend)
     await type('oi')
-    const pressing = press()
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled())
-    finish('ok')
-    await pressing
+    await press()
+    expect(screen.getByLabelText('Mensagem para #geral').props.value).toBe('')
+    await type('tudo bem?')
+    await act(async () => finish('ok'))
+    expect(screen.getByLabelText('Mensagem para #geral').props.value).toBe('tudo bem?')
     expect(onSend).toHaveBeenCalledTimes(1)
   })
 
+  it('falhou e já havia texto novo: ele fica, e o aviso oferece restaurar o que falhou', async () => {
+    let finish: (o: SendOutcome) => void = () => {}
+    await setup(jest.fn().mockReturnValue(new Promise((r) => (finish = r))))
+    await type('oi gente')
+    await press()
+    await type('e aí')
+    await act(async () => finish('error'))
+    expect(screen.getByLabelText('Mensagem para #geral').props.value).toBe('e aí')
+    const { action } = useToastStore.getState().current!
+    expect(action?.label).toBe('Restaurar')
+    await act(async () => action?.run())
+    expect(screen.getByLabelText('Mensagem para #geral').props.value).toBe('oi gente e aí')
+  })
+
+  it('saiu do chat antes da resposta: o texto que falhou espera no rascunho e o aviso aparece', async () => {
+    let finish: (o: SendOutcome) => void = () => {}
+    const view = await setup(jest.fn().mockReturnValue(new Promise((r) => (finish = r))))
+    await type('oi')
+    await press()
+    await view.unmount()
+    await act(async () => finish('forbidden'))
+    expect(useToastStore.getState().current).toMatchObject({ text: FORBIDDEN, tone: 'error' })
+    expect(textDrafts.get('channel:c1')).toBe('oi')
+  })
+
   it('editando: o texto da mensagem entra no campo, o botão salva e o rascunho volta no fim', async () => {
-    const onSubmitEdit = jest.fn().mockResolvedValue('ok')
+    const onSubmitEdit = jest.fn().mockResolvedValue(null)
     const props = { label: 'Mensagem para #geral', room: 'channel:c1', onSend: jest.fn(), onCancelContext: jest.fn(), onSubmitEdit }
     const view = await render(<Composer {...props} />)
     await type('rascunho')
@@ -243,12 +291,12 @@ describe('Composer', () => {
   })
 
   it('edição que falha avisa e o texto fica', async () => {
-    const onSubmitEdit = jest.fn().mockResolvedValue('failed')
+    const onSubmitEdit = jest.fn().mockResolvedValue('Essa mensagem não existe mais.')
     await render(
       <Composer label="Mensagem para #geral" room="channel:c1" onSend={jest.fn()} context={{ kind: 'edit', messageId: 'm1' }} onCancelContext={jest.fn()} editing={{ id: 'm1', content: 'oi' }} onSubmitEdit={onSubmitEdit} />
     )
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar edição' }))
-    expect(await screen.findByText('Falha ao editar a mensagem.')).toBeOnTheScreen()
+    expect(await screen.findByText('Essa mensagem não existe mais.')).toBeOnTheScreen()
   })
 
   it('respondendo: a barra mostra para quem e o X cancela', async () => {
@@ -286,6 +334,53 @@ describe('Composer', () => {
     await fireEvent.press(screen.getByLabelText('Mencionar @Mods'))
     await press()
     expect(onSend).toHaveBeenCalledWith('oi @ana @mods ', { mentionRoleIds: ['r1'] })
+  })
+
+  describe('o que dá para escrever', () => {
+    const withAccess = (over: Partial<typeof OPEN_ACCESS>, more = {}) =>
+      render(<Composer label="Mensagem para #geral" room="channel:c1" onSend={jest.fn().mockResolvedValue('ok')} access={{ ...OPEN_ACCESS, ...over }} {...more} />)
+
+    it('sem poder escrever, o aviso fica no lugar do campo; editar a própria mensagem continua valendo', async () => {
+      const view = await withAccess({ disabledReason: FORBIDDEN })
+      expect(screen.getByText(FORBIDDEN)).toBeOnTheScreen()
+      expect(screen.queryByLabelText('Mensagem para #geral')).toBeNull()
+      await view.unmount()
+      await withAccess({ disabledReason: FORBIDDEN }, { editing: { id: 'm1', content: 'oi' } })
+      expect(screen.getByLabelText('Mensagem para #geral').props.value).toBe('oi')
+    })
+
+    it('sem poder mandar arquivos: nem microfone nem as opções de anexo', async () => {
+      await withAccess({ canAttach: false }, { onCreatePoll: jest.fn() })
+      expect(screen.queryByRole('button', { name: 'Gravar áudio' })).toBeNull()
+      expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled()
+      await fireEvent.press(screen.getByRole('button', { name: 'Anexar arquivo' }))
+      expect(screen.getByRole('button', { name: 'Criar enquete' })).toBeOnTheScreen()
+      expect(screen.queryByRole('button', { name: 'Fotos e vídeos' })).toBeNull()
+    })
+
+    it('modo lento: a faixa conta e o Enviar espera a vez', async () => {
+      await withAccess({ slowmode: { seconds: 30, exempt: false } })
+      expect(screen.getByText('Modo lento: 1 mensagem a cada 30 s')).toBeOnTheScreen()
+      await type('oi')
+      expect(screen.getByRole('button', { name: 'Enviar' })).toBeEnabled()
+      await act(async () => slowmodeUntil.update('channel:c1', Date.now() + 12_000))
+      expect(screen.getByText('Modo lento: aguarde 0:12')).toBeOnTheScreen()
+      expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled()
+    })
+  })
+
+  it('texto colado que não cabe vira message.txt; passando do limite aos poucos, conta e não envia', async () => {
+    jest.mocked(uploadAttachment).mockResolvedValue(uploaded as never)
+    await setup(jest.fn())
+    await type('veja: ')
+    await type(`veja: ${'a'.repeat(4001)}`)
+    expect(screen.getByText('message.txt')).toBeOnTheScreen()
+    expect(screen.getByLabelText('Mensagem para #geral').props.value).toBe('veja: ')
+    await type('a'.repeat(4000))
+    expect(screen.getByText('4000/4000')).toBeOnTheScreen()
+    await type('a'.repeat(4001))
+    expect(screen.getByText('4001/4000')).toBeOnTheScreen()
+    expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled()
   })
 
   describe('Enviar depois', () => {

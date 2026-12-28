@@ -44,9 +44,12 @@ describe('anexos a enviar', () => {
     expect(classifyFile(file({ name: 'voz.m4a', mimeType: '' }))).toEqual({ ok: true, kind: 'audio' })
     expect(classifyFile(file({ name: 'v.mp4', mimeType: 'video/mp4' }))).toEqual({ ok: true, kind: 'video' })
   })
-  it('recusa tipo desconhecido, vazio e maior que 25 MB', () => {
-    expect(classifyFile(file({ name: 'x.exe', mimeType: 'application/x-msdownload' }))).toMatchObject({ ok: false })
-    expect(classifyFile(file({ name: 'semextensao', mimeType: '' }))).toMatchObject({ ok: false })
+  it('qualquer outro tipo vai como arquivo', () => {
+    expect(classifyFile(file({ name: 'nota.pdf', mimeType: 'application/pdf' }))).toEqual({ ok: true, kind: 'file' })
+    expect(classifyFile(file({ name: 'x.exe', mimeType: 'application/x-msdownload' }))).toEqual({ ok: true, kind: 'file' })
+    expect(classifyFile(file({ name: 'semextensao', mimeType: '' }))).toEqual({ ok: true, kind: 'file' })
+  })
+  it('recusa vazio e maior que 25 MB', () => {
     expect(classifyFile(file({ size: 0 }))).toMatchObject({ ok: false, error: '"a.png" está vazio.' })
     expect(classifyFile(file({ size: 26 * 1024 * 1024 }))).toMatchObject({ ok: false, error: '"a.png" tem mais de 25 MB.' })
   })

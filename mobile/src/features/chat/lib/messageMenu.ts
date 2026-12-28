@@ -3,6 +3,7 @@ import { isSystemBot } from '../../music/lib/bots'
 import type { Message } from '../api/messages'
 import type { ChatPermissions } from './chatPermissions'
 import { canForward } from './forwardDestinations'
+import { canEditMessage } from './messageEdit'
 
 // Cópia adaptada de features/chat/lib/messageMenu e messageEdit do desktop: os itens do menu da mensagem (no
 // celular, a folha que sobe ao segurar o dedo), em grupos como no Discord, só com o que a pessoa pode fazer.
@@ -40,12 +41,6 @@ export interface MessageMenuContext {
   isFavorite: boolean
   /** Já tem lembrete marcado. */
   hasReminder?: boolean
-}
-
-/** Só a própria mensagem comum: sistema, encaminhada (o texto é da original) e figurinha sem texto ficam de fora. */
-export function canEditMessage(message: Message, meId: string | undefined): boolean {
-  if (!meId || message.author_id !== meId || message.system_kind || message.forwarded_from) return false
-  return !((message.sticker_id || message.sticker) && !message.content)
 }
 
 /** Pode excluir: a sua (fora dos canais de sistema) ou a dos outros com moderação. */
