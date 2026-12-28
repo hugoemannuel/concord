@@ -19,7 +19,8 @@ export function useCallLifecycle(): void {
   const movedTo = useCallSessionStore((s) => s.movedTo)
   const muted = useVoiceControlsStore((s) => s.muted)
   const deafened = useVoiceControlsStore((s) => s.deafened)
-  const myVoice = useParticipantsStore((s) => (meId ? s.voice[meId] : undefined))
+  const serverMuted = useParticipantsStore((s) => (meId ? s.voice[meId]?.serverMuted : undefined))
+  const serverDeafened = useParticipantsStore((s) => (meId ? s.voice[meId]?.serverDeafened : undefined))
 
   useEffect(() => {
     if (phase === 'connecting' && callId) void callController.connectIfNeeded()
@@ -27,7 +28,7 @@ export function useCallLifecycle(): void {
 
   useEffect(() => {
     void callController.applyAudio()
-  }, [muted, deafened, myVoice])
+  }, [muted, deafened, serverMuted, serverDeafened])
 
   useEffect(() => {
     if (movedTo) void callController.followMove()
