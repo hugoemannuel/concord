@@ -57,7 +57,7 @@ function RoleIcon({
     >
       {role.icon_url ? (
         <img
-          src={serverIconSrc(role.icon_url)}
+          src={serverIconSrc(role.icon_url, true)}
           alt=""
           width={18}
           height={18}

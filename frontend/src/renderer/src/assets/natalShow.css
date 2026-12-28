@@ -328,6 +328,20 @@
   );
   animation-name: natal-gift-toss;
   animation-fill-mode: both;
+  /* Quem recebe o clique é o desenho, que só existe depois do arremesso. */
+  pointer-events: none;
+}
+
+/* À parte, num instante: `visibility` não roda na placa de vídeo e, dentro do natal-gift-toss,
+   levava a queda inteira para o processador (de 5 para 150 ms por segundo, por uns 20 s). */
+.natal-gift[data-sleigh] img {
+  pointer-events: auto;
+  animation: natal-gift-appear 1ms linear var(--delay) both;
+}
+
+@keyframes natal-gift-appear {
+  from { visibility: hidden; }
+  to { visibility: visible; }
 }
 
 /* Voltando da direita, o trenó vira: a traseira (e a mão) fica à direita. */
@@ -337,12 +351,10 @@
 
 @keyframes natal-gift-toss {
   0% {
-    visibility: hidden;
     opacity: 0;
     transform: translate3d(0, 0, 0) scale(0.55) rotate(0deg);
   }
   1% {
-    visibility: visible;
     opacity: 1;
     transform: translate3d(calc(var(--toss-x) * 0.15), -0.6vh, 0) scale(0.7) rotate(calc(var(--spin) * -0.3));
     animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
@@ -359,7 +371,6 @@
     transform: translate3d(calc(var(--toss-x) + var(--sway)), 48vh, 0) rotate(calc(var(--spin) * -0.6));
   }
   100% {
-    visibility: visible;
     opacity: 1;
     transform: translate3d(var(--toss-x), calc(100vh + 90px), 0) rotate(var(--spin));
   }

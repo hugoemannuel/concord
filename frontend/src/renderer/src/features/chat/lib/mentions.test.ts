@@ -11,7 +11,8 @@ import {
   messageMentionsMe,
   sameLabels,
   mentionsUser,
-  splitMentions
+  splitMentions,
+  sameLabelsIn
 } from './mentions'
 
 describe('mentionsUser', () => {
@@ -519,5 +520,16 @@ describe('menção de cargo', () => {
     expect(messageMentionsMe(msg(ping), me, ['r2'])).toBe(true)
     // Sem o cargo pingado, o mesmo texto sou eu.
     expect(messageMentionsMe(msg({ content: '@ana' }), me, [])).toBe(true)
+  })
+})
+
+describe('sameLabelsIn', () => {
+  it('texto sem menção não depende de quem está no servidor', () => {
+    expect(sameLabelsIn('bom dia', { ana: 'Ana' }, { ana: 'Ana', bia: 'Bia' })).toBe(true)
+  })
+
+  it('com menção, um nome novo redesenha', () => {
+    expect(sameLabelsIn('oi @bia', { ana: 'Ana' }, { ana: 'Ana', bia: 'Bia' })).toBe(false)
+    expect(sameLabelsIn('oi @ana', { ana: 'Ana' }, { ana: 'Ana' })).toBe(true)
   })
 })

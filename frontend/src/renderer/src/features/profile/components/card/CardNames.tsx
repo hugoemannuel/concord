@@ -120,7 +120,7 @@ export default function CardNames({
   pronounsPlaceholder?: string
 }): React.JSX.Element {
   return (
-    <div className="mt-2">
+    <div className="name-full mt-2">
       <EditableSpot spot="name" onEdit={onEdit}>
         <NameLine profile={profile} you={you} onOpenProfile={onEdit ? undefined : onOpenProfile} />
       </EditableSpot>

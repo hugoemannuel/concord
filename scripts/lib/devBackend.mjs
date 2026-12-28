@@ -17,10 +17,10 @@ export async function freePort() {
   return port
 }
 
-/** { origin, readLog, dir, stop }: dir é uma pasta temporária do teste. */
-export async function startBackend(databaseUrl, env = {}) {
+/** { origin, readLog, dir, stop }: dir é uma pasta temporária do teste; root, o checkout a subir. */
+export async function startBackend(databaseUrl, env = {}, root = ROOT) {
   const dir = mkdtempSync(path.join(tmpdir(), 'salinha-dev-'))
-  const cwd = path.join(ROOT, 'backend')
+  const cwd = path.join(root, 'backend')
   const binary = path.join(dir, process.platform === 'win32' ? 'servidor.exe' : 'servidor')
   const built = spawnSync(GO, ['build', '-o', binary, './cmd'], { cwd, encoding: 'utf8' })
   if (built.status !== 0) throw new Error(`go build falhou:\n${built.stderr}`)

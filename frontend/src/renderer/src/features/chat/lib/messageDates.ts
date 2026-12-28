@@ -12,11 +12,24 @@ const DAY_MS = 24 * 3_600_000
 /** Folga depois da meia-noite, para o relógio já estar no dia novo. */
 const TICK_SLACK_MS = 1_000
 
+// Criar um formatador custa dezenas de vezes mais que usar, e a lista pede os mesmos para
+// cada mensagem a cada desenho: ficam guardados.
+const formatters = new Map<string, Intl.DateTimeFormat>()
+
+function formatter(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = locale + JSON.stringify(options)
+  const known = formatters.get(key)
+  if (known) return known
+  const created = new Intl.DateTimeFormat(locale, options)
+  formatters.set(key, created)
+  return created
+}
+
 /** Dia civil "AAAA-MM-DD" da data ISO no fuso; vazio se a data for inválida. */
 export function dayKey(iso: string, timeZone?: string): string {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''
-  return new Intl.DateTimeFormat('en-CA', {
+  return formatter('en-CA', {
     timeZone,
     year: 'numeric',
     month: '2-digit',
@@ -47,7 +60,7 @@ function format(
 ): string {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''
-  return new Intl.DateTimeFormat(LOCALE, { ...options, timeZone }).format(date)
+  return formatter(LOCALE, { ...options, timeZone }).format(date)
 }
 
 /** Texto do separador: "3 de novembro de 2026". */
@@ -88,7 +101,7 @@ export function messageDateTitle(iso: string, timeZone?: string): string {
 
 /** Milissegundos até a próxima meia-noite do fuso (mais 1 s de folga). */
 export function msUntilNextDay(now: Date, timeZone?: string): number {
-  const parts = new Intl.DateTimeFormat('en-GB', {
+  const parts = formatter('en-GB', {
     timeZone,
     hourCycle: 'h23',
     hour: '2-digit',

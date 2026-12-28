@@ -1,5 +1,5 @@
 import { API_BASE_URL } from '../../../shared/lib/config'
-import { profileMediaSrc } from '../../profile/lib/profileMedia'
+import { profileMediaSrc, SMALL_MEDIA_MAX } from '../../profile/lib/profileMedia'
 
 // Cores do ícone padrão do grupo (como o Discord, varia pelo id).
 const COLORS = ['#5865f2', '#3ba55c', '#faa61a', '#ed4245', '#eb459e', '#00a8fc']
@@ -23,7 +23,7 @@ function GroupIcon({
   if (iconUrl) {
     return (
       <img
-        src={profileMediaSrc(iconUrl, API_BASE_URL) ?? undefined}
+        src={profileMediaSrc(iconUrl, API_BASE_URL, { small: size <= SMALL_MEDIA_MAX }) ?? undefined}
         alt=""
         style={{ width: size, height: size }}
         className="shrink-0 rounded-full object-cover"

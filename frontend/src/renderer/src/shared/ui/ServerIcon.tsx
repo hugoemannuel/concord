@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { SMALL_MEDIA_MAX } from '../../features/profile/lib/profileMedia'
 import { serverIconSrc } from '../../features/servers/lib/serverIcon'
 
 type ServerIconSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'fill'
@@ -57,6 +58,12 @@ function boxClasses(size: ServerIconSize | number, shape: ServerIconShape, text?
   return [preset?.box, textClass && TEXT[textClass], SHAPE[shape]].filter(Boolean).join(' ')
 }
 
+/** Cabe na versão pequena da foto? No trilho (pinned) o ícone tem 48 px. */
+function isSmall(size: ServerIconSize | number, pinned: boolean): boolean {
+  if (typeof size === 'number') return size <= SMALL_MEDIA_MAX
+  return size === 'fill' ? pinned : size !== 'xl'
+}
+
 /** Ícone do servidor (foto/GIF) ou, sem ele, a inicial do nome. Um desenho só no app inteiro. */
 export default function ServerIcon({
   name,
@@ -70,7 +77,7 @@ export default function ServerIcon({
   pinned = false,
   lazy = false
 }: ServerIconProps): React.JSX.Element {
-  const src = serverIconSrc(iconUrl)
+  const src = serverIconSrc(iconUrl, isSmall(size, pinned))
   const px = typeof size === 'number' ? { width: size, height: size } : undefined
   const tone = src ? '' : fallbackClassName
   const box = `flex shrink-0 items-center justify-center overflow-hidden ${boxClasses(size, shape, text)} ${tone} ${className}`

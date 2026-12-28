@@ -3,7 +3,7 @@ import type { MentionEveryone, RoleMention } from '../api/messages'
 import { messageParts } from '../lib/linkify'
 import { parseBlocks } from '../lib/markdown/parseBlocks'
 import { plainText } from '../lib/markdown/stripMarkdown'
-import { sameLabels, type MentionLabels } from '../lib/mentions'
+import { sameLabelsIn, type MentionLabels } from '../lib/mentions'
 import { isEmojiOnly } from '../../emojis/lib/emojiToken'
 import MarkdownBlocks from './markdown/MarkdownBlocks'
 
@@ -52,10 +52,10 @@ function MessageText({
   )
 }
 
-/** Props que mudam o texto; os nomes das menções são comparados um a um. */
+/** Props que mudam o texto; os nomes das menções só contam se o texto tem uma. */
 const TEXT_PROPS = ['content', 'everyone', 'labeledLinks', 'mentionRoles'] as const
 
 export default memo(
   MessageText,
-  (a, b) => TEXT_PROPS.every((k) => a[k] === b[k]) && sameLabels(a.mentionLabels, b.mentionLabels)
+  (a, b) => TEXT_PROPS.every((k) => a[k] === b[k]) && sameLabelsIn(b.content, a.mentionLabels, b.mentionLabels)
 )

@@ -51,6 +51,20 @@ describe('Avatar com moldura', () => {
     expect(html).toMatch(/<img[^>]*loading="lazy"/)
   })
 
+  it('foto de lista vem pequena; a do cartão, inteira', () => {
+    const src = (size: number): string =>
+      renderToStaticMarkup(<Avatar name="Ana" size={size} avatarUrl="/api/profile-media/x" />)
+    expect(src(32)).toContain('/api/profile-media/x?size=96"')
+    expect(src(48)).toContain('/api/profile-media/x?size=96"')
+    expect(src(80)).toContain('/api/profile-media/x"')
+  })
+
+  it('foto GIF numa lista: só o quadro parado (o GIF inteiro só baixa com o mouse na linha)', () => {
+    const html = renderToStaticMarkup(<Avatar name="Ana" size={32} avatarUrl={gif} />)
+    expect(html).toContain('/a_d/static?size=96"')
+    expect(html).not.toContain('/a_d"')
+  })
+
   it('sem moldura não desenha nada a mais', () => {
     const html = renderToStaticMarkup(<Avatar name="Mugis" size={32} />)
     expect(html).not.toContain('data-decoration')
@@ -93,7 +107,6 @@ describe('Avatar com moldura', () => {
     )
     expect(html).toContain('/a_d/static"')
     expect(html).not.toContain('/a_d"')
-    expect(html).not.toContain('group-hover:visible')
   })
 
   it('indicador de fala (speaking) sem moldura fica em volta do avatar', () => {

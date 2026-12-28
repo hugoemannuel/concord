@@ -137,39 +137,45 @@
   }
 }
 
-/* Neve: cada floco cai em linha reta com um balanço no meio (--natal-drift);
-   só transform, para ficar no compositor. */
-.natal-flake {
+/* Neve: cada faixa tem duas janelas de altura com a mesma neve repetida e desce uma
+   janela por volta, então a emenda não aparece; no meio, um balanço (--natal-drift).
+   Só o transform das faixas anima, para ficar no compositor com poucas camadas. */
+.natal-snow-strip {
   position: absolute;
-  top: -8px;
-  border-radius: 9999px;
-  background: var(--natal-snow);
-  box-shadow: 0 0 4px rgba(255, 255, 255, 0.55);
+  inset: -100% 0 auto;
+  height: 200%;
   animation: natal-fall linear infinite;
   will-change: transform;
 }
 
+.natal-flake {
+  position: absolute;
+  border-radius: 9999px;
+  background: var(--natal-snow);
+  box-shadow: 0 0 4px rgba(255, 255, 255, 0.55);
+}
+
 @keyframes natal-fall {
   0% {
-    transform: translate3d(0, -2vh, 0);
+    transform: translate3d(0, 0, 0);
   }
   50% {
-    transform: translate3d(var(--natal-drift, 0px), 52vh, 0);
+    transform: translate3d(var(--natal-drift, 0px), 25%, 0);
   }
   100% {
-    transform: translate3d(0, 106vh, 0);
+    transform: translate3d(0, 50%, 0);
   }
 }
 
-/* Tela pequena: metade dos flocos. */
+/* Tela pequena: metade das faixas. */
 @media (max-width: 640px) {
-  .natal-flake:nth-child(n + 19) {
+  .natal-snow-strip:nth-child(n + 4) {
     display: none;
   }
 }
 
 /* Janela em segundo plano: tudo parado. */
-.natal-snow[data-paused] .natal-flake,
+.natal-snow[data-paused] .natal-snow-strip,
 .natal-lights[data-paused] .natal-bulbs {
   animation-play-state: paused;
 }

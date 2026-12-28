@@ -1,3 +1,4 @@
+import { fileTooLarge } from '../../../shared/lib/fileTooLarge'
 import * as ImagePicker from 'expo-image-picker'
 import { MAX_BANNER_BYTES, uploadEventBanner } from '../api/events'
 import { eventErrorMessage } from './eventErrors'
@@ -9,7 +10,7 @@ export type BannerPick = { ok: true; bannerId: string; uri: string } | { ok: fal
 /** Por que a imagem não serve de banner (null = serve). O servidor confere de novo pelos bytes. */
 export function bannerImageError(file: { mimeType: string; size?: number }): string | null {
   if (!ACCEPTED.includes(file.mimeType)) return 'Use uma imagem PNG, JPEG ou WEBP.'
-  return (file.size ?? 0) > MAX_BANNER_BYTES ? 'A imagem pode ter até 10 MB.' : null
+  return (file.size ?? 0) > MAX_BANNER_BYTES ? fileTooLarge(MAX_BANNER_BYTES, 'essa imagem', file.size) : null
 }
 
 /** Abre a galeria e já envia o banner; null se a pessoa desistiu. */

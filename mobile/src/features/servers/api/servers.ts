@@ -1,5 +1,7 @@
+import { fileTooLarge } from '../../../shared/lib/fileTooLarge'
 import { request } from '../../../shared/api/client'
 import { uploadFile, type UploadFile } from '../../../shared/api/upload'
+import { MAX_PROFILE_IMAGE_BYTES } from '../../profile/lib/profileValidation'
 
 export interface Server {
   id: string
@@ -50,7 +52,7 @@ export function updateServer(serverId: string, input: { name: string }): Promise
 }
 
 const ICON_ERRORS: Record<number, string> = {
-  413: 'A imagem pode ter até 10 MB.',
+  413: fileTooLarge(MAX_PROFILE_IMAGE_BYTES),
   415: 'Use uma imagem PNG, JPG, GIF ou WebP.',
   507: 'O servidor está sem espaço agora. Tente mais tarde.'
 }

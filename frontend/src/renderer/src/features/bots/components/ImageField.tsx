@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { API_BASE_URL } from '../../../shared/lib/config'
-import { showToast } from '../../../shared/store/toastStore'
+import { LONG_TOAST_MS, showToast } from '../../../shared/store/toastStore'
 import Button from '../../../shared/ui/Button'
 import { ImageAddIcon } from '../../../shared/ui/icons'
 import { profileMediaSrc } from '../../profile/lib/profileMedia'
@@ -33,7 +33,7 @@ export default function ImageField({
   const pick = (file: File | undefined): void => {
     if (!file) return
     const error = imageFileError(file)
-    if (error) showToast.error(error)
+    if (error) showToast.error(error, LONG_TOAST_MS)
     else setCropping({ file, src: URL.createObjectURL(file) })
   }
   const endCrop = (): void => {

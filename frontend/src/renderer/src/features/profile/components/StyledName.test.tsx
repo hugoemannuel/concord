@@ -57,6 +57,8 @@ describe('StyledName', () => {
       />
     )
     expect(html).toContain('class="font-bold name-rainbow"')
+    // A cópia que aparece e some por cima, no lugar de redesenhar o nome a cada quadro.
+    expect(html).toContain('data-text="Mugis"')
   })
   it('glitch leva o texto em data-text (cópia desenhada pelo CSS)', () => {
     const html = renderToStaticMarkup(
@@ -78,6 +80,7 @@ describe('StyledName', () => {
       <StyledName name="Mugis" style={{ font: 'default', effect: 'typewriter', colors: [] }} />
     )
     expect(html).toContain('--name-steps:5')
+    expect(html).toContain('<span class="name-type-window"><span>Mugis</span></span>')
   })
   it('fonte própria deixa espaço no fim do nome (a última letra não é cortada pelo truncate)', () => {
     const html = renderToStaticMarkup(

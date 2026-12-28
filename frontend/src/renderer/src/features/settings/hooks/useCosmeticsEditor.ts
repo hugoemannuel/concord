@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useAuthStore, type User } from '../../auth/store/authStore'
 import { commitMe } from '../../auth/store/accountActions'
-import { showToast } from '../../../shared/store/toastStore'
+import { LONG_TOAST_MS, showToast } from '../../../shared/store/toastStore'
 import {
   deleteCosmetic,
   setNameplateMode,
@@ -93,7 +93,7 @@ export function useCosmeticsEditor(
     if (!file) return
     const error = imageFileError(file)
     if (error) {
-      showToast.error(error)
+      showToast.error(error, LONG_TOAST_MS)
       return
     }
     setCropping({ file, kind, src: URL.createObjectURL(file) })

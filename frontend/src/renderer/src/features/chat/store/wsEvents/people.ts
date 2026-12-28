@@ -1,13 +1,16 @@
 // Pessoas: presença, perfil atualizado e amizades.
 import type { PublicProfile } from '../../../profile/api/users'
-import type { WsHandler } from './context'
+import type { ChatWsContext, WsHandler } from './context'
 import { ping } from './alerts'
 import { memberLookWith } from '../../../memberProfiles/lib/memberProfile'
 import { useProfileStore } from '../../../profile/store/profileStore'
+import { sessionGuard } from '../../../auth/lib/sessionGuard'
 import { useAuthStore } from '../../../auth/store/authStore'
 import { useServerStore } from '../../../servers/store/serverStore'
 import { useFriendStore } from '../../../friends/store/friendStore'
-import { presenceStatusOf } from '../../../friends/lib/presenceStatus'
+import { presenceStatusOf, type PresenceStatus } from '../../../friends/lib/presenceStatus'
+import { createBurst } from '../../lib/burst'
+import { withPresence } from '../../lib/presenceMaps'
 import { friendRequestNotification } from '../../../notifications/lib/notifications'
 import { showToast } from '../../../../shared/store/toastStore'
 
@@ -71,13 +74,16 @@ export function applyUserUpdate(profile: PublicProfile): void {
   applyToFriends(profile, look)
 }
 
+const PRESENCE_BURST_MS = 250
+/** O contexto do último aviso (é sempre o mesmo store) e se a sessão dele ainda vale. */
+let presenceTo: { ctx: ChatWsContext; sameSession: () => boolean } | null = null
+const pushPresence = createBurst<PresenceStatus>((news) => {
+  if (presenceTo?.sameSession()) presenceTo.ctx.set((state) => withPresence(state, news))
+}, PRESENCE_BURST_MS)
+
 const handlePresence: WsHandler = (payload, ctx) => {
-  const userId = payload.user_id as string
-  const status = presenceStatusOf(payload.status, Boolean(payload.online))
-  ctx.set((state) => ({
-    presence: { ...state.presence, [userId]: status !== 'offline' },
-    statuses: { ...state.statuses, [userId]: status }
-  }))
+  presenceTo = { ctx, sameSession: sessionGuard() }
+  pushPresence(payload.user_id as string, presenceStatusOf(payload.status, Boolean(payload.online)))
 }
 
 // Alguém mudou nome/foto/banner/bio: atualiza onde a pessoa aparece.

@@ -44,7 +44,7 @@ describe('ScreenWatchersOverlay', () => {
     expect(html).toContain('User 1')
   })
 
-  it('GIF do espectador fica no quadro parado e anima com o mouse em cima', () => {
+  it('GIF do espectador fica no quadro parado (só é baixado com o mouse em cima)', () => {
     const gif = '/api/profile-media/a_22222222-2222-2222-2222-222222222222'
     const watchers: CallUserInfo[] = [
       { id: 'u1', username: 'alice', display_name: 'Alice', avatar_url: gif }
@@ -52,7 +52,7 @@ describe('ScreenWatchersOverlay', () => {
 
     const html = renderToStaticMarkup(<ScreenWatchersOverlay watchers={watchers} />)
 
-    expect(html).toContain(`${gif}/static"`)
-    expect(html).toContain('group-hover:visible')
+    expect(html).toContain(`${gif}/static?size=96"`)
+    expect(html).not.toContain(`${gif}"`)
   })
 })
