@@ -2,7 +2,7 @@
 import { create } from 'zustand'
 import { fetchPendingCounts } from '../api/joinRequests'
 
-/** Quantos pedidos de entrada esperam em cada servidor que eu gerencio (selos fora das configurações). */
+/** Quantos pedidos de entrada esperam em cada servidor que eu administro (selos fora das configurações). */
 interface PendingCountsState {
   counts: Record<string, number>
   load: () => Promise<void>

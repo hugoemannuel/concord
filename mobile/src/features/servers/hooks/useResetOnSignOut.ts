@@ -15,6 +15,7 @@ import { useFriendsStore } from '../../friends/store/friendsStore'
 import { usePresenceStore } from '../../friends/store/presenceStore'
 import { usePalpitesStore } from '../../palpites/store/palpitesStore'
 import { resetGameAccounts } from '../../jogos/store/contasDeJogo'
+import { useJoinRequestsStore } from '../../joinrequests/store/joinRequestsStore'
 import { usePendingCountsStore } from '../../joinrequests/store/pendingCountsStore'
 import { useBadgeStore } from '../../levels/store/badgeStore'
 import { useLevelStore } from '../../levels/store/levelStore'
@@ -53,6 +54,7 @@ export function useResetOnSignOut(): void {
     resetGameAccounts()
     usePalpitesStore.getState().reset()
     usePendingCountsStore.getState().reset()
+    useJoinRequestsStore.getState().reset()
     useServerLevelStore.getState().reset()
     useSavedProfilesStore.getState().reset()
     useCustomThemesStore.getState().reset()

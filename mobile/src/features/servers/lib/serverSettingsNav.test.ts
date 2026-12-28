@@ -29,9 +29,10 @@ describe('seções das configurações do servidor', () => {
     expect(serverSectionLabel(visibleServerSections(Perm.MANAGE_SERVER), 'ranking')).toBe('Rank global')
   })
 
-  it('Pedidos de entrada: só com Gerenciar servidor, logo depois de Banimentos', () => {
+  it('Pedidos de entrada: só com Administrador, logo depois de Boas-vindas', () => {
     expect(ids(Perm.BAN_MEMBERS)).not.toContain('join-requests')
-    expect(serverSectionLabel(visibleServerSections(Perm.MANAGE_SERVER), 'join-requests')).toBe('Pedidos de entrada')
+    expect(ids(Perm.MANAGE_SERVER)).not.toContain('join-requests')
+    expect(serverSectionLabel(visibleServerSections(Perm.ADMINISTRATOR), 'join-requests')).toBe('Pedidos de entrada')
   })
 
   it('Denúncias: só com Administrador, logo depois de Pedidos de entrada', () => {
@@ -50,7 +51,7 @@ describe('seções das configurações do servidor', () => {
   })
 
   it('cada permissão abre só o que usa', () => {
-    expect(ids(Perm.MANAGE_SERVER)).toEqual(['overview', 'tag', 'look', 'invites', 'welcome', 'join-requests', 'stats', 'bots', 'webhooks', 'plugins', 'ranking', 'salinhas-em-jogo', 'level'])
+    expect(ids(Perm.MANAGE_SERVER)).toEqual(['overview', 'tag', 'look', 'invites', 'welcome', 'stats', 'bots', 'webhooks', 'plugins', 'ranking', 'salinhas-em-jogo', 'level'])
     expect(ids(Perm.MANAGE_ROLES)).toEqual(['roles', 'members', 'level'])
     expect(ids(Perm.KICK_MEMBERS)).toEqual(['members', 'level'])
     expect(ids(Perm.BAN_MEMBERS)).toEqual(['members', 'bans', 'level'])
@@ -65,7 +66,7 @@ describe('seções das configurações do servidor', () => {
 
   it('o moderador padrão (editar servidor + expulsar) vê o perfil e membros', () => {
     const mod = DEFAULT_EVERYONE | Perm.MANAGE_SERVER | Perm.MANAGE_CHANNELS | Perm.KICK_MEMBERS
-    expect(ids(mod)).toEqual(['overview', 'tag', 'look', 'emojis', 'stickers', 'sounds', 'members', 'invites', 'welcome', 'join-requests', 'stats', 'bots', 'webhooks', 'plugins', 'ranking', 'salinhas-em-jogo', 'level'])
+    expect(ids(mod)).toEqual(['overview', 'tag', 'look', 'emojis', 'stickers', 'sounds', 'members', 'invites', 'welcome', 'stats', 'bots', 'webhooks', 'plugins', 'ranking', 'salinhas-em-jogo', 'level'])
     expect(canOpenServerSettings(mod)).toBe(true)
   })
 
