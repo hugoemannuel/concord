@@ -11,6 +11,8 @@ import { listConversations } from '../src/features/chat/api/conversations'
 import { useActiveRoomStore } from '../src/features/chat/store/activeRoomStore'
 import { createPost, listPosts } from '../src/features/forum/api/forum'
 import { postFixture } from '../src/features/forum/lib/postFixture'
+import { usePendingLinkStore } from '../src/features/links/store/pendingLinkStore'
+import { redirectSystemPath } from '../app/+native-intent'
 import { useServersStore } from '../src/features/servers/store/serversStore'
 import { getTopic } from '../src/features/topics/api/topics'
 import { topicFixture } from '../src/features/topics/lib/topicFixture'
@@ -93,6 +95,9 @@ const tapNotification = (data: object) =>
   )
 const signIn = () => useAuthStore.setState({ status: 'signedIn', accessToken: 'a', refreshToken: 'r' })
 
+/** O endereço que abriu o app, já passado pelo +native-intent (o renderRouter não passa por ele). */
+const fromLink = (path: string) => ({ initialUrl: redirectSystemPath({ path, initial: true }) ?? '/' })
+
 // Regressão: sem sessão o app abre em "/" e precisa cair no login, não em "Unmatched Route".
 describe('rotas do app', () => {
   beforeEach(() => {
@@ -131,6 +136,28 @@ describe('rotas do app', () => {
     await renderRouter('./app', { initialUrl: '/bots/11111111-2222-4333-8444-555555555555/adicionar' })
     expect(await screen.findByText('Adicionar bot')).toBeOnTheScreen()
     expect(await screen.findByText(/Este bot não existe mais/)).toBeOnTheScreen()
+  })
+
+  it('convite aberto sem conta: espera o login e abre depois dele', async () => {
+    await renderRouter('./app', fromLink('https://app-salinha.bhrx.com.br/convite/K7P2QX9M'))
+    expect(await screen.findByText('Com seu e-mail ou nome de usuário.')).toBeOnTheScreen()
+    expect(usePendingLinkStore.getState().path).toBe('/convite/K7P2QX9M')
+    await act(async () => signIn())
+    await waitFor(() => expect(screen.getPathname()).toBe('/convite/K7P2QX9M'))
+    expect(usePendingLinkStore.getState().path).toBeNull()
+  })
+
+  it('convite que abriu o app com a sessão salva: abre por cima do início', async () => {
+    jest.mocked(loadTokens).mockResolvedValueOnce({ accessToken: 'a', refreshToken: 'r' })
+    await renderRouter('./app', fromLink('salinha://convite/K7P2QX9M'))
+    await waitFor(() => expect(screen.getPathname()).toBe('/convite/K7P2QX9M'))
+    expect(router.canGoBack()).toBe(true)
+  })
+
+  it('link de confirmar e-mail abre no app, com ou sem conta', async () => {
+    await renderRouter('./app', fromLink('https://app-salinha.bhrx.com.br/verify-email'))
+    expect(await screen.findByText('Este link é inválido ou expirou. Peça um novo.')).toBeOnTheScreen()
+    expect(screen.getPathname()).toBe('/confirmar-email')
   })
 
   it('o tópico abre por cima do canal e o Voltar cai no canal', async () => {

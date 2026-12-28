@@ -32,6 +32,7 @@ import { useNotificationTap } from '../src/features/notifications/hooks/useNotif
 import { usePersonalNotesLive } from '../src/features/personalNotes/hooks/usePersonalNotesLive'
 import { usePushRegistration } from '../src/features/notifications/hooks/usePushRegistration'
 import { useThemeSync } from '../src/features/appearance/hooks/useThemeSync'
+import { usePendingLink } from '../src/features/links/hooks/usePendingLink'
 import { useUsage } from '../src/features/usage/hooks/useUsage'
 import { touchedApp } from '../src/features/usage/lib/usageStart'
 import { useAppSounds } from '../src/features/appsounds/hooks/useAppSounds'
@@ -92,6 +93,7 @@ function Gate() {
   useThemeSync()
   useAppSounds()
   useUsage()
+  usePendingLink()
 
   useEffect(() => {
     void useAuthStore.getState().restore()
