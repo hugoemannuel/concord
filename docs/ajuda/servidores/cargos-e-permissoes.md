@@ -81,7 +81,7 @@ Algumas permissões dependem de outras para funcionar:
 | **Ver canais** | Ver o canal na barra lateral e acessar seu conteúdo |
 | **Gerenciar canais** | Criar, editar, reordenar e apagar canais e categorias, além de configurar modo lento (e ficar isento dele) |
 | **Gerenciar cargos** | Criar e editar cargos abaixo do seu, atribuir cargos a membros e editar permissões de canais |
-| **Gerenciar servidor** | Editar perfil, tag, fundo, convites, boas-vindas, pedidos de entrada, bots, webhooks, plugins, estatísticas e visibilidade |
+| **Gerenciar servidor** | Editar perfil, tag, fundo, convites, boas-vindas, bots, webhooks, plugins, estatísticas e visibilidade |
 | **Ver registro de auditoria** | Consultar o histórico de ações administrativas e de moderação dos últimos 90 dias |
 | **Criar convite** | Convidar amigos, ver o código do servidor e listar convites pendentes |
 | **Adicionar emojis / figurinhas / sons** | Enviar novos emojis (até 250 por servidor), figurinhas ou sons da mesa de áudio e editar/apagar os próprios |
@@ -95,7 +95,7 @@ Algumas permissões dependem de outras para funcionar:
 | **Gerenciar apelidos** | Alterar o apelido de membros com cargo igual ou menor que o seu |
 | **Expulsar membros** | Remover um membro do servidor (ele pode voltar com um novo convite) |
 | **Banir membros** | Remover e impedir o retorno do membro até que seja desbanido |
-| **Administrador** | Libera todas as permissões do servidor e ignora sobrescritas de canal |
+| **Administrador** | Libera todas as permissões do servidor e ignora sobrescritas de canal (inclui o aviso e a gestão de **Pedidos de entrada** e **Denúncias**) |
 
 ### Texto
 

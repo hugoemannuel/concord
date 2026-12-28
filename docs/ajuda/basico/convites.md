@@ -27,7 +27,7 @@ Você pode entrar de duas formas:
 Alguns servidores funcionam com aprovação manual de novos membros. Quando você tenta entrar em um servidor com esse modo ativado:
 
 1. Em vez de entrar na hora, você envia um **pedido de entrada** (podendo deixar uma breve apresentação, se o servidor pedir).
-2. Administradores e moderadores recebem o pedido e podem aprovar ou recusar.
+2. Administradores (e o dono do servidor) recebem o pedido e podem aprovar ou recusar.
 3. Assim que aprovado, o servidor aparece automaticamente na sua barra lateral.
 
 ## Convidar visitante para uma chamada

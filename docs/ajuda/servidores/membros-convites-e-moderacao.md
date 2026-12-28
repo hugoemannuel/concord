@@ -29,7 +29,7 @@ Em **Boas-vindas** (exige **Gerenciar servidor**), você monta a tela de apresen
 
 ### Pedidos de entrada
 
-Quando o servidor aparece no rank global e recebe solicitações de pessoas interessadas em participar, elas chegam na seção **Pedidos de entrada** (exige **Gerenciar servidor**). Ali você pode revisar e aprovar ou recusar cada pedido. Se a pessoa tiver registros de má conduta em outros servidores, eles aparecem junto do pedido.
+Quando o servidor aparece no rank global e recebe solicitações de pessoas interessadas em participar, elas chegam na seção **Pedidos de entrada** (exige **Administrador** ou ser dono do servidor). Ali você pode revisar e aprovar ou recusar cada pedido. Se a pessoa tiver registros de má conduta em outros servidores, eles aparecem junto do pedido. O indicador vermelho de notificação no ícone do servidor e o aviso no topo da lista de canais também aparecem apenas para administradores e para o dono.
 
 ### Visitantes em chamadas de voz
 
