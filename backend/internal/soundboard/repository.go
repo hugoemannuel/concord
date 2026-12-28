@@ -12,8 +12,9 @@ import (
 )
 
 // soundColumns: as colunas de um Sound (s = soundboard_sounds, u = users do
-// autor), na ordem de soundFields.
-const soundColumns = `s.id, s.server_id, s.uploader_id, COALESCE(u.display_name, u.username, ''),
+// autor), na ordem de soundFields. O som padrão não tem servidor nem autor.
+const soundColumns = `s.id, COALESCE(s.server_id::text, '` + DefaultServerID + `'), COALESCE(s.uploader_id::text, ''),
+	COALESCE(u.display_name, u.username, ''),
 	s.name, s.emoji, s.content_type, s.size_bytes, s.duration_ms, s.created_at`
 
 func soundFields(s *Sound) []any {

@@ -50,7 +50,7 @@ O cálculo é o mesmo no backend (`backend/internal/permission`) e no app (`fron
 | | Enviar mensagens TTS | Usar `/tts`: a mensagem é lida em voz para quem está em call no servidor (até 200 caracteres, uma a cada 10 s). Vem ligada no @everyone (no Discord vem desligada); quem quiser restringir desliga no cargo ou no canal. Ver [ADR 0012](adr/0012-tts-no-cliente.md). |
 | | Gerenciar mensagens | Apagar mensagem de outros, fixar mensagens e encerrar enquetes. Isenta do modo lento. |
 | Voz | Conectar, Falar, Transmitir | Entrar, usar o microfone, compartilhar tela/câmera. |
-| | Usar mesa de áudio | Tocar os sons na chamada (os do servidor e os favoritos de outros servidores). Enviar som é *Adicionar sons*. |
+| | Usar mesa de áudio | Tocar os sons na chamada (os padrão da Salinha, os do servidor, os de outros servidores da pessoa e os favoritos). Enviar som é *Adicionar sons*. |
 | | Silenciar / Ensurdecer / Mover / Desconectar membros | Moderação na chamada de voz (cargo mais alto igual ou menor, sem imunidade especial do dono). |
 | | Convidar visitantes | Gerar, na call em que está, um link para alguém de fora do servidor entrar só nela, por tempo limitado (ver "Visitantes" abaixo). **Fora do @everyone**: só o dono, o Administrador e os cargos que ganharem. Vale por canal (sobrescrita do canal de voz). |
 | | Trancar sala de voz | Trancar e destrancar a sala de voz e aceitar ou recusar quem pedir para entrar. **Fora do @everyone**: só o dono, o Administrador e os cargos que ganharem. Vale por canal de voz e cai sem *Conectar*. Ver [ADR 0142](adr/0142-permissoes-acima-de-32-bits-e-trancar-sala.md). |

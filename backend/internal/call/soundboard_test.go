@@ -180,3 +180,27 @@ func TestTriggerSoundboardFromMemberServer(t *testing.T) {
 		t.Fatalf("quem não é membro da origem: err = %v, want ErrSoundNotFound", err)
 	}
 }
+
+// Som padrão da Salinha toca em qualquer chamada de servidor, sem favoritar e
+// sem ser membro de lugar nenhum.
+func TestTriggerSoundboardDefault(t *testing.T) {
+	pub := newCapPublisher()
+	svc := CallService(nil, pub, nil, nil, nil, nil, nil)
+	svc.lookupUser = func(_ context.Context, uid string) (UserInfo, error) {
+		return UserInfo{ID: uid}, nil
+	}
+	svc.SetSoundLookup(fakeSoundLookup{
+		sounds: map[string]SoundInfo{"grilo": {ID: "grilo", ServerID: "salinha", Name: "Grilo", Default: true}},
+	})
+	srvID, chID := "srv-1", "ch-1"
+	svc.calls["call-1"] = &activeCall{
+		info:         &Call{ID: "call-1", Type: TypeChannel, ServerID: &srvID, ChannelID: &chID, Status: StatusActive},
+		participants: map[string]*participantState{"u1": {userID: "u1", role: RoleMember, joinedAt: time.Now()}},
+	}
+	if err := svc.TriggerSoundboard(context.Background(), "call-1", "u1", "grilo"); err != nil {
+		t.Fatalf("som padrão devia tocar: %v", err)
+	}
+	if len(pub.callEvents["call-1"]) != 1 {
+		t.Fatalf("eventos = %d, want 1", len(pub.callEvents["call-1"]))
+	}
+}
