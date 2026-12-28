@@ -28,6 +28,9 @@ LiveKit para) e o Android 14 corta o microfone de quem não tem serviço em prim
   `FOREGROUND_SERVICE_CAMERA`.
 - O serviço liga quando a chamada começa (fases `outgoing`, `connecting`, `active`, `reconnecting`) e desliga quando
   ela termina, com a notificação fixa "Você está em uma chamada" no canal `chamada-ativa` (importância baixa).
+- Atualização de 28/12/2026: o tipo `mediaPlayback` (e a permissão dele) entrou para quem negou o microfone. Subir
+  como microfone sem a permissão derruba o app no Android 14, e não subir nada derrubava a chamada de quem só ouve.
+  O serviço declara só o que a chamada usa na hora: a câmera entra quando liga e sai quando desliga.
 - Só `src/features/call/lib/notifeeForeground.ts` fala com o notifee; a regra de quando ligar fica em
   `callForeground.ts`, testada com uma porta falsa (mesmo padrão do `CallMedia`, ADR 0023).
 

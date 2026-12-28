@@ -5,7 +5,7 @@ import { AudioPlayer } from './AudioPlayer'
 
 jest.mock('../store/mediaToken', () => ({ ensureMediaToken: jest.fn().mockResolvedValue('tk'), invalidateMediaToken: jest.fn() }))
 
-type Listener = (s: { playing: boolean; currentTime: number; duration: number; didJustFinish: boolean }) => void
+type Listener = (s: { playing: boolean; currentTime: number; duration: number; didJustFinish: boolean; isLoaded?: boolean; error?: string }) => void
 function fakePlayer() {
   let listener: Listener = () => {}
   const p = {
@@ -51,5 +51,40 @@ describe('AudioPlayer', () => {
     await screen.findByRole('button', { name: 'Pausar' })
     await act(async () => p.emit({ playing: false, currentTime: 7, duration: 7, didJustFinish: true }))
     expect(p.seekTo).toHaveBeenCalledWith(0)
+  })
+
+  it('tocar ou arrastar na barra pula para o ponto; antes de baixar, já começa dele', async () => {
+    const p = fakePlayer()
+    jest.mocked(createAudioPlayer).mockReturnValue(p as never)
+    await render(<AudioPlayer attachment={audio} />)
+    const bar = screen.getByTestId('audio-barra')
+    const at = (locationX: number) => ({ nativeEvent: { locationX } })
+    await fireEvent(bar, 'layout', { nativeEvent: { layout: { width: 100 } } })
+    await fireEvent(bar, 'responderGrant', at(10))
+    await fireEvent(bar, 'responderMove', at(80))
+    await fireEvent(bar, 'responderRelease', at(50))
+    expect(screen.getByText('0:03 / 0:07')).toBeOnTheScreen()
+    await screen.findByRole('button', { name: 'Pausar' })
+    await act(async () => p.emit({ playing: true, currentTime: 0, duration: 7, didJustFinish: false, isLoaded: true }))
+    expect(p.seekTo).toHaveBeenLastCalledWith(3.5)
+    await fireEvent(bar, 'responderRelease', at(100))
+    expect(p.seekTo).toHaveBeenLastCalledWith(7)
+  })
+
+  it('falhou: tenta de novo sozinho uma vez, do mesmo ponto; depois oferece "Tentar de novo"', async () => {
+    const p = fakePlayer()
+    jest.mocked(createAudioPlayer).mockReturnValue(p as never)
+    await render(<AudioPlayer attachment={audio} />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Tocar' }))
+    await screen.findByRole('button', { name: 'Pausar' })
+    const status = { playing: true, currentTime: 4, duration: 7, didJustFinish: false, isLoaded: true }
+    await act(async () => p.emit(status))
+    await act(async () => p.emit({ ...status, currentTime: 0, error: 'x' }))
+    await act(async () => p.emit({ ...status, currentTime: 0 }))
+    expect(p.seekTo).toHaveBeenLastCalledWith(4)
+    await act(async () => p.emit({ ...status, error: 'x' }))
+    expect(screen.getByText('Indisponível')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('button', { name: 'Tentar de novo' }))
+    expect(await screen.findByRole('button', { name: 'Pausar' })).toBeOnTheScreen()
   })
 })

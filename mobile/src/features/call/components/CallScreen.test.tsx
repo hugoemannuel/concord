@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { Text } from 'react-native'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useMusicStore } from '../../music/store/musicStore'
+import { useVoiceControlsStore } from '../../voice/store/voiceControlsStore'
+import { NO_VOICE } from '../lib/callTypes'
 import { useCallSessionStore } from '../store/callSessionStore'
 import { useCameraStore } from '../store/cameraStore'
 import { useScreenShareStore } from '../store/screenShareStore'
@@ -45,15 +47,19 @@ describe('CallScreen: transmissão de tela', () => {
 
   it('quem transmite ganha "Ao vivo · Assistir"; tocar assiste; assistindo mostra a tela e dá para parar', async () => {
     const onWatch = jest.fn()
-    await render(<CallScreen {...props} onWatch={onWatch} renderScreen={(id) => <Text>{`tela de ${id}`}</Text>} />)
+    const onStopWatching = jest.fn()
+    const onFullscreen = jest.fn()
+    await render(<CallScreen {...props} onWatch={onWatch} onStopWatching={onStopWatching} onFullscreen={onFullscreen} renderScreen={(id) => <Text>{`tela de ${id}`}</Text>} />)
     await act(async () => useScreenShareStore.getState().setSharers(['u1']))
     await fireEvent.press(screen.getByRole('button', { name: 'Assistir à tela de Ana' }))
     expect(onWatch).toHaveBeenCalledWith('u1')
-    await act(async () => useScreenShareStore.getState().setWatching('u1'))
+    await act(async () => useScreenShareStore.getState().setWatching(['u1']))
     expect(screen.getByText('tela de u1')).toBeOnTheScreen()
     expect(screen.getByText('Assistindo a Ana')).toBeOnTheScreen()
     await fireEvent.press(screen.getByRole('button', { name: 'Parar de assistir' }))
-    expect(onWatch).toHaveBeenLastCalledWith(null)
+    expect(onStopWatching).toHaveBeenLastCalledWith('u1')
+    await fireEvent.press(screen.getByRole('button', { name: 'Tela cheia' }))
+    expect(onFullscreen).toHaveBeenCalledWith('tela', 'u1')
   })
 
   it('sem como assistir, só mostra "Ao vivo"; eu mesmo não tenho o botão de assistir', async () => {
@@ -210,5 +216,25 @@ describe('CallScreen: mesa de sons', () => {
     useCallSessionStore.getState().begin({ callId: 'c2', kind: 'dm', phase: 'active', name: 'Ana' })
     await render(<CallScreen {...props} />)
     expect(screen.queryByRole('button', { name: 'Mesa de sons' })).toBeNull()
+  })
+})
+
+// Regressão: o meu quadro nunca dizia que eu estava mudo nem silenciado por um moderador.
+describe('CallScreen: o meu próprio estado', () => {
+  beforeEach(() => useVoiceControlsStore.setState({ muted: false, deafened: false, mutedBeforeDeafen: false }))
+
+  it('mostra o meu mudo e o meu fone desligado', async () => {
+    await render(<CallScreen onBack={jest.fn()} onLeave={jest.fn()} />)
+    expect(screen.getByLabelText('Eu')).toBeOnTheScreen()
+    await act(async () => useVoiceControlsStore.setState({ muted: true }))
+    expect(screen.getByLabelText('Eu, mudo')).toBeOnTheScreen()
+    await act(async () => useVoiceControlsStore.setState({ deafened: true }))
+    expect(screen.getByLabelText('Eu, ensurdecido')).toBeOnTheScreen()
+  })
+
+  it('mostra que um moderador me silenciou', async () => {
+    await render(<CallScreen onBack={jest.fn()} onLeave={jest.fn()} />)
+    await act(async () => useParticipantsStore.getState().setVoice('me', { ...NO_VOICE, serverMuted: true }))
+    expect(screen.getByLabelText('Eu, silenciado por um moderador')).toBeOnTheScreen()
   })
 })

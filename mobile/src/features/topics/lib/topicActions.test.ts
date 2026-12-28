@@ -11,13 +11,19 @@ const mod = { ...author, moderate: true }
 
 describe('topicActionItems', () => {
   it('quem só lê segue ou deixa de seguir', () => {
-    expect(labels(topic(), nobody, { isPost: false, closed: false })).toEqual(['Seguir tópico'])
-    expect(labels(topic({ joined: true }), nobody, { isPost: true, closed: false })).toEqual(['Sair do post'])
+    expect(labels(topic(), nobody, { isPost: false, closed: false })).toEqual(['Seguir tópico', 'Participantes'])
+    expect(labels(topic({ joined: true }), nobody, { isPost: true, closed: false })).toEqual(['Sair do post', 'Participantes'])
   })
 
   it('quem criou renomeia e fecha; quem modera também apaga', () => {
-    expect(labels(topic({ joined: true }), author, { isPost: false, closed: false })).toEqual(['Sair do tópico', 'Renomear tópico', 'Fechar tópico'])
-    expect(labels(topic({ joined: true }), mod, { isPost: false, closed: true })).toEqual(['Sair do tópico', 'Renomear tópico', 'Reabrir tópico', 'Apagar tópico'])
+    expect(labels(topic({ joined: true }), author, { isPost: false, closed: false })).toEqual(['Sair do tópico', 'Participantes', 'Renomear tópico', 'Mudar inatividade', 'Fechar tópico'])
+    expect(labels(topic({ joined: true }), mod, { isPost: false, closed: true })).toEqual(['Sair do tópico', 'Participantes', 'Renomear tópico', 'Mudar inatividade', 'Reabrir tópico', 'Apagar tópico'])
+  })
+
+  it('só o que saiu de uma mensagem leva até ela; só o post tem etiquetas', () => {
+    expect(labels(topic({ source_message_id: 'm1' }), nobody, { isPost: false, closed: false })).toContain('Ir para a mensagem de origem')
+    expect(labels(topic(), author, { isPost: true, closed: false })).toContain('Editar etiquetas')
+    expect(labels(topic(), author, { isPost: false, closed: false })).not.toContain('Editar etiquetas')
   })
 
   it('no post, quem modera fixa no topo do fórum', () => {

@@ -1,13 +1,14 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { agoLabel } from '../../../shared/lib/agoLabel'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { Button } from '../../../shared/ui/Button'
+import { ConductHistory } from '../../conduta/components/ConductHistory'
 import type { PendingJoinRequest } from '../api/joinRequests'
 import { requesterName } from '../lib/joinRequestDecisions'
-import { requestedAgo } from '../lib/requestedAgo'
-import { conductWarning } from '../lib/conductWarning'
 
 interface Props {
+  serverId: string
   request: PendingJoinRequest
   busy: boolean
   now: number
@@ -17,12 +18,12 @@ interface Props {
 }
 
 /**
- * Um pedido pendente: quem pediu, há quanto tempo, o aviso de histórico de má
- * conduta (o detalhe fica no app do computador) e Recusar / Aceitar embaixo (cabe em 360 px).
+ * Um pedido pendente: quem pediu, há quanto tempo, o histórico de má conduta (antes
+ * dos botões, para ser lido antes de decidir) e Recusar / Aceitar embaixo (cabe em 360 px).
  */
-export function JoinRequestRow({ request, busy, now, onAccept, onRefuse, onOpenProfile }: Props) {
+export function JoinRequestRow({ serverId, request, busy, now, onAccept, onRefuse, onOpenProfile }: Props) {
   const name = requesterName(request)
-  const warning = conductWarning(request.conduct_records)
+  const records = request.conduct_records ?? 0
   return (
     <View style={styles.row}>
       <Pressable accessibilityRole="button" accessibilityLabel={`Ver perfil de ${name}`} onPress={onOpenProfile} style={styles.who}>
@@ -32,15 +33,11 @@ export function JoinRequestRow({ request, busy, now, onAccept, onRefuse, onOpenP
             {name}
           </Text>
           <Text style={styles.meta} numberOfLines={1}>
-            {`@${request.username} · pediu ${requestedAgo(request.created_at, now)}`}
+            {`@${request.username} · pediu ${agoLabel(request.created_at, now)}`}
           </Text>
         </View>
       </Pressable>
-      {warning && (
-        <Text style={styles.warning}>
-          {warning}
-        </Text>
-      )}
+      {records > 0 ? <ConductHistory serverId={serverId} requestId={request.id} count={records} /> : null}
       <View style={styles.actions}>
         <View style={styles.action}>
           <Button title="Recusar" label={`Recusar ${name}`} variant="secondary" disabled={busy} onPress={onRefuse} />
@@ -59,15 +56,6 @@ const styles = StyleSheet.create({
   texts: { flex: 1, minWidth: 0 },
   name: { color: colors.textStrong, fontSize: fontSize.sm, fontWeight: '600' },
   meta: { color: colors.textMuted, fontSize: fontSize.xs },
-  warning: {
-    color: colors.textWarning,
-    backgroundColor: colors.bgAccent,
-    borderColor: colors.yellow,
-    borderWidth: 1,
-    borderRadius: radius.md,
-    padding: spacing.sm,
-    fontSize: fontSize.xs
-  },
   actions: { flexDirection: 'row', gap: spacing.sm },
   action: { flex: 1, borderRadius: radius.md }
 })

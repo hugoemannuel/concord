@@ -5,6 +5,7 @@ import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/th
 import { Avatar } from '../../../shared/ui/Avatar'
 import { Button } from '../../../shared/ui/Button'
 import { Input } from '../../../shared/ui/Input'
+import { DevDocsLink } from '../../bots/components/DevDocsLink'
 import { LoadGate } from '../../bots/components/LoadGate'
 import { Panel } from '../../bots/components/Panel'
 import { useBusy } from '../../bots/hooks/useBusy'
@@ -14,14 +15,16 @@ import { useServersStore } from '../../servers/store/serversStore'
 import { createWebhook, listServerWebhooks, type Webhook } from '../api/webhooks'
 import { orWebhookToast } from '../lib/webhookErrors'
 import { MAX_WEBHOOK_NAME, webhookChannels, webhookLine, webhookNameError } from '../lib/webhookView'
+import { useWebhookFocusStore } from '../store/webhookFocusStore'
 import { ChannelPicker } from './ChannelPicker'
 import { WebhookEditor } from './WebhookEditor'
 
 const NO_CHANNELS: Channel[] = []
 
-function CreateWebhook({ channels, onCreated }: { channels: Channel[]; onCreated: (webhook: Webhook) => void }) {
+/** `start`: o canal já marcado (veio de Editar canal). */
+function CreateWebhook({ channels, start, onCreated }: { channels: Channel[]; start: string | null; onCreated: (webhook: Webhook) => void }) {
   const [name, setName] = useState('')
-  const [picked, setPicked] = useState<string | null>(null)
+  const [picked, setPicked] = useState(start)
   const { busy, run } = useBusy(orWebhookToast)
   const channelId = picked ?? channels[0]?.id ?? ''
   const create = async (): Promise<void> => {
@@ -65,19 +68,40 @@ function WebhookRow({ webhook, open, onToggle, channels, onSaved, onDeleted }: W
   )
 }
 
-function WebhookList({ list, channels, onChange }: { list: Webhook[]; channels: Channel[]; onChange: (next: (list: Webhook[]) => Webhook[]) => void }) {
+interface WebhookListProps {
+  list: Webhook[]
+  /** Só os deste canal (veio de Editar canal); null = todos. */
+  focus: string | null
+  clearFocus: () => void
+  channels: Channel[]
+  onChange: (next: (list: Webhook[]) => Webhook[]) => void
+}
+
+function WebhookList({ list, focus, clearFocus, channels, onChange }: WebhookListProps) {
   const [openId, setOpenId] = useState<string | null>(null)
+  const shown = focus ? list.filter((w) => w.channel_id === focus) : list
+  const focusName = channels.find((c) => c.id === focus)?.name
   return (
     <>
       <CreateWebhook
+        key={focus}
         channels={webhookChannels(channels)}
+        start={focus}
         onCreated={(w) => {
           onChange((now) => [...now, w])
           setOpenId(w.id)
+          // Criado noutro canal: sem o filtro, para ele aparecer.
+          if (focus !== w.channel_id) clearFocus()
         }}
       />
-      {list.length === 0 ? <Text style={styles.line}>Nenhum webhook neste servidor ainda.</Text> : null}
-      {list.map((w) => (
+      {focusName ? (
+        <View style={styles.filter}>
+          <Text style={styles.line}>Mostrando só os de #{focusName}.</Text>
+          <Button title="Ver todos" variant="secondary" onPress={clearFocus} />
+        </View>
+      ) : null}
+      {shown.length === 0 ? <Text style={styles.line}>{focusName ? 'Nenhum webhook neste canal ainda.' : 'Nenhum webhook neste servidor ainda.'}</Text> : null}
+      {shown.map((w) => (
         <WebhookRow
           key={w.id}
           webhook={w}
@@ -96,14 +120,18 @@ function WebhookList({ list, channels, onChange }: { list: Webhook[]; channels: 
 export function ServerWebhooksSection({ serverId }: { serverId: string }) {
   const channels = useServersStore((s) => s.channelsByServer[serverId])
   const webhooks = useLoad(serverId, () => listServerWebhooks(serverId))
+  // O filtro vale só para esta visita: a próxima mostra todos.
+  const [focus, setFocus] = useState(() => useWebhookFocusStore.getState().channelId)
+  useEffect(() => useWebhookFocusStore.getState().clear(), [])
   useEffect(() => {
     if (!channels) void useServersStore.getState().loadChannels(serverId)
   }, [channels, serverId])
   return (
     <View style={styles.section}>
       <Text style={styles.intro}>Um webhook é um endereço que deixa outros sites e programas escreverem num canal: avisos do GitHub, da loja, do servidor de jogo. Quem usa o endereço não precisa de conta.</Text>
+      <DevDocsLink page="webhooks" title="Ver como usar" />
       <LoadGate state={webhooks} failedText="Não foi possível carregar os webhooks.">
-        {(list) => <WebhookList list={list} channels={channels ?? NO_CHANNELS} onChange={webhooks.change} />}
+        {(list) => <WebhookList list={list} focus={focus} clearFocus={() => setFocus(null)} channels={channels ?? NO_CHANNELS} onChange={webhooks.change} />}
       </LoadGate>
     </View>
   )
@@ -111,6 +139,7 @@ export function ServerWebhooksSection({ serverId }: { serverId: string }) {
 
 const styles = StyleSheet.create({
   section: { gap: spacing.lg },
+  filter: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
   intro: { color: colors.textSecondary, fontSize: fontSize.sm },
   card: { borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: colors.bgSurface, overflow: 'hidden' },
   row: { minHeight: MIN_TOUCH + 12, flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md },

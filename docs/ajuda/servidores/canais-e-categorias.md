@@ -23,6 +23,13 @@ Quem tem **Gerenciar canais** pode:
 - **Reordenar** canais e categorias arrastando-os diretamente na barra lateral.
 - **Apagar** canais que não são mais necessários.
 
+### No celular
+
+- **Criar**: toque no nome do servidor e escolha **Criar canal** ou **Criar categoria**.
+- **Editar ou apagar**: segure o dedo no canal ou no título da categoria para abrir as opções.
+- **Organizar arrastando**: segure um canal ou categoria, escolha **Organizar canais** e arraste pela alça. Dá para mudar a ordem ou levar um canal para outra categoria, e a mudança é salva ao soltar.
+- **Mover sem arrastar**: nas mesmas opções há **Mover para cima**, **Mover para baixo** e **Mover para categoria**.
+
 ![Modal Criar canal com escolha entre Texto, Voz e Fórum, categoria e canal privado](/ajuda/imagens/criar-canal.webp)
 
 ## Tópicos e fórum
@@ -34,6 +41,16 @@ Quem tem **Gerenciar canais** pode:
 - Fixar e apagar tópicos ou posts exige **Gerenciar mensagens**.
 - Quando um tópico é fechado por alguém com **Gerenciar mensagens**, apenas pessoas com essa permissão podem escrever, reagir ou reabri-lo.
 - **Modo lento**, **mensagens temporárias** e **visualização única** seguem a configuração do canal pai. No modo lento, a contagem de tempo é separada por tópico, e abrir um novo tópico ou post usa o intervalo do canal.
+
+### Tópicos no celular
+
+Toque em **Tópicos**, no topo do canal de texto, para ver os ativos e os arquivados ou criar um novo. Para criar a partir de uma mensagem, segure o dedo nela e escolha **Criar tópico**.
+
+### Fórum no celular
+
+- Busque pelo título, ordene por atividade recente ou data de criação, filtre por etiqueta e escolha entre lista e galeria.
+- **Novo post** pede título e mensagem, e aceita anexos e até 5 etiquetas.
+- Quem gerencia o canal muda as etiquetas e as diretrizes em **Ajustes do fórum**.
 
 ## Canais privados
 

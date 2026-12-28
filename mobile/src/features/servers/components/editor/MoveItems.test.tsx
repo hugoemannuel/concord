@@ -1,8 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { saveChannelLayout } from '../../lib/saveChannelLayout'
 import { useServersStore } from '../../store/serversStore'
-import { CategoryMoveItems, ChannelCategoryField, ChannelMoveItems } from './MoveItems'
+import { CategoryMoveItems, ChannelCategoryField, ChannelMoveItems, OrganizeItem } from './MoveItems'
 
+const mockPush = jest.fn()
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
 jest.mock('../../lib/saveChannelLayout', () => ({ saveChannelLayout: jest.fn() }))
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 
@@ -34,6 +36,12 @@ describe('mover canais pelo menu', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Mover para categoria: Jogos' }))
     await fireEvent.press(screen.getByRole('radio', { name: 'Voz' }))
     expect(saved().channels).toEqual(['-:a', '-:b', 'k2:c'])
+  })
+
+  it('Organizar canais abre a tela de arrastar', async () => {
+    await render(<OrganizeItem serverId="s1" />)
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Organizar canais' }))
+    expect(mockPush).toHaveBeenCalledWith('/servidor/s1/organizar')
   })
 
   it('sobe a categoria', async () => {

@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { useNetworkStore } from '../store/networkStore'
 import { Avatar } from './Avatar'
 
 describe('Avatar', () => {
@@ -11,6 +12,20 @@ describe('Avatar', () => {
     await render(<Avatar name="Ana" uri="/api/media/a.png" size={40} />)
     const image = screen.getByLabelText('Foto de Ana')
     expect(image.props.source).toEqual({ uri: 'http://localhost:8080/api/media/a.png' })
+  })
+
+  // Regressão: uma falha de rede prendia o avatar na inicial até reabrir o app.
+  it('a foto falhou: mostra a inicial, e pede de novo quando a conexão volta ou a foto muda', async () => {
+    const { rerender } = await render(<Avatar name="Ana" uri="/api/media/a.png" size={40} />)
+    await fireEvent(screen.getByLabelText('Foto de Ana'), 'error')
+    expect(screen.getByText('A')).toBeOnTheScreen()
+    await act(async () => useNetworkStore.setState({ online: false }))
+    expect(screen.getByText('A')).toBeOnTheScreen()
+    await act(async () => useNetworkStore.setState({ online: true }))
+    expect(screen.getByLabelText('Foto de Ana')).toBeOnTheScreen()
+    await fireEvent(screen.getByLabelText('Foto de Ana'), 'error')
+    await rerender(<Avatar name="Ana" uri="/api/media/b.png" size={40} />)
+    expect(screen.getByLabelText('Foto de Ana').props.source).toEqual({ uri: 'http://localhost:8080/api/media/b.png' })
   })
 
   it('GIF animado fica parado por padrão (listas) e anima com animated', async () => {

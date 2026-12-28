@@ -13,7 +13,9 @@ import { useChannelEditorStore, type ChannelEditorDialog } from '../../store/cha
 import { useServersStore } from '../../store/serversStore'
 import { CategoryFormSheet } from './CategoryFormSheet'
 import { ChannelFormSheet } from './ChannelFormSheet'
-import { CategoryMenuSheet, ChannelMenuSheet } from './EditorMenus'
+import { InviteSheet } from '../invite/InviteSheet'
+import { CategoryMenuSheet } from './CategoryMenuSheet'
+import { ChannelMenuSheet } from './ChannelMenuSheet'
 
 /** Apaga e recarrega os canais; o erro vira aviso. */
 async function removeWith(action: Promise<void>, serverId: string, fallback: string, success?: string): Promise<void> {
@@ -48,11 +50,14 @@ function DeleteDialogs({ dialog, close }: { dialog: ChannelEditorDialog; close: 
 
 function Dialog({ dialog, close }: { dialog: ChannelEditorDialog; close: () => void }) {
   const access = useServerSettingsAccess(dialog.serverId)
+  const serverName = useServersStore((s) => s.servers.find((sv) => sv.id === dialog.serverId)?.name ?? '')
   switch (dialog.kind) {
     case 'channel-menu':
-      return <ChannelMenuSheet serverId={dialog.serverId} channel={dialog.channel} canManage={access.can(Perm.MANAGE_CHANNELS)} canManageRoles={access.canInChannel(dialog.channel.id, Perm.MANAGE_ROLES)} />
+      return <ChannelMenuSheet serverId={dialog.serverId} channel={dialog.channel} />
+    case 'invite':
+      return <InviteSheet serverId={dialog.serverId} serverName={serverName} onClose={close} />
     case 'category-menu':
-      return <CategoryMenuSheet serverId={dialog.serverId} category={dialog.category} canManageRoles={access.can(Perm.MANAGE_ROLES)} />
+      return <CategoryMenuSheet serverId={dialog.serverId} category={dialog.category} canManage={access.can(Perm.MANAGE_CHANNELS)} canManageRoles={access.can(Perm.MANAGE_ROLES)} />
     case 'create-channel':
       return <ChannelFormSheet serverId={dialog.serverId} editing={null} categoryId={dialog.categoryId} type={dialog.type} onClose={close} />
     case 'edit-channel':

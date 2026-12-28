@@ -1,34 +1,31 @@
 import { useEffect, useState } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { Ionicons } from '@expo/vector-icons'
+import { StyleSheet, View } from 'react-native'
 import { showToast } from '../../../shared/store/toastStore'
-import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
+import { spacing } from '../../../shared/theme/tokens'
 import { Button } from '../../../shared/ui/Button'
 import { IconButton } from '../../../shared/ui/IconButton'
 import { useAuthStore } from '../../auth/store/authStore'
 import { callController } from '../../call/lib/callRuntime'
 import { getOrCreateConversationWith } from '../../chat/api/conversations'
-import { PresenceDot } from '../../friends/components/PresenceDot'
 import { addFailureMessage, addSuccessMessage } from '../../friends/lib/friendLists'
-import { CHOSEN_STATUS_META, presenceOfMe } from '../../friends/lib/presenceStatus'
 import { useFriendsStore } from '../../friends/store/friendsStore'
 import { isSystemBot } from '../../music/lib/bots'
 import { friendName } from '../../personalNotes/lib/friendNames'
 import { friendNicknames } from '../../personalNotes/store/friendNicknameStore'
 import { ReportSheet } from '../../reports/components/ReportSheet'
-import { changeMyStatus } from '../lib/myStatus'
 import type { ProfileData } from '../lib/profileTypes'
 import { canCall, canMessage, friendButtonOf, isStranger, relationOf } from '../lib/relationship'
-import { RetrospectivaRow } from '../../retrospectiva/components/RetrospectivaRow'
 import { CopyProfileButton } from './CopyProfileButton'
+import { MyProfileActions } from './MyProfileActions'
 import { PersonSheet } from './PersonSheet'
-import { StatusSheet } from './StatusSheet'
 
 export interface ProfileNavigation {
   /** Abre a DM (já criada) com a pessoa. */
   onOpenConversation: (conversation: { id: string; title: string }) => void
   /** A ligação começou: abre a tela da chamada. */
   onCalling: () => void
+  /** Abre a edição do meu perfil (o global ou o do servidor). */
+  onEditProfile?: (serverId?: string) => void
 }
 
 interface ProfileActionsProps extends ProfileNavigation {
@@ -37,19 +34,15 @@ interface ProfileActionsProps extends ProfileNavigation {
   serverId?: string
   /** O cartão mostra o perfil da pessoa neste servidor (sem ele, o global): é o que "Copiar perfil" leva. */
   shownServerId?: string
+  /** O meu perfil próprio do servidor está na tela: "Editar perfil" abre ele. */
+  ownProfileServerId?: string
 }
 
 /** Embaixo do cartão: o meu status no meu perfil; mensagem, amizade, "Mais" e copiar no dos outros (CardFooter do desktop). */
-export function ProfileActions({ shownServerId, ...props }: ProfileActionsProps) {
+export function ProfileActions({ shownServerId, ownProfileServerId, ...props }: ProfileActionsProps) {
   const { profile } = props
   const isMe = useAuthStore((s) => s.user?.id === profile.id)
-  if (isMe)
-    return (
-      <>
-        <RetrospectivaRow />
-        <MyStatusRow />
-      </>
-    )
+  if (isMe) return <MyProfileActions meId={profile.id} serverId={shownServerId} onEditProfile={props.onEditProfile && (() => props.onEditProfile?.(ownProfileServerId))} />
   // Maestro e Salinha Bot: ninguém fala com eles nem os denuncia.
   if (isSystemBot(profile.id)) return null
   return (
@@ -82,24 +75,6 @@ function StrangerActions({ profile, serverId }: { profile: ProfileData; serverId
         />
       ) : null}
     </View>
-  )
-}
-
-/** "Status: Não perturbe" no meu perfil, que abre a escolha. */
-function MyStatusRow() {
-  const status = useAuthStore((s) => s.user?.status) ?? 'online'
-  const [open, setOpen] = useState(false)
-  const label = CHOSEN_STATUS_META[status].label
-  return (
-    <>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Status: ${label}`} onPress={() => setOpen(true)} style={({ pressed }) => [styles.statusRow, pressed && styles.pressed]}>
-        <PresenceDot status={presenceOfMe(status)} cutout={colors.bgSurface} />
-        <Text style={styles.statusLabel}>Status</Text>
-        <Text style={styles.statusValue}>{label}</Text>
-        <Ionicons name="chevron-forward" size={18} color={colors.interactiveNormal} />
-      </Pressable>
-      {open ? <StatusSheet status={status} onSelect={(s) => void changeMyStatus(s)} onClose={() => setOpen(false)} /> : null}
-    </>
   )
 }
 
@@ -167,9 +142,5 @@ function OtherActions({ profile, serverId, onOpenConversation, onCalling }: Prof
 
 const styles = StyleSheet.create({
   row: { width: '100%', maxWidth: 480, alignSelf: 'center', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
-  grow: { flexGrow: 1, flexBasis: 160 },
-  statusRow: { width: '100%', maxWidth: 480, alignSelf: 'center', minHeight: MIN_TOUCH + 8, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, borderRadius: radius.md, backgroundColor: colors.bgSurface },
-  pressed: { backgroundColor: colors.bgAccent },
-  statusLabel: { flex: 1, color: colors.textStrong, fontSize: fontSize.md, fontWeight: '600' },
-  statusValue: { color: colors.textMuted, fontSize: fontSize.md }
+  grow: { flexGrow: 1, flexBasis: 160 }
 })

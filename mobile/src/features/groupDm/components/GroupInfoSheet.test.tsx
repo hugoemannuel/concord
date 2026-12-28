@@ -4,10 +4,12 @@ import { useConversationsStore } from '../../chat/store/conversationsStore'
 import { useToastStore } from '../../../shared/store/toastStore'
 import { pickProfileImage } from '../../profile/lib/pickProfileImage'
 import { leaveGroup, removeGroupMember, renameGroup, uploadGroupIcon } from '../api/groups'
+import { fetchPresence } from '../../friends/api/presence'
 import { GroupInfoSheet } from './GroupInfoSheet'
 
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 jest.mock('../api/groups', () => ({ renameGroup: jest.fn(() => Promise.resolve()), removeGroupMember: jest.fn(() => Promise.resolve()), leaveGroup: jest.fn(() => Promise.resolve()), addGroupMembers: jest.fn(), uploadGroupIcon: jest.fn(() => Promise.resolve()) }))
+jest.mock('../../friends/api/presence', () => ({ fetchPresence: jest.fn(() => new Promise(() => {})) }))
 jest.mock('../../profile/lib/pickProfileImage', () => ({ pickProfileImage: jest.fn() }))
 
 const person = (id: string, display_name: string) => ({ id, username: display_name.toLowerCase(), display_name })
@@ -29,11 +31,16 @@ beforeEach(() => {
 })
 
 describe('GroupInfoSheet', () => {
-  it('lista os membros com o dono marcado', async () => {
+  it('lista os membros com o status e o dono marcado; tocar abre o perfil', async () => {
     setGroup('u1')
-    await render(<GroupInfoSheet conversationId="g1" onClose={jest.fn()} onLeft={jest.fn()} />)
-    expect(screen.getByText('Ana')).toBeOnTheScreen()
-    expect(screen.getByText('Dono')).toBeOnTheScreen()
+    jest.mocked(fetchPresence).mockResolvedValue({ u1: 'online' } as never)
+    const onOpenProfile = jest.fn()
+    const onClose = jest.fn()
+    await render(<GroupInfoSheet conversationId="g1" onClose={onClose} onLeft={jest.fn()} onOpenProfile={onOpenProfile} />)
+    expect(screen.getByRole('button', { name: 'Eu, Offline' })).toBeOnTheScreen()
+    await fireEvent.press(await screen.findByRole('button', { name: 'Ana, Online, Dono do grupo' }))
+    expect(onClose).toHaveBeenCalled()
+    expect(onOpenProfile).toHaveBeenCalledWith('u1')
     expect(screen.queryByRole('button', { name: 'Remover Ana do grupo' })).toBeNull()
   })
 

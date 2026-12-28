@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, radius, spacing } from '../../../../shared/theme/tokens'
-import { nameColorOf } from '../../lib/cardName'
 import type { CardLook } from '../../lib/cardLook'
 import type { NameStyle } from '../../lib/nameStyle'
+import { StyledName } from '../name/StyledName'
 
 interface CardNamesProps {
+  /** De quem é o cartão; sem ele (prévia), vale só o estilo que veio. */
+  userId?: string
   displayName: string
   username: string
   nameStyle?: Partial<NameStyle> | null
@@ -25,20 +27,24 @@ interface CardNamesProps {
 }
 
 /** Nome (apelido ou o nome com o estilo), "(você)", e a linha "usuario · pronomes" com o selo BOT e as badges. */
-export function CardNames({ displayName, username, nameStyle, nickname, friendNickname, pronouns, you, isBot, badges, tag, look }: CardNamesProps) {
+export function CardNames({ userId, displayName, username, nameStyle, nickname, friendNickname, pronouns, you, isBot, badges, tag, look }: CardNamesProps) {
   const pronounsText = pronouns?.trim()
   const highlighted = friendNickname || nickname?.trim()
   return (
     <View style={styles.names}>
-      <Text numberOfLines={2} style={[styles.name, { color: highlighted ? look.textColor : nameColorOf(nameStyle, look.textColor) }]}>
-        {highlighted || displayName}
-        {you ? <Text style={[styles.you, { color: look.mutedColor }]}> (você)</Text> : null}
-      </Text>
+      <View style={styles.line}>
+        <StyledName name={highlighted || displayName} userId={userId} nameStyle={highlighted ? null : nameStyle} numberOfLines={2} style={[styles.name, { color: look.textColor }]} />
+        {you ? <Text style={[styles.you, { color: look.mutedColor }]}>(você)</Text> : null}
+      </View>
       {highlighted ? (
-        <Text numberOfLines={1} style={[styles.real, { color: nameColorOf(nameStyle, look.textColor) }]}>
-          {displayName}
-          {friendNickname && nickname ? <Text style={{ color: look.mutedColor }}> · {nickname} neste servidor</Text> : null}
-        </Text>
+        <View style={styles.line}>
+          <StyledName name={displayName} userId={userId} nameStyle={nameStyle} style={[styles.real, { color: look.textColor }]} />
+          {friendNickname && nickname ? (
+            <Text numberOfLines={1} style={[styles.small, { color: look.mutedColor }]}>
+              · {nickname} neste servidor
+            </Text>
+          ) : null}
+        </View>
       ) : null}
       <View style={styles.sub}>
         {username || pronounsText ? (
@@ -58,9 +64,10 @@ export function CardNames({ displayName, username, nameStyle, nickname, friendNi
 
 const styles = StyleSheet.create({
   names: { gap: 2 },
-  name: { fontSize: fontSize.xl, fontWeight: '800' },
+  line: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
+  name: { flexShrink: 1, fontSize: fontSize.xl, fontWeight: '800' },
   you: { fontSize: fontSize.xs, fontWeight: '500' },
-  real: { fontSize: fontSize.sm, fontWeight: '600' },
+  real: { flexShrink: 1, fontSize: fontSize.sm, fontWeight: '600' },
   sub: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm, marginTop: 2 },
   small: { flexShrink: 1, fontSize: fontSize.sm },
   bot: { paddingHorizontal: 6, borderRadius: radius.sm, backgroundColor: colors.brand, color: '#fff', fontSize: 10, fontWeight: '800', overflow: 'hidden' }

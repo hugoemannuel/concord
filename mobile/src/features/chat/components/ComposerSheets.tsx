@@ -1,6 +1,7 @@
 import { ScheduleSheet } from '../../agenda/components/ScheduleSheet'
 import type { ScheduleDraft } from '../../agenda/hooks/useScheduleDraft'
-import type { CreatePollInput, ExtraMessageData } from '../api/messages'
+import type { CreatePollInput } from '../api/messages'
+import type { MediaToSend } from '../hooks/useComposerSend'
 import type { PickedFile } from '../lib/attachments'
 import { AttachMenu } from './AttachMenu'
 import { CreatePollSheet } from './CreatePollSheet'
@@ -14,22 +15,24 @@ interface ComposerSheetsProps {
   setSheet: (sheet: ComposerSheet) => void
   serverId?: string | null
   allowExternalEmojis?: boolean
+  /** Sem poder mandar arquivos, o "+" só tem a enquete e o "Enviar depois". */
+  canAttach: boolean
   onPicked: (files: PickedFile[]) => void
   onCreatePoll?: (input: CreatePollInput) => Promise<void>
   /** "Enviar depois" o que está no campo. */
   schedule: ScheduleDraft
   onEmoji: (emoji: string) => void
-  /** GIF e figurinha vão na hora (sem o texto do campo). */
-  onSendExtra: (extra: ExtraMessageData) => void
+  /** GIF e figurinha vão na hora; o GIF leva o texto do campo. */
+  onSendMedia: (media: MediaToSend) => void
 }
 
 /** As folhas que abrem a partir do campo de envio. */
-export function ComposerSheets({ sheet, setSheet, serverId, allowExternalEmojis, onPicked, onCreatePoll, schedule, onEmoji, onSendExtra }: ComposerSheetsProps) {
+export function ComposerSheets({ sheet, setSheet, serverId, allowExternalEmojis, canAttach, onPicked, onCreatePoll, schedule, onEmoji, onSendMedia }: ComposerSheetsProps) {
   const close = () => setSheet(null)
   if (sheet === 'attach') {
     return (
       <AttachMenu
-        onPicked={onPicked}
+        onPicked={canAttach ? onPicked : undefined}
         onClose={close}
         onPoll={onCreatePoll ? () => setSheet('poll') : undefined}
         onSchedule={() => setSheet(schedule.allowed() ? 'schedule' : null)}
@@ -45,8 +48,10 @@ export function ComposerSheets({ sheet, setSheet, serverId, allowExternalEmojis,
       allowExternalEmojis={allowExternalEmojis}
       onClose={close}
       onSelectEmoji={onEmoji}
-      onSelectGif={(gif) => onSendExtra({ gifUrl: gif.url, gifMetadata: { width: gif.width, height: gif.height, preview_url: gif.preview_url } })}
-      onSelectSticker={(sticker) => onSendExtra({ stickerId: sticker.id })}
+      onSelectGif={(gif) =>
+        onSendMedia({ extra: { gifUrl: gif.url, gifMetadata: { width: gif.width, height: gif.height, preview_url: gif.preview_url } }, withText: true, failed: 'Não foi possível enviar o GIF.' })
+      }
+      onSelectSticker={(sticker) => onSendMedia({ extra: { stickerId: sticker.id }, withText: false, failed: 'Não foi possível enviar a figurinha.' })}
     />
   )
 }

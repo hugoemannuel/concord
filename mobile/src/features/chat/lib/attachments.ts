@@ -44,9 +44,27 @@ export function stickerFileUrl(apiBaseUrl: string, stickerId: string, token?: st
   return `${apiBaseUrl}/stickers/${encodeURIComponent(stickerId)}/file${query}`
 }
 
-/** Imagens/vídeos ficam lado a lado; áudios, um por linha. */
-export function splitAttachments(attachments: Attachment[]): { visual: Attachment[]; audios: Attachment[] } {
-  return { visual: attachments.filter((a) => a.kind !== 'audio'), audios: attachments.filter((a) => a.kind === 'audio') }
+/** Tipo MIME sem parâmetros e em minúsculas ("image/png; x=1" → "image/png"). */
+export function baseMime(contentType: string): string {
+  return contentType.split(';')[0].trim().toLowerCase()
+}
+
+/** Arquivo genérico que o servidor detectou como texto (UTF-8): tem prévia. */
+export function isTextFile(attachment: Pick<Attachment, 'kind' | 'content_type'>): boolean {
+  return attachment.kind === 'file' && baseMime(attachment.content_type) === 'text/plain'
+}
+
+/** Formatos copiáveis. GIF fica de fora: a cópia perderia a animação. */
+const COPYABLE_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp']
+
+export function canCopyImage(contentType: string): boolean {
+  return COPYABLE_IMAGE_TYPES.includes(baseMime(contentType))
+}
+
+/** Anexos da mensagem por lugar na tela: imagens lado a lado; vídeos, áudios e arquivos um por linha. */
+export function groupAttachments<T extends Pick<Attachment, 'kind'>>(attachments: T[]): Record<'images' | 'videos' | 'audios' | 'files', T[]> {
+  const of = (kind: AttachmentKind): T[] => attachments.filter((a) => a.kind === kind)
+  return { images: of('image'), videos: of('video'), audios: of('audio'), files: of('file') }
 }
 
 // Limites iguais aos do backend (internal/platform/media e internal/message).
@@ -90,21 +108,18 @@ const KIND_BY_EXTENSION: Record<string, AttachmentKind> = {
   mp4: 'video', webm: 'video', mp3: 'audio', ogg: 'audio', wav: 'audio', m4a: 'audio'
 }
 
-function kindOf(file: Pick<PickedFile, 'name' | 'mimeType'>): AttachmentKind | null {
+/** Foto, vídeo e áudio tocam no chat; o resto (pdf, zip, código...) vai como arquivo para baixar. */
+function kindOf(file: Pick<PickedFile, 'name' | 'mimeType'>): AttachmentKind {
   const mime = file.mimeType.split(';')[0].trim().toLowerCase()
   if (KIND_BY_MIME[mime]) return KIND_BY_MIME[mime]
   const ext = file.name.includes('.') ? file.name.split('.').pop()!.toLowerCase() : ''
-  return KIND_BY_EXTENSION[ext] ?? null
+  return KIND_BY_EXTENSION[ext] ?? 'file'
 }
 
 export function classifyFile(file: PickedFile): { ok: true; kind: AttachmentKind } | { ok: false; error: string } {
-  const kind = kindOf(file)
-  if (!kind) {
-    return { ok: false, error: `"${file.name}" não é um tipo aceito. Envie fotos (png, jpg, webp, gif), vídeos (mp4, webm) ou áudios (mp3, ogg, wav, m4a).` }
-  }
   if (file.size <= 0) return { ok: false, error: `"${file.name}" está vazio.` }
   if (file.size > MAX_ATTACHMENT_BYTES) return { ok: false, error: `"${file.name}" tem mais de 25 MB.` }
-  return { ok: true, kind }
+  return { ok: true, kind: kindOf(file) }
 }
 
 /** Separa o que pode entrar no rascunho (que já tem currentCount anexos). */

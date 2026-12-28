@@ -1,22 +1,28 @@
+import { createListeners } from '../lib/listeners'
+import { useConnectionStore } from '../store/connectionStore'
 import { session } from './session'
 import { WsClient } from './ws'
 
-const reconnectListeners = new Set<() => void>()
+const resync = createListeners()
 
-/** Avisa quando a conexão volta depois de uma queda (não na primeira abertura): quem
- *  mostra dados em tempo real refaz a busca para cobrir o que se perdeu. */
+/**
+ * O aviso único de "ressincronizar": a conexão abriu e o que está na tela pode estar velho ou nem ter carregado.
+ * Vale na volta de uma queda, na volta do segundo plano e na primeira abertura que só veio depois de falhar (o app
+ * abriu sem internet). Na abertura normal não avisa: as cargas de cada tela acabaram de sair, e repetir seria pedir
+ * tudo em dobro. Quem mostra dados ao vivo refaz a busca aqui.
+ */
 export function onRealtimeReconnect(listener: () => void): () => void {
-  reconnectListeners.add(listener)
-  return () => reconnectListeners.delete(listener)
+  return resync.add(listener)
 }
 
-const openListeners = new Set<() => void>()
+const opened = createListeners()
 
 /** Avisa a cada abertura da conexão, a primeira inclusive (a presença na chamada precisa de todas). */
 export function onRealtimeOpen(listener: () => void): () => void {
-  openListeners.add(listener)
-  return () => openListeners.delete(listener)
+  return opened.add(listener)
 }
+
+const { wsEvent } = useConnectionStore.getState()
 
 /**
  * Conexão única do app com o servidor em tempo real. As features não tratam
@@ -26,8 +32,11 @@ export const realtime = new WsClient({
   getToken: () => session().tokens().accessToken,
   getUserId: () => session().userId(),
   onEvent: () => {},
-  onOpen: (reconnected) => {
-    openListeners.forEach((listener) => listener())
-    if (reconnected) reconnectListeners.forEach((listener) => listener())
+  onWanted: (wanted) => wsEvent({ type: wanted ? 'connect' : 'stop' }),
+  onLost: (info) => wsEvent({ type: 'lost', ...info }),
+  onOpen: (missed) => {
+    wsEvent({ type: 'open' })
+    opened.emit()
+    if (missed) resync.emit()
   }
 })

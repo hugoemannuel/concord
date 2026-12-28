@@ -7,6 +7,7 @@ import { Input } from '../../../../shared/ui/Input'
 import { ModalSheet } from '../../../../shared/ui/ModalSheet'
 import { SwitchRow } from '../../../../shared/ui/SwitchRow'
 import { DISAPPEARING_OPTIONS } from '../../../disappearing/lib/disappearing'
+import { ChannelWebhooksLink } from '../../../webhooks/components/ChannelWebhooksLink'
 import { createChannel, updateChannel, type Channel, type ChannelType } from '../../api/channels'
 import { isPrivateCategory } from '../../lib/categoryPrivacy'
 import { canSubmitChannel, rulesDefaults, saveChannel, temporaryDefaults, type ChannelFormApi, type TemporarySettings } from '../../lib/channelForm'
@@ -124,6 +125,7 @@ export function ChannelFormSheet({ serverId, editing, categoryId, type = 'text',
           <CreateFields serverId={serverId} value={create} onChange={setCreate} />
         )}
         <ChannelRulesFields type={editing?.type ?? create.type} value={rules} onChange={setRules} />
+        <ChannelWebhooksLink serverId={serverId} channel={editing} onOpen={onClose} />
         <View style={styles.actions}>
           <Button title="Cancelar" variant="secondary" onPress={onClose} disabled={saving} />
           <Button title={saving ? 'Salvando…' : editing ? 'Salvar' : 'Criar canal'} onPress={() => void submit()} disabled={saving || !name.trim()} />

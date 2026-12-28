@@ -1,4 +1,4 @@
-// Cópia adaptada do desktop (frontend/src/renderer/src/features/bots/lib/installPlan.ts), sem o começo rápido.
+// Cópia adaptada do desktop (frontend/src/renderer/src/features/bots/lib/installPlan.ts).
 import type { InstallInput, InstallTarget, PublicBot } from '../api/bots'
 import { Perm, add, has, intersect, remove } from '../../servers/lib/permissions'
 import { DEFAULT_BOT_PERMISSIONS, grantable, missingFrom, permissionLines, type PermissionLine } from './botPermissions'
@@ -40,6 +40,12 @@ export function firstTarget(targets: InstallTarget[], wanted: string | null): st
   const free = targets.filter((t) => !t.installed)
   if (free.some((t) => t.id === wanted)) return wanted
   return free.length === 1 ? free[0].id : null
+}
+
+/** O servidor do começo rápido: o escolhido ou o primeiro em que o bot já está. */
+export function chosenTarget(targets: InstallTarget[] | null, picked: string | null): InstallTarget | null {
+  if (!targets) return null
+  return targets.find((t) => t.id === picked) ?? targets.find((t) => t.installed) ?? targets[0] ?? null
 }
 
 /** Público, qualquer um adiciona; privado, só o dono. */

@@ -22,12 +22,14 @@ Todo servidor recém-criado começa com dois cargos fixos:
 
 Não existe mais um cargo "Moderador" criado automaticamente. Você pode criar quantos cargos quiser em **Configurações do servidor → Cargos** (exige **Gerenciar cargos**).
 
+No celular, o caminho é o mesmo. Toque num cargo para abrir as abas **Permissões**, **Exibição** e **Membros**, e use os botões de subir e descer para mudar a ordem dos cargos.
+
 ## Personalização: cor, ícone e menção de cargo
 
 Na aba **Exibição** de cada cargo (exceto `@everyone`), quem tem **Gerenciar cargos** pode configurar:
 
 - **Cor**: escolha entre cor **lisa**, **degradê** (duas cores) ou **holográfica** (três cores). O membro recebe a cor do cargo mais alto dele que tiver cor definida. O estilo de nome escolhido pela própria pessoa no perfil continua tendo prioridade sobre a cor do cargo.
-- **Ícone do cargo**: envie uma imagem quadrada (`PNG`, `JPEG` ou `WEBP`, até 256 KB, sem animação) ou escolha um emoji comum. O ícone aparece ao lado do nome no chat e na lista de membros, valendo o do cargo mais alto que possuir ícone.
+- **Ícone do cargo**: envie uma imagem quadrada (`PNG`, `JPEG` ou `WEBP`, até 256 KB, sem animação) ou escolha um emoji comum. No celular, use **Enviar imagem** ou **Escolher emoji**. O ícone aparece ao lado do nome no chat e na lista de membros, valendo o do cargo mais alto que possuir ícone.
 - **Permitir que qualquer pessoa mencione este cargo**: quando ligado, qualquer membro pode marcar o cargo com `@nome-do-cargo`, mesmo sem a permissão **Mencionar @all, @here e cargos**.
 - **Atribuir automaticamente a novos membros**: quando ligado, todo novo membro recebe este cargo automaticamente ao entrar no servidor (não afeta quem já está no servidor, e bots não recebem). Vários cargos podem ter a opção ligada ao mesmo tempo. Por segurança, apenas o **dono** ou membros com **Administrador** podem alterar essa opção (respeitando a hierarquia), e cargos com permissão de **Administrador** (assim como `@everyone`, `Bots` e cargos próprios de bots) não podem ser automáticos.
 
@@ -82,7 +84,7 @@ Algumas permissões dependem de outras para funcionar:
 | **Gerenciar servidor** | Editar perfil, tag, fundo, convites, boas-vindas, pedidos de entrada, bots, webhooks, plugins, estatísticas e visibilidade |
 | **Ver registro de auditoria** | Consultar o histórico de ações administrativas e de moderação dos últimos 90 dias |
 | **Criar convite** | Convidar amigos, ver o código do servidor e listar convites pendentes |
-| **Adicionar emojis / figurinhas / sons** | Enviar novos emojis (até 50), figurinhas ou sons da mesa de áudio e editar/apagar os próprios |
+| **Adicionar emojis / figurinhas / sons** | Enviar novos emojis (até 250 por servidor), figurinhas ou sons da mesa de áudio e editar/apagar os próprios |
 | **Gerenciar expressões** | Editar e apagar emojis, figurinhas e sons enviados por qualquer membro |
 
 ### Membros

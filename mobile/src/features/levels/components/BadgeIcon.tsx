@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
 import { Image, StyleSheet, Text, View } from 'react-native'
+import { useImageRetry } from '../../../shared/hooks/useImageRetry'
 import { colors } from '../../../shared/theme/tokens'
 import type { BadgeRarity } from '../api/badges'
 import { badgeArt } from '../lib/badgeArt'
@@ -41,17 +42,18 @@ export function BadgeIcon({ value, ...props }: BadgeIconProps) {
   )
 }
 
-/** A arte de um tier (ou uma estrela na cor da raridade, se faltar arte). */
+/** A arte de um tier ou, se ela falta ou não carrega, uma estrela na cor da raridade: nunca um quadro vazio. */
 function BadgeArt({ category, tier, size, rarity, locked = false }: Omit<BadgeIconProps, 'value'>) {
   const art = badgeArt(category, tier)
-  if (art === undefined) {
+  const { broken, onError } = useImageRetry(`${category}-${tier}`)
+  if (art === undefined || broken) {
     return (
-      <View accessibilityElementsHidden style={[styles.box, { width: size, height: size, opacity: locked ? 0.4 : 1 }]}>
+      <View testID="badge-estrela" accessibilityElementsHidden style={[styles.box, { width: size, height: size, opacity: locked ? 0.4 : 1 }]}>
         <Ionicons name="star" size={size * 0.8} color={rarityMeta(rarity).color} />
       </View>
     )
   }
-  return <Image accessibilityElementsHidden source={art} style={{ width: size, height: size, opacity: locked ? 0.4 : 1 }} resizeMode="contain" />
+  return <Image testID="badge-arte" accessibilityElementsHidden source={art} onError={onError} fadeDuration={0} style={{ width: size, height: size, opacity: locked ? 0.4 : 1 }} resizeMode="contain" />
 }
 
 const styles = StyleSheet.create({

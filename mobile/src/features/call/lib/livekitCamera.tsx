@@ -22,8 +22,8 @@ export function clearCameraTracks(): void {
   ids.forEach((id) => listeners.forEach((l) => l(id)))
 }
 
-/** O vídeo da câmera de `userId`; `mirror` na minha (como num espelho, igual ao Discord). */
-export function LiveCamera({ userId, mirror = false }: { userId: string; mirror?: boolean }) {
+/** O vídeo da câmera de `userId`; `mirror` na minha (como num espelho, igual ao Discord); `contain` mostra ele inteiro. */
+export function LiveCamera({ userId, mirror = false, fit = 'cover' }: { userId: string; mirror?: boolean; fit?: 'cover' | 'contain' }) {
   const [track, setTrack] = useState<VideoTrack | undefined>(() => tracks.get(userId))
   useEffect(() => {
     setTrack(tracks.get(userId))
@@ -35,5 +35,5 @@ export function LiveCamera({ userId, mirror = false }: { userId: string; mirror?
       listeners.delete(listener)
     }
   }, [userId])
-  return <VideoView videoTrack={track} objectFit="cover" mirror={mirror} style={StyleSheet.absoluteFill} />
+  return <VideoView videoTrack={track} objectFit={fit} mirror={mirror} style={StyleSheet.absoluteFill} />
 }

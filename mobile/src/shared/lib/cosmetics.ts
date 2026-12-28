@@ -6,6 +6,8 @@ export interface CosmeticLook {
   /** Faixa efetiva (banner ou imagem própria); sem ela, nada. */
   nameplate_url?: string | null
   avatar_decoration_url?: string | null
+  /** Fonte, efeito e cores do nome; null = há um apelido no lugar dele, que não leva estilo. */
+  name_style?: { font?: string; effect?: string; colors?: string[] } | null
 }
 
 /** De onde vem a faixa: desligada, o banner ou uma imagem própria. */

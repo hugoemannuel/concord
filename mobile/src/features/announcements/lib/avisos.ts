@@ -14,8 +14,8 @@ export function nextAviso(list: readonly Aviso[], seen: readonly string[], now: 
 
 export type AvisoAction = { kind: 'route'; path: string } | { kind: 'apoio' } | { kind: 'url'; url: string }
 
-// O celular não tem o quadro de Propostas: o cartão fica só com o Entendi.
 const SCREENS = new Map<string, AvisoAction>([
+  ['app:propostas', { kind: 'route', path: '/propostas' }],
   ['app:novidades', { kind: 'route', path: '/novidades' }],
   ['app:ranking', { kind: 'route', path: '/ranking' }],
   ['app:servidores', { kind: 'route', path: SERVER_RANKING_ROUTE }],

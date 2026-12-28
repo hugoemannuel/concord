@@ -4,7 +4,9 @@ import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { IconButton } from '../../../shared/ui/IconButton'
 import type { MatchView } from '../api/salinhas'
 import { useMatchActions, type MatchActions } from '../hooks/useMatchActions'
-import { useViewer } from '../hooks/useViewer'
+import { useManagingViewer } from '../hooks/useManagingViewer'
+import { useSelectedServerStore } from '../../servers/store/selectedServerStore'
+import { useServersStore } from '../../servers/store/serversStore'
 import { filledCount, freeLabel, freeSeats, seatsOf, type Viewer } from '../lib/matches'
 import { useSalinhasStore } from '../store/salinhasStore'
 import { DuelSides } from './DuelSides'
@@ -47,12 +49,22 @@ export function MatchDetail({ match, missing, viewer, actions }: { match: MatchV
   )
 }
 
+/**
+ * O servidor em que o meu cargo conta aqui: o da partida, se faço parte dele (remover a partida); senão, o que está
+ * aberto no app (aceitar o desafio por ele).
+ */
+function useManagedServer(match: MatchView | undefined): string | null {
+  const open = useSelectedServerStore((s) => s.serverId)
+  const member = useServersStore((s) => s.servers.some((sv) => sv.id === match?.server.id))
+  return member && match ? match.server.id : open
+}
+
 /** Tela da partida (canvas, tela 3), também aberta pelo link da DM. */
 export function MatchScreen({ id, onBack }: { id: string; onBack: () => void }) {
   const match = useSalinhasStore((s) => s.byId[id])
   const missing = useSalinhasStore((s) => Boolean(s.missing[id]))
   const loadOne = useSalinhasStore((s) => s.loadOne)
-  const viewer = useViewer()
+  const viewer = useManagingViewer(useManagedServer(match))
   const actions = useMatchActions()
   useEffect(() => {
     void loadOne(id)

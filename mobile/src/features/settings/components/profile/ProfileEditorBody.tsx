@@ -18,6 +18,7 @@ import { DecorationSheet } from './cosmetics/DecorationSheet'
 import { NAMEPLATE_LABEL, NameplateSheet } from './cosmetics/NameplateSheet'
 import { ProfileEditModal, type ProfileModalId } from './ProfileEditModal'
 import { MediaTiles, Tile } from './ProfileTiles'
+import { SoundTiles } from './SoundTiles'
 
 const REMOVE_TEXT: Record<ProfileImageKind, string> = {
   avatar: 'Seu perfil volta a mostrar a inicial do seu nome.',
@@ -92,6 +93,8 @@ export function ProfileEditorBody({ editing, server }: { editing: ProfileEditing
       <Tile title="Nota" value={textSummary(draft.status_text)} empty={SPOT_PLACEHOLDER.note} label="Editar nota" {...tile('note', 'status_text')} />
       <Tile title="Sobre mim" value={textSummary(draft.bio)} empty={SPOT_PLACEHOLDER.bio} label="Editar sobre mim" {...tile('bio', 'bio')} />
       <Tile title="Links" value={linksSummary(draft.links)} empty={SPOT_PLACEHOLDER.links} label="Editar links" {...tile('links', 'links')} />
+      {/* Os sons são da conta: num servidor valem os mesmos. */}
+      {server ? null : <SoundTiles user={user} />}
 
       {open ? <EditorSheet id={open} user={user} editing={editing} server={server} onClose={() => setOpen(null)} /> : null}
       {removing ? (

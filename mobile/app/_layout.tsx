@@ -30,9 +30,12 @@ import { startErrorReports } from '../src/features/errorReports/lib/errorReportS
 import { useCallTelemetry } from '../src/features/observability/hooks/useCallTelemetry'
 import { registerCallService } from '../src/features/call/lib/notifeeForeground'
 import { useNotificationTap } from '../src/features/notifications/hooks/useNotificationTap'
+import { useTrayCleanup } from '../src/features/notifications/hooks/useTrayCleanup'
 import { usePersonalNotesLive } from '../src/features/personalNotes/hooks/usePersonalNotesLive'
 import { usePushRegistration } from '../src/features/notifications/hooks/usePushRegistration'
 import { useThemeSync } from '../src/features/appearance/hooks/useThemeSync'
+import { usePendingLink } from '../src/features/links/hooks/usePendingLink'
+import { useGuestsLive } from '../src/features/guests/hooks/useGuestsLive'
 import { useUsage } from '../src/features/usage/hooks/useUsage'
 import { touchedApp } from '../src/features/usage/lib/usageStart'
 import { useAppSounds } from '../src/features/appsounds/hooks/useAppSounds'
@@ -40,13 +43,18 @@ import { useTopicsLive } from '../src/features/topics/hooks/useTopicsLive'
 import { useFriendsLive } from '../src/features/friends/hooks/useFriendsLive'
 import { useUserUpdates } from '../src/features/profile/hooks/useUserUpdates'
 import { useServersLive } from '../src/features/servers/hooks/useServersLive'
+import { usePluginsEvents } from '../src/features/plugins/hooks/usePluginsEvents'
 import { useSalinhasEvents } from '../src/features/salinhasEmJogo/hooks/useSalinhasEvents'
+import { useProposalsLive } from '../src/features/proposals/hooks/useProposalsLive'
 import { useResetOnSignOut } from '../src/features/servers/hooks/useResetOnSignOut'
 import { useNetworkWatcher, useRealtimeSession } from '../src/features/auth/hooks/useRealtimeSession'
+import { useInterfaceFont } from '../src/features/appearance/hooks/useInterfaceFont'
 import { bindAuthSession } from '../src/features/auth/lib/bindAuthSession'
 import { useAuthStore } from '../src/features/auth/store/authStore'
 import { colors, isLightTheme } from '../src/shared/theme/tokens'
 import { ErrorBoundary } from '../src/shared/ui/ErrorBoundary'
+import { SheetProvider } from '../src/shared/ui/sheet/sheetHost'
+import { ToastHost } from '../src/shared/ui/ToastHost'
 
 // A tarefa do serviço em primeiro plano da chamada precisa estar registrada antes de ele ser ligado (ADR 0028).
 registerCallService()
@@ -59,7 +67,9 @@ bindAuthSession()
 startErrorReports()
 
 function Gate() {
-  const status = useAuthStore((s) => s.status)
+  const session = useAuthStore((s) => s.status)
+  // A fonte do tema entra antes da primeira tela: até lá, a de abertura continua.
+  const status = useInterfaceFont() ? session : 'loading'
   useRealtimeSession()
   useNetworkWatcher()
   useCurrentUser()
@@ -74,6 +84,7 @@ function Gate() {
   usePushRegistration()
   useStartupPermissions()
   useNotificationTap()
+  useTrayCleanup()
   useCallEvents()
   useGroupCallsLive()
   useMusicEvents()
@@ -87,12 +98,16 @@ function Gate() {
   useGroupDmLive()
   useServersLive()
   useSalinhasEvents()
+  useProposalsLive()
+  usePluginsEvents()
   useFriendsLive()
   useUserUpdates()
   usePersonalNotesLive()
   useThemeSync()
   useAppSounds()
   useUsage()
+  usePendingLink()
+  useGuestsLive()
 
   useEffect(() => {
     void useAuthStore.getState().restore()
@@ -111,7 +126,7 @@ function Gate() {
           mede a área que sobra: sem ele, as telas reservariam a barra de status duas vezes. */}
       <YouTubeMusicDock />
       <SafeAreaProvider style={{ flex: 1 }}>
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bgApp } }}>
+        <Stack screenOptions={{ headerShown: false, orientation: 'portrait', contentStyle: { backgroundColor: colors.bgApp } }}>
           <Stack.Protected guard={status === 'signedIn'}>
             <Stack.Screen name="(app)" />
           </Stack.Protected>
@@ -134,8 +149,12 @@ export default function RootLayout() {
         <StatusBar style={isLightTheme ? 'dark' : 'light'} />
         <ErrorReportBridge />
         <ErrorBoundary>
-          <Gate />
+          <SheetProvider>
+            <Gate />
+          </SheetProvider>
         </ErrorBoundary>
+        {/* Por último: o aviso aparece por cima das telas e das folhas. */}
+        <ToastHost />
       </SafeAreaProvider>
     </GestureHandlerRootView>
   )

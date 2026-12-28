@@ -135,7 +135,7 @@ describe('callContext (só leitura dos stores da chamada)', () => {
 
   it('assistindo a transmissão de alguém também é live', () => {
     useScreenShareStore.getState().setSharers(['u2'])
-    useScreenShareStore.getState().setWatching('u2')
+    useScreenShareStore.getState().setWatching(['u2'])
     expect(callContext().in_live).toBe(true)
   })
 })
