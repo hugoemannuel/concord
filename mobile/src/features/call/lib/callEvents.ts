@@ -18,11 +18,8 @@ const people = () => useParticipantsStore.getState()
 const notice = (message: string): void => useCallNoticeStore.getState().show(message)
 const isMine = (callId: string): boolean => session().callId === callId
 
-/** Volta tudo a ocioso: a mídia desconecta sozinha ao ver a fase `idle` (useCallLifecycle). */
-function endCall(): void {
-  session().reset()
-  people().reset()
-}
+/** Volta a ocioso: a mídia, a sala de eventos e os outros estados são desligados pelo callTeardown, que ouve a sessão. */
+const endCall = (): void => session().reset()
 
 /** Toca mesmo comigo em outra call (estilo Discord): atender troca de call. */
 function onInvite(p: InvitePayload): void {

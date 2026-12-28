@@ -76,6 +76,8 @@ const isNativeSource = (source: Track.Source): boolean => source === Track.Sourc
 
 export function createLiveKitMedia(): CallMedia {
   let room: Room | null = null
+  /** Muda a cada conectar e desconectar: uma entrada que ficou para trás não abre (nem deixa aberta) a sala dela. */
+  let session = 0
   let listening = true
   const speakerListeners = new Set<(ids: string[]) => void>()
   const connectionListeners = new Set<(state: MediaConnection, info?: { expected: boolean }) => void>()
@@ -178,11 +180,14 @@ export function createLiveKitMedia(): CallMedia {
 
   return {
     async connect(url, token) {
+      const mine = ++session
       await AudioSession.startAudioSession()
+      if (mine !== session) return
       const next = new Room(CALL_ROOM_OPTIONS)
       watch(next)
       room = next
       await next.connect(url, token)
+      if (mine !== session) return void (await next.disconnect())
       // Antes de publicar vídeo: sem isso a segunda faixa de vídeo derruba a transmissão (startBitrate.ts).
       if (!disableVideoStartBitrate(next as never)) console.warn('[call] livekit-client mudou: start bitrate não desligado')
       setRemoteVolume(next, listening)
@@ -195,6 +200,7 @@ export function createLiveKitMedia(): CallMedia {
     },
     async disconnect() {
       const current = room
+      const mine = ++session
       room = null
       if (stats) clearActiveCallStats(stats)
       screenTracks.clear()
@@ -202,7 +208,7 @@ export function createLiveKitMedia(): CallMedia {
       clearCameraTracks()
       await closeRoom(current)
       native.releaseAll()
-      await AudioSession.stopAudioSession()
+      if (mine === session) await AudioSession.stopAudioSession()
     },
     async setMicEnabled(on) {
       await room?.localParticipant.setMicrophoneEnabled(on, micProcessing)

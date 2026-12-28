@@ -1,4 +1,3 @@
-import type { CallQuality } from './connectionQuality'
 import { ApiError } from '../../../shared/api/client'
 import { useCallNoticeStore } from '../store/callNoticeStore'
 import { useCallSessionStore } from '../store/callSessionStore'
@@ -10,8 +9,7 @@ import { useConnectionQualityStore } from '../store/connectionQualityStore'
 import { useScreenShareStore } from '../store/screenShareStore'
 import { useSpeakingStore } from '../store/speakingStore'
 import { useUserAudioStore } from '../store/userAudioStore'
-import type { CallMedia, MediaConnection } from './callMedia'
-import { createCallController, type ControllerDeps } from './callController'
+import { resetCallStores, rig } from './callController.fakes'
 
 import { playSound } from './sounds/soundPlayer'
 
@@ -20,80 +18,7 @@ jest.mock('./sounds/soundPlayer', () => ({ playSound: jest.fn() }))
 const ana = { id: 'u1', username: 'ana', display_name: 'Ana' }
 const session = () => useCallSessionStore.getState()
 
-function rig(over: Partial<ControllerDeps> = {}) {
-  let connection: (s: MediaConnection) => void = () => {}
-  let speakers: (ids: string[]) => void = () => {}
-  let screens: (ids: string[]) => void = () => {}
-  let peers: (p: Record<string, string>) => void = () => {}
-  let cameras: (ids: string[]) => void = () => {}
-  let quality: (id: string, q: CallQuality) => void = () => {}
-  const media: jest.Mocked<CallMedia> = {
-    connect: jest.fn().mockResolvedValue(undefined),
-    disconnect: jest.fn().mockResolvedValue(undefined),
-    setMicEnabled: jest.fn().mockResolvedValue(undefined),
-    setMicProcessing: jest.fn().mockResolvedValue(undefined),
-    setListening: jest.fn(),
-    setUserVolume: jest.fn(),
-    setScreenShareEnabled: jest.fn().mockResolvedValue(undefined),
-    shareScreenAudio: jest.fn().mockResolvedValue(true),
-    setCameraEnabled: jest.fn().mockResolvedValue(undefined),
-    flipCamera: jest.fn().mockResolvedValue(undefined),
-    onCameras: jest.fn((l) => {
-      cameras = l
-      return () => {}
-    }),
-    watchScreen: jest.fn(),
-    onScreens: jest.fn((l) => {
-      screens = l
-      return () => {}
-    }),
-    onPeers: jest.fn((l) => {
-      peers = l
-      return () => {}
-    }),
-    onQuality: jest.fn((l) => {
-      quality = l
-      return () => {}
-    }),
-    onSpeakers: jest.fn((l) => {
-      speakers = l
-      return () => {}
-    }),
-    onConnection: jest.fn((l) => {
-      connection = l
-      return () => {}
-    })
-  }
-  const deps: ControllerDeps = {
-    api: {
-      startCall: jest.fn().mockResolvedValue({ id: 'c1', type: 'channel', status: 'active' }),
-      canJoinChannel: jest.fn().mockResolvedValue(undefined),
-      acceptCall: jest.fn().mockResolvedValue(undefined),
-      getCallToken: jest.fn().mockResolvedValue({ token: 'tok' }),
-      getScreenToken: jest.fn().mockResolvedValue({ token: 'tok-tela' }),
-      endCallRequest: jest.fn().mockResolvedValue({ message: 'ok' }),
-      getCallState: jest.fn().mockResolvedValue({ call: { id: 'c1', status: 'active' }, participants: [] })
-    },
-    media,
-    ws: { send: jest.fn(), subscribe: jest.fn(), unsubscribe: jest.fn() },
-    liveKitUrl: 'wss://sala.exemplo',
-    controls: () => ({ muted: false, deafened: false }),
-    ensureMicPermission: jest.fn().mockResolvedValue(true),
-    ensureCameraPermission: jest.fn().mockResolvedValue(true),
-    ...over
-  }
-  return { deps, media, controller: createCallController(deps), emitConnection: (s: MediaConnection) => connection(s), emitSpeakers: (ids: string[]) => speakers(ids), emitScreens: (ids: string[]) => screens(ids), emitPeers: (p: Record<string, string>) => peers(p), emitCameras: (ids: string[]) => cameras(ids), emitQuality: (id: string, q: CallQuality) => quality(id, q) }
-}
-
-beforeEach(() => {
-  session().reset()
-  useParticipantsStore.getState().reset()
-  useIncomingCallStore.getState().clear()
-  useCallNoticeStore.getState().dismiss()
-  useSpeakingStore.getState().reset()
-  useScreenShareStore.getState().reset()
-  useCameraStore.getState().reset()
-})
+beforeEach(resetCallStores)
 
 describe('joinChannel', () => {
   it('cria a chamada, assina a sala, conecta a mídia e fica ativa', async () => {
