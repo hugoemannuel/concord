@@ -96,13 +96,14 @@ async function serveApp(repo, backend) {
 }
 
 /** Todos reconectando juntos: cada pessoa refaz os pedidos que o app fez ao abrir. */
-async function storm(backend, people, paths) {
+async function storm(backend, people, reads) {
   const times = []
   const refused = {}
   const started = Date.now()
-  await Promise.all(people.map((u) => pool(paths, 6, async (p) => {
+  await Promise.all(people.map((u) => pool(reads, 6, async ({ path: p, body }) => {
     const t = performance.now()
-    const res = await fetch(backend.origin + p, { headers: { Authorization: `Bearer ${u.token}` } })
+    const headers = { Authorization: `Bearer ${u.token}`, ...(body && { 'Content-Type': 'application/json' }) }
+    const res = await fetch(backend.origin + p, { method: body ? 'POST' : 'GET', body, headers })
     await res.arrayBuffer()
     const route = `${res.status} ${p.split('?')[0].replace(/[0-9a-f-]{36}/g, ':id')}`
     if (res.status >= 500 || res.status === 429) refused[route] = (refused[route] ?? 0) + 1
@@ -111,7 +112,7 @@ async function storm(backend, people, paths) {
   const failed = Object.values(refused).reduce((sum, n) => sum + n, 0)
   if (failed > 0) log(`recusados: ${JSON.stringify(refused)}`)
   const { p50, p95, max } = latency(times)
-  return { 'todos juntos: pedidos por pessoa': paths.length, 'todos juntos: tempo total (ms)': Date.now() - started, 'todos juntos: p50 (ms)': p50, 'todos juntos: p95 (ms)': p95, 'todos juntos: pior (ms)': max, 'todos juntos: recusados': failed }
+  return { 'todos juntos: pedidos por pessoa': reads.length, 'todos juntos: tempo total (ms)': Date.now() - started, 'todos juntos: p50 (ms)': p50, 'todos juntos: p95 (ms)': p95, 'todos juntos: pior (ms)': max, 'todos juntos: recusados': failed }
 }
 
 async function oneRun({ opts, chromium, web, backend, e2e, world, sockets, rep }) {

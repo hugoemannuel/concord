@@ -63,7 +63,9 @@ export async function openApp({ chromium, app, user, cpu, profile }) {
   const images = new Set()
   cdp.on('Network.requestWillBeSent', (e) => {
     const { pathname, search } = new URL(e.request.url)
-    if (pathname.startsWith('/api/') && e.request.method === 'GET' && !pathname.includes('/profile-media/')) net.api.push(pathname + search)
+    // Leituras da abertura, para repetir com todos juntos (a presença de muita gente é um POST).
+    const reads = e.request.method === 'GET' || pathname.startsWith('/api/presence')
+    if (pathname.startsWith('/api/') && reads && !pathname.includes('/profile-media/')) net.api.push({ path: pathname + search, body: e.request.postData })
     if (!pathname.includes('/profile-media/')) return
     images.add(e.requestId)
     net.images++
