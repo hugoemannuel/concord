@@ -174,5 +174,5 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0146. Sons padrão da Salinha na mesa de áudio, na mesma tabela dos sons de servidor](0146-sons-padrao-na-mesa.md)
 - [0147. Servidor como terceiro alvo das denúncias, só para a equipe da Salinha](0147-denuncia-de-servidor.md)
 - [0148. Guardar o fundo do servidor feito à mão num campo opcional, que o app antigo não apaga](0148-fundo-do-servidor-feito-a-mao.md)
-- [0150. Trocar a tela ou janela da live sem encerrá-la](0150-trocar-a-janela-da-live.md)
 - [0149. Completar a aba Desempenho no mesmo Postgres, com baldes somados e o eixo inteiro do período](0149-desempenho-completo-no-mesmo-postgres.md)
+- [0150. Trocar a tela ou janela da live sem encerrá-la](0150-trocar-a-janela-da-live.md)
