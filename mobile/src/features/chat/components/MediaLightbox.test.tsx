@@ -1,8 +1,15 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils'
+import { shareChatFile } from '../lib/chatFiles'
 import { MediaLightbox } from './MediaLightbox'
 
-const open = (onClose = jest.fn()) => render(<MediaLightbox src="file://foto.png" label="foto.png" width={800} height={600} onClose={onClose} />)
+jest.mock('expo-secure-store', () => ({ getItem: () => null }))
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
+jest.mock('../lib/chatFiles', () => ({ shareChatFile: jest.fn().mockResolvedValue(undefined), copyChatImage: jest.fn(), saveChatFile: jest.fn(), openChatFile: jest.fn() }))
+
+const file = (name: string, mimeType = 'image/png') => ({ id: name, filename: name, mimeType, src: `file://${name}` })
+
+const open = (onClose = jest.fn()) => render(<MediaLightbox images={[{ file: file('foto.png'), width: 800, height: 600 }]} onClose={onClose} />)
 const zoomOut = () => screen.getByRole('button', { name: 'Diminuir zoom' })
 const zoomIn = () => screen.getByRole('button', { name: 'Aumentar zoom' })
 
@@ -53,5 +60,26 @@ describe('MediaLightbox', () => {
     await open()
     await act(() => fireGestureHandler(getByGestureTestId('lightbox-duplo-toque')))
     expect(zoomOut()).toBeEnabled()
+  })
+
+  it('várias imagens: diz em qual está e passa de uma para a outra', async () => {
+    const images = ['a.png', 'b.gif'].map((name) => ({ file: file(name, name.endsWith('gif') ? 'image/gif' : 'image/png') }))
+    await render(<MediaLightbox images={images} onClose={jest.fn()} />)
+    expect(screen.getByText('1 de 2')).toBeOnTheScreen()
+    expect(screen.getByLabelText('Copiar imagem')).toBeOnTheScreen()
+    const swipe = (actionName: string) => fireEvent(screen.getByLabelText('Fechar imagem'), 'accessibilityAction', { nativeEvent: { actionName } })
+    await swipe('decrement')
+    expect(screen.getByText('1 de 2')).toBeOnTheScreen()
+    await swipe('increment')
+    expect(screen.getByText('2 de 2')).toBeOnTheScreen()
+    // O GIF copiado perderia a animação.
+    expect(screen.queryByLabelText('Copiar imagem')).toBeNull()
+    expect(screen.getByLabelText('Salvar imagem')).toBeOnTheScreen()
+  })
+
+  it('compartilha a imagem que está na tela', async () => {
+    await open()
+    await fireEvent.press(screen.getByLabelText('Compartilhar imagem'))
+    expect(shareChatFile).toHaveBeenCalledWith(expect.objectContaining({ id: 'foto.png' }))
   })
 })

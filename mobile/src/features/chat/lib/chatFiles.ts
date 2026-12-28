@@ -22,6 +22,16 @@ export const attachmentFile = (a: Attachment): ChatFile => ({
   sizeBytes: a.size_bytes
 })
 
+const EXTENSION_MIME: Record<string, string> = { png: 'image/png', gif: 'image/gif', webp: 'image/webp', jpg: 'image/jpeg', jpeg: 'image/jpeg' }
+
+/** Imagem com endereço próprio (cartão de bot): o tipo sai da extensão; sem ela, conta como JPEG. */
+export function remoteImage(src: string, label: string): ChatFile {
+  const name = src.split(/[?#]/)[0].split('/').pop() ?? ''
+  const extension = /\.([a-z]+)$/i.exec(name)?.[1].toLowerCase() ?? ''
+  const known = extension in EXTENSION_MIME ? extension : 'jpg'
+  return { id: name.slice(-80) || 'imagem', filename: `${label.slice(0, 80) || 'imagem'}.${known}`, mimeType: EXTENSION_MIME[known], src }
+}
+
 /** Nome que vale como arquivo no Android: sem barra nem os outros caracteres proibidos. */
 export const safeFilename = (name: string): string => name.replace(/[/\\:*?"<>|\u0000-\u001f]/g, '_').replace(/^\.+/, '') || 'arquivo'
 
