@@ -238,7 +238,17 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     id: 'app',
     label: 'Aplicativo',
     group: 'app',
-    keywords: ['windows', 'iniciar', 'inicialização', 'overlay', 'jogos', 'opacidade']
+    keywords: [
+      'windows',
+      'iniciar',
+      'inicialização',
+      'atualização',
+      'atualização automática',
+      'update',
+      'overlay',
+      'jogos',
+      'opacidade'
+    ]
   }
 ]
 

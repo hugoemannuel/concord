@@ -150,6 +150,13 @@ const api = {
     autoUpdateUnavailable(): Promise<boolean> {
       return ipcRenderer.invoke('update:unavailable')
     },
+    /** Preferência "Atualização automática" (null = indisponível nesta instalação). */
+    getAutoUpdate(): Promise<boolean | null> {
+      return ipcRenderer.invoke('update:auto-install')
+    },
+    setAutoUpdate(enabled: boolean): Promise<boolean | null> {
+      return ipcRenderer.invoke('update:set-auto-install', enabled)
+    },
     /** Existe versão nova (pode ainda estar baixando). */
     onAvailable(cb: (version: string) => void): () => void {
       const listener = (_e: unknown, version: string): void => cb(version)

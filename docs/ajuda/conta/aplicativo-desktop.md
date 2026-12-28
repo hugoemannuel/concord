@@ -1,6 +1,6 @@
 # Aplicativo no desktop
 
-Configure a inicialização automática, o comportamento na bandeja do sistema e o overlay de voz por cima dos jogos no aplicativo desktop da Salinha.
+Configure a inicialização automática, o comportamento na bandeja do sistema, a atualização automática e o overlay de voz por cima dos jogos no aplicativo desktop da Salinha.
 
 ## Onde configurar
 
@@ -20,6 +20,15 @@ Disponível no Linux quando o ambiente gráfico oferece suporte a ícones na ban
 
 - **Ligado:** clicar no botão de fechar mantém a Salinha rodando em segundo plano na bandeja, pronta para chamadas.
 - **Desligado (ou sem suporte de bandeja no painel):** fechar a janela encerra o aplicativo completamente.
+
+## Atualização automática
+
+Disponível no Windows e nas instalações do Linux com atualização automática (AppImage ou instalação por usuário).
+
+- **Desligado (padrão):** a Salinha baixa novas versões em segundo plano e mostra o botão **Atualizar** para você escolher quando reiniciar. Ao abrir o aplicativo, a tela de abertura continua atualizando normalmente.
+- **Ligado:** assim que uma versão nova termina de baixar e passa na verificação de assinatura, a Salinha instala e reinicia sozinha, mesmo se você estiver em chamada. Em chamadas de canal de voz você volta automaticamente ao canal; chamadas em DM são encerradas.
+
+> **Dica:** se a janela estiver minimizada na bandeja quando a atualização automática instalar, a Salinha reabre minimizada na bandeja sem interromper o que você está fazendo.
 
 ## Overlay nos jogos
 

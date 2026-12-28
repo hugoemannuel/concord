@@ -7,7 +7,12 @@ import { permissionView, type WebPermission } from '../../notifications/lib/webN
 import { browserPermission, requestBrowserPermission } from '../../notifications/lib/browserNotifications'
 import LevelUpPreview from '../../levels/components/LevelUpPreview'
 import { Toggle } from './Toggle'
-import { AutostartCard, CloseToTrayCard, NothingToConfigure } from './DesktopCards'
+import {
+  AutostartCard,
+  AutoUpdateCard,
+  CloseToTrayCard,
+  NothingToConfigure
+} from './DesktopCards'
 import { useDesktopPrefs } from '../hooks/useDesktopPrefs'
 import MutedNotifications from '../../notifications/components/MutedNotifications'
 import AppSoundsSettings from '../../appsounds/components/AppSoundsSettings'
@@ -113,11 +118,20 @@ export function NotificationSettings(): React.JSX.Element {
  * há suporte, ex.: Windows).
  */
 export function DesktopSettings(): React.JSX.Element {
-  const { autostart, toggleAutostart, closeToTray, toggleCloseToTray, sections } = useDesktopPrefs()
+  const {
+    autostart,
+    toggleAutostart,
+    closeToTray,
+    toggleCloseToTray,
+    autoUpdate,
+    toggleAutoUpdate,
+    sections
+  } = useDesktopPrefs()
   return (
     <div className="flex flex-col gap-4">
       <AutostartCard autostart={autostart} onToggle={toggleAutostart} />
       <CloseToTrayCard state={closeToTray} onToggle={toggleCloseToTray} />
+      <AutoUpdateCard autoUpdate={autoUpdate} onToggle={toggleAutoUpdate} />
       {/* Overlay de jogo: só Windows (preload: process.platform, sandbox desligado). */}
       <OverlaySettings show={sections.overlay} />
       <NothingToConfigure show={sections.none} />
