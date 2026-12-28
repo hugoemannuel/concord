@@ -40,6 +40,11 @@ Opção 1. No máximo um servidor tem a marca (índice único parcial). Num serv
   vínculo próprio, `official_server`: o cartão mostra o @ e "Adicionar amigo", sem "Enviar mensagem" nem "Ligar", que só
   aparecem depois do aceite. A opção "Amigos de amigos e membros de servidores" de quem recebe continua sem contar o oficial;
   se contasse, seria igual a "Todos".
+- **O dono dele, o admin, recebe mensagem de qualquer pessoa** (mudança de 28/12/2026, a pedido do dono), mesmo de quem saiu do
+  oficial e mesmo com "Permitir DMs de membros de servidores" desligado. Ele responde a quem escreveu, mas não puxa conversa.
+  Bots ficam de fora, e quem apaga tudo que escreveu (ou deixa expirar) volta a não receber resposta dele.
+  Bloqueio continua valendo, e ligar ou convidar para uma call segue a regra de sempre. O vínculo é próprio, `official_owner`:
+  os apps que não o conhecem já mostram "Enviar mensagem", porque só escondem o botão dos vínculos que conhecem.
 - **O @ aparece na lista de membros**, como em qualquer servidor, porque é por ele que se menciona alguém, e no cartão de
   perfil. Na lista do rank, continua escondido de quem só tem o oficial em comum. Como a lista de membros entrega centenas de
   @ de uma vez, os pedidos de amizade passaram a ter limite por hora.

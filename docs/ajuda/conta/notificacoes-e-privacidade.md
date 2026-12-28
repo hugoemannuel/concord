@@ -45,7 +45,7 @@ Escolha uma das quatro opções:
 
 ### Mensagens diretas
 
-A opção **Permitir DMs de membros de servidores** define se pessoas que não são suas amigas, mas dividem um servidor com você, podem iniciar uma mensagem direta. O servidor oficial da Salinha não conta: por ele, só dá para pedir amizade. Seus amigos sempre podem te enviar mensagens.
+A opção **Permitir DMs de membros de servidores** define se pessoas que não são suas amigas, mas dividem um servidor com você, podem iniciar uma mensagem direta. O servidor oficial da Salinha não conta: por ele, só dá para pedir amizade, e a única conta que recebe mensagem de todo mundo é a do admin, dono dele. Seus amigos sempre podem te enviar mensagens.
 
 ### Ranks, canais 18+ e histórico
 

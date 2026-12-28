@@ -21,7 +21,7 @@ type callInviteDM struct {
 }
 
 func (d callInviteDM) CanInvite(ctx context.Context, inviterID, inviteeID string) error {
-	err := d.friends.CanDirectMessage(ctx, inviterID, inviteeID)
+	err := d.friends.CanInviteToCall(ctx, inviterID, inviteeID)
 	if errors.Is(err, friendship.ErrCannotMessage) {
 		return call.ErrInviteeDMsClosed
 	}

@@ -11,6 +11,7 @@ import (
 	"gin-quickstart/backend/internal/channelcategory"
 	"gin-quickstart/backend/internal/conversation"
 	"gin-quickstart/backend/internal/friendship"
+	"gin-quickstart/backend/internal/oficial"
 	"gin-quickstart/backend/internal/permission"
 	"gin-quickstart/backend/internal/platform/websocket"
 	"gin-quickstart/backend/internal/push"
@@ -109,6 +110,8 @@ func (a *app) wireCore() {
 	a.friendshipService.SetServers(a.serverService, func(ctx context.Context, x, y string) (any, error) {
 		return a.serverService.MutualServers(ctx, x, y)
 	})
+
+	a.friendshipService.SetAdmin(oficial.NewRepository(a.db))
 
 	a.route(func(_ *gin.Engine, api *gin.RouterGroup) {
 		user.UserRoutes(api, user.UserHandler(a.userService), a.authMiddleware)
