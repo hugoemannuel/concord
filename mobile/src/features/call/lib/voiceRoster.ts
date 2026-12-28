@@ -1,7 +1,7 @@
 import { stateToPeople } from './callResync'
 import type { CallUser, VoiceState } from './callTypes'
 import { guestIdsOf } from '../../guests/lib/guestRoster'
-import type { ServerCalls } from './voiceList'
+import type { VoiceChannels } from './voiceChannels'
 
 /** Quem está num canal de voz, com o microfone, o fone e se está ao vivo (a linha embaixo do canal). */
 export interface VoiceRosterMember extends CallUser {
@@ -13,7 +13,7 @@ export interface VoiceRosterMember extends CallUser {
 }
 
 /** A lista dos canais de voz no formato das linhas: canal de voz -> quem está nele. */
-export function rosterFromCalls(calls: ServerCalls): Record<string, VoiceRosterMember[]> {
+export function rosterFromCalls(calls: VoiceChannels): Record<string, VoiceRosterMember[]> {
   const roster: Record<string, VoiceRosterMember[]> = {}
   for (const [channelId, state] of Object.entries(calls)) {
     const { people, voice } = stateToPeople(state, null)

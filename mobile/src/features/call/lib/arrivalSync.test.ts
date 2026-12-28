@@ -1,6 +1,7 @@
 import { useAuthStore } from '../../auth/store/authStore'
+import { useSelectedServerStore } from '../../servers/store/selectedServerStore'
 import { useRecentArrivalsStore } from '../store/recentArrivalsStore'
-import { useVoiceListStore } from '../store/voiceListStore'
+import { useVoiceChannelsStore } from '../store/voiceChannelsStore'
 import { trackArrivals } from './arrivalSync'
 import { isArrivalActive } from './recentArrivals'
 
@@ -12,15 +13,16 @@ jest.mock('../../../shared/api/realtime', () => ({
   }
 }))
 
-const list = () => useVoiceListStore.getState()
-const state = (ids: string[]) => [{ call: { id: 'c1', type: 'channel' as const, channel_id: 'v1', initiator_id: 'a', status: 'active' as const }, participants: ids.map((user_id) => ({ user_id })) }]
+const list = () => useVoiceChannelsStore.getState()
+const open = (serverId: string) => useSelectedServerStore.setState({ serverId })
+const state = (ids: string[], server_id = 's1') => [{ call: { id: 'c1', type: 'channel' as const, channel_id: 'v1', server_id, initiator_id: 'a', status: 'active' as const }, participants: ids.map((user_id) => ({ user_id })) }]
 const arrived = (id: string) => isArrivalActive(useRecentArrivalsStore.getState().arrivals, 'v1', id, Date.now())
 let off = (): void => {}
 
 beforeEach(() => {
   jest.useFakeTimers()
   useRecentArrivalsStore.getState().reset()
-  useVoiceListStore.setState({ serverId: null, calls: {} })
+  list().reset()
   useAuthStore.setState({ user: { id: 'me' } as never })
   off = trackArrivals()
 })
@@ -31,7 +33,7 @@ afterEach(() => {
 
 describe('trackArrivals', () => {
   it('quem já estava não chegou; quem entra ganha o selo por 5 s; eu não', () => {
-    list().open('s1')
+    open('s1')
     list().replace('s1', state(['ana']))
     expect(arrived('ana')).toBe(false)
     list().replace('s1', state(['ana', 'bia', 'me']))
@@ -41,12 +43,30 @@ describe('trackArrivals', () => {
   })
 
   it('outro servidor ou volta da conexão: a próxima lista é só a base', () => {
-    list().open('s1')
+    open('s1')
     list().replace('s1', state(['ana']))
     mockReconnect()
     list().replace('s1', state(['ana', 'bia']))
-    list().open('s2')
-    list().replace('s2', state(['caio']))
+    open('s2')
+    list().replace('s2', state(['caio'], 's2'))
     expect(['ana', 'bia', 'caio'].map(arrived)).toEqual([false, false, false])
+  })
+
+  it('a lista de outro servidor não vira base: quem já estava no meu não aparece como recém-chegado', () => {
+    open('s1')
+    list().replace('s2', [])
+    list().replace('s1', state(['ana']))
+    expect(arrived('ana')).toBe(false)
+    mockReconnect()
+    list().replace('s2', [])
+    list().replace('s1', state(['ana', 'bia']))
+    expect(arrived('bia')).toBe(false)
+  })
+
+  it('servidor sem ninguém na voz: o primeiro a entrar ganha o selo', () => {
+    open('s1')
+    list().replace('s1', [])
+    list().handleWsEvent({ type: 'call:channel_joined', payload: { call: state([])[0]!.call, participant: { user_id: 'ana' } } })
+    expect(arrived('ana')).toBe(true)
   })
 })

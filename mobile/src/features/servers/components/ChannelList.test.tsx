@@ -5,7 +5,7 @@ import type { Channel } from '../api/channels'
 import { topicFixture } from '../../topics/lib/topicFixture'
 import { useTopicsStore } from '../../topics/store/topicsStore'
 import { ChannelList } from './ChannelList'
-import { useVoiceListStore } from '../../call/store/voiceListStore'
+import { useVoiceChannelsStore } from '../../call/store/voiceChannelsStore'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useChannelEditorStore } from '../store/channelEditorStore'
 import { collapsedCategoriesPref } from '../store/collapsedCategoriesPref'
@@ -276,9 +276,9 @@ describe('ChannelList: eventos', () => {
   })
 
   it('sala trancada mostra o cadeado e avisa no rótulo da linha', async () => {
-    useVoiceListStore.setState({ serverId: 's', calls: { v1: { call: { id: 'c1', type: 'channel', channel_id: 'v1', initiator_id: 'u', status: 'active', locked: true }, participants: [{ user_id: 'u' }] } } })
+    useVoiceChannelsStore.setState({ channels: { v1: { call: { id: 'c1', type: 'channel', channel_id: 'v1', initiator_id: 'u', status: 'active', locked: true }, participants: [{ user_id: 'u' }] } } })
     await render(<ChannelList {...base} channels={channels} />)
     expect(screen.getByRole('button', { name: 'sala-1, sala trancada' })).toBeOnTheScreen()
-    useVoiceListStore.setState({ serverId: null, calls: {} })
+    useVoiceChannelsStore.getState().reset()
   })
 })

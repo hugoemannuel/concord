@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { useServersStore } from '../../servers/store/serversStore'
 import { useCallSessionStore } from '../store/callSessionStore'
-import { useVoiceListStore } from '../store/voiceListStore'
+import { useVoiceChannelsStore } from '../store/voiceChannelsStore'
 import { VoiceLobby } from './VoiceLobby'
 
 const channel = (type: 'voice' | 'text', user_limit = 0) => ({ id: 'v1', server_id: 's1', name: 'Geral', type, user_limit, created_by: 'u', created_at: '', updated_at: '' })
@@ -14,7 +14,7 @@ beforeEach(() => {
   useCallSessionStore.getState().reset()
   setChannel('voice')
   const call = { id: 'c1', type: 'channel' as const, channel_id: 'v1', initiator_id: 'u1', status: 'active' as const }
-  useVoiceListStore.setState({ serverId: 's1', calls: { v1: { call, participants: [{ user_id: 'u1', display_name: 'Ana' }, { user_id: 'u2', display_name: 'Bia' }], screen_sharing: ['u2'] } } })
+  useVoiceChannelsStore.setState({ channels: { v1: { call, participants: [{ user_id: 'u1', display_name: 'Ana' }, { user_id: 'u2', display_name: 'Bia' }], screen_sharing: ['u2'] } } })
 })
 
 describe('VoiceLobby', () => {
@@ -30,7 +30,7 @@ describe('VoiceLobby', () => {
     setChannel('voice', 2)
     const { rerender } = await show()
     expect(screen.getByRole('button', { name: 'Canal cheio: tentar entrar' })).toBeOnTheScreen()
-    useVoiceListStore.setState({ calls: {} })
+    useVoiceChannelsStore.getState().reset()
     await rerender(<VoiceLobby channelId="v1" serverId="s1" onJoin={onJoin} />)
     expect(screen.getByText('Ninguém aqui ainda')).toBeOnTheScreen()
   })

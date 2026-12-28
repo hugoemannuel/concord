@@ -1,9 +1,11 @@
+import { useShallow } from 'zustand/react/shallow'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useVoiceModerationOf } from '../hooks/useVoiceModeration'
 import { useCallSessionStore } from '../store/callSessionStore'
+import { serverVoice } from '../lib/voiceChannels'
 import { voiceSpotOf, type VoiceSpot } from '../lib/voiceModeration'
 import { useParticipantsStore, voiceOf } from '../store/participantsStore'
-import { useVoiceListStore } from '../store/voiceListStore'
+import { useVoiceChannelsStore } from '../store/voiceChannelsStore'
 import { VoiceModerationSection } from './VoiceModerationSection'
 
 interface CallVoiceModerationProps {
@@ -22,11 +24,11 @@ function useSpotInMyCall(userId: string): VoiceSpot | null {
   return callId && channelId && here ? { callId, channelId, voice } : null
 }
 
-/** A moderação de voz na folha de alguém da minha chamada ou de outro canal de voz do servidor aberto. */
+/** A moderação de voz na folha de alguém da minha chamada ou de outro canal de voz do servidor. */
 export function CallVoiceModeration({ serverId, userId, name, onDone }: CallVoiceModerationProps) {
   const meId = useAuthStore((s) => s.user?.id)
   const inMyCall = useSpotInMyCall(userId)
-  const calls = useVoiceListStore((s) => s.calls)
+  const calls = useVoiceChannelsStore(useShallow((s) => serverVoice(s.channels, serverId)))
   const spot = userId === meId ? null : (inMyCall ?? voiceSpotOf(Object.values(calls), userId))
   const moderation = useVoiceModerationOf(serverId, userId, spot)
   if (!moderation.spot) return null

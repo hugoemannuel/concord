@@ -6,7 +6,7 @@ import { voiceCapacity } from '../../servers/lib/voiceCapacity'
 import { useServersStore } from '../../servers/store/serversStore'
 import { rosterFromCalls, type VoiceRosterMember } from '../lib/voiceRoster'
 import { useCallSessionStore } from '../store/callSessionStore'
-import { useVoiceListStore } from '../store/voiceListStore'
+import { useVoiceChannelsStore } from '../store/voiceChannelsStore'
 import { LiveTag } from './LiveTag'
 
 interface VoiceLobbyProps {
@@ -31,7 +31,7 @@ function LobbyPerson({ person }: { person: VoiceRosterMember }) {
 export function VoiceLobby({ channelId, serverId = '', onJoin }: VoiceLobbyProps) {
   const channel = useServersStore((s) => s.channelsByServer[serverId]?.find((c) => c.id === channelId))
   const inside = useCallSessionStore((s) => s.phase !== 'idle' && s.channelId === channelId)
-  const call = useVoiceListStore((s) => s.calls[channelId])
+  const call = useVoiceChannelsStore((s) => s.channels[channelId])
   if (channel?.type !== 'voice' || inside) return null
   const people = call ? rosterFromCalls({ [channelId]: call })[channelId]! : []
   const { full } = voiceCapacity(people.length, channel.user_limit)
