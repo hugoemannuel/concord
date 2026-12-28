@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { mockHardwareBack } from '../../../../../tests/mocks/hardwareBack'
 import { useAuthStore } from '../../../auth/store/authStore'
 import { useToastStore } from '../../../../shared/store/toastStore'
 import { addMemberRole, deleteRole, removeRoleIcon, setRoleEmoji, updateRole } from '../../api/roles'
@@ -8,6 +9,7 @@ import { useServerRolesStore } from '../../store/serverRolesStore'
 import { useServersStore } from '../../store/serversStore'
 import { RoleEditorScreen } from './RoleEditorScreen'
 
+jest.mock('expo-router', () => ({ useIsFocused: () => true, useRouter: () => ({ push: jest.fn() }) }))
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 jest.mock('../../api/members', () => ({ getServerDetail: jest.fn(() => new Promise(() => {})) }))
 jest.mock('../../api/roles', () => ({
@@ -43,6 +45,17 @@ describe('RoleEditorScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar alterações' }))
     await waitFor(() => expect(updateRole).toHaveBeenCalledWith('s1', 'mods', { name: 'Moderação', color: 0xe91e63 }))
     expect(useToastStore.getState().current?.text).toBe('Cargo salvo!')
+  })
+
+  it('com mudança não salva, voltar pergunta antes', async () => {
+    const pressBack = mockHardwareBack()
+    const onBack = jest.fn()
+    await render(<RoleEditorScreen serverId="s1" roleId="mods" onBack={onBack} />)
+    expect(await pressBack()).toBe(false)
+    await fireEvent.changeText(screen.getByLabelText('Nome do cargo'), 'Moderação')
+    expect(await pressBack()).toBe(true)
+    await fireEvent.press(screen.getByRole('button', { name: 'Sair sem salvar' }))
+    expect(onBack).toHaveBeenCalledTimes(1)
   })
 
   it('degradê: escolhe as duas cores e manda o estilo junto', async () => {

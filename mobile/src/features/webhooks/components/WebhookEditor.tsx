@@ -6,6 +6,7 @@ import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { Button } from '../../../shared/ui/Button'
 import { ConfirmSheet } from '../../../shared/ui/ConfirmSheet'
 import { Input } from '../../../shared/ui/Input'
+import { useUnsavedMark } from '../../../shared/ui/UnsavedGuard'
 import { CopyBox, copyText } from '../../bots/components/CopyBox'
 import { BotPhotoField } from '../../bots/components/settings/BotPhotoField'
 import { useBusy } from '../../bots/hooks/useBusy'
@@ -61,6 +62,7 @@ function Basics({ webhook, channels, onSaved }: Omit<WebhookEditorProps, 'onDele
   const { busy, run } = useBusy(orWebhookToast)
   const error = webhookNameError(name)
   const dirty = name.trim() !== webhook.name || channelId !== webhook.channel_id
+  useUnsavedMark(dirty)
   const save = async (): Promise<void> => {
     const ok = await run(async () => {
       const saved = await updateWebhook(webhook.id, { name: name.trim(), channel_id: channelId })

@@ -2,7 +2,9 @@ import { useState, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { colors, fontSize, radius, spacing, veil } from '../../../../shared/theme/tokens'
+import { useHardwareBack } from '../../../../shared/hooks/useHardwareBack'
 import { Button } from '../../../../shared/ui/Button'
+import { ConfirmSheet } from '../../../../shared/ui/ConfirmSheet'
 import { IconButton } from '../../../../shared/ui/IconButton'
 import { SwitchRow } from '../../../../shared/ui/SwitchRow'
 import { useOverwriteEditor, type OverwriteEditorSource } from '../../hooks/useOverwriteEditor'
@@ -40,13 +42,27 @@ function Footer({ busy, canRemove, canSave, onRemove, onSave }: { busy: boolean;
 export function OverwriteEditorScreen({ title, privateLabel, privateHint, myPerms, notice, onBack, ...source }: OverwriteEditorScreenProps) {
   const editor = useOverwriteEditor(source)
   const [open, setOpen] = useState<OverwriteTargetRef | null>(null)
+  const [leaving, setLeaving] = useState(false)
   const target = open ? editor.current : null
   const show = (ref: OverwriteTargetRef, add = false): void => {
     if (add) editor.addTarget(ref)
     else editor.select(ref)
     setOpen(ref)
   }
-  const back = (): void => (target ? setOpen(null) : onBack())
+  const toList = (): void => {
+    editor.discard()
+    setOpen(null)
+  }
+  const back = (): void => {
+    if (!target) onBack()
+    else if (editor.dirty) setLeaving(true)
+    else toList()
+  }
+  useHardwareBack(() => {
+    if (!target) return false
+    back()
+    return true
+  })
   return (
     <View style={styles.screen}>
       <View style={styles.header}>
@@ -79,6 +95,11 @@ export function OverwriteEditorScreen({ title, privateLabel, privateHint, myPerm
           onRemove={() => void editor.removeRules().then((ok) => ok && setOpen(null))}
           onSave={() => void editor.save()}
         />
+      ) : null}
+      {leaving ? (
+        <ConfirmSheet title="Sair sem salvar?" confirmLabel="Sair sem salvar" onConfirm={async () => toList()} onClose={() => setLeaving(false)}>
+          O que você mudou aqui vai ser perdido.
+        </ConfirmSheet>
       ) : null}
     </View>
   )

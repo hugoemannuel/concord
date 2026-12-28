@@ -6,6 +6,7 @@ import { colors, fontSize, radius, spacing, veil } from '../../../../shared/them
 import { Button } from '../../../../shared/ui/Button'
 import { ConfirmSheet } from '../../../../shared/ui/ConfirmSheet'
 import { IconButton } from '../../../../shared/ui/IconButton'
+import { UnsavedGuard, useUnsavedMark } from '../../../../shared/ui/UnsavedGuard'
 import { useRoleEdits } from '../../hooks/useRoleEdits'
 import { useServerSettingsAccess } from '../../hooks/useServerSettingsAccess'
 import { actionErrorMessage } from '../../lib/permissionErrors'
@@ -59,6 +60,7 @@ function Notices({ role, manageable }: { role: Role; manageable: boolean }) {
 
 function UnsavedBar({ saving, canSave, onSave, onReset }: { saving: boolean; canSave: boolean; onSave: () => void; onReset: () => void }) {
   const insets = useSafeAreaInsets()
+  useUnsavedMark()
   return (
     <View style={[styles.unsaved, { paddingBottom: spacing.md + insets.bottom }]}>
       <Text style={styles.unsavedText}>Cuidado: você tem alterações não salvas.</Text>
@@ -99,7 +101,7 @@ function TabBody({ tab, serverId, role, access, manageable, edits }: TabBodyProp
   return <RoleMembers serverId={serverId} role={role} manageable={manageable} access={access} />
 }
 
-function Editor({ serverId, role, access, onBack }: { serverId: string; role: Role; access: ServerAccess; onBack: () => void }) {
+function Editor({ serverId, role, access, onBack, onDeleted }: { serverId: string; role: Role; access: ServerAccess; onBack: () => void; onDeleted: () => void }) {
   const [tab, setTab] = useState<Tab>('display')
   const [confirmDelete, setConfirmDelete] = useState(false)
   const edits = useRoleEdits(serverId, role)
@@ -109,7 +111,7 @@ function Editor({ serverId, role, access, onBack }: { serverId: string; role: Ro
     try {
       await deleteServerRole(serverId, role.id)
       showToast('Cargo apagado.')
-      onBack()
+      onDeleted()
     } catch (err) {
       showToast(actionErrorMessage(err, 'Não foi possível apagar o cargo.'), 'error')
     }
@@ -140,7 +142,7 @@ export function RoleEditorScreen({ serverId, roleId, onBack }: { serverId: strin
   return (
     <View style={styles.screen}>
       {role && allowed ? (
-        <Editor key={role.id} serverId={serverId} role={role} access={access} onBack={onBack} />
+        <UnsavedGuard key={role.id} onBack={onBack}>{(back) => <Editor serverId={serverId} role={role} access={access} onBack={back} onDeleted={onBack} />}</UnsavedGuard>
       ) : (
         <>
           <View style={styles.header}>
