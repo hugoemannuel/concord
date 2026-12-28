@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 
+	"gin-quickstart/backend/internal/typingstyle"
+
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -56,13 +58,21 @@ func scanUserRow(row pgx.CollectableRow) (UserRow, error) {
 // Account: a conta para o detalhe (ErrNotFound se não existe ou é visitante).
 func (r *UsersRepository) Account(ctx context.Context, id string) (UserDetail, error) {
 	var d UserDetail
+	var phraseID, customText string
 	err := r.db.QueryRow(ctx, `
 		SELECT u.id::text, u.username, u.display_name, COALESCE(u.avatar_url, ''), u.email, u.email_verified_at,
 			u.created_at, u.suspended_at, NOT u.active, u.is_bot, COALESCE(u.bot_kind = 'app', FALSE),
-			EXISTS (SELECT 1 FROM dev_badge_users d WHERE d.user_id = u.id)
-		FROM users u WHERE u.id = $1::uuid AND NOT u.is_guest`, id).
+			EXISTS (SELECT 1 FROM dev_badge_users d WHERE d.user_id = u.id),
+			COALESCE(u.banner_url, '') <> '', COALESCE(u.bio, ''), COALESCE(u.status_text, ''),
+			COALESCE(ts.phrase_id, ''), COALESCE(ts.custom_text, '')
+		FROM users u
+		LEFT JOIN typing_styles ts ON ts.user_id = u.id
+		WHERE u.id = $1::uuid AND NOT u.is_guest`, id).
 		Scan(&d.ID, &d.Username, &d.DisplayName, &d.AvatarURL, &d.Email, &d.EmailVerifiedAt,
-			&d.CreatedAt, &d.SuspendedAt, &d.Removed, &d.IsBot, &d.CommunityBot, &d.Founder)
+			&d.CreatedAt, &d.SuspendedAt, &d.Removed, &d.IsBot, &d.CommunityBot, &d.Founder,
+			&d.Profile.HasBanner, &d.Profile.Bio, &d.Profile.StatusText, &phraseID, &customText)
+	d.Profile.HasAvatar = d.AvatarURL != ""
+	d.Profile.TypingPhrase = (typingstyle.Style{PhraseID: phraseID, Text: customText}).Phrase()
 	return d, notFound(err)
 }
 

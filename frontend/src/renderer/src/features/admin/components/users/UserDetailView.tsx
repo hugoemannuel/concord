@@ -14,6 +14,7 @@ import {
 } from '../../lib/accounts'
 import { serverLink } from '../../lib/adminRoute'
 import { dateLabel } from '../../lib/format'
+import { profileTextEntries } from '../../lib/userModeration'
 import { DetailHeading } from '../DetailHeading'
 import { DetailList, DetailRow } from '../DetailList'
 
@@ -57,6 +58,11 @@ export function UserDetailView({ user, now }: { user: UserDetail; now: Date }): 
         <DetailRow label="Badges">
           {user.badges?.length ? user.badges.map(badgeLabel).join(', ') : 'Nenhuma'}
         </DetailRow>
+        {profileTextEntries(user.profile).map((entry) => (
+          <DetailRow key={entry.label} label={entry.label}>
+            {entry.value}
+          </DetailRow>
+        ))}
       </DetailList>
     </div>
   )

@@ -33,18 +33,26 @@ describe('UserActions', () => {
   it('com o detalhe recarregando, os botões esperam', () => {
     expect(actions(user())).not.toContain('disabled=""')
     const html = actions(user(), 'eu', true)
-    expect(html.match(/<button[^>]*disabled=""/g)).toHaveLength(4)
+    expect(html.match(/<button[^>]*disabled=""/g)).toHaveLength(8)
   })
-  it('conta comum: os botões das ações', () => {
+  it('conta comum: os botões das ações e edições', () => {
     const html = actions(user())
+    expect(html).toContain('>Alterar @</button>')
+    expect(html).toContain('>Alterar nome</button>')
+    expect(html).toContain('>Alterar e-mail</button>')
+    expect(html).toContain('>Limpar perfil</button>')
     expect(html).toContain('>Encerrar sessões</button>')
     expect(html).toContain('>Resetar senha</button>')
     expect(html).toContain('>Suspender</button>')
     expect(html).toContain('>Tirar Fundador</button>')
   })
-  it('conta do time não tem o botão de resetar a senha', () => {
+  it('conta do time não tem resetar senha nem alterar e-mail', () => {
     const html = actions(user({ team: true }))
     expect(html).not.toContain('Resetar senha')
+    expect(html).not.toContain('Alterar e-mail')
+    expect(html).toContain('>Alterar @</button>')
+    expect(html).toContain('>Alterar nome</button>')
+    expect(html).toContain('>Limpar perfil</button>')
     expect(html).toContain('>Encerrar sessões</button>')
   })
   it('o aviso antes de resetar diz qual senha a conta vai ter', () => {
@@ -57,11 +65,16 @@ describe('UserActions', () => {
     expect(html).not.toContain('</button>')
     expect(html).toContain('Conta de bot: o painel não age sobre ela.')
   })
-  it('na sua própria conta, nada de encerrar, suspender ou tirar o Fundador', () => {
+  it('na sua própria conta, permite alterar @ e nome mas bloqueia ações destrutivas e e-mail/limpar', () => {
     const html = actions(user({ id: 'eu' }), 'eu')
+    expect(html).toContain('>Alterar @</button>')
+    expect(html).toContain('>Alterar nome</button>')
+    expect(html).not.toContain('Alterar e-mail')
+    expect(html).not.toContain('Limpar perfil')
     expect(html).not.toContain('Encerrar sessões')
     expect(html).not.toContain('Suspender')
     expect(html).not.toContain('Tirar Fundador')
+    expect(html).not.toContain('Nada a fazer')
   })
 })
 
