@@ -70,7 +70,7 @@ export function CallScreen({ onBack, onLeave, onOpenSettings, onToggleShare, onW
   const xpPauseReason = useMyXpPauseReason()
   const sharers = useScreenShareStore((s) => s.sharers)
   const sharing = useScreenShareStore((s) => s.sharing)
-  const watching = useScreenShareStore((s) => s.watching)
+  const watching = useScreenShareStore((s) => s.watching[0] ?? null)
   const cameras = useCameraStore((s) => s.cameras)
   const cameraOn = useCameraStore((s) => s.on)
   const canWatch = Boolean(onWatch && renderScreen)

@@ -1,7 +1,8 @@
 import { VideoView } from '@livekit/react-native'
 import { useEffect, useState } from 'react'
 import type { VideoTrack } from 'livekit-client'
-import { StyleSheet } from 'react-native'
+import { ActivityIndicator, StyleSheet, View } from 'react-native'
+import { colors } from '../../../shared/theme/tokens'
 import { getScreenTrack, onScreenTrack } from './livekitMedia'
 
 /**
@@ -14,7 +15,13 @@ export function LiveScreen({ userId }: { userId: string }) {
     setTrack(getScreenTrack(userId))
     return onScreenTrack((id) => id === userId && setTrack(getScreenTrack(userId)))
   }, [userId])
-  return <VideoView videoTrack={track} objectFit="contain" style={styles.video} />
+  return (
+    <View style={styles.video}>
+      <VideoView videoTrack={track} objectFit="contain" style={StyleSheet.absoluteFill} />
+      {/* Ainda abrindo, ou quem transmite está trocando a janela (docs/adr/0150). */}
+      {track ? null : <ActivityIndicator accessibilityLabel="Carregando" color={colors.white} style={StyleSheet.absoluteFill} />}
+    </View>
+  )
 }
 
 const styles = StyleSheet.create({

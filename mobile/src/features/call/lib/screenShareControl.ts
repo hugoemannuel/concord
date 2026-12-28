@@ -1,7 +1,9 @@
+import { useAnnouncedLivesStore } from '../store/announcedLivesStore'
 import { useCallNoticeStore } from '../store/callNoticeStore'
 import { useCallSessionStore } from '../store/callSessionStore'
 import { useScreenShareStore } from '../store/screenShareStore'
 import type { ControllerDeps } from './controllerDeps'
+import { createLiveHold } from './liveHold'
 import { playSound } from './sounds/soundPlayer'
 
 const session = () => useCallSessionStore.getState()
@@ -10,13 +12,19 @@ const notice = (message: string): void => useCallNoticeStore.getState().show(mes
 
 type Deps = Pick<ControllerDeps, 'api' | 'media' | 'ws' | 'liveKitUrl' | 'meId'>
 
-/** As transmissões de tela da chamada: a minha e a que estou assistindo. */
+/** As transmissões de tela da chamada: a minha e as que estou assistindo. */
 export function createScreenShareControl(deps: Deps) {
   /** Ligando ou desligando pelo botão: a mídia avisa no meio, e quem fecha a conta é o próprio botão. */
   let toggling = false
-  /** A mídia está mandando a minha tela agora? */
-  let onAir = false
+  /** Quem está transmitindo segundo a sala de mídia, eu inclusive. */
+  let onMedia: string[] = []
+  const hold = createLiveHold(refresh)
   deps.media.onScreens(onScreens)
+  const stopAnnounced = useAnnouncedLivesStore.subscribe((now, before) => {
+    if (now.live !== before.live) refresh()
+  })
+
+  const isMe = (id: string): boolean => id === deps.meId?.()
 
   /** Guarda se estou no ar e avisa o servidor (como no desktop): sem isso, quem clica em Assistir recebe erro. */
   function setLive(live: boolean): void {
@@ -30,20 +38,44 @@ export function createScreenShareControl(deps: Deps) {
    * reconecta, a tela sai e volta sozinha, e avisar esse vai e vem tiraria da transmissão quem assiste.
    */
   function followMedia(): void {
+    const onAir = onMedia.some(isMe)
     if (toggling || session().phase !== 'active' || onAir === share().sharing) return
     setLive(onAir)
   }
 
-  /** Muda a lista de quem transmite: toca o som de quando alguém abre ou encerra uma transmissão. */
   function onScreens(ids: string[]): void {
-    const before = share().sharers
-    const me = deps.meId?.() ?? null
-    const others = (list: string[]): string[] => list.filter((id) => id !== me)
-    share().setSharers(ids)
-    onAir = !!me && ids.includes(me)
+    // A sala ainda avisa enquanto fecha: nada disso é da chamada que acabou.
+    if (session().phase === 'idle') return
+    onMedia = ids
+    refresh()
     followMedia()
-    if (others(ids).length > others(before).length) playSound('liveStart')
-    else if (others(ids).length < others(before).length) playSound('liveEnd')
+  }
+
+  /**
+   * Refaz a lista de quem transmite. A que eu assisto e sumiu da sala, mas segue ao vivo na chamada, está trocando de
+   * janela: fica à espera da nova (docs/adr/0150). As que acabaram saem, e a próxima da mesma pessoa não abre sozinha.
+   */
+  function refresh(): void {
+    const { sharers: before, watching } = share()
+    const announced = useAnnouncedLivesStore.getState().live
+    const switching = hold.keep(watching.filter((id) => !onMedia.includes(id) && announced.includes(id)))
+    const ids = [...onMedia, ...switching]
+    for (const id of watching) if (!ids.includes(id)) deps.media.watchScreen(id, false)
+    share().setSharers(ids)
+    liveSound(before, ids)
+  }
+
+  /** O som de quando alguém abre ou encerra uma transmissão (a minha tem o som dela no botão). */
+  function liveSound(before: string[], now: string[]): void {
+    const others = (ids: string[]): number => ids.filter((id) => !isMe(id)).length
+    if (others(now) > others(before)) playSound('liveStart')
+    else if (others(now) < others(before)) playSound('liveEnd')
+  }
+
+  /** A chamada acabou: esquece quem transmitia. */
+  function forget(): void {
+    onMedia = []
+    hold.keep([])
   }
 
   /** O som do aparelho junto com a minha tela (docs/adr/0122). Sem ele a tela continua, e a pessoa fica sabendo. */
@@ -79,10 +111,10 @@ export function createScreenShareControl(deps: Deps) {
   /** Assiste à transmissão de alguém (null para de assistir). Uma de cada vez. */
   function watchScreen(userId: string | null): void {
     const { watching, setWatching } = share()
-    if (watching && watching !== userId) deps.media.watchScreen(watching, false)
+    for (const id of watching) if (id !== userId) deps.media.watchScreen(id, false)
     if (userId) deps.media.watchScreen(userId, true)
-    setWatching(userId)
+    setWatching(userId ? [userId] : [])
   }
 
-  return { toggleScreenShare, watchScreen, followMedia }
+  return { toggleScreenShare, watchScreen, followMedia, forget, dispose: stopAnnounced }
 }

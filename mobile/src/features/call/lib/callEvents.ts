@@ -2,6 +2,7 @@ import type { WsEvent } from '../../../shared/api/ws'
 import { friendName } from '../../personalNotes/lib/friendNames'
 import { friendNicknames } from '../../personalNotes/store/friendNicknameStore'
 import { useCallNoticeStore } from '../store/callNoticeStore'
+import { useAnnouncedLivesStore } from '../store/announcedLivesStore'
 import { useCallSessionStore } from '../store/callSessionStore'
 import { useIncomingCallStore } from '../store/incomingCallStore'
 import { useInviteValidityStore } from '../store/inviteValidityStore'
@@ -10,6 +11,7 @@ import { playSound } from './sounds/soundPlayer'
 import { KNOCK_HANDLERS } from './knockFlow'
 import { isRoomCall, type InvitePayload, type MovedPayload, type UserPayload, type VoicePayload } from './callTypes'
 import { ringGroupInvite } from './groupInvite'
+import { LIVE_HANDLERS } from './liveEvents'
 
 type Handler = (payload: never, meId: string | null) => void
 
@@ -55,6 +57,7 @@ function onLeft(p: UserPayload, meId: string | null): void {
   if (!isMine(p.call_id) || p.user.id === meId) return
   if (isRoomCall(session().kind)) {
     people().remove(p.user.id)
+    useAnnouncedLivesStore.getState().removePerson(p.user.id)
     playSound('userLeave')
     return
   }
@@ -112,6 +115,7 @@ const HANDLERS: Record<string, Handler> = {
   'call:error': onError as Handler,
   'call:moved': onMoved as Handler,
   ...(KNOCK_HANDLERS as Record<string, Handler>),
+  ...(LIVE_HANDLERS as Record<string, Handler>),
   'call:invite_ended': onInviteEnded as Handler
 }
 

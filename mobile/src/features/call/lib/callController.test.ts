@@ -402,6 +402,7 @@ describe('câmera', () => {
 
   it('quem está com a câmera ligada vai para a store; trocar de câmera chama a mídia', async () => {
     const { controller, media, emitCameras } = rig()
+    session().begin({ callId: 'c1', kind: 'channel', phase: 'active', name: 'Geral' })
     emitCameras(['u1', 'me'])
     expect(useCameraStore.getState().cameras).toEqual(['u1', 'me'])
     await controller.flipCamera()
@@ -517,6 +518,7 @@ describe('transmissão de tela', () => {
 
   it('a lista de quem transmite vai para a store; som quando outra pessoa começa ou para (eu não conto)', async () => {
     const { emitScreens } = rig({ meId: () => 'me' })
+    session().begin({ callId: 'c1', kind: 'channel', phase: 'active', name: 'Geral' })
     jest.mocked(playSound).mockClear()
     emitScreens(['me'])
     expect(playSound).not.toHaveBeenCalled()
@@ -531,13 +533,13 @@ describe('transmissão de tela', () => {
     const { controller, media } = rig()
     controller.watchScreen('u1')
     expect(media.watchScreen).toHaveBeenLastCalledWith('u1', true)
-    expect(useScreenShareStore.getState().watching).toBe('u1')
+    expect(useScreenShareStore.getState().watching).toEqual(['u1'])
     controller.watchScreen('u2')
     expect(media.watchScreen).toHaveBeenCalledWith('u1', false)
     expect(media.watchScreen).toHaveBeenLastCalledWith('u2', true)
     controller.watchScreen(null)
     expect(media.watchScreen).toHaveBeenLastCalledWith('u2', false)
-    expect(useScreenShareStore.getState().watching).toBeNull()
+    expect(useScreenShareStore.getState().watching).toEqual([])
   })
 
   it('sair da chamada zera as transmissões', async () => {

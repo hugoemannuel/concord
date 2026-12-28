@@ -59,10 +59,11 @@ export function createCallController(deps: ControllerDeps) {
     onIdle: () => {
       turn++
       mediaCallId = null
+      screen.forget()
     }
   })
   const camera = createCameraControl(deps)
-  const { toggleScreenShare, watchScreen, followMedia } = createScreenShareControl(deps)
+  const screen = createScreenShareControl(deps)
 
   deps.media.onSpeakers((ids) => useSpeakingStore.getState().set(ids))
   deps.media.onConnection((state) => onMediaConnection(state))
@@ -88,7 +89,7 @@ export function createCallController(deps: ControllerDeps) {
     if (state === 'reconnecting' && phase === 'active') session().setPhase('reconnecting')
     else if (state === 'connected' && phase === 'reconnecting') {
       session().setPhase('active')
-      followMedia()
+      screen.followMedia()
     }
     else if (state === 'replaced' && isInCall({ phase })) {
       // A conta continua na chamada pelo outro aparelho: sair sem call:leave, senão o servidor tira os dois.
@@ -315,7 +316,13 @@ export function createCallController(deps: ControllerDeps) {
     await joinChannel({ id: movedTo.channelId, name: movedTo.name, serverId }, leaveNow(false))
   }
 
-  return { joinChannel, callDm, joinGroup, connectIfNeeded, acceptIncoming, declineIncoming, leave, applyAudio, followMove, dispose: teardown.dispose, toggleScreenShare, watchScreen, ...camera }
+  /** Para de ouvir os stores (só os testes criam mais de um). */
+  function dispose(): void {
+    teardown.dispose()
+    screen.dispose()
+  }
+
+  return { joinChannel, callDm, joinGroup, connectIfNeeded, acceptIncoming, declineIncoming, leave, applyAudio, followMove, dispose, toggleScreenShare: screen.toggleScreenShare, watchScreen: screen.watchScreen, ...camera }
 }
 
 export type CallController = ReturnType<typeof createCallController>

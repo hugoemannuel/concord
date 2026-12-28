@@ -3,6 +3,7 @@ import type { CallParticipantInfo, CallStateResponse } from '../api/calls'
 import { useCallSessionStore } from '../store/callSessionStore'
 import { useParticipantsStore } from '../store/participantsStore'
 import type { CallUser, VoiceState } from './callTypes'
+import { syncLives } from './liveEvents'
 
 const UNKNOWN = 'Usuário'
 
@@ -62,6 +63,7 @@ export async function resyncCall(deps: ResyncDeps): Promise<void> {
     if (!state.call || state.call.status === 'ended') return deps.onEnded()
     const { people, voice } = stateToPeople(state, deps.meId)
     useParticipantsStore.getState().replace(keepUnlisted(people), voice)
+    syncLives(state)
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) deps.onEnded()
   }

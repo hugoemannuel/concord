@@ -122,16 +122,20 @@ export function createLiveKitMedia(): CallMedia {
   }
 
   function watch(next: Room): void {
+    /** A sala que está fechando ainda avisa, e isso não pode valer para a chamada seguinte. */
+    const stale = (): boolean => room !== next
     next.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
+      if (stale()) return
       const ids = speakers.map((s) => s.identity)
       speakerListeners.forEach((l) => l(ids))
     })
     next.on(RoomEvent.ConnectionQualityChanged, (quality, participant) => {
-      if (participant?.identity) qualityListeners.forEach((l) => l(participant.identity, asCallQuality(quality)))
+      if (participant?.identity && !stale()) qualityListeners.forEach((l) => l(participant.identity, asCallQuality(quality)))
     })
     next.on(RoomEvent.Reconnecting, () => emitConnection('reconnecting'))
     next.on(RoomEvent.Reconnected, () => emitConnection('connected'))
     next.on(RoomEvent.Disconnected, (reason) => {
+      if (stale()) return
       // Derrubado pelo servidor ou por outro aparelho: as publicações já sumiram, então libera pelo registro.
       void screenAudio.stop().catch(() => {})
       native.releaseAll()
@@ -147,8 +151,7 @@ export function createLiveKitMedia(): CallMedia {
       screens.published(participant, pub)
       if (pub.source === Track.Source.ScreenShare) emitScreens(next)
     })
-    next.on(RoomEvent.TrackUnpublished, (pub, participant) => {
-      screens.unpublished(next.remoteParticipants.values(), participant, pub)
+    next.on(RoomEvent.TrackUnpublished, () => {
       emitScreens(next)
       emitCameras(next)
     })

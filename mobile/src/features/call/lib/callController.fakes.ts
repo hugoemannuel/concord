@@ -1,4 +1,5 @@
 import type { CallQuality } from './connectionQuality'
+import { useAnnouncedLivesStore } from '../store/announcedLivesStore'
 import { useCallNoticeStore } from '../store/callNoticeStore'
 import { useCallSessionStore } from '../store/callSessionStore'
 import { useCameraStore } from '../store/cameraStore'
@@ -90,5 +91,6 @@ export function resetCallStores(): void {
   useCallNoticeStore.getState().dismiss()
   useSpeakingStore.getState().reset()
   useScreenShareStore.getState().reset()
+  useAnnouncedLivesStore.getState().reset()
   useCameraStore.getState().reset()
 }

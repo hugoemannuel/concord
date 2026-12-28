@@ -1,4 +1,5 @@
 import { useCallNoticeStore } from '../store/callNoticeStore'
+import { useCallSessionStore } from '../store/callSessionStore'
 import { useCameraStore } from '../store/cameraStore'
 import type { ControllerDeps } from './controllerDeps'
 
@@ -6,7 +7,10 @@ const notice = (message: string): void => useCallNoticeStore.getState().show(mes
 
 /** A minha câmera na chamada (e quem mais está com a câmera ligada). */
 export function createCameraControl({ media, ensureCameraPermission }: Pick<ControllerDeps, 'media' | 'ensureCameraPermission'>) {
-  media.onCameras((ids) => useCameraStore.getState().setCameras(ids))
+  media.onCameras((ids) => {
+    // A sala ainda avisa enquanto fecha: nada disso é da chamada que acabou.
+    if (useCallSessionStore.getState().phase !== 'idle') useCameraStore.getState().setCameras(ids)
+  })
 
   /** Liga ou desliga a minha câmera; sem permissão ou com a câmera ocupada, avisa e fica desligada. */
   async function toggleCamera(): Promise<void> {

@@ -51,7 +51,7 @@ describe('CallScreen: transmissão de tela', () => {
     await act(async () => useScreenShareStore.getState().setSharers(['u1']))
     await fireEvent.press(screen.getByRole('button', { name: 'Assistir à tela de Ana' }))
     expect(onWatch).toHaveBeenCalledWith('u1')
-    await act(async () => useScreenShareStore.getState().setWatching('u1'))
+    await act(async () => useScreenShareStore.getState().setWatching(['u1']))
     expect(screen.getByText('tela de u1')).toBeOnTheScreen()
     expect(screen.getByText('Assistindo a Ana')).toBeOnTheScreen()
     await fireEvent.press(screen.getByRole('button', { name: 'Parar de assistir' }))

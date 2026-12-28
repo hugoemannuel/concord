@@ -1,3 +1,4 @@
+import { useAnnouncedLivesStore } from '../store/announcedLivesStore'
 import { useCallSessionStore, type CallSession } from '../store/callSessionStore'
 import { useCameraStore } from '../store/cameraStore'
 import { useConnectionQualityStore } from '../store/connectionQualityStore'
@@ -16,6 +17,7 @@ function resetStores(): void {
   useParticipantsStore.getState().reset()
   useSpeakingStore.getState().reset()
   useScreenShareStore.getState().reset()
+  useAnnouncedLivesStore.getState().reset()
   useCameraStore.getState().reset()
   useConnectionQualityStore.getState().reset()
 }

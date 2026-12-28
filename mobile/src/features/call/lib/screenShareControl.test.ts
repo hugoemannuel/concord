@@ -1,5 +1,10 @@
+import { useAnnouncedLivesStore } from '../store/announcedLivesStore'
+import { useCallSessionStore } from '../store/callSessionStore'
 import { useScreenShareStore } from '../store/screenShareStore'
 import { resetCallStores, rig } from './callController.fakes'
+import { handleCallEvent } from './callEvents'
+import { SWITCH_HOLD_MS } from './liveHold'
+import { playSound } from './sounds/soundPlayer'
 
 jest.mock('./sounds/soundPlayer', () => ({ playSound: jest.fn() }))
 
@@ -59,5 +64,74 @@ describe('a transmissão que o Android encerrou', () => {
     emitConnection('connected')
     expect(useScreenShareStore.getState().sharing).toBe(false)
     expect(screenEvents(deps.ws.send)).toEqual([false])
+  })
+})
+
+// Regressão (docs/adr/0150): quem transmite pelo app do computador trocava a janela, a imagem saía da sala por um
+// instante, e quem assistia no celular era tirado da transmissão.
+describe('a transmissão que assisto troca de janela', () => {
+  const live = (active: boolean) => handleCallEvent({ type: 'call:screen', payload: { call_id: 'c1', user: { id: 'u1', username: 'ana', display_name: 'Ana' }, active } }, 'me')
+  const watching = () => useScreenShareStore.getState().watching
+
+  async function watch() {
+    const r = rig({ meId: () => 'me' })
+    await r.controller.joinChannel({ id: 'ch1', name: 'Geral', serverId: 's1' })
+    live(true)
+    r.emitScreens(['u1'])
+    r.controller.watchScreen('u1')
+    r.media.watchScreen.mockClear()
+    jest.mocked(playSound).mockClear()
+    return r
+  }
+
+  beforeEach(() => jest.useFakeTimers())
+  afterEach(() => jest.useRealTimers())
+
+  it('a imagem some e volta: continuo assistindo, sem som de fim nem de começo', async () => {
+    const { emitScreens, media } = await watch()
+    emitScreens([])
+    expect(watching()).toEqual(['u1'])
+    expect(useScreenShareStore.getState().sharers).toEqual(['u1'])
+    emitScreens(['u1'])
+    jest.advanceTimersByTime(SWITCH_HOLD_MS * 2)
+    expect(watching()).toEqual(['u1'])
+    expect(media.watchScreen).not.toHaveBeenCalled()
+    expect(playSound).not.toHaveBeenCalled()
+  })
+
+  it('acabou de verdade: sai assim que a chamada avisa, e a próxima não abre sozinha', async () => {
+    const { emitScreens, media } = await watch()
+    emitScreens([])
+    live(false)
+    expect(watching()).toEqual([])
+    expect(useScreenShareStore.getState().sharers).toEqual([])
+    expect(media.watchScreen).toHaveBeenCalledWith('u1', false)
+    expect(playSound).toHaveBeenCalledWith('liveEnd')
+  })
+
+  it('a janela nova não veio: sai depois da espera', async () => {
+    const { emitScreens, media } = await watch()
+    emitScreens([])
+    jest.advanceTimersByTime(SWITCH_HOLD_MS - 1)
+    expect(watching()).toEqual(['u1'])
+    jest.advanceTimersByTime(1)
+    expect(watching()).toEqual([])
+    expect(media.watchScreen).toHaveBeenCalledWith('u1', false)
+  })
+
+  it('sem o aviso da chamada, a que some da sala sai na hora', async () => {
+    const { emitScreens } = await watch()
+    useAnnouncedLivesStore.getState().reset()
+    emitScreens([])
+    expect(watching()).toEqual([])
+  })
+
+  it('a sala que avisa enquanto fecha não traz a transmissão de volta', async () => {
+    const { controller, emitScreens } = await watch()
+    await controller.leave()
+    emitScreens(['u1'])
+    expect(useScreenShareStore.getState()).toMatchObject({ sharers: [], watching: [] })
+    expect(playSound).not.toHaveBeenCalledWith('liveStart')
+    expect(useCallSessionStore.getState().phase).toBe('idle')
   })
 })

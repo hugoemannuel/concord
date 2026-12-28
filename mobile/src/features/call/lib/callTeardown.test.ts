@@ -47,7 +47,7 @@ describe('fim da chamada que não veio de mim', () => {
     expect(media.setScreenShareEnabled).toHaveBeenLastCalledWith(false)
     expect(media.setCameraEnabled).toHaveBeenLastCalledWith(false)
     expect(media.setCameraEnabled.mock.invocationCallOrder.at(-1)).toBeLessThan(media.disconnect.mock.invocationCallOrder[0]!)
-    expect(useScreenShareStore.getState()).toMatchObject({ sharing: false, sharers: [], watching: null })
+    expect(useScreenShareStore.getState()).toMatchObject({ sharing: false, sharers: [], watching: [] })
     expect(useCameraStore.getState()).toMatchObject({ on: false, cameras: [] })
     expect(useParticipantsStore.getState().people).toEqual([])
   })

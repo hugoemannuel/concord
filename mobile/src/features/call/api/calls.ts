@@ -25,6 +25,9 @@ export interface CallStateResponse {
   participants: CallParticipantInfo[]
   /** Se quem consultou pode trancar/destrancar e responder pedidos nesta call. */
   can_lock?: boolean
+  /** Quem está transmitindo a tela, e quem assiste cada transmissão. */
+  screen_sharing?: string[]
+  screen_watchers?: Record<string, CallUser[]>
 }
 
 export type StartCallInput = { type: 'channel'; channel_id: string } | { type: 'dm' | 'group'; conversation_id: string }
