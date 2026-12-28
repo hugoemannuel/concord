@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { colors, fontSize, radius, spacing, veil } from '../../../../shared/theme/tokens'
 import { useHardwareBack } from '../../../../shared/hooks/useHardwareBack'
 import { Button } from '../../../../shared/ui/Button'
@@ -27,9 +26,8 @@ export interface OverwriteEditorScreenProps extends OverwriteEditorSource {
 }
 
 function Footer({ busy, canRemove, canSave, onRemove, onSave }: { busy: boolean; canRemove: boolean; canSave: boolean; onRemove: () => void; onSave: () => void }) {
-  const insets = useSafeAreaInsets()
   return (
-    <View style={[styles.footer, { paddingBottom: spacing.md + insets.bottom }]}>
+    <View style={styles.footer}>
       <Button title="Remover regras" variant="secondary" onPress={onRemove} disabled={busy || !canRemove} />
       <Button title={busy ? 'Salvando…' : 'Salvar'} onPress={onSave} disabled={busy || !canSave} />
     </View>
@@ -114,5 +112,5 @@ const styles = StyleSheet.create({
   subtitle: { color: colors.textMuted, fontSize: fontSize.xs },
   content: { padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxl * 2 },
   privateBox: { padding: spacing.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: veil(0.03) },
-  footer: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderSubtle, backgroundColor: colors.bgFloating }
+  footer: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderSubtle, backgroundColor: colors.bgFloating }
 })

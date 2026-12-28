@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { StyleSheet } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { StyleSheet, View } from 'react-native'
 import { colors } from '../../../shared/theme/tokens'
 import { CastigoCallLayer } from '../../castigo/components/CastigoCallLayer'
 import { XpBar } from '../../levels/components/XpBar'
@@ -54,7 +53,7 @@ export function CallScreen({ onBack, onLeave, onOpenSettings, onToggleShare, onW
   const cameraButton = useCameraToggle(onToggleCamera)
 
   return (
-    <SafeAreaView style={styles.screen}>
+    <View style={styles.screen}>
       <CallHeader people={people.length} onBack={onBack} />
       <CallNotice onOpenSettings={onOpenSettings} />
       <JoinRequests />
@@ -70,7 +69,7 @@ export function CallScreen({ onBack, onLeave, onOpenSettings, onToggleShare, onW
       {soundboard.sheet}
       {cameraButton.sheet}
       {audioFor ? <UserAudioSheet user={audioFor} serverId={serverId} callId={callId} onClose={() => setAudioFor(null)} /> : null}
-    </SafeAreaView>
+    </View>
   )
 }
 

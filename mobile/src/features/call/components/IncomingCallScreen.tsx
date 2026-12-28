@@ -1,5 +1,4 @@
 import { StyleSheet, Text, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { Button } from '../../../shared/ui/Button'
@@ -17,7 +16,7 @@ export function IncomingCallScreen({ onAccept, onDecline }: IncomingCallScreenPr
   if (!caller) return null
   const { name, nameLook, picture, decorationUrl, hint } = caller
   return (
-    <SafeAreaView style={styles.screen}>
+    <View style={styles.screen}>
       <View style={styles.who}>
         <Avatar name={name} uri={picture} size={112} animated decorationUrl={decorationUrl} />
         <StyledName name={name} {...nameLook} numberOfLines={2} style={styles.name} />
@@ -31,7 +30,7 @@ export function IncomingCallScreen({ onAccept, onDecline }: IncomingCallScreenPr
           <Button title="Atender" onPress={onAccept} />
         </View>
       </View>
-    </SafeAreaView>
+    </View>
   )
 }
 

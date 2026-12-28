@@ -79,6 +79,17 @@ describe('joinChannel', () => {
     expect(useCallNoticeStore.getState().message).toBe('Não foi possível entrar na chamada. Tente de novo.')
   })
 
+  // Regressão: "Não foi possível entrar" continuava na tela depois de a segunda tentativa dar certo.
+  it('entrar de novo tira o aviso da tentativa que falhou', async () => {
+    const { controller, media } = rig()
+    media.connect.mockRejectedValueOnce(new Error('sem rede'))
+    await controller.joinChannel({ id: 'ch1', name: 'Geral', serverId: 's1' })
+    expect(useCallNoticeStore.getState().message).not.toBeNull()
+    await controller.joinChannel({ id: 'ch1', name: 'Geral', serverId: 's1' })
+    expect(session().phase).toBe('active')
+    expect(useCallNoticeStore.getState().message).toBeNull()
+  })
+
   it('permissão de microfone negada: entra mudo e avisa', async () => {
     const { controller, media } = rig({ ensureMicPermission: jest.fn().mockResolvedValue(false) })
     await controller.joinChannel({ id: 'ch1', name: 'Geral', serverId: 's1' })

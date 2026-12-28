@@ -178,6 +178,8 @@ export function createCallController(deps: ControllerDeps) {
       const micDenied = !(await deps.ensureMicPermission())
       if (!entry.isCurrent(id)) return null
       turn++
+      // O aviso da chamada anterior ("não foi possível entrar") não vale para esta.
+      useCallNoticeStore.getState().dismiss()
       session().begin({ callId: '', ...info, micDenied })
       return sameCall()
     } finally {
