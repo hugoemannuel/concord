@@ -5,6 +5,7 @@ import type { RoomKey } from '../chatStore'
 import type { ChatWsContext, WsHandler } from './context'
 import type { Server, ServerMember } from '../../../servers/api/servers'
 import { useServerStore } from '../../../servers/store/serverStore'
+import { useCallStore } from '../../../call/store/callStore'
 import { handleServerRoleEvent, removedMessage } from '../../../servers/store/serverEvents'
 import { showToast } from '../../../../shared/store/toastStore'
 import { router } from '../../../../app/router'
@@ -92,14 +93,73 @@ export const handleRoleEvent = (event: WsEvent, ctx: ChatWsContext): boolean =>
     }
   })
 
-const handleUpdate: WsHandler = (payload) => {
+function clearSuspendedChannels(serverId: string, channelIds: string[], ctx: ChatWsContext): void {
+  const rooms = channelIds.map((cid): RoomKey => `channel:${cid}`)
+  const roomSet = new Set<RoomKey>(rooms)
+  ctx.set((state) => {
+    const messagesByRoom = { ...state.messagesByRoom }
+    const unreadByRoom = { ...state.unreadByRoom }
+    for (const room of rooms) {
+      delete messagesByRoom[room]
+      delete unreadByRoom[room]
+    }
+    const unreadByServer = { ...state.unreadByServer }
+    delete unreadByServer[serverId]
+    const channelsByServer = { ...state.channelsByServer }
+    delete channelsByServer[serverId]
+    return {
+      messagesByRoom,
+      unreadByRoom,
+      unreadByServer,
+      channelsByServer,
+      activeRoom: state.activeRoom && roomSet.has(state.activeRoom) ? null : state.activeRoom
+    }
+  })
+  for (const room of rooms) ctx.dropRoom(room)
+}
+
+function leaveCallInServer(serverId: string, channelIds: string[]): void {
+  const call = useCallStore.getState()
+  if (call.status === 'idle' || call.type !== 'channel') return
+  const sameServer =
+    call.serverId === serverId || (call.channelId !== null && channelIds.includes(call.channelId))
+  if (sameServer && typeof call.endCall === 'function') call.endCall()
+}
+
+function handleServerSuspended(serverId: string, ctx: ChatWsContext): void {
+  serverViewCache.invalidate(serverId)
+  const channelIds = ctx.get().channelsByServer[serverId] ?? []
+  clearSuspendedChannels(serverId, channelIds, ctx)
+  leaveCallInServer(serverId, channelIds)
+}
+
+function handleServerReactivated(serverId: string, ctx: ChatWsContext): void {
+  serverViewCache.invalidate(serverId)
+  const servers = useServerStore.getState()
+  if (servers.currentServer?.id === serverId) void servers.refreshServer(serverId)
+  void ctx.get().fetchChannelsForServers([serverId])
+}
+
+const handleUpdate: WsHandler = (payload, ctx) => {
   const serverId = payload.server_id as string
   const srv = payload.server as Server | undefined
   const servers = useServerStore.getState()
   // O evento já traz o servidor inteiro: aplica por cima, sem recarregar.
-  if (srv) servers.updateLocalServer(srv)
-  else if (serverId && servers.currentServer?.id === serverId)
-    servers.selectServer(serverId).catch(() => {})
+  if (!srv) {
+    if (serverId && servers.currentServer?.id === serverId) {
+      servers.selectServer(serverId).catch(() => {})
+    }
+    return
+  }
+  const prev =
+    servers.currentServer?.id === srv.id
+      ? servers.currentServer
+      : servers.servers?.find((s) => s.id === srv.id)
+  const wasSuspended = Boolean(prev?.suspended_at)
+  const isSuspended = Boolean(srv.suspended_at)
+  servers.updateLocalServer(srv)
+  if (!wasSuspended && isSuspended) handleServerSuspended(srv.id, ctx)
+  else if (wasSuspended && !isSuspended) handleServerReactivated(srv.id, ctx)
 }
 
 const handleDelete: WsHandler = (payload, ctx) => {

@@ -151,9 +151,11 @@ describe('itens do perfil', () => {
 })
 
 describe('validações locais', () => {
-  it('username entre 3 e 32 caracteres após trim', () => {
-    expect(validateUsername('  ab  ')).toContain('3 e 32')
-    expect(validateUsername('a'.repeat(33))).toContain('3 e 32')
+  it('username entre 1 e 32 caracteres após trim', () => {
+    expect(validateUsername('   ')).toBe('Informe o nome de usuário.')
+    expect(validateUsername('a'.repeat(33))).toContain('32')
+    expect(validateUsername('  a  ')).toBeNull()
+    expect(validateUsername('  ab  ')).toBeNull()
     expect(validateUsername('  bruno_1  ')).toBeNull()
   })
   it('display_name entre 1 e 32 caracteres após trim', () => {
@@ -175,7 +177,8 @@ describe('validações locais', () => {
     expect(validateCleanItems(['avatar'])).toBeNull()
   })
   it('validadores combinados de formulário priorizam erro do campo e depois motivo', () => {
-    expect(validateIdentityForm('alterar-username', 'ab', '')).toContain('3 e 32')
+    expect(validateIdentityForm('alterar-username', '   ', '')).toBe('Informe o nome de usuário.')
+    expect(validateIdentityForm('alterar-username', 'ab', '')).toBeNull()
     expect(validateIdentityForm('alterar-nome', 'Bruno', 'x'.repeat(201))).toContain('200')
     expect(validateIdentityForm('alterar-nome', 'Bruno', 'ok')).toBeNull()
     expect(validateEmailForm('invalido', '')).toBe('Informe um e-mail válido.')

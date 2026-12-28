@@ -45,10 +45,11 @@ describe('actionLabel', () => {
 })
 
 describe('targetTypeLabel', () => {
-  it('conta e servidor; outro tipo cru', () => {
+  it('conta, servidor e aviso; outro tipo cru', () => {
     expect(targetTypeLabel('usuario')).toBe('Conta')
     expect(targetTypeLabel('servidor')).toBe('Servidor')
-    expect(targetTypeLabel('aviso')).toBe('aviso')
+    expect(targetTypeLabel('aviso')).toBe('Aviso')
+    expect(targetTypeLabel('desconhecido')).toBe('desconhecido')
   })
 })
 
@@ -107,11 +108,46 @@ describe('ações dos comunicados', () => {
   })
 })
 
+describe('ações de avisos', () => {
+  it('têm rótulo em português e mostram o título no detalhe', () => {
+    expect(actionLabel('aviso.enviar')).toBe('enviou um aviso')
+    expect(actionLabel('aviso.encerrar')).toBe('encerrou um aviso')
+    expect(targetTypeLabel('aviso')).toBe('Aviso')
+    expect(auditDetailParts({ titulo: 'Atualize seu avatar' })).toEqual(['Título: Atualize seu avatar'])
+  })
+})
+
 describe('ações de eventos de XP', () => {
   it('têm rótulo em português', () => {
     expect(actionLabel('xp_event.agendar')).toBe('agendou um evento de XP')
     expect(actionLabel('xp_event.alterar')).toBe('alterou um evento de XP')
     expect(actionLabel('xp_event.cancelar')).toBe('cancelou um evento de XP')
     expect(targetTypeLabel('evento_xp')).toBe('Evento de XP')
+  })
+})
+
+describe('ações de servidores', () => {
+  it('têm rótulos em português', () => {
+    expect(actionLabel('servidor.suspender')).toBe('suspendeu o servidor')
+    expect(actionLabel('servidor.reativar')).toBe('reativou o servidor')
+    expect(actionLabel('servidor.apagar')).toBe('apagou o servidor')
+    expect(actionLabel('servidor.renomear')).toBe('renomeou o servidor')
+    expect(actionLabel('servidor.limpar')).toBe('limpou itens do servidor')
+    expect(actionLabel('servidor.transferir_posse')).toBe('transferiu a posse do servidor')
+    expect(actionLabel('servidor.revogar_convites')).toBe('revogou os convites do servidor')
+  })
+
+  it('mostra transferência de/para, nome apagado e itens limpos do servidor', () => {
+    expect(auditDetailParts({ de: 'ana', para: 'bia', motivo: 'saída' })).toEqual([
+      'De ana para bia',
+      'Motivo: saída'
+    ])
+    expect(auditDetailParts({ nome: 'Clube', motivo: 'pedido' })).toEqual([
+      'Nome: Clube',
+      'Motivo: pedido'
+    ])
+    expect(auditDetailParts({ itens: ['icone', 'descricao', 'faixa', 'tag'] })).toEqual([
+      'Itens: Ícone, Descrição, Faixa, Tag'
+    ])
   })
 })

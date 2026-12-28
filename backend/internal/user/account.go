@@ -3,6 +3,7 @@ package user
 import (
 	"context"
 	"errors"
+	"regexp"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -86,9 +87,19 @@ func NewAccountService(repo accountRepo, events accountEvents) *AccountService {
 // NormalizeUsername aplica as regras do cadastro: sem espaços nas pontas, de
 // 3 a 32 letras, números ou _, e nada de nome reservado.
 func NormalizeUsername(raw string) (string, error) {
+	return normalizeUsernameWith(raw, usernamePattern, ErrInvalidUsername)
+}
+
+// NormalizeAdminUsername aplica as regras da troca pelo painel do time: sem
+// mínimo de 3 caracteres (1 a 32 letras, números ou _) e nada de nome reservado.
+func NormalizeAdminUsername(raw string) (string, error) {
+	return normalizeUsernameWith(raw, adminUsernamePattern, ErrInvalidAdminUsername)
+}
+
+func normalizeUsernameWith(raw string, pattern *regexp.Regexp, invalidErr error) (string, error) {
 	username := strings.TrimSpace(raw)
-	if !usernamePattern.MatchString(username) {
-		return "", ErrInvalidUsername
+	if !pattern.MatchString(username) {
+		return "", invalidErr
 	}
 	if IsReservedUsername(username) {
 		return "", ErrUsernameReserved
@@ -192,10 +203,11 @@ func (s *AccountService) ChangeEmail(ctx context.Context, userID, raw string) (u
 }
 
 // ForceChangeUsername troca o @ pelo painel do time, ignorando o prazo de 7
-// dias e sem mexer em username_changed_at. Mantém formato, reservados,
+// dias (sem mexer em username_changed_at) e sem exigir o mínimo de 3
+// caracteres (aceita de 1 a 32 letras, números ou _). Mantém reservados,
 // unicidade e publicação em tempo real.
 func (s *AccountService) ForceChangeUsername(ctx context.Context, userID, raw string) (u *User, before string, changed bool, err error) {
-	username, err := NormalizeUsername(raw)
+	username, err := NormalizeAdminUsername(raw)
 	if err != nil {
 		return nil, "", false, err
 	}

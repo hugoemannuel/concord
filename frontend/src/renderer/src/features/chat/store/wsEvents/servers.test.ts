@@ -20,6 +20,9 @@ const nav = vi.hoisted(() => ({
 vi.mock('../../../servers/store/serverStore', () => ({
   useServerStore: { getState: () => servers }
 }))
+vi.mock('../../../call/store/callStore', () => ({
+  useCallStore: { getState: () => ({ status: 'idle', type: null, serverId: null, channelId: null, endCall: vi.fn() }) }
+}))
 vi.mock('../../../../shared/store/toastStore', () => ({ showToast: toast }))
 vi.mock('../../../../app/router', () => ({ router: nav }))
 const auth = vi.hoisted(() => ({ userId: 'ana' as string | null }))

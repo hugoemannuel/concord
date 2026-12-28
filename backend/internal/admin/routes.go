@@ -25,6 +25,13 @@ func Routes(api *gin.RouterGroup, h *Handler, authMiddleware gin.HandlerFunc, te
 
 	g.GET("/servidores", h.SearchServers)
 	g.GET("/servidores/:id", h.ServerDetail)
+	g.POST("/servidores/:id/suspender", h.SuspendServer)
+	g.POST("/servidores/:id/reativar", h.ReactivateServer)
+	g.DELETE("/servidores/:id", h.DeleteServer)
+	g.PATCH("/servidores/:id/nome", h.RenameServer)
+	g.POST("/servidores/:id/limpar", h.CleanServer)
+	g.POST("/servidores/:id/transferir-posse", h.TransferServerOwner)
+	g.POST("/servidores/:id/revogar-convites", h.RevokeServerInvites)
 
 	g.GET("/auditoria", h.Audit)
 	g.GET("/auditoria/filtros", h.AuditFilters)

@@ -63,11 +63,11 @@ func (r *Repository) Profile(ctx context.Context, serverID string) (Profile, err
 func (r *Repository) ServerFacts(ctx context.Context, serverID string) (*Facts, error) {
 	f := &Facts{}
 	err := r.db.QueryRow(ctx, `
-		SELECT s.name, NULLIF(s.icon_url, ''), s.created_at,
+		SELECT s.name, NULLIF(s.icon_url, ''), s.created_at, s.suspended_at IS NOT NULL,
 			COALESCE((SELECT array_agg(m.user_id::text) FROM server_members m JOIN users u ON u.id = m.user_id AND u.bot_kind IS NULL
 				WHERE m.server_id = s.id), '{}')
 		FROM servers s WHERE s.id = $1`, serverID,
-	).Scan(&f.Name, &f.IconURL, &f.CreatedAt, &f.MemberIDs)
+	).Scan(&f.Name, &f.IconURL, &f.CreatedAt, &f.Suspended, &f.MemberIDs)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}

@@ -2,10 +2,8 @@ package aviso
 
 import (
 	"context"
-	"log"
+	"strings"
 	"time"
-
-	"gin-quickstart/backend/internal/platform/wsevent"
 )
 
 const (
@@ -15,19 +13,26 @@ const (
 )
 
 type store interface {
-	Active(ctx context.Context, now time.Time) ([]Announcement, error)
+	ActiveForUser(ctx context.Context, userID string, now time.Time) ([]Announcement, error)
+	ActiveGlobal(ctx context.Context, now time.Time) ([]Announcement, error)
 	Recent(ctx context.Context, limit int) ([]Announcement, error)
+	TargetLabel(ctx context.Context, targetType, targetID string) (string, error)
+	ServerMemberIDs(ctx context.Context, serverID string) ([]string, error)
+	ActiveTargetedUserIDs(ctx context.Context, now time.Time) ([]string, error)
 	Insert(ctx context.Context, a Announcement, imageID, authorID string) error
-	End(ctx context.Context, id string, now time.Time) error
+	End(ctx context.Context, id string, now time.Time) (Announcement, error)
 }
 
 type publisher interface {
 	BroadcastAll(event []byte)
+	SendToUser(userID string, event []byte)
+	IsConnected(userID string) bool
 }
 
 type Service struct {
 	store store
 	pub   publisher
+	audit auditor
 	tech  map[string]bool
 	now   func() time.Time
 }
@@ -36,17 +41,23 @@ type Service struct {
 func NewService(store store, pub publisher, techIDs []string) *Service {
 	tech := make(map[string]bool, len(techIDs))
 	for _, id := range techIDs {
-		tech[id] = true
+		if norm := normalizeID(id); norm != "" {
+			tech[norm] = true
+		}
 	}
 	return &Service{store: store, pub: pub, tech: tech, now: time.Now}
 }
 
-// CanManage: a pessoa é do time tech.
-func (s *Service) CanManage(userID string) bool { return s.tech[userID] }
+func normalizeID(id string) string {
+	return strings.ToLower(strings.TrimSpace(id))
+}
 
-// View: os avisos no ar, do mais antigo ao mais novo.
+// CanManage: a pessoa é do time tech.
+func (s *Service) CanManage(userID string) bool { return s.tech[normalizeID(userID)] }
+
+// View: os avisos no ar visíveis para userID, do mais antigo ao mais novo.
 func (s *Service) View(ctx context.Context, userID string) (View, error) {
-	list, err := s.active(ctx)
+	list, err := s.activeForUser(ctx, userID)
 	return View{Announcements: list, CanManage: s.CanManage(userID)}, err
 }
 
@@ -59,7 +70,7 @@ func (s *Service) History(ctx context.Context, userID string) ([]Announcement, e
 	return nonNil(list), err
 }
 
-// Send grava o aviso e o mostra na hora para quem está online.
+// Send grava o aviso e o entrega na hora para os destinatários online.
 func (s *Service) Send(ctx context.Context, userID string, in Input) (Announcement, error) {
 	if !s.CanManage(userID) {
 		return Announcement{}, ErrForbidden
@@ -68,11 +79,19 @@ func (s *Service) Send(ctx context.Context, userID string, in Input) (Announceme
 	if err != nil {
 		return Announcement{}, err
 	}
+	label, err := s.store.TargetLabel(ctx, in.TargetType, in.TargetID)
+	if err != nil {
+		return Announcement{}, err
+	}
 	a := in.announcement(s.now())
+	a.TargetLabel = label
 	if err := s.store.Insert(ctx, a, in.ImageID, userID); err != nil {
 		return Announcement{}, err
 	}
-	s.broadcast(ctx)
+	s.recordAudit(ctx, userID, auditActionSend, a, map[string]any{
+		"aviso_id": a.ID, "titulo": a.Title, "escopo": a.TargetType, "dias": in.Days,
+	})
+	s.deliver(ctx, a.TargetType, a.TargetID)
 	return a, nil
 }
 
@@ -81,31 +100,19 @@ func (s *Service) End(ctx context.Context, userID, id string) error {
 	if !s.CanManage(userID) {
 		return ErrForbidden
 	}
-	if err := s.store.End(ctx, id, s.now()); err != nil {
+	ended, err := s.store.End(ctx, id, s.now())
+	if err != nil {
 		return err
 	}
-	s.broadcast(ctx)
+	s.recordAudit(ctx, userID, auditActionEnd, ended, map[string]any{
+		"aviso_id": ended.ID, "titulo": ended.Title, "escopo": ended.TargetType,
+	})
+	s.deliver(ctx, ended.TargetType, ended.TargetID)
 	return nil
 }
 
-// broadcast manda a lista inteira: assim ninguém precisa buscar de novo (todo
-// mundo online pediria ao mesmo tempo). A falha só vai para o log: o aviso já
-// está gravado e chega na próxima conexão. Não depende do pedido: se a conexão
-// de quem enviou cair depois de gravar, os outros recebem do mesmo jeito.
-func (s *Service) broadcast(ctx context.Context) {
-	ctx = context.WithoutCancel(ctx)
-	list, err := s.active(ctx)
-	if err != nil {
-		log.Printf("[aviso] listar para avisar: %v", err)
-		return
-	}
-	s.pub.BroadcastAll(wsevent.Marshal(updateEvent, struct {
-		Announcements []Announcement `json:"announcements"`
-	}{list}))
-}
-
-func (s *Service) active(ctx context.Context) ([]Announcement, error) {
-	list, err := s.store.Active(ctx, s.now())
+func (s *Service) activeForUser(ctx context.Context, userID string) ([]Announcement, error) {
+	list, err := s.store.ActiveForUser(ctx, userID, s.now())
 	return nonNil(list), err
 }
 

@@ -32,19 +32,20 @@ func (r *Repository) LoadSnapshot(ctx context.Context, serverID string) (*Snapsh
 		Categories:  map[string]CategoryInfo{},
 	}
 
-	if err := r.db.QueryRow(ctx, `SELECT owner_id FROM servers WHERE id = $1`, serverID).Scan(&snap.OwnerID); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, ErrNotMember
-		}
-		return nil, err
-	}
-
-	for _, load := range []func(context.Context, *Snapshot) error{r.loadRoles, r.loadMembers, r.loadCategories, r.loadChannels, r.loadUnaccepted, r.loadAdults} {
+	for _, load := range []func(context.Context, *Snapshot) error{r.loadServerHeader, r.loadRoles, r.loadMembers, r.loadCategories, r.loadChannels, r.loadUnaccepted, r.loadAdults} {
 		if err := load(ctx, snap); err != nil {
 			return nil, err
 		}
 	}
 	return snap, nil
+}
+
+func (r *Repository) loadServerHeader(ctx context.Context, snap *Snapshot) error {
+	err := r.db.QueryRow(ctx, `SELECT owner_id, suspended_at IS NOT NULL FROM servers WHERE id = $1`, snap.ServerID).Scan(&snap.OwnerID, &snap.Suspended)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrNotMember
+	}
+	return err
 }
 
 func (r *Repository) loadRoles(ctx context.Context, snap *Snapshot) error {

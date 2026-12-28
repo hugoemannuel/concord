@@ -209,6 +209,14 @@ func (h *Handler) respondDetails(c *gin.Context, serverID, userID string) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "server not found"})
 		return
 	}
+	if server.SuspendedAt != nil {
+		c.JSON(http.StatusOK, gin.H{
+			"server":  server,
+			"members": []ServerMember{},
+			"roles":   []permission.Role{},
+		})
+		return
+	}
 	members, err := h.service.ListMembers(ctx, serverID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to list members"})
