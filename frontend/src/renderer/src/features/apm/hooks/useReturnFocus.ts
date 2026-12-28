@@ -1,20 +1,12 @@
 import { useEffect, useRef } from 'react'
+import { focusItemRow, returnFocusStep } from '../lib/returnFocus'
 
-/**
- * Fechou o detalhe: o foco volta para a linha dele (ver ItemButton). Quem abriu
- * o detalhe direto (um aviso, um link) ainda não tem a lista: espera ela chegar.
- */
+/** Devolve o foco à linha do detalhe que fechou, assim que a lista estiver na tela. */
 export function useReturnFocus(item: string, listReady: boolean): void {
   const last = useRef('')
   useEffect(() => {
-    if (item) {
-      last.current = item
-      return
-    }
-    if (!listReady || !last.current) return
-    const row = `[data-apm-item="${CSS.escape(last.current)}"]`
-    last.current = ''
-    // Quem já foi para outro lugar enquanto a lista chegava fica onde está.
-    if (document.activeElement === document.body) document.querySelector<HTMLElement>(row)?.focus()
+    const step = returnFocusStep(item, listReady, last.current)
+    last.current = step.last
+    focusItemRow(step.focus, document)
   }, [item, listReady])
 }
