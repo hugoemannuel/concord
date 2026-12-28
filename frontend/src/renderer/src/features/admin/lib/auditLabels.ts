@@ -33,6 +33,8 @@ const ACTIONS: Record<string, string> = {
   'denuncia.reabertura': 'reabriu a denúncia',
   'comunicado.testar': 'mandou um comunicado só para si',
   'comunicado.enviar': 'mandou um comunicado',
+  'aviso.enviar': 'enviou um aviso',
+  'aviso.encerrar': 'encerrou um aviso',
   'xp_event.agendar': 'agendou um evento de XP',
   'xp_event.alterar': 'alterou um evento de XP',
   'xp_event.cancelar': 'cancelou um evento de XP'
@@ -42,6 +44,7 @@ const TARGET_TYPES: Record<string, string> = {
   usuario: 'Conta',
   servidor: 'Servidor',
   comunicado: 'Comunicado',
+  aviso: 'Aviso',
   evento_xp: 'Evento de XP'
 }
 
@@ -97,7 +100,7 @@ function itemsPart(d: Record<string, unknown>): string | null {
   return labels.length > 0 ? `Itens: ${labels.join(', ')}` : null
 }
 
-/** O que vale mostrar do detalhe: mudança, nome, itens limpos, motivo e se o alvo era do time. */
+/** O que vale mostrar do detalhe: mudança, nome, itens limpos, título, motivo e se o alvo era do time. */
 export function auditDetailParts(detail: unknown): string[] {
   if (!detail || typeof detail !== 'object') return []
   const d = detail as Record<string, unknown>
@@ -108,6 +111,8 @@ export function auditDetailParts(detail: unknown): string[] {
   if (name && !change) parts.push(`Nome: ${name}`)
   const items = itemsPart(d)
   if (items) parts.push(items)
+  const title = nonEmptyString(d.titulo)
+  if (title) parts.push(`Título: ${title}`)
   const reason = nonEmptyString(d.motivo)
   if (reason) parts.push(`Motivo: ${reason}`)
   if (d.alvo_do_time === true) parts.push('alvo do time')

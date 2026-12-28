@@ -40,15 +40,18 @@ describe('AvisoHistory', () => {
   const render = (list: Aviso[] | null): string =>
     renderToStaticMarkup(<AvisoHistory list={list} now={new Date('2026-12-11T12:00:00Z')} onEnd={() => {}} />)
 
-  it('só o que está no ar tem o Encerrar', () => {
+  it('só o que está no ar tem o Encerrar e mostra o destinatário', () => {
     const html = render([
       aviso('a'),
-      aviso('b', { ended_at: '2026-12-11T11:00:00Z' }),
-      aviso('c', { expires_at: '2026-12-11T11:00:00Z' })
+      aviso('b', { ended_at: '2026-12-11T11:00:00Z', target_type: 'usuario', target_label: '@ana' }),
+      aviso('c', { expires_at: '2026-12-11T11:00:00Z', target_type: 'servidor', target_label: 'Clube' })
     ])
     expect(html).toContain('No ar')
     expect(html).toContain('Encerrado')
     expect(html).toContain('Vencido')
+    expect(html).toContain('Todos')
+    expect(html).toContain('@ana')
+    expect(html).toContain('Servidor: Clube')
     expect(html.match(/<button/g)).toHaveLength(1)
     expect(html).toContain('aria-label="Encerrar o aviso Aviso a"')
   })

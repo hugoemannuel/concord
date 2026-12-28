@@ -4,7 +4,7 @@ import Modal from '../../../shared/ui/Modal'
 import { imageOrigin } from '../../appearance/lib/themeImage'
 import { useApoioStore } from '../../apoio/store/apoioStore'
 import type { Aviso } from '../api/avisos'
-import { resolveTarget, type AvisoAction } from '../lib/avisos'
+import { avisoBadgeLabel, resolveTarget, type AvisoAction } from '../lib/avisos'
 import type { AnnouncementContentProps } from '../lib/types'
 import AvisoCard from './AvisoCard'
 
@@ -30,6 +30,7 @@ function AvisoAnnouncement({ aviso, ...nav }: AnnouncementContentProps & { aviso
     <Modal open labelledBy={titleId} onClose={nav.onClose}>
       <AvisoCard
         titleId={titleId}
+        badge={avisoBadgeLabel(aviso)}
         title={aviso.title}
         text={aviso.text}
         imageSrc={avisoImageSrc(aviso)}

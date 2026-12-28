@@ -45,10 +45,11 @@ describe('actionLabel', () => {
 })
 
 describe('targetTypeLabel', () => {
-  it('conta e servidor; outro tipo cru', () => {
+  it('conta, servidor e aviso; outro tipo cru', () => {
     expect(targetTypeLabel('usuario')).toBe('Conta')
     expect(targetTypeLabel('servidor')).toBe('Servidor')
-    expect(targetTypeLabel('aviso')).toBe('aviso')
+    expect(targetTypeLabel('aviso')).toBe('Aviso')
+    expect(targetTypeLabel('desconhecido')).toBe('desconhecido')
   })
 })
 
@@ -104,6 +105,15 @@ describe('ações dos comunicados', () => {
     expect(actionLabel('comunicado.testar')).toBe('mandou um comunicado só para si')
     expect(actionLabel('comunicado.enviar')).toBe('mandou um comunicado')
     expect(targetTypeLabel('comunicado')).toBe('Comunicado')
+  })
+})
+
+describe('ações de avisos', () => {
+  it('têm rótulo em português e mostram o título no detalhe', () => {
+    expect(actionLabel('aviso.enviar')).toBe('enviou um aviso')
+    expect(actionLabel('aviso.encerrar')).toBe('encerrou um aviso')
+    expect(targetTypeLabel('aviso')).toBe('Aviso')
+    expect(auditDetailParts({ titulo: 'Atualize seu avatar' })).toEqual(['Título: Atualize seu avatar'])
   })
 })
 

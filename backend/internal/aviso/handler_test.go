@@ -144,6 +144,7 @@ func TestHandlerErros(t *testing.T) {
 	}{
 		{"JSON quebrado", "tech", http.MethodPost, "/api/avisos", `{`, nil, nil, http.StatusBadRequest},
 		{"envio sem permissão", "u1", http.MethodPost, "/api/avisos", body, nil, nil, http.StatusForbidden},
+		{"destinatário inexistente", "tech", http.MethodPost, "/api/avisos", `{"title":"Oi","text":"x","days":3,"target_type":"usuario","target_id":"` + id + `"}`, nil, nil, http.StatusNotFound},
 		{"histórico sem permissão", "u1", http.MethodGet, "/api/avisos/historico", "", nil, nil, http.StatusForbidden},
 		{"encerrar sem permissão", "u1", http.MethodDelete, "/api/avisos/" + id, "", nil, nil, http.StatusForbidden},
 		{"encerrar id ruim", "tech", http.MethodDelete, "/api/avisos/x", "", nil, nil, http.StatusNotFound},
