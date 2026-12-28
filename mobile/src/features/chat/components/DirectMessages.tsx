@@ -1,24 +1,21 @@
 import { useEffect, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { onRealtimeReconnect } from '../../../shared/api/realtime'
-import { onWsEvent } from '../../../shared/api/ws'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useFriendsStore } from '../../friends/store/friendsStore'
-import { usePresenceStore } from '../../friends/store/presenceStore'
 import { groupCallSubtitle } from '../../call/lib/groupCalls'
 import { useGroupCallStore } from '../../call/store/groupCallStore'
-import { useActivities } from '../../activity/hooks/useActivities'
 import { getOrCreateConversationWith, type ConversationPerson, type ConversationSummary } from '../api/conversations'
 import {
   conversationSubtitle,
   conversationTitle,
   filterConversations,
-  friendsWithoutConversation,
-  peerIds
+  friendsWithoutConversation
 } from '../lib/conversationList'
+import { usePeersPresence } from '../hooks/usePeersPresence'
 import { useConversationsStore } from '../store/conversationsStore'
 import { friendName } from '../../personalNotes/lib/friendNames'
 import { peerNameStyle } from '../../personalNotes/lib/friendNameStyle'
@@ -49,9 +46,7 @@ export function DirectMessages({ onOpenConversation, onOpenFriends }: DirectMess
   const friends = useConversationsStore((s) => s.friends)
   const load = useConversationsStore((s) => s.load)
   const loadFriends = useConversationsStore((s) => s.loadFriends)
-  const statuses = usePresenceStore((s) => s.statuses)
-  const loadPresence = usePresenceStore((s) => s.load)
-  const applyPresence = usePresenceStore((s) => s.apply)
+  const statuses = usePeersPresence(conversations)
   const nicknames = useFriendNicknameStore((s) => s.nicknames)
   const groupCalls = useGroupCallStore((s) => s.calls)
   /** Pedidos de amizade que esperam a minha resposta. */
@@ -65,21 +60,6 @@ export function DirectMessages({ onOpenConversation, onOpenFriends }: DirectMess
     void load()
     return onRealtimeReconnect(() => void load())
   }, [load])
-
-  const peers = peerIds(conversations).join(',')
-  useActivities(peers ? peers.split(',') : [])
-  useEffect(() => {
-    if (peers) void loadPresence(peers.split(','))
-  }, [peers, loadPresence])
-
-  useEffect(
-    () =>
-      onWsEvent((event) => {
-        const payload = event.payload as { user_id?: string; status?: unknown; online?: unknown } | null
-        if (event.type === 'presence:update' && payload) applyPresence(payload)
-      }),
-    [applyPresence]
-  )
 
   useEffect(() => {
     if (query.trim()) void loadFriends()
