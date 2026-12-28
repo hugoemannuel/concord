@@ -37,15 +37,20 @@ type evidence struct {
 	conversations  ConversationLookup
 	users          UserLookup
 	memberProfiles MemberProfileLookup
+	servers        ServerLookup
 	perms          PermissionChecker
 }
 
 // prepare monta a denúncia, já com o retrato do alvo.
 func (e *evidence) prepare(ctx context.Context, reporterID string, in CreateInput) (Report, error) {
-	if in.TargetType == TargetMessage {
+	switch in.TargetType {
+	case TargetMessage:
 		return e.prepareMessage(ctx, reporterID, in)
+	case TargetServer:
+		return e.prepareServer(ctx, reporterID, in)
+	default:
+		return e.prepareProfile(ctx, reporterID, in)
 	}
-	return e.prepareProfile(ctx, reporterID, in)
 }
 
 func (e *evidence) prepareMessage(ctx context.Context, reporterID string, in CreateInput) (Report, error) {

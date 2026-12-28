@@ -242,6 +242,16 @@ func TestLimparTiraEAvisa(t *testing.T) {
 	}
 }
 
+// A denúncia é do servidor: o perfil do dono não tem nada com isso.
+func TestLimparNaoValeParaDenunciaDeServidor(t *testing.T) {
+	m := novoMundo()
+	m.report.OfServer = true
+	quer(t, m.service().Clean(ctx, "time", "den", []string{ItemAvatar}), ErrInvalid)
+	if len(m.cleaned) != 0 || len(m.dms) != 0 {
+		t.Fatalf("mexeu no perfil do dono: %v, dm %v", m.cleaned, m.dms)
+	}
+}
+
 func TestSuspenderComPrazoFechaADenuncia(t *testing.T) {
 	m := novoMundo()
 	quer(t, m.service().Suspend(ctx, "time", "den", SuspendInput{Days: 7, Reason: "regras"}), nil)

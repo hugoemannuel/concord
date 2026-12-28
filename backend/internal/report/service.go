@@ -100,7 +100,7 @@ func (s *Service) Create(ctx context.Context, reporterID string, in CreateInput)
 		return nil, err
 	}
 	s.notifyCreated(created)
-	return created, nil
+	return forReporter(created), nil
 }
 
 // ListServer lista denúncias do servidor para quem tem permission.Administrator.
