@@ -15,7 +15,7 @@ describe('routeSystemPath', () => {
     expect(routeSystemPath('salinha://convite/K7P2QX9M', { initial: true })).toBe('/')
     expect(pending()).toBe('/convite/K7P2QX9M')
     expect(routeSystemPath('salinha://autorizar?client_id=abc', { initial: false })).toBeNull()
-    expect(pending()).toBe('/autorizar?client_id=abc')
+    expect(pending()).toBe('/autorizar?pedido=~3Fclient_id~3Dabc')
   })
 
   it('no app publicado, outra tela por link não abre', () => {

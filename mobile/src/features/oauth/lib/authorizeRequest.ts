@@ -63,3 +63,22 @@ export function parseAuthorizeDeepLink(url: string): string | null {
   const match = /^salinha:\/\/autorizar\/?(\?.*)$/i.exec(url)
   return match && safeAuthorizePath(`${AUTHORIZE_PATH}${match[1]}`)
 }
+
+/**
+ * A rota da tela no app: o pedido inteiro num parâmetro só, sem "%". O Expo Router decodifica duas vezes cada
+ * parâmetro, e um `state` com "%2B" chegaria trocado: o programa recusaria a volta.
+ */
+export function authorizeHref(path: string): string {
+  const packed = encodeURIComponent(path.slice(AUTHORIZE_PATH.length)).replace(/~/g, '%7E').replace(/%/g, '~')
+  return `${AUTHORIZE_PATH}?pedido=${packed}`
+}
+
+/** O pedido de volta, a partir do parâmetro da rota; null se não vale. */
+export function requestFromHref(packed: string | undefined): AuthorizeRequest | null {
+  if (!packed) return null
+  try {
+    return parseAuthorizeSearch(decodeURIComponent(packed.replace(/~/g, '%')))
+  } catch {
+    return null
+  }
+}

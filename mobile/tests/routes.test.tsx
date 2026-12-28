@@ -12,6 +12,7 @@ import { useActiveRoomStore } from '../src/features/chat/store/activeRoomStore'
 import { createPost, listPosts } from '../src/features/forum/api/forum'
 import { postFixture } from '../src/features/forum/lib/postFixture'
 import { usePendingLinkStore } from '../src/features/links/store/pendingLinkStore'
+import { useAuthorizationStore } from '../src/features/oauth/store/authorizationStore'
 import { redirectSystemPath } from '../app/+native-intent'
 import { useServersStore } from '../src/features/servers/store/serversStore'
 import { getTopic } from '../src/features/topics/api/topics'
@@ -143,21 +144,28 @@ describe('rotas do app', () => {
     expect(await screen.findByText('Com seu e-mail ou nome de usuário.')).toBeOnTheScreen()
     expect(usePendingLinkStore.getState().path).toBe('/convite/K7P2QX9M')
     await act(async () => signIn())
-    await waitFor(() => expect(screen.getPathname()).toBe('/convite/K7P2QX9M'))
+    await waitFor(() => expect(screen).toHavePathname('/convite/K7P2QX9M'))
     expect(usePendingLinkStore.getState().path).toBeNull()
   })
 
   it('convite que abriu o app com a sessão salva: abre por cima do início', async () => {
     jest.mocked(loadTokens).mockResolvedValueOnce({ accessToken: 'a', refreshToken: 'r' })
     await renderRouter('./app', fromLink('salinha://convite/K7P2QX9M'))
-    await waitFor(() => expect(screen.getPathname()).toBe('/convite/K7P2QX9M'))
+    await waitFor(() => expect(screen).toHavePathname('/convite/K7P2QX9M'))
     expect(router.canGoBack()).toBe(true)
+  })
+
+  it('pedido de um programa abre a tela de autorizar com o pedido inteiro, sem trocar o state', async () => {
+    jest.mocked(loadTokens).mockResolvedValueOnce({ accessToken: 'a', refreshToken: 'r' })
+    await renderRouter('./app', fromLink('https://app-salinha.bhrx.com.br/autorizar?client_id=abc&state=a%252Bb'))
+    await waitFor(() => expect(screen).toHavePathname('/autorizar'))
+    expect(useAuthorizationStore.getState().request).toMatchObject({ client_id: 'abc', state: 'a%2Bb' })
   })
 
   it('link de confirmar e-mail abre no app, com ou sem conta', async () => {
     await renderRouter('./app', fromLink('https://app-salinha.bhrx.com.br/verify-email'))
     expect(await screen.findByText('Este link é inválido ou expirou. Peça um novo.')).toBeOnTheScreen()
-    expect(screen.getPathname()).toBe('/confirmar-email')
+    expect(screen).toHavePathname('/confirmar-email')
   })
 
   it('o tópico abre por cima do canal e o Voltar cai no canal', async () => {

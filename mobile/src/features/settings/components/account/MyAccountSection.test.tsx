@@ -13,6 +13,8 @@ import { SettingsSectionScreen } from '../SettingsSectionScreen'
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 jest.mock('../../../auth/api/account', () => ({ changeUsername: jest.fn(), changeEmail: jest.fn(), changePassword: jest.fn(), deleteAccount: jest.fn(), logoutAll: jest.fn() }))
 jest.mock('../../lib/leaveDevice', () => ({ leaveDevice: jest.fn() }))
+const mockPush = jest.fn()
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
 jest.mock('../../../servers/api/members', () => ({ getServerDetail: jest.fn() }))
 jest.mock('../../../servers/api/ownership', () => ({ transferOwnership: jest.fn() }))
 jest.mock('../../../profile/api/birthdays', () => ({ getBirthday: jest.fn(), setBirthday: jest.fn() }))

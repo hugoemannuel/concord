@@ -13,6 +13,7 @@ import { OfficialIntroHost } from '../../src/features/oficial/components/Officia
 import { RetrospectivaHost } from '../../src/features/retrospectiva/components/RetrospectivaHost'
 import { PublishMatchHost } from '../../src/features/salinhasEmJogo/components/PublishMatchHost'
 import { ReportsSync } from '../../src/features/reports/components/ReportsSync'
+import { QuietWhileAuthorizing } from '../../src/features/oauth/components/QuietWhileAuthorizing'
 import { EmailVerifyBanner } from '../../src/features/auth/components/EmailVerifyBanner'
 import { BadgeUnlockToast } from '../../src/features/levels/components/BadgeUnlockToast'
 import { BadgesModal } from '../../src/features/levels/components/BadgesModal'
@@ -42,21 +43,26 @@ export default function AppLayout() {
       <BadgeUnlockToast />
       <BoostBanner />
       <BadgesModal />
-      {/* Campanha de apoio por Pix (coração dourado no trilho). */}
-      <ApoioGate />
-      {/* Novidades que abrem uma vez por aparelho (ADR 0092). */}
-      <AnnouncementHost />
-      {/* O dia de Natal e a virada do ano, em tela cheia, uma vez por conta (ADR 0123). */}
-      <FestasHost />
-      {/* A Retrospectiva do ano, em tela cheia, enquanto está aberta (ADR 0125). */}
-      <RetrospectivaHost />
+      {/* Nada cobre o pedido de um programa para usar a conta (/autorizar, ADR 0130). */}
+      <QuietWhileAuthorizing>
+        {/* Campanha de apoio por Pix (coração dourado no trilho). */}
+        <ApoioGate />
+        {/* Novidades que abrem uma vez por aparelho (ADR 0092). */}
+        <AnnouncementHost />
+        {/* O dia de Natal e a virada do ano, em tela cheia, uma vez por conta (ADR 0123). */}
+        <FestasHost />
+        {/* A Retrospectiva do ano, em tela cheia, enquanto está aberta (ADR 0125). */}
+        <RetrospectivaHost />
+      </QuietWhileAuthorizing>
       {/* Pedidos de entrada em servidor do rank: lista da administração e aviso de aceito (#783). */}
       <JoinRequestsSync />
       <ReportsSync />
       {/* Regras e perguntas de quem entra num servidor (ADR 0119). */}
-      <BoasVindasHost />
-      {/* A primeira vez no servidor oficial da Salinha (ADR 0144), antes das boas-vindas. */}
-      <OfficialIntroHost />
+      <QuietWhileAuthorizing>
+        <BoasVindasHost />
+        {/* A primeira vez no servidor oficial da Salinha (ADR 0144), antes das boas-vindas. */}
+        <OfficialIntroHost />
+      </QuietWhileAuthorizing>
       {/* Respostas dos bots aos comandos e botões, e o modal que um bot abre. */}
       <BotsHost />
       {/* Lembretes e mensagens agendadas (ADR 0116). */}

@@ -1,6 +1,6 @@
 import { addBotPath, botIdFromLink } from '../../bots/lib/addBotLink'
 import { guestTokenFromUrl } from '../../guests/lib/guestLink'
-import { AUTHORIZE_PATH, safeAuthorizePath } from '../../oauth/lib/authorizeRequest'
+import { AUTHORIZE_PATH, authorizeHref, safeAuthorizePath } from '../../oauth/lib/authorizeRequest'
 import { INVITE_WEB_ORIGIN, parseOwnInviteUrl } from '../../servers/lib/inviteLink'
 
 // Os links nossos que abrem o app: https://<app web>/<rota> (App Links) e salinha://<rota>. Qualquer site ou
@@ -57,7 +57,8 @@ function noticePath(url: URL): string | null {
 }
 
 function authorizePath(url: URL): string | null {
-  return safeAuthorizePath(url.pathname.replace(/\/$/, '') === AUTHORIZE_PATH ? AUTHORIZE_PATH + url.search : null)
+  const path = safeAuthorizePath(url.pathname.replace(/\/$/, '') === AUTHORIZE_PATH ? AUTHORIZE_PATH + url.search : null)
+  return path && authorizeHref(path)
 }
 
 function emailPath(url: URL): string | null {

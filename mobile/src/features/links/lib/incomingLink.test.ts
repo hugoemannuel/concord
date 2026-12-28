@@ -12,7 +12,7 @@ describe('links que abrem o app', () => {
     ['convite', '/convite/turma-da-bia', '/convite/TURMADABIA'],
     ['adicionar bot', `/bots/${BOT}/adicionar`, `/bots/${BOT}/adicionar`],
     ['aviso', '/aviso/abc-1', '/aviso/abc-1'],
-    ['programa pedindo acesso', '/autorizar?client_id=abc&lixo=1', '/autorizar?client_id=abc']
+    ['programa pedindo acesso', '/autorizar?client_id=abc&lixo=1', '/autorizar?pedido=~3Fclient_id~3Dabc']
   ])('%s: precisa da conta e vale nos dois endereços', (_name, link, path) => {
     expect(open(WEB + link)).toEqual({ path, needsAccount: true })
     expect(open(`salinha:/${link}`)).toEqual({ path, needsAccount: true })

@@ -1,8 +1,10 @@
 import {
   authorizeDeepLink,
+  authorizeHref,
   authorizePath,
   parseAuthorizeDeepLink,
   parseAuthorizeSearch,
+  requestFromHref,
   safeAuthorizePath
 } from './authorizeRequest'
 
@@ -95,5 +97,20 @@ describe('salinha://autorizar', () => {
     `salinha://autorizar?client_id=${'a'.repeat(9000)}`
   ])('ignora %s', (url) => {
     expect(parseAuthorizeDeepLink(url)).toBeNull()
+  })
+})
+
+describe('a rota da tela no app', () => {
+  it('o pedido vai e volta igual, mesmo decodificado duas vezes no caminho', () => {
+    const request = { ...parseAuthorizeSearch('?client_id=x')!, state: 'a%2Bb+c=/&~ç "d"', redirect_uri: 'https://claude.ai/cb?x=1%252' }
+    const packed = new URL(`https://x${authorizeHref(authorizePath(request))}`).searchParams.get('pedido')!
+    expect(packed).not.toContain('%')
+    expect(requestFromHref(decodeURIComponent(packed))).toEqual(request)
+  })
+
+  it('parâmetro ausente ou estragado: sem pedido', () => {
+    expect(requestFromHref(undefined)).toBeNull()
+    expect(requestFromHref('~3Fstate~3Dx')).toBeNull()
+    expect(requestFromHref('~E0~A4')).toBeNull()
   })
 })
