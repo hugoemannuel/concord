@@ -56,9 +56,8 @@ vi.mock('./ConnectionStatsPopover', () => ({ default: () => null }))
 vi.mock('./NoiseSuppressionPopover', () => ({ default: () => null }))
 vi.mock('./SoundboardPopover', () => ({ default: () => null }))
 vi.mock('./ActivityPickerPopover', () => ({ default: () => null }))
-vi.mock('./ScreenQualityPopover', () => ({
-  default: ({ children }: { children: React.ReactNode }) => <>{children}</>
-}))
+vi.mock('./LiveOptionsCard', () => ({ default: () => null }))
+vi.mock('../lib/screenSourceSwitch', () => ({ switchScreenSource: vi.fn() }))
 
 import { renderToStaticMarkup } from 'react-dom/server'
 import { useFriendNicknameStore } from '../../personalNotes/store/friendNicknameStore'
@@ -166,7 +165,10 @@ describe('VoiceConnectedPanel', () => {
   it('câmera e tela ligadas mudam o rótulo; sem permissão, travam', () => {
     Object.assign(state.call, { localCameraStream: {}, isScreenSharing: true, canStream: false })
     expect(button('Desligar câmera')).not.toContain('disabled')
-    expect(button('Parar de compartilhar tela')).not.toContain('disabled')
+    const live = button('Opções da transmissão')
+    expect(live).not.toContain('disabled')
+    expect(live).toContain('aria-haspopup="dialog"')
+    expect(live).toContain('aria-expanded="false"')
     Object.assign(state.call, { localCameraStream: null, isScreenSharing: false })
     expect(button('Ligar câmera')).toContain('Você não pode transmitir neste canal')
     expect(button('Compartilhar tela')).toContain('disabled')
