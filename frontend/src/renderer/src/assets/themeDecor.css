@@ -14,7 +14,18 @@
   --fill-brand: none;
   --fill-brand-hover: none;
   --app-image: none;
+  --app-image-position: center;
   --panel-backdrop: none;
+}
+
+/* A prévia de um fundo (serverprofile LookPreview) parte da forma padrão: sem isto
+   ela herdaria os cantos e os espaços do tema que a pessoa usa. Especificidade
+   zero: o bloco do tema da prévia ganha. */
+:where(.theme-shape-base) {
+  --spacing: 0.25rem;
+  --radius: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
 }
 
 /* Degradês: por cima da cor do token (que fica como base e reserva). Na camada
@@ -46,7 +57,7 @@
      imagem de fundo dele (com o véu por cima). */
   .app-window-fill {
     background-image: var(--app-image, none);
-    background-position: center;
+    background-position: var(--app-image-position, center);
     background-size: cover;
   }
 }

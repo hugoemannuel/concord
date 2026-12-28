@@ -84,6 +84,8 @@ export interface ThemeBackdrop {
   imageDim: number
   /** Desfoque da imagem em px, 0–20. */
   imageBlur: number
+  /** Parte da imagem que fica à vista (lib/imagePosition.ts); só o fundo do servidor escolhe. */
+  imagePosition?: string
 }
 
 export type ThemeInput = PaletteInput & ThemeShape & ThemeBackdrop

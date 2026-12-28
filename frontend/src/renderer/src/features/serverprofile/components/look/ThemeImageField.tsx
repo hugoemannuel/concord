@@ -1,9 +1,11 @@
 import { useEffect, useRef } from 'react'
 import { ImageIcon } from '../../../../shared/ui/icons'
 import { THEME_IMAGE_ACCEPT } from '../../../appearance/lib/themeImageFile'
-import { ChipGroup, RangeField } from '../../../settings/components/profile/controls'
+import { ChipGroup } from '../../../settings/components/profile/controls'
 import type { ServerTheme } from '../../api/serverProfile'
 import { useProfileImageUpload } from '../../hooks/useProfileImageUpload'
+import { removeImage } from '../../lib/themeCustom'
+import ImageControls from './ImageControls'
 import { LOOK_GRID } from './lookGrid'
 
 function uploadLabel(busy: boolean, image: string): string {
@@ -11,7 +13,7 @@ function uploadLabel(busy: boolean, image: string): string {
   return image ? 'Trocar imagem' : 'Enviar imagem'
 }
 
-/** A imagem de fundo: nenhuma ou a enviada, e o escurecimento dela. */
+/** A imagem de fundo: nenhuma ou a enviada, e os ajustes dela. */
 export default function ThemeImageField({
   serverId,
   theme,
@@ -33,7 +35,7 @@ export default function ThemeImageField({
     { id: 'image', label: uploadLabel(upload.busy, theme.image), icon: ImageIcon }
   ]
   const pick = (id: string): void => {
-    if (id === 'none') onChange({ ...theme, image: '' })
+    if (id === 'none') onChange(removeImage(theme))
     else if (!upload.busy) fileRef.current?.click()
   }
   return (
@@ -50,16 +52,7 @@ export default function ThemeImageField({
           e.target.value = ''
         }}
       />
-      {theme.image && (
-        <RangeField
-          label="Escurecer a imagem"
-          value={theme.dim}
-          min={0}
-          max={100}
-          display={`${theme.dim}%`}
-          onChange={(dim) => onChange({ ...theme, dim })}
-        />
-      )}
+      {theme.image && <ImageControls theme={theme} onChange={onChange} />}
     </div>
   )
 }

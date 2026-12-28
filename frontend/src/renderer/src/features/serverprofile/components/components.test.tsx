@@ -242,21 +242,21 @@ describe('seções das configurações', () => {
     expect(html).toContain('sem tag')
   })
 
-  it('fundo: pontos de partida e, com imagem, o escurecimento', () => {
+  it('fundo: pontos de partida e, com imagem, os ajustes dela', () => {
     let html = renderToStaticMarkup(<LookSection />)
     // Sem escolha de faixa: o topo da lista de canais usa o banner do perfil (azul).
     expect(html).not.toContain('Faixa: degradês')
     expect(html).toContain('linear-gradient(90deg')
     expect(html).toContain('Nenhum')
     expect(html).toContain('Oceano')
-    expect(html).not.toContain('Escurecer')
+    expect(html).not.toContain('Opacidade')
     state.draft = formState(
       { ...profile, strip: { preset: 'roxo', image: '' }, theme: { starter: 'oceano', image: '/api/server-profile-images/x', dim: 70 } },
       true
     )
     html = renderToStaticMarkup(<LookSection />)
-    expect(html).toContain('Escurecer a imagem')
-    expect(html).toContain('aria-valuetext="70%"')
+    expect(html).toContain('aria-label="Posição da imagem"')
+    expect(html).toContain('aria-valuetext="30%"')
     expect(html).toContain('Sem imagem')
     expect(html).toContain('alterações não salvas')
   })

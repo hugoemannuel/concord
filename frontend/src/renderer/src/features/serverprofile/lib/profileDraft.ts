@@ -14,6 +14,7 @@ import type {
 } from '../api/serverProfile'
 import { sameArt } from './bannerFill'
 import { tagEditFrom } from './tagRules'
+import { sameTheme, themeForSave } from './themeCustom'
 
 export const MAX_TRAITS = 5
 export const MAX_TRAIT_TEXT = 24
@@ -73,7 +74,7 @@ export function patchFromDraft(profile: ServerProfile, draft: ProfileDraft): Pro
   if (!same(profile.games, draft.games)) patch.games = draft.games
   if (profile.private !== draft.private) patch.private = draft.private
   if (!same(profile.strip, draft.strip)) patch.strip = draft.strip
-  if (!same(profile.theme, draft.theme)) patch.theme = draft.theme
+  if (!sameTheme(profile.theme, draft.theme)) patch.theme = themeForSave(draft.theme)
   const tag = tagPatch(profile, draft)
   if (tag) patch.tag = tag
   return patch
