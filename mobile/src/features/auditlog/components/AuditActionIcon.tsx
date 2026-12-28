@@ -18,6 +18,8 @@ const BY_ACTION: Record<string, Icon> = {
   'member.ban': 'ban-outline',
   'member.unban': 'arrow-undo-outline',
   'member.nickname': 'pencil-outline',
+  'join_request.approve': 'person-add-outline',
+  'join_request.decline': 'ban-outline',
   'voice.mute': 'mic-off-outline',
   'voice.deafen': 'headset-outline',
   'voice.move': 'volume-medium-outline',

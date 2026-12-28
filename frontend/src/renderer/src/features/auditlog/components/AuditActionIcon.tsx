@@ -42,6 +42,8 @@ const BY_ACTION: Record<string, ComponentType<IconProps>> = {
   'member.ban': CircleSlashIcon,
   'member.unban': UndoIcon,
   'member.nickname': PencilIcon,
+  'join_request.approve': UserPlusIcon,
+  'join_request.decline': CircleSlashIcon,
   'voice.mute': MicOffIcon,
   'voice.deafen': HeadsetOffIcon,
   'voice.move': VolumeIcon,

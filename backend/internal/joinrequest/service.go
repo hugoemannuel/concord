@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	"gin-quickstart/backend/internal/audit"
 	"gin-quickstart/backend/internal/server"
 )
 
@@ -57,6 +58,8 @@ type Service struct {
 	now     func() time.Time
 	// conduct: a contagem de registros de má conduta (nil = sem a contagem).
 	conduct ConductCounter
+	// audit: o registro de auditoria do servidor (nil = sem registro).
+	audit AuditRecorder
 }
 
 func NewService(store store, members Membership, admit Admitter, listing Listing, pub Publisher) *Service {
@@ -176,6 +179,7 @@ func (s *Service) Approve(ctx context.Context, serverID, requestID, actorID stri
 	if err != nil && !errors.Is(err, server.ErrAlreadyMember) {
 		return s.reopen(ctx, serverID, requestID, err)
 	}
+	s.record(ctx, audit.JoinRequestApprove, req, actorID)
 	s.announce(serverID, req.UserID, true)
 	return nil
 }
@@ -195,6 +199,7 @@ func (s *Service) Decline(ctx context.Context, serverID, requestID, actorID stri
 	if err != nil {
 		return err
 	}
+	s.record(ctx, audit.JoinRequestDecline, req, actorID)
 	s.announce(serverID, req.UserID, false)
 	return nil
 }
