@@ -8,14 +8,16 @@ interface ModalSheetProps {
   title: string
   /** Sem ele (ex.: salvando) o modal não fecha por toque fora, voltar ou X. */
   onClose?: () => void
+  /** O Voltar do Android, quando ele não fecha a folha (ex.: do detalhe para a lista). */
+  onBack?: () => void
   children: ReactNode
 }
 
 /** Modal do celular: folha de baixo com título e X (os modais do desktop viram folhas no celular). */
-export function ModalSheet({ title, onClose, children }: ModalSheetProps) {
+export function ModalSheet({ title, onClose, onBack = onClose, children }: ModalSheetProps) {
   const { bottom } = useSafeAreaInsets()
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible transparent animationType="slide" onRequestClose={onBack} statusBarTranslucent>
       <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={`Fechar ${title}`} />
         <View style={[styles.sheet, { paddingBottom: Math.max(spacing.md, bottom) }]}>
