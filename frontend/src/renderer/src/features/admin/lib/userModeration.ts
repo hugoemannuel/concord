@@ -19,7 +19,7 @@ export type UserEditKind = 'alterar-username' | 'alterar-nome' | 'alterar-email'
 
 export type IdentityEditKind = 'alterar-username' | 'alterar-nome'
 
-export const MIN_USERNAME = 3
+export const MIN_USERNAME = 1
 export const MAX_USERNAME = 32
 export const MIN_DISPLAY_NAME = 1
 export const MAX_DISPLAY_NAME = 32
@@ -158,8 +158,9 @@ export function validateReason(raw: string): string | null {
 
 export function validateUsername(raw: string): string | null {
   const value = raw.trim()
-  if (value.length < MIN_USERNAME || value.length > MAX_USERNAME) {
-    return `O nome de usuário deve ter entre ${MIN_USERNAME} e ${MAX_USERNAME} caracteres.`
+  if (value.length < MIN_USERNAME) return 'Informe o nome de usuário.'
+  if (value.length > MAX_USERNAME) {
+    return `O nome de usuário pode ter no máximo ${MAX_USERNAME} caracteres.`
   }
   return null
 }

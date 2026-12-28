@@ -59,13 +59,14 @@ func TestAlterarUsernameTravasEErros(t *testing.T) {
 		reason   string
 		want     error
 	}{
-		"bot":          {Target{IsBot: true}, nil, "", ErrBot},
-		"removida":     {Target{Removed: true}, nil, "", ErrRemoved},
-		"motivo longo": {Target{}, nil, strings.Repeat("a", maxReasonLen+1), ErrInvalid},
-		"reservado":    {Target{}, user.ErrUsernameReserved, "", ErrInvalid},
-		"já em uso":    {Target{}, user.ErrUsernameTaken, "", ErrConflict},
-		"sumiu":        {Target{}, user.ErrUserNotFound, "", ErrNotFound},
-		"banco":        {Target{}, errBanco, "", errBanco},
+		"bot":           {Target{IsBot: true}, nil, "", ErrBot},
+		"removida":      {Target{Removed: true}, nil, "", ErrRemoved},
+		"motivo longo":  {Target{}, nil, strings.Repeat("a", maxReasonLen+1), ErrInvalid},
+		"formato admin": {Target{}, user.ErrInvalidAdminUsername, "", ErrInvalid},
+		"reservado":     {Target{}, user.ErrUsernameReserved, "", ErrInvalid},
+		"já em uso":     {Target{}, user.ErrUsernameTaken, "", ErrConflict},
+		"sumiu":         {Target{}, user.ErrUserNotFound, "", ErrNotFound},
+		"banco":         {Target{}, errBanco, "", errBanco},
 	} {
 		t.Run(name, func(t *testing.T) {
 			owners, rec := &fakeOwners{changed: true, err: tt.ownerErr}, &fakeRecorder{}

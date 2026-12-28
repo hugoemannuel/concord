@@ -34,7 +34,7 @@ type EmailVerifier interface {
 var (
 	userConflictErrors = []error{user.ErrUsernameTaken, user.ErrEmailTaken}
 	userInvalidErrors  = []error{
-		user.ErrInvalidUsername, user.ErrUsernameReserved, user.ErrInvalidEmail,
+		user.ErrInvalidUsername, user.ErrInvalidAdminUsername, user.ErrUsernameReserved, user.ErrInvalidEmail,
 		user.ErrNameEmpty, user.ErrNameTooLong, user.ErrNameInvalidChars, user.ErrNameBlank,
 	}
 )
