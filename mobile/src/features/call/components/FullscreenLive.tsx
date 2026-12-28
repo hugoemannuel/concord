@@ -5,6 +5,7 @@ import { useCallRoster } from '../hooks/useCallRoster'
 import { FullscreenMedia } from './FullscreenMedia'
 import { ScreenWatchers } from './ScreenWatchers'
 import { StreamAudio } from './StreamAudio'
+import { TalkButton } from './TalkButton'
 
 interface FullscreenLiveProps {
   userId: string
@@ -23,10 +24,19 @@ export function FullscreenLive({ userId, camera, onClose, children }: Fullscreen
     </View>
   )
   return (
-    <FullscreenMedia name={name} onClose={onClose} controls={camera ? undefined : controls}>
-      {children}
-    </FullscreenMedia>
+    <>
+      <FullscreenMedia name={name} onClose={onClose} controls={camera ? undefined : controls}>
+        {children}
+      </FullscreenMedia>
+      <View pointerEvents="box-none" style={styles.talk}>
+        <TalkButton compact />
+      </View>
+    </>
   )
 }
 
-const styles = StyleSheet.create({ controls: { flex: 1, alignItems: 'flex-start', gap: spacing.xs } })
+const styles = StyleSheet.create({
+  controls: { flex: 1, alignItems: 'flex-start', gap: spacing.xs },
+  // Acima da barra de baixo, à direita: o polegar alcança com o celular deitado.
+  talk: { position: 'absolute', right: spacing.lg, bottom: 88 }
+})

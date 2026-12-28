@@ -1,4 +1,5 @@
 import { useMusicGainStore } from '../../music/store/musicGainStore'
+import { useOutputVolumeStore } from '../../voice/store/outputVolumeStore'
 import { useLiveSoloStore } from '../store/liveSoloStore'
 import { useScreenShareStore } from '../store/screenShareStore'
 import { useUserAudioStore } from '../store/userAudioStore'
@@ -28,6 +29,12 @@ describe('bindVolumes', () => {
     expect(last()).toMatchObject({ voice: { u1: 2 }, stream: { u1: 0.3 } })
     useUserAudioStore.getState().toggleMuted(streamAudioKey('u1'))
     expect(last()).toMatchObject({ voice: { u1: 2 }, stream: { u1: 0 } })
+  })
+
+  it('o volume de saída vale para todo mundo, na hora', () => {
+    useOutputVolumeStore.setState({ volume: 0.5 })
+    expect(last()).toMatchObject({ master: 0.5 })
+    useOutputVolumeStore.setState({ volume: 1 })
   })
 
   it('a música do Maestro baixa sem mexer no volume das pessoas', () => {

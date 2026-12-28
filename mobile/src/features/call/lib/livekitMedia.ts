@@ -5,6 +5,7 @@ import { asCallQuality, type CallQuality } from './connectionQuality'
 import type { CallMedia, MediaConnection } from './callMedia'
 import type { MicProcessing } from './micProcessing'
 import { clearCameraTracks, setCameraTrack } from './livekitCamera'
+import { useCameraPrefsStore } from '../store/cameraPrefsStore'
 import { createNativeTracks, releaseNativeTrack } from './releaseNativeTrack'
 import { clearActiveCallStats, setActiveCallStats, type CallStatsReader } from './callStatsSource'
 import { openScreenAudio } from './livekitScreenAudio'
@@ -97,7 +98,6 @@ export function createLiveKitMedia(): CallMedia {
   const qualityListeners = new Set<(userId: string, quality: CallQuality) => void>()
   const cameraListeners = new Set<(ids: string[]) => void>()
   const permissionListeners = new Set<(allowed: PublishAllowed) => void>()
-  let facing: 'user' | 'environment' = 'user'
   // Configurações > Voz e áudio (voiceProcessingSync manda logo ao abrir o app); sem nada, o padrão do SDK.
   let micProcessing: MicProcessing | undefined
   let screenQuality = DEFAULT_SCREEN_QUALITY
@@ -267,13 +267,12 @@ export function createLiveKitMedia(): CallMedia {
     async setCameraEnabled(on) {
       if (!room) return
       if (!on) return stopCamera(room)
-      await room.localParticipant.setCameraEnabled(true, { facingMode: facing })
+      await room.localParticipant.setCameraEnabled(true, { facingMode: useCameraPrefsStore.getState().facing })
     },
     async flipCamera() {
       const track = room?.localParticipant.getTrackPublication(Track.Source.Camera)?.track as LocalVideoTrack | undefined
       if (!track) return
-      facing = facing === 'user' ? 'environment' : 'user'
-      await track.restartTrack({ facingMode: facing })
+      await track.restartTrack({ facingMode: useCameraPrefsStore.getState().flip() })
     },
     onCameras(listener) {
       cameraListeners.add(listener)

@@ -5,6 +5,7 @@ import { IconButton } from '../../../shared/ui/IconButton'
 import { useMicButton } from '../hooks/useMicButton'
 import { phaseLabel } from '../lib/callLayout'
 import { isInCall, useCallSessionStore } from '../store/callSessionStore'
+import { TalkButton } from './TalkButton'
 
 interface CallBarProps {
   onOpen: () => void
@@ -33,6 +34,7 @@ export function CallBar({ onOpen, onLeave }: CallBarProps) {
           </Text>
         </View>
       </Pressable>
+      <TalkButton compact />
       <IconButton icon={mic.off ? 'mic-off' : 'mic'} label={mic.label} onPress={mic.press} danger={mic.off} />
       <IconButton icon="call" label="Sair da chamada" onPress={onLeave} danger />
     </View>

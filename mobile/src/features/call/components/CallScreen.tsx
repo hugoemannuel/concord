@@ -8,6 +8,7 @@ import { useMyXpPauseReason } from '../../levels/hooks/useMyXpPause'
 import { MusicPanel } from '../../music/components/MusicPanel'
 import { useSoundboardSheet } from '../../soundboard/hooks/useSoundboardSheet'
 import { useCallRoster } from '../hooks/useCallRoster'
+import { useCameraToggle } from '../hooks/useCameraToggle'
 import type { CallUser } from '../lib/callTypes'
 import { useCallSessionStore } from '../store/callSessionStore'
 import { useCameraStore } from '../store/cameraStore'
@@ -18,6 +19,7 @@ import { CallNotice } from './CallNotice'
 import { CallPeopleGrid } from './CallPeopleGrid'
 import { JoinRequests } from './JoinRequests'
 import { LiveStage } from './LiveStage'
+import { TalkButton } from './TalkButton'
 import { UserAudioSheet } from './UserAudioSheet'
 
 interface CallScreenProps {
@@ -49,6 +51,7 @@ export function CallScreen({ onBack, onLeave, onOpenSettings, onToggleShare, onW
   const cameraOn = useCameraStore((s) => s.on)
   const [audioFor, setAudioFor] = useState<CallUser | null>(null)
   const soundboard = useSoundboardSheet()
+  const cameraButton = useCameraToggle(onToggleCamera)
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -61,9 +64,11 @@ export function CallScreen({ onBack, onLeave, onOpenSettings, onToggleShare, onW
         <LiveStage people={people} onStop={onStopWatching} onFullscreen={onFullscreen && ((id) => onFullscreen('tela', id))} renderScreen={renderScreen} />
       ) : null}
       <CallPeopleGrid people={people} onWatch={onWatch && renderScreen ? onWatch : undefined} onOpenAudio={setAudioFor} onFullscreen={onFullscreen && ((id) => onFullscreen('camera', id))} renderCamera={renderCamera} />
-      <CallControls sharing={sharing} camera={cameraOn} onToggleCamera={onToggleCamera} onFlipCamera={onFlipCamera} onToggleShare={onToggleShare} onLeave={onLeave} onOpenSoundboard={soundboard.open} />
+      <TalkButton />
+      <CallControls sharing={sharing} camera={cameraOn} onToggleCamera={cameraButton.toggle} onFlipCamera={onFlipCamera} onToggleShare={onToggleShare} onLeave={onLeave} onOpenSoundboard={soundboard.open} />
       {serverId ? <MusicPanel serverId={serverId} /> : null}
       {soundboard.sheet}
+      {cameraButton.sheet}
       {audioFor ? <UserAudioSheet user={audioFor} serverId={serverId} callId={callId} onClose={() => setAudioFor(null)} /> : null}
     </SafeAreaView>
   )
