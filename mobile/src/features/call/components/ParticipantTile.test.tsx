@@ -20,7 +20,7 @@ describe('ParticipantTile', () => {
     await render(<ParticipantTile user={ana} speaking={false} voice={{ ...NO_VOICE, muted: true }} />)
     expect(screen.getByLabelText('Ana, mudo')).toBeOnTheScreen()
     await render(<ParticipantTile user={{ ...ana, id: 'u2', display_name: 'Bia' }} speaking={false} voice={{ ...NO_VOICE, serverDeafened: true }} />)
-    expect(screen.getByLabelText('Bia, ensurdecido')).toBeOnTheScreen()
+    expect(screen.getByLabelText('Bia, ensurdecido por um moderador')).toBeOnTheScreen()
   })
 
   // Regressão: o avatar da chamada era sempre o quadro parado; o GIF só deve animar enquanto a pessoa fala.

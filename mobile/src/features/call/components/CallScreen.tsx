@@ -7,9 +7,10 @@ import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { IconButton } from '../../../shared/ui/IconButton'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useCallPeople } from '../hooks/useCallPeople'
+import { useMyVoice } from '../hooks/useMyVoice'
 import { useCallName, useCallStatus } from '../hooks/useCallStatus'
 import { callGrid } from '../lib/callGrid'
-import { NO_VOICE, type CallUser } from '../lib/callTypes'
+import type { CallUser } from '../lib/callTypes'
 import { useCallSessionStore } from '../store/callSessionStore'
 import { useCameraStore } from '../store/cameraStore'
 import { useScreenShareStore } from '../store/screenShareStore'
@@ -59,6 +60,7 @@ export function CallScreen({ onBack, onLeave, onOpenSettings, onToggleShare, onW
   const name = useCallName()
   const others = useCallPeople()
   const voice = useParticipantsStore((s) => s.voice)
+  const myVoice = useMyVoice()
   const speaking = useSpeakingStore((s) => s.speaking)
   const me = useAuthStore((s) => s.user)
   const serverId = useCallSessionStore((s) => s.serverId)
@@ -121,7 +123,7 @@ export function CallScreen({ onBack, onLeave, onOpenSettings, onToggleShare, onW
             <ParticipantTile
               user={item}
               speaking={speaking.includes(item.id)}
-              voice={item.id === me?.id ? NO_VOICE : voiceOf(voice, item.id)}
+              voice={item.id === me?.id ? myVoice : voiceOf(voice, item.id)}
               live={sharers.includes(item.id)}
               height={grid.tileHeight}
               avatarSize={grid.avatar}

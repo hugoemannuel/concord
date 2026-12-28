@@ -27,10 +27,13 @@ interface ParticipantTileProps {
   badge?: ReactNode
 }
 
+/** O estado que vale: o que eu impus, o que um moderador impôs (com o motivo) e, por fim, os botões da própria pessoa. */
 function stateOf(speaking: boolean, voice: VoiceState, localMuted: boolean): string {
   if (localMuted) return 'silenciado para você'
-  if (voice.deafened || voice.serverDeafened) return 'ensurdecido'
-  if (voice.muted || voice.serverMuted) return 'mudo'
+  if (voice.serverDeafened) return 'ensurdecido por um moderador'
+  if (voice.serverMuted) return 'silenciado por um moderador'
+  if (voice.deafened) return 'ensurdecido'
+  if (voice.muted) return 'mudo'
   return speaking ? 'falando' : ''
 }
 
@@ -82,7 +85,7 @@ export function ParticipantTile({ user, speaking, voice, live = false, onWatch, 
   )
 }
 
-const OFF_ICON: Record<string, keyof typeof Ionicons.glyphMap> = { mudo: 'mic-off', 'silenciado para você': 'volume-off' }
+const OFF_ICON: Record<string, keyof typeof Ionicons.glyphMap> = { mudo: 'mic-off', 'silenciado por um moderador': 'mic-off', 'silenciado para você': 'volume-off' }
 
 /** "Ao vivo" de quem transmite a tela; com onWatch vira o botão Assistir. */
 function LiveBadge({ name, onWatch }: { name: string; onWatch?: () => void }) {
