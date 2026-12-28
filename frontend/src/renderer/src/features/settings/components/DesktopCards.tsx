@@ -47,6 +47,27 @@ export function CloseToTrayCard({
   )
 }
 
+/** "Atualização automática" (só quando esta instalação se atualiza sozinha). */
+export function AutoUpdateCard({
+  autoUpdate,
+  onToggle
+}: {
+  autoUpdate: boolean | null | undefined
+  onToggle: () => void
+}): React.JSX.Element | null {
+  if (typeof autoUpdate !== 'boolean') return null
+  return (
+    <div className="rounded-xl border border-subtle bg-fg/5 p-4">
+      <Toggle
+        title="Atualização automática"
+        description="Instala novas versões automaticamente ao terminar de baixar e reinicia a Salinha, mesmo em chamada."
+        checked={autoUpdate}
+        onChange={onToggle}
+      />
+    </div>
+  )
+}
+
 export function NothingToConfigure({ show }: { show: boolean }): React.JSX.Element | null {
   if (!show) return null
   return <p className="text-ds-md text-muted">Nada para configurar aqui nesta plataforma.</p>

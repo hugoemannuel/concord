@@ -3,7 +3,14 @@ import { autoUpdater } from 'electron-updater'
 import { readFile, rm } from 'fs/promises'
 import { basename } from 'path'
 import { markQuitting } from '../window/background'
-import { autoUpdateUnavailable, isRefusedRelease, type ReleaseId } from './updatePolicy'
+import {
+  autoUpdateUnavailable,
+  isRefusedRelease,
+  shouldAutoInstallReady,
+  type ReleaseId
+} from './updatePolicy'
+import { registerAutoUpdatePref } from './autoUpdatePref'
+import { clearHiddenRelaunch, saveHiddenRelaunch } from '../splash/splashMarks'
 import { createDownloadScheduler } from './downloadScheduler'
 import { createUpdateCheckGate } from './updateCheck'
 import { verifyInstaller } from './updateSignature'
@@ -80,6 +87,8 @@ let feedUrl = ''
 /** Linux fora do AppImage montado: o updater próprio está ativo. */
 let linuxSelfUpdating = false
 let sendToWindow: (channel: string, value: unknown) => void = () => {}
+let autoUpdateEnabled: () => boolean = () => false
+let windowHidden: () => boolean = () => false
 /** Versão baixada e com assinatura válida — pronta para instalar. */
 let readyVersion: string | null = null
 /** A pessoa clicou em Atualizar: instala assim que terminar de baixar. */
@@ -87,7 +96,7 @@ let installRequested = false
 let callSnapshot: CallResume | null = null
 let installing = false
 
-function install(onError: (message: string) => void): void {
+function install(onError: (message: string) => void, preserveHidden = false): void {
   if (installing) return
   try {
     saveCallResume(callSnapshot)
@@ -96,6 +105,8 @@ function install(onError: (message: string) => void): void {
     onError('Não foi possível salvar a chamada antes de atualizar. Tente novamente.')
     return
   }
+  const hidden = preserveHidden && windowHidden()
+  if (hidden) saveHiddenRelaunch()
   installing = true
   markQuitting()
   // silencioso e abre o app de novo ao terminar
@@ -104,6 +115,7 @@ function install(onError: (message: string) => void): void {
   } catch (error) {
     installing = false
     markQuitting(false)
+    if (hidden) clearHiddenRelaunch()
     try {
       clearCallResume()
     } catch (cleanupError) {
@@ -212,12 +224,20 @@ function installFailed(message: string): void {
   startupWatch?.failed(message)
 }
 
-/** Baixada e verificada: instala se a pessoa pediu (ou a janelinha de abertura); senão avisa. */
+/** Baixada e verificada: instala se pedido, na abertura ou com atualização automática ligada. */
 function markReady(version: string): void {
   readyVersion = version
-  const startup = canAutoInstall(version) && !!startupWatch?.ready()
-  if (installRequested || startup) {
-    install(installFailed)
+  const allowed = canAutoInstall(version)
+  const startup = allowed && !!startupWatch?.ready()
+  if (
+    shouldAutoInstallReady({
+      installRequested,
+      canAutoInstall: allowed,
+      startupReady: startup,
+      autoUpdateEnabled: autoUpdateEnabled()
+    })
+  ) {
+    install(installFailed, !startup)
     return
   }
   startupWatch?.failed('versão pronta não instala sozinha')
@@ -253,14 +273,16 @@ export function setupUpdater(
       ? { version: availableVersion, ready: readyVersion === availableVersion }
       : null
   )
-  ipcMain.handle('update:unavailable', () =>
+  const isUnavailable = (): boolean =>
     autoUpdateUnavailable({
       platform: process.platform,
       isPackaged: app.isPackaged,
       appImage: process.env.APPIMAGE,
       selfUpdating: linuxSelfUpdating
     })
-  )
+  windowHidden = () => getWindow()?.isVisible?.() === false
+  autoUpdateEnabled = registerAutoUpdatePref(getWindow, () => !isUnavailable()).enabled
+  ipcMain.handle('update:unavailable', isUnavailable)
   // Botão Atualizar: instala na hora se já baixou e verificou; senão baixa
   // agora (fura o sorteio e a espera) e instala quando terminar.
   ipcMain.on('update:install', (event) => {

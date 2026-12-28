@@ -115,8 +115,16 @@ vi.mock('./callResume', () => ({
   saveCallResume: vi.fn(),
   clearCallResume: vi.fn()
 }))
+vi.mock('../splash/splashMarks', () => ({
+  saveHiddenRelaunch: vi.fn(),
+  clearHiddenRelaunch: vi.fn()
+}))
 
-const win = { webContents: { send: (ch: string, v: unknown) => h.state.sent.push([ch, v]) } }
+let windowVisible = true
+const win = {
+  isVisible: () => windowVisible,
+  webContents: { send: (ch: string, v: unknown) => h.state.sent.push([ch, v]) }
+}
 
 async function startUpdater(
   feedUrl = 'http://srv/updates/'
@@ -153,6 +161,7 @@ beforeEach(() => {
   h.state.handlers = {}
   h.state.sent = []
   h.state.files = {}
+  windowVisible = true
 })
 
 afterEach(() => {
@@ -958,6 +967,156 @@ describe('updater', () => {
       })
       expect(h.autoUpdater.quitAndInstall).not.toHaveBeenCalled()
       expect(h.state.sent).toContainEqual(['update:ready', '0.7.0'])
+    })
+  })
+
+  describe('atualização automática em segundo plano (opção do usuário)', () => {
+    beforeEach(() => {
+      Object.defineProperty(process, 'platform', { value: 'win32', configurable: true })
+    })
+    afterEach(() => {
+      Object.defineProperty(process, 'platform', { value: realPlatform, configurable: true })
+    })
+
+    it('desligada por padrão: atualização pronta não instala sozinha', async () => {
+      await startUpdater()
+      expect(h.state.handlers['update:auto-install']()).toBe(false)
+      await h.autoUpdater.emit('update-available', { version: '0.7.0', path: 'Salinha-0.7.0.exe' })
+      await h.autoUpdater.emit('update-downloaded', {
+        version: '0.7.0',
+        downloadedFile: 'Salinha-0.7.0.exe'
+      })
+      expect(h.autoUpdater.quitAndInstall).not.toHaveBeenCalled()
+      expect(h.state.sent).toContainEqual(['update:ready', '0.7.0'])
+    })
+
+    it('ligada: instala e reinicia assim que baixar e verificar, salvando chamada de canal', async () => {
+      const { saveCallResume } = await import('./callResume')
+      await startUpdater()
+      expect(
+        h.state.handlers['update:set-auto-install']({ sender: win.webContents }, true)
+      ).toBe(true)
+      const snapshot = {
+        userId: 'u1',
+        backendUrl: 'https://srv',
+        serverId: 's1',
+        channelId: 'c1',
+        muted: false,
+        deafened: false,
+        mutedBeforeDeafen: false
+      }
+      h.state.handlers['update:call-snapshot']({ sender: win.webContents }, snapshot)
+
+      await h.autoUpdater.emit('update-available', { version: '0.7.0', path: 'Salinha-0.7.0.exe' })
+      await h.autoUpdater.emit('update-downloaded', {
+        version: '0.7.0',
+        downloadedFile: 'Salinha-0.7.0.exe'
+      })
+
+      expect(saveCallResume).toHaveBeenCalledWith(snapshot)
+      expect(h.autoUpdater.quitAndInstall).toHaveBeenCalledWith(true, true)
+      expect(h.state.sent).not.toContainEqual(['update:ready', '0.7.0'])
+    })
+
+    it('ligada com assinatura inválida: recusa e nunca instala', async () => {
+      h.state.validSignature = false
+      await startUpdater()
+      h.state.handlers['update:set-auto-install']({ sender: win.webContents }, true)
+
+      await h.autoUpdater.emit('update-available', { version: '0.7.0', path: 'Salinha-0.7.0.exe' })
+      await h.autoUpdater.emit('update-downloaded', {
+        version: '0.7.0',
+        downloadedFile: 'Salinha-0.7.0.exe'
+      })
+
+      expect(h.autoUpdater.quitAndInstall).not.toHaveBeenCalled()
+      expect(h.state.sent).toContainEqual([
+        'update:error',
+        'A atualização baixada não passou na verificação de segurança.'
+      ])
+    })
+
+    it('ligada mas o backend do Linux veta auto-instalação: só avisa na barra', async () => {
+      h.linux.kind = 'linux-managed'
+      h.linux.canAutoInstall.mockReturnValue(false)
+      await startUpdater()
+      h.state.handlers['update:set-auto-install']({ sender: win.webContents }, true)
+
+      await h.linux.emit('update-available', { version: '0.7.0', path: 'Salinha-0.7.0.tar.gz' })
+      await h.linux.emit('update-downloaded', {
+        version: '0.7.0',
+        downloadedFile: 'Salinha-0.7.0.tar.gz'
+      })
+
+      expect(h.linux.quitAndInstall).not.toHaveBeenCalled()
+      expect(h.state.sent).toContainEqual(['update:ready', '0.7.0'])
+    })
+
+    it('janela escondida na bandeja: grava marca para reabrir escondida (e limpa se falhar)', async () => {
+      const { saveHiddenRelaunch, clearHiddenRelaunch } = await import('../splash/splashMarks')
+      windowVisible = false
+      await startUpdater()
+      h.state.handlers['update:set-auto-install']({ sender: win.webContents }, true)
+
+      h.autoUpdater.quitAndInstall.mockImplementationOnce(() => {
+        throw new Error('falha')
+      })
+      await h.autoUpdater.emit('update-available', { version: '0.7.0', path: 'Salinha-0.7.0.exe' })
+      await h.autoUpdater.emit('update-downloaded', {
+        version: '0.7.0',
+        downloadedFile: 'Salinha-0.7.0.exe'
+      })
+
+      expect(saveHiddenRelaunch).toHaveBeenCalledTimes(1)
+      expect(clearHiddenRelaunch).toHaveBeenCalledTimes(1)
+      expect(h.state.sent).toContainEqual([
+        'update:error',
+        'Não foi possível instalar a atualização.'
+      ])
+    })
+
+    it('janela visível: não grava marca de reabrir escondida', async () => {
+      const { saveHiddenRelaunch } = await import('../splash/splashMarks')
+      windowVisible = true
+      await startUpdater()
+      h.state.handlers['update:set-auto-install']({ sender: win.webContents }, true)
+
+      await h.autoUpdater.emit('update-available', { version: '0.7.0', path: 'Salinha-0.7.0.exe' })
+      await h.autoUpdater.emit('update-downloaded', {
+        version: '0.7.0',
+        downloadedFile: 'Salinha-0.7.0.exe'
+      })
+
+      expect(saveHiddenRelaunch).not.toHaveBeenCalled()
+      expect(h.autoUpdater.quitAndInstall).toHaveBeenCalledWith(true, true)
+    })
+
+    it('preferência ligada persiste ao reiniciar o app', async () => {
+      await startUpdater()
+      h.state.handlers['update:set-auto-install']({ sender: win.webContents }, true)
+      await flush()
+
+      vi.resetModules()
+      h.autoUpdater.reset()
+      h.state.handlers = {}
+      await startUpdater()
+      expect(h.state.handlers['update:auto-install']()).toBe(true)
+    })
+
+    it('Linux sem suporte a auto-atualização devolve null', async () => {
+      Object.defineProperty(process, 'platform', { value: 'linux', configurable: true })
+      const prevAppImage = process.env.APPIMAGE
+      delete process.env.APPIMAGE
+      try {
+        await startUpdater()
+        expect(h.state.handlers['update:auto-install']()).toBeNull()
+        expect(
+          h.state.handlers['update:set-auto-install']({ sender: win.webContents }, true)
+        ).toBeNull()
+      } finally {
+        Object.defineProperty(process, 'platform', { value: realPlatform, configurable: true })
+        if (prevAppImage !== undefined) process.env.APPIMAGE = prevAppImage
+      }
     })
   })
 })

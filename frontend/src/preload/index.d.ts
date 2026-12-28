@@ -49,6 +49,9 @@ export interface UpdatesApi {
   currentVersion(): Promise<string>
   status(): Promise<{ version: string; ready: boolean } | null>
   autoUpdateUnavailable(): Promise<boolean>
+  /** Preferência "Atualização automática" (null = indisponível nesta instalação). */
+  getAutoUpdate(): Promise<boolean | null>
+  setAutoUpdate(enabled: boolean): Promise<boolean | null>
   onAvailable(cb: (version: string) => void): () => void
   onReady(cb: (version: string) => void): () => void
   onProgress(cb: (percent: number) => void): () => void
