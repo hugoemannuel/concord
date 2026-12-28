@@ -4,6 +4,8 @@ import { request } from '../../../shared/api/client'
 export type ReportTargetType = 'message' | 'profile' | 'server'
 export type ReportDestination = 'server' | 'salinha'
 export type ReportStatus = 'open' | 'resolved' | 'dismissed'
+/** Os filtros da fila: "waiting" é a aberta em que a pessoa foi avisada e ainda tem prazo. */
+export type ReportStatusFilter = ReportStatus | 'waiting'
 
 export interface AttachmentSnapshot {
   id: string
@@ -110,6 +112,11 @@ export interface ReportItem {
   resolved_by?: string | null
   resolver_name?: string | null
   resolved_at?: string | null
+  /** O aviso do time à pessoa (ADR 0132). */
+  notice_state?: 'waiting' | 'replied' | 'expired'
+  /** A punição valendo que nasceu desta denúncia. */
+  punishment?: 'suspensao' | 'banimento'
+  has_history?: boolean
   created_at: string
 }
 
@@ -124,9 +131,14 @@ export interface CreateReportInput {
 }
 
 export interface ReportFilter {
-  status?: ReportStatus
+  status?: ReportStatusFilter
   target_type?: ReportTargetType
   limit?: number
+}
+
+export interface SalinhaReportsSummary {
+  can_manage: boolean
+  open_count: number
 }
 
 export function filterQuery(filter?: ReportFilter): string {
@@ -166,6 +178,26 @@ export function resolveServerReport(
   note: string
 ): Promise<ReportItem> {
   return request<ReportItem>(`/servers/${serverId}/reports/${reportId}/resolve`, {
+    method: 'POST',
+    body: JSON.stringify({ action, note })
+  })
+}
+
+/** A fila da equipe da Salinha (só o time tech). */
+export function fetchSalinhaSummary(): Promise<SalinhaReportsSummary> {
+  return request<SalinhaReportsSummary>('/salinha/reports/summary')
+}
+
+export function fetchSalinhaReports(filter?: ReportFilter): Promise<ReportItem[]> {
+  return request<ReportItem[]>(`/salinha/reports${filterQuery(filter)}`)
+}
+
+export function resolveSalinhaReport(
+  reportId: string,
+  action: 'resolved' | 'dismissed',
+  note: string
+): Promise<ReportItem> {
+  return request<ReportItem>(`/salinha/reports/${reportId}/resolve`, {
     method: 'POST',
     body: JSON.stringify({ action, note })
   })
