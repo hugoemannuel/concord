@@ -71,4 +71,13 @@ describe('groupMessages', () => {
   it('lista vazia', () => {
     expect(groupMessages([])).toEqual([])
   })
+
+  it('6 minutos depois ainda junta (a janela do desktop); enquete e mensagem do servidor nunca juntam', () => {
+    const first = msg('1', 'a', '2026-10-28T10:00:00Z')
+    const later = msg('2', 'a', '2026-10-28T10:06:00Z')
+    const headers = (list: Message[]): boolean[] => groupMessages(list).map((i) => i.showHeader)
+    expect(headers([later, first])).toEqual([false, true])
+    expect(headers([{ ...later, poll: {} as Message['poll'] }, first])).toEqual([true, true])
+    expect(headers([later, { ...first, system_kind: 'welcome' }])).toEqual([true, true])
+  })
 })
