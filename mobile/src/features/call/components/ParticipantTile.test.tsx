@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
 import { NO_VOICE } from '../lib/callTypes'
 import { ParticipantTile } from './ParticipantTile'
 
@@ -9,6 +10,15 @@ describe('ParticipantTile', () => {
     await render(<ParticipantTile user={ana} speaking={false} voice={NO_VOICE} />)
     expect(screen.getByText('Ana')).toBeOnTheScreen()
     expect(screen.getByLabelText('Ana')).toBeOnTheScreen()
+  })
+
+  it('a placa leva a cor do cargo, e a cor que a pessoa escolheu para o nome vence', async () => {
+    const nameColor = () => StyleSheet.flatten(screen.getByText('Ana').props.style).color
+    const view = await render(<ParticipantTile user={ana} nameInk={['#ff8800']} speaking={false} voice={NO_VOICE} />)
+    expect(nameColor()).toBe('#ff8800')
+    await view.rerender(<ParticipantTile user={{ ...ana, name_style: { font: 'default', effect: 'solid', colors: ['#00ff00'] } }} nameInk={['#ff8800']} speaking={false} voice={NO_VOICE} />)
+    expect(nameColor()).toBe('#00ff00')
+    expect(screen.queryByText('BOT')).toBeNull()
   })
 
   it('falando', async () => {
@@ -48,6 +58,7 @@ describe('ParticipantTile', () => {
   it('o Maestro (bot) mostra o avatar dele e o nome, sem botão de assistir', async () => {
     await render(<ParticipantTile user={{ id: 'bot-music:ch1', username: '', display_name: 'Maestro', avatar_url: null, is_bot: true }} speaking={false} voice={NO_VOICE} />)
     expect(screen.getByText('Maestro')).toBeOnTheScreen()
+    expect(screen.getByText('BOT')).toBeOnTheScreen()
     expect(screen.getByTestId('maestro-avatar')).toBeOnTheScreen()
     expect(screen.queryByRole('button')).toBeNull()
   })

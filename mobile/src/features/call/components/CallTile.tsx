@@ -4,6 +4,7 @@ import { spacing } from '../../../shared/theme/tokens'
 import { useGuestTag } from '../../guests/hooks/useGuestTag'
 import { PalpiteChip } from '../../palpites/components/PalpiteChip'
 import { SoundPlayBadge } from '../../soundboard/components/SoundPlayBadge'
+import { useCallNameInk } from '../hooks/useCallNameInk'
 import { useMyVoice } from '../hooks/useMyVoice'
 import type { CallUser } from '../lib/callTypes'
 import { useCameraStore } from '../store/cameraStore'
@@ -33,6 +34,7 @@ export function CallTile({ user, isMe, height, avatarSize, onWatch, onOpenAudio,
   const { id, display_name } = user
   const guestTag = useGuestTag()
   const myVoice = useMyVoice()
+  const nameInk = useCallNameInk(id)
   const voice = useParticipantsStore((s) => voiceOf(s.voice, id))
   const speaking = useSpeakingStore((s) => s.speaking.includes(id))
   const live = useScreenShareStore((s) => s.sharers.includes(id))
@@ -42,6 +44,7 @@ export function CallTile({ user, isMe, height, avatarSize, onWatch, onOpenAudio,
   return (
     <ParticipantTile
       user={guestTag(user)}
+      nameInk={nameInk}
       speaking={speaking}
       voice={isMe ? myVoice : voice}
       live={live}

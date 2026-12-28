@@ -32,14 +32,20 @@ export function inkOf(role: ColoredRole, { scheme, surfaces }: Ground): string[]
   return stops
 }
 
-const MINE: Ground = { scheme: isLightTheme ? 'light' : 'dark', surfaces: [colors.bgPrimary, colors.bgFloating, colors.bgSurface] }
-const known = new Map<string, readonly string[]>()
-
-/** As cores do cargo no tema de agora. Cores iguais devolvem a mesma lista: reler os cargos não redesenha o chat. */
-export function roleInk(role: ColoredRole | undefined): readonly string[] {
-  if (role?.color == null) return NONE
-  const key = `${role.color}|${roleColorStyle(role.color_style)}|${role.color_secondary ?? ''}`
-  const ink = known.get(key) ?? inkOf(role, MINE)
-  known.set(key, ink)
-  return ink
+/** As cores num fundo, feitas uma vez: cores iguais devolvem a mesma lista, e reler os cargos não redesenha os nomes. */
+function inkOn(ground: Ground): (role: ColoredRole | undefined) => readonly string[] {
+  const known = new Map<string, readonly string[]>()
+  return (role) => {
+    if (role?.color == null) return NONE
+    const key = `${role.color}|${roleColorStyle(role.color_style)}|${role.color_secondary ?? ''}`
+    const ink = known.get(key) ?? inkOf(role, ground)
+    known.set(key, ink)
+    return ink
+  }
 }
+
+/** As cores do cargo no tema de agora. */
+export const roleInk = inkOn({ scheme: isLightTheme ? 'light' : 'dark', surfaces: [colors.bgPrimary, colors.bgFloating, colors.bgSurface] })
+
+/** As cores do cargo por cima de vídeo, na placa escura do bloco da chamada: valem as de fundo escuro em qualquer tema. */
+export const roleInkOnMedia = inkOn({ scheme: 'dark', surfaces: ['#422b25', '#20392c'] })

@@ -4,6 +4,7 @@ import { Animated, Pressable, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
 import { IconButton } from '../../../shared/ui/IconButton'
 import { MaestroAvatar } from '../../music/components/MaestroAvatar'
+import { T18_TAG } from '../../music/lib/music'
 import { StyledName } from '../../profile/components/name/StyledName'
 import { callAvatarAnimate } from '../lib/callAvatarMotion'
 import { CallAvatar } from './CallAvatar'
@@ -11,6 +12,8 @@ import type { CallUser, VoiceState } from '../lib/callTypes'
 
 interface ParticipantTileProps {
   user: CallUser
+  /** As cores do cargo no servidor da chamada: valem quando o nome não tem cor própria. */
+  nameInk?: readonly string[]
   speaking: boolean
   voice: VoiceState
   /** Está transmitindo a tela: mostra o "Ao vivo" e, se der para assistir, o botão. */
@@ -60,7 +63,7 @@ function SpeakingRing({ active }: { active: boolean }) {
 }
 
 /** Uma pessoa na grade da chamada: foto grande (o GIF anima enquanto fala), nome em selo e estado de mudo ou fone. */
-export function ParticipantTile({ user, speaking, voice, live = false, onWatch, height, avatarSize = 64, video, onFullscreen, localMuted = false, onOpenAudio, badge }: ParticipantTileProps) {
+export function ParticipantTile({ user, nameInk, speaking, voice, live = false, onWatch, height, avatarSize = 64, video, onFullscreen, localMuted = false, onOpenAudio, badge }: ParticipantTileProps) {
   const state = stateOf(speaking, voice, localMuted)
   const off = state !== '' && state !== 'falando'
   const talking = speaking && !off
@@ -79,7 +82,8 @@ export function ParticipantTile({ user, speaking, voice, live = false, onWatch, 
       {video ? null : user.is_bot ? <MaestroAvatar size={avatarSize} /> : <CallAvatar name={user.display_name} uri={user.avatar_url} size={avatarSize} speaking={callAvatarAnimate({ speaking: talking })} decorationUrl={user.avatar_decoration_url} />}
       <View style={styles.nameBadge}>
         {off ? <Ionicons name={OFF_ICON[state] ?? 'volume-mute'} size={14} color={colors.textDanger} /> : null}
-        <StyledName name={user.display_name} userId={user.id} nameStyle={user.name_style} style={styles.name} />
+        <StyledName name={user.display_name} userId={user.id} nameStyle={user.name_style} roleColors={nameInk} style={styles.name} />
+        {user.is_bot ? <Text style={styles.bot}>{T18_TAG}</Text> : null}
       </View>
       {live ? <LiveBadge name={user.display_name} onWatch={onWatch} /> : null}
       {onFullscreen ? <FullscreenButton name={user.display_name} onPress={onFullscreen} /> : null}
@@ -116,6 +120,7 @@ const styles = StyleSheet.create({
   ring: { ...StyleSheet.absoluteFill, borderRadius: 16, borderWidth: 3, borderColor: colors.green },
   nameBadge: { position: 'absolute', left: spacing.sm, bottom: spacing.sm, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, maxWidth: '70%', paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.md, backgroundColor: 'rgba(0,0,0,0.55)' },
   name: { color: colors.white, fontSize: fontSize.sm, fontWeight: '600', flexShrink: 1 },
+  bot: { color: colors.white, fontSize: 10, fontWeight: '700', paddingHorizontal: 4, borderRadius: radius.sm, backgroundColor: colors.brand, overflow: 'hidden' },
   full: { position: 'absolute', right: spacing.xs, bottom: spacing.xs, borderRadius: radius.md, backgroundColor: 'rgba(0,0,0,0.55)' },
   corner: { position: 'absolute', right: spacing.sm, top: spacing.sm },
   live: { color: colors.white, fontSize: fontSize.xs, fontWeight: '700', paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.md, backgroundColor: colors.red, overflow: 'hidden' },

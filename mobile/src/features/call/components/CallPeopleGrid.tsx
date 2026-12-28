@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { FlatList, StyleSheet, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native'
 import { spacing } from '../../../shared/theme/tokens'
 import { useAuthStore } from '../../auth/store/authStore'
+import { useLoadCallRoles } from '../hooks/useCallNameInk'
 import { callGrid } from '../lib/callGrid'
 import type { CallUser } from '../lib/callTypes'
 import { CallTile } from './CallTile'
@@ -20,6 +21,7 @@ export function CallPeopleGrid({ people, onWatch, onOpenAudio, onFullscreen, ren
   const { width, height: windowHeight } = useWindowDimensions()
   const [gridHeight, setGridHeight] = useState(windowHeight * 0.55)
   const meId = useAuthStore((s) => s.user?.id)
+  useLoadCallRoles()
   const grid = callGrid(width, gridHeight, people.length)
   const onLayout = ({ nativeEvent }: LayoutChangeEvent): void => setGridHeight(nativeEvent.layout.height)
   return (

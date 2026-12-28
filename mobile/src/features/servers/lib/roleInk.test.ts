@@ -1,6 +1,6 @@
 import { contrastRatio } from '../../../shared/lib/contrast'
 import { darkColors } from '../../../shared/theme/tokens'
-import { inkOf, roleInk } from './roleInk'
+import { inkOf, roleInk, roleInkOnMedia } from './roleInk'
 
 const holographic = { color: 0, color_style: 'holographic' }
 const dark = { scheme: 'dark', surfaces: [darkColors.bgPrimary, darkColors.bgSurface] } as const
@@ -30,5 +30,13 @@ describe('roleInk', () => {
   it('cores iguais devolvem a mesma lista: reler os cargos não redesenha os nomes', () => {
     expect(roleInk({ color: 0xff8800 })).toBe(roleInk({ color: 0xff8800, color_style: 'solid', color_secondary: null }))
     expect(roleInk(undefined)).toBe(roleInk({ color: null }))
+  })
+})
+
+describe('roleInkOnMedia', () => {
+  it('por cima do vídeo a cor escura clareia até dar para ler na placa', () => {
+    expect(worst([...roleInkOnMedia({ color: 0x000033 })], ['#422b25', '#20392c'])).toBeGreaterThanOrEqual(4.5)
+    expect(roleInkOnMedia({ color: 0xffbbec })).toEqual(['#ffbbec'])
+    expect(roleInkOnMedia(undefined)).toEqual([])
   })
 })
