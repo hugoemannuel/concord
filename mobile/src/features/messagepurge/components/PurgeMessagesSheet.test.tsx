@@ -85,7 +85,7 @@ describe('PurgeMessagesSheet', () => {
 
   it('ao começar, avisa o chat aberto do que saiu', async () => {
     useAuthStore.setState({ user: { id: 'eu' } as never })
-    useServersStore.setState({ channelsByServer: { s1: [{ id: 'c1', server_id: 's1', name: 'geral', type: 'text' }] } })
+    useServersStore.setState({ channelsByServer: { s1: [{ id: 'c1', server_id: 's1', name: 'geral', type: 'text', created_by: 'x', created_at: '', updated_at: '' }] } })
     mocked(startPurge).mockResolvedValue(312)
     const heard = jest.fn()
     const off = onWsEvent(heard)

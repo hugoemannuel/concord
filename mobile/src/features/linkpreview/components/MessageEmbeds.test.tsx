@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { Linking } from 'react-native'
 import type { Message } from '../../chat/api/messages'
 import { getLinkPreview } from '../api/linkPreviews'
@@ -16,6 +16,7 @@ const msg = (extra: Partial<Message> = {}): Message => ({ id: 'm1', author_id: '
 beforeEach(() => {
   useLinkPreviewStore.getState().reset()
   jest.mocked(getLinkPreview).mockReset()
+  jest.restoreAllMocks()
 })
 
 describe('MessageEmbeds', () => {
@@ -30,11 +31,32 @@ describe('MessageEmbeds', () => {
     expect(screen.queryByLabelText('Remover prévias')).toBeNull()
   })
 
-  it('vídeo do YouTube: o play abre no YouTube', async () => {
+  it('carregando já ocupa o lugar do cartão; falha passageira oferece "Tentar de novo"; página sem prévia some', async () => {
+    let fail: (e: Error) => void = () => {}
+    jest.mocked(getLinkPreview).mockReturnValueOnce(new Promise((_, reject) => (fail = reject)))
+    await render(<MessageEmbeds message={msg()} />)
+    expect(screen.getByTestId('previa-carregando')).toBeOnTheScreen()
+    await act(async () => fail(new Error('rede')))
+    expect(screen.getByText('Não foi possível carregar a prévia.')).toBeOnTheScreen()
+    jest.mocked(getLinkPreview).mockResolvedValueOnce(null)
+    await fireEvent.press(screen.getByText('Tentar de novo'))
+    await waitFor(() => expect(screen.queryByTestId('previa-carregando')).toBeNull())
+    expect(screen.queryByText('Tentar de novo')).toBeNull()
+  })
+
+  it('vídeo do YouTube: o play toca dentro da conversa; o que não é o player abre fora', async () => {
     jest.mocked(getLinkPreview).mockResolvedValue({ url: 'https://youtu.be/x', title: 'Clipe', youtube_id: 'dQw4w9WgXcQ', image_id: 'img' })
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
     await render(<MessageEmbeds message={msg({ content: 'https://youtu.be/x' })} />)
-    await fireEvent.press(await screen.findByLabelText('Assistir no YouTube: Clipe'))
+    const play = await screen.findByLabelText('Reproduzir vídeo')
+    expect(screen.queryByTestId('webview')).toBeNull()
+    await fireEvent.press(play)
+    const { source, onShouldStartLoadWithRequest: allows } = screen.getByTestId('webview').props
+    expect(source.uri).toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1')
+    expect(source.headers.Referer).toMatch(/^https?:/)
+    expect(open).not.toHaveBeenCalled()
+    expect(allows({ url: source.uri })).toBe(true)
+    expect(allows({ url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' })).toBe(false)
     expect(open).toHaveBeenCalledWith('https://www.youtube.com/watch?v=dQw4w9WgXcQ')
   })
 
