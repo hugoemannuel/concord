@@ -110,6 +110,19 @@ function ProfileEvidence({
   )
 }
 
+/** O retrato do que foi denunciado, conforme o alvo. */
+function Evidence({ report }: { report: ReportItem }): React.JSX.Element {
+  const { message, profile, server } = report.evidence_snapshot
+  const sensitive = isSensitiveCategory(report.category)
+  return (
+    <>
+      {message && <MessageEvidence msg={message} sensitive={sensitive} />}
+      {profile && <ProfileEvidence profile={profile} sensitive={sensitive} />}
+      {server && <ServerEvidence server={server} sensitive={sensitive} exists={Boolean(report.server_id)} />}
+    </>
+  )
+}
+
 function ResolveControls({
   busy,
   resolveLabel,
@@ -169,7 +182,6 @@ function ReportEvidenceCard({
   resolveLabel = 'Resolver',
   children
 }: ReportEvidenceCardProps): React.JSX.Element {
-  const sensitive = isSensitiveCategory(report.category)
   const st = reportBadge(report)
   const when = new Date(report.created_at).toLocaleString('pt-BR', {
     dateStyle: 'short',
@@ -200,19 +212,7 @@ function ReportEvidenceCard({
         </p>
       )}
 
-      {report.evidence_snapshot.message && (
-        <MessageEvidence msg={report.evidence_snapshot.message} sensitive={sensitive} />
-      )}
-      {report.evidence_snapshot.profile && (
-        <ProfileEvidence profile={report.evidence_snapshot.profile} sensitive={sensitive} />
-      )}
-      {report.evidence_snapshot.server && (
-        <ServerEvidence
-          server={report.evidence_snapshot.server}
-          sensitive={sensitive}
-          exists={Boolean(report.server_id)}
-        />
-      )}
+      <Evidence report={report} />
 
       {(onJumpToMessage || onDeleteMessage) && (
         <div className="flex flex-wrap gap-2">
