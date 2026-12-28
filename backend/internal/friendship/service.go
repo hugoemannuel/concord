@@ -66,6 +66,7 @@ type Service struct {
 	publisher     EventPublisher
 	servers       ServerLookup
 	mutualServers MutualServersFunc
+	admin         AdminLookup
 }
 
 func FriendshipService(repository *Repository, userService *user.Service, publisher EventPublisher) *Service {

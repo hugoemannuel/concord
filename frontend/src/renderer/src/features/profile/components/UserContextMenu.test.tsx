@@ -390,6 +390,7 @@ describe('UserContextMenu', () => {
     it('com amizade, outro servidor em comum, conversa aberta ou bot, a mensagem fica', () => {
       expect(menu({ relationship: 'friend' })).toContain('Mensagem')
       expect(menu({ link: 'shared_server' })).toContain('Mensagem')
+      expect(menu({ link: 'official_owner' })).toContain('Mensagem')
       expect(
         menu({ target: { userId: 'u1', name: 'Alvo', x: 10, y: 10, conversationId: 'c1' } })
       ).toContain('Mensagem')
