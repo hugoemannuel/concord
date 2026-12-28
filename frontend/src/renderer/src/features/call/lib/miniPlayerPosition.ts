@@ -111,7 +111,10 @@ export class MiniPlayerGesture {
   }
 }
 
-export function parseMiniPlayerOffset(raw: string | null): MiniPlayerOffset {
+export function parseMiniPlayerOffset(
+  raw: string | null,
+  fallback = DEFAULT_MINI_PLAYER_OFFSET
+): MiniPlayerOffset {
   try {
     const parsed = JSON.parse(raw ?? 'null') as Partial<MiniPlayerOffset> | null
     const { right, bottom } = parsed ?? {}
@@ -121,21 +124,24 @@ export function parseMiniPlayerOffset(raw: string | null): MiniPlayerOffset {
   } catch {
     // valor estragado: volta ao canto padrão
   }
-  return { ...DEFAULT_MINI_PLAYER_OFFSET }
+  return { ...fallback }
 }
 
 // Lembrado neste computador; sem armazenamento disponível, começa no canto.
-export function loadMiniPlayerOffset(): MiniPlayerOffset {
+export function loadMiniPlayerOffset(
+  key = KEY,
+  fallback = DEFAULT_MINI_PLAYER_OFFSET
+): MiniPlayerOffset {
   try {
-    return parseMiniPlayerOffset(localStorage.getItem(KEY))
+    return parseMiniPlayerOffset(localStorage.getItem(key), fallback)
   } catch {
-    return { ...DEFAULT_MINI_PLAYER_OFFSET }
+    return { ...fallback }
   }
 }
 
-export function saveMiniPlayerOffset(offset: MiniPlayerOffset): void {
+export function saveMiniPlayerOffset(offset: MiniPlayerOffset, key = KEY): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(offset))
+    localStorage.setItem(key, JSON.stringify(offset))
   } catch {
     // armazenamento indisponível: a posição vale só nesta sessão
   }

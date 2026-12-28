@@ -12,6 +12,8 @@ type ItemView struct {
 	RequestedBy UserRef `json:"requested_by"`
 	HasVideo    bool    `json:"has_video"`
 	VideoReady  bool    `json:"video_ready"`
+	// Embed: o som sai do player oficial do YouTube no app (embed.go).
+	Embed bool `json:"embed"`
 }
 
 type NowView struct {
@@ -41,7 +43,7 @@ func itemView(it *Item) ItemView {
 	return ItemView{
 		ID: it.ID, VideoID: it.Track.VideoID, Title: it.Track.Title, Artist: it.Track.Artist,
 		Thumbnail: it.Track.Thumbnail, DurationMs: it.Track.DurationMs, RequestedBy: it.RequestedBy,
-		HasVideo: it.Track.HasVideo, VideoReady: it.VideoPath != "",
+		HasVideo: it.Track.HasVideo && !it.Embed, VideoReady: it.VideoPath != "", Embed: it.Embed,
 	}
 }
 
