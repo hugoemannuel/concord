@@ -3,6 +3,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
 import { Button } from '../../../shared/ui/Button'
 import { IconButton } from '../../../shared/ui/IconButton'
+import { NameVoteCard } from '../../namevote/components/NameVoteCard'
 import { fetchChangelog, type ChangelogRelease } from '../api/changelog'
 import { formatReleaseDate, groupEntries, withContent } from '../lib/changelog'
 
@@ -62,6 +63,7 @@ export function ChangelogScreen({ onBack }: { onBack: () => void }) {
         </Text>
       </View>
       <ScrollView contentContainerStyle={styles.content}>
+        <NameVoteCard />
         {loading ? <ActivityIndicator testID="changelog-loading" color={colors.brand} /> : null}
         {error ? (
           <View style={styles.errorRow}>
