@@ -2,6 +2,8 @@ import { realtime } from '../../../shared/api/realtime'
 import { LIVEKIT_URL } from '../../../shared/lib/config'
 import { useAuthStore } from '../../auth/store/authStore'
 import { connectionProbe } from '../../observability/lib/callTelemetryState'
+import { trackDucking } from '../../music/lib/musicDucking'
+import { useMusicPrefsStore } from '../../music/store/musicPrefsStore'
 import { useVoiceControlsStore } from '../../voice/store/voiceControlsStore'
 import { acceptCall, canJoinChannel, endCallRequest, getCallState, getCallToken, getScreenToken, startCall } from '../api/calls'
 import { trackArrivals } from './arrivalSync'
@@ -29,6 +31,9 @@ bindAudioOutput({ list: () => media.audioOutputs(), select: (output) => media.se
 // O cronômetro da chamada segue as fases da sessão (minimizar a tela não reinicia).
 trackCallClock()
 trackArrivals()
+// A música do Maestro baixa quando alguém fala.
+void useMusicPrefsStore.getState().hydrate()
+trackDucking()
 
 /** A chamada do app, com a mídia, a API e o WebSocket reais. Um só objeto: telas e hooks falam com ele. */
 export const callController = createCallController({

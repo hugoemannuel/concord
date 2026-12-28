@@ -2,30 +2,36 @@ import { useEffect, useMemo, useState } from 'react'
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { IconButton } from '../../../shared/ui/IconButton'
+import { Button } from '../../../shared/ui/Button'
 import { Input } from '../../../shared/ui/Input'
 import { ModalSheet } from '../../../shared/ui/ModalSheet'
 import { VolumeSlider } from '../../call/components/VolumeSlider'
 import { useCallSessionStore } from '../../call/store/callSessionStore'
+import { uploadServerSound } from '../../expressions/api/expressions'
+import { UploadSoundSheet } from '../../expressions/components/UploadSoundSheet'
+import { useServerSettingsAccess } from '../../servers/hooks/useServerSettingsAccess'
+import { Perm } from '../../servers/lib/permissions'
 import type { SoundboardSound } from '../api/soundboard'
 import { triggerSound } from '../lib/soundboardEvents'
 import { soundboardLayout } from '../lib/soundboardRules'
 import { useSoundboardStore } from '../store/soundboardStore'
+import { SoundActionsSheet } from './SoundActionsSheet'
 import { SoundEmoji } from './SoundEmoji'
 
-const EMPTY = 'Nenhum som por aqui. Os sons são enviados pelo app do computador.'
+const EMPTY = 'Nenhum som neste servidor ainda.'
+const EMPTY_HINT = 'Toque em "Adicionar som" para enviar um áudio de até 15s (5 MB).'
 
 /** 3 por linha no celular; mais em telas largas (cada botão com ~110 dp). */
 const columnsFor = (width: number): number => Math.max(3, Math.floor((width - 2 * spacing.lg) / 110))
 
-function SoundButton({ sound, favorite, width }: { sound: SoundboardSound; favorite: boolean; width: string }) {
-  const toggleFavorite = useSoundboardStore((s) => s.toggleFavorite)
+function SoundButton({ sound, width, onOptions }: { sound: SoundboardSound; width: string; onOptions: (sound: SoundboardSound) => void }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={sound.name}
-      accessibilityHint={favorite ? 'Segure para tirar dos favoritos' : 'Segure para favoritar'}
+      accessibilityHint="Segure para ouvir antes, favoritar ou excluir"
       onPress={() => triggerSound(sound.id)}
-      onLongPress={() => void toggleFavorite(sound.id).catch(() => undefined)}
+      onLongPress={() => onOptions(sound)}
       style={({ pressed }) => [styles.sound, { width: width as `${number}%` }, pressed && styles.pressed]}
     >
       <SoundEmoji emoji={sound.emoji} size={fontSize.lg} />
@@ -36,7 +42,14 @@ function SoundButton({ sound, favorite, width }: { sound: SoundboardSound; favor
   )
 }
 
-function Section({ title, sounds, favoriteIds, width }: { title: string; sounds: SoundboardSound[]; favoriteIds: Set<string>; width: string }) {
+interface SectionProps {
+  title: string
+  sounds: SoundboardSound[]
+  width: string
+  onOptions: (sound: SoundboardSound) => void
+}
+
+function Section({ title, sounds, width, onOptions }: SectionProps) {
   return (
     <View style={styles.section}>
       <Text accessibilityRole="header" style={styles.sectionTitle}>
@@ -44,7 +57,7 @@ function Section({ title, sounds, favoriteIds, width }: { title: string; sounds:
       </Text>
       <View style={styles.grid}>
         {sounds.map((s) => (
-          <SoundButton key={s.id} sound={s} favorite={favoriteIds.has(s.id)} width={width} />
+          <SoundButton key={s.id} sound={s} width={width} onOptions={onOptions} />
         ))}
       </View>
     </View>
@@ -62,9 +75,11 @@ function VolumeRow() {
   )
 }
 
-/** Mesa de sons da chamada: tocar um som e favoritar (enviar e apagar ficam no desktop). */
+/** Mesa de sons da chamada: tocar para todos, enviar um som e, segurando, ouvir antes, favoritar ou excluir. */
 export function SoundboardSheet({ onClose }: { onClose: () => void }) {
   const [search, setSearch] = useState('')
+  const [adding, setAdding] = useState(false)
+  const [options, setOptions] = useState<SoundboardSound | null>(null)
   const { width } = useWindowDimensions()
   const groups = useSoundboardStore((s) => s.groups)
   const favorites = useSoundboardStore((s) => s.favorites)
@@ -77,17 +92,21 @@ export function SoundboardSheet({ onClose }: { onClose: () => void }) {
   }, [load])
 
   const layout = useMemo(() => soundboardLayout({ groups, favorites, callServerId, search }), [groups, favorites, callServerId, search])
-  const favoriteIds = useMemo(() => new Set(favorites.map((f) => f.id)), [favorites])
+  const canAdd = useServerSettingsAccess(callServerId).can(Perm.ADD_SOUNDS)
   const cell = `${100 / columnsFor(width) - 2}%`
   const nothing = loaded && groups.every((g) => g.sounds.length === 0) && favorites.length === 0
 
+  if (options) return <SoundActionsSheet sound={options} onClose={() => setOptions(null)} />
+  if (adding && callServerId) return <UploadSoundSheet upload={(input, file) => uploadServerSound(callServerId, file, input).then(load)} onClose={() => setAdding(false)} />
   return (
     <ModalSheet title="Mesa de sons" onClose={onClose}>
       <Input label="Buscar som" value={search} onChangeText={setSearch} autoCorrect={false} />
-      {nothing ? <Text style={styles.empty}>{EMPTY}</Text> : null}
-      {layout.favorites.length > 0 ? <Section title="Favoritos" sounds={layout.favorites} favoriteIds={favoriteIds} width={cell} /> : null}
+      {canAdd ? <Button title="Adicionar som" variant="secondary" onPress={() => setAdding(true)} /> : null}
+      {nothing ? <Text style={styles.empty}>{canAdd ? `${EMPTY} ${EMPTY_HINT}` : EMPTY}</Text> : null}
+      {!nothing && search.trim() && layout.favorites.length + layout.sections.length === 0 ? <Text style={styles.empty}>Nenhum som encontrado para essa busca.</Text> : null}
+      {layout.favorites.length > 0 ? <Section title="Favoritos" sounds={layout.favorites} width={cell} onOptions={setOptions} /> : null}
       {layout.sections.map((s) => (
-        <Section key={s.serverId} title={s.serverName} sounds={s.sounds} favoriteIds={favoriteIds} width={cell} />
+        <Section key={s.serverId} title={s.serverName} sounds={s.sounds} width={cell} onOptions={setOptions} />
       ))}
       <VolumeRow />
     </ModalSheet>

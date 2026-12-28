@@ -9,6 +9,7 @@ import { useScreenShareStore } from '../store/screenShareStore'
 import { useUserAudioStore } from '../store/userAudioStore'
 import { useOpenProfile } from '../../profile/hooks/useOpenProfile'
 import { CastigoActions } from '../../castigo/components/CastigoActions'
+import { RemoveMaestroItem } from '../../music/components/RemoveMaestroItem'
 import { CallVoiceModeration } from './CallVoiceModeration'
 import { StreamAudio } from './StreamAudio'
 import { VolumeSlider } from './VolumeSlider'
@@ -54,8 +55,9 @@ export function UserAudioSheet({ user, serverId, callId, onClose }: UserAudioShe
           <StreamAudio userId={user.id} />
         </View>
       ) : null}
-      {serverId ? <CastigoActions serverId={serverId} callId={callId ?? null} userId={user.id} name={user.display_name} /> : null}
-      {serverId ? <CallVoiceModeration serverId={serverId} userId={user.id} name={user.display_name} onDone={onClose} /> : null}
+      {user.is_bot && serverId ? <RemoveMaestroItem serverId={serverId} onDone={onClose} /> : null}
+      {serverId && !user.is_bot ? <CastigoActions serverId={serverId} callId={callId ?? null} userId={user.id} name={user.display_name} /> : null}
+      {serverId && !user.is_bot ? <CallVoiceModeration serverId={serverId} userId={user.id} name={user.display_name} onDone={onClose} /> : null}
     </ModalSheet>
   )
 }

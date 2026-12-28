@@ -34,6 +34,8 @@ export const volumePercent = (volume: number): string => `${Math.round(volume * 
 export interface RemoteVolumes {
   /** Volume geral de saída, por cima do de cada um. */
   master: number
+  /** O quanto da música do Maestro sai agora: baixa quando alguém fala. */
+  music: number
   /** Voz, por pessoa. */
   voice: Record<string, number>
   /** Som da transmissão, por quem transmite. */
@@ -43,13 +45,14 @@ export interface RemoteVolumes {
 interface VolumeInput {
   settings: Record<string, UserAudio>
   master: number
+  music: number
   /** Transmissões no ar e a única que eu quero ouvir (null = todas). */
   sharers: string[]
   soloId: string | null
 }
 
 /** Junta o que eu escolhi para cada pessoa, para cada transmissão e o "Ouvir só esta live". */
-export function remoteVolumes({ settings, master, sharers, soloId }: VolumeInput): RemoteVolumes {
+export function remoteVolumes({ settings, master, music, sharers, soloId }: VolumeInput): RemoteVolumes {
   const voice: Record<string, number> = {}
   const stream: Record<string, number> = {}
   for (const [key, audio] of Object.entries(settings)) {
@@ -57,5 +60,5 @@ export function remoteVolumes({ settings, master, sharers, soloId }: VolumeInput
     else voice[key] = outputVolume(audio)
   }
   if (soloId !== null) for (const id of sharers) if (id !== soloId) stream[id] = 0
-  return { master, voice, stream }
+  return { master, music, voice, stream }
 }

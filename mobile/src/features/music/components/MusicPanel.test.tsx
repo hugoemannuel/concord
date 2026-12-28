@@ -1,11 +1,21 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { useAuthStore } from '../../auth/store/authStore'
-import { removeQueueItem, skipMusic, type MusicItem, type MusicState } from '../api/music'
+import { removeQueueItem, setVideoWatching, skipMusic, swapQueueItems, type MusicItem, type MusicState } from '../api/music'
+import { useToastStore } from '../../../shared/store/toastStore'
+import { useMusicPrefsStore } from '../store/musicPrefsStore'
 import { useMusicStore } from '../store/musicStore'
 import { MusicPanel } from './MusicPanel'
 
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
-jest.mock('../api/music', () => ({ skipMusic: jest.fn().mockResolvedValue({}), removeQueueItem: jest.fn().mockResolvedValue(undefined), getMusicState: jest.fn(), getMusicPresence: jest.fn() }))
+jest.mock('../api/music', () => ({ skipMusic: jest.fn().mockResolvedValue({}), removeQueueItem: jest.fn().mockResolvedValue(undefined), swapQueueItems: jest.fn().mockResolvedValue(undefined), setVideoWatching: jest.fn().mockResolvedValue(undefined), musicVideoUrl: (id: string, token: string) => `/video/${id}?${token}`, getMusicState: jest.fn(), getMusicPresence: jest.fn() }))
+
+jest.mock('expo-secure-store')
+jest.mock('../../chat/store/mediaToken', () => ({ ensureMediaToken: () => Promise.resolve('t') }))
+jest.mock('expo-video', () => {
+  const { View } = jest.requireActual('react-native')
+  const player = { play: jest.fn(), addListener: () => ({ remove: () => {} }) }
+  return { useVideoPlayer: () => player, VideoView: ({ testID }: { testID: string }) => <View testID={testID} /> }
+})
 
 const item = (id: string, by: string): MusicItem => ({
   id,
@@ -33,6 +43,7 @@ const open = (s: MusicState | null) => useMusicStore.setState({ state: s, panelO
 describe('MusicPanel', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    useMusicPrefsStore.setState({ ducking: true, video: true })
     useAuthStore.setState({ user: { id: 'me', username: 'me', display_name: 'Eu', email: 'e@e.co' } })
   })
 
@@ -81,6 +92,34 @@ describe('MusicPanel', () => {
     expect(screen.queryByRole('button', { name: 'Remover Música b' })).toBeNull()
     await fireEvent.press(screen.getByRole('button', { name: 'Remover Música a' }))
     expect(removeQueueItem).toHaveBeenCalledWith('s1', 'a')
+  })
+
+  it('troca uma música minha com a minha mais próxima; sem outra minha, não há o que mover', async () => {
+    open(state({ queue: [item('a', 'me'), item('b', 'outro'), item('c', 'me')] }))
+    await render(<MusicPanel serverId="s1" />)
+    expect(screen.queryByRole('button', { name: 'Mover Música a para cima' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Mover Música b/ })).toBeNull()
+    await fireEvent.press(screen.getByRole('button', { name: 'Mover Música c para cima' }))
+    expect(swapQueueItems).toHaveBeenCalledWith('s1', 'c', 'a')
+  })
+
+  it('ação recusada pelo servidor avisa', async () => {
+    jest.mocked(removeQueueItem).mockRejectedValueOnce(new Error('rede'))
+    open(state({ queue: [item('a', 'me')] }))
+    await render(<MusicPanel serverId="s1" />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Remover Música a' }))
+    expect(useToastStore.getState().current?.text).toBe('Falha na operação.')
+  })
+
+  it('com vídeo, conta que estou vendo e mostra; desligar no painel volta para a capa e avisa', async () => {
+    open(state({ now: { item: { ...item('1', 'me'), has_video: true, video_ready: true }, started_at: Date.now() } }))
+    await render(<MusicPanel serverId="s1" />)
+    expect(await screen.findByTestId('music-video')).toBeTruthy()
+    expect(setVideoWatching).toHaveBeenLastCalledWith('s1', true)
+    await fireEvent(screen.getByRole('switch', { name: 'Mostrar vídeo no painel' }), 'valueChange', false)
+    expect(screen.queryByTestId('music-video')).toBeNull()
+    expect(setVideoWatching).toHaveBeenLastCalledWith('s1', false)
+    expect(useMusicPrefsStore.getState().video).toBe(false)
   })
 
   it('fechar esconde o painel', async () => {

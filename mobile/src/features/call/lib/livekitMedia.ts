@@ -1,5 +1,6 @@
 import { AudioSession } from '@livekit/react-native'
 import { ConnectionState, DisconnectReason, Room, RoomEvent, Track, type LocalAudioTrack, type LocalVideoTrack, type VideoTrack } from 'livekit-client'
+import { isMaestroIdentity } from '../../music/lib/music'
 import { asCallQuality, type CallQuality } from './connectionQuality'
 import type { CallMedia, MediaConnection } from './callMedia'
 import type { MicProcessing } from './micProcessing'
@@ -24,14 +25,14 @@ import type { RemoteVolumes } from './userVolume'
 // testado com uma CallMedia falsa. Provado no aparelho (PR B); a transmissão de tela ainda não (ADR 0027).
 
 // O que eu escolhi para cada voz e cada transmissão (até 200%); quem não está aqui fica em 100%.
-let volumes: RemoteVolumes = { master: 1, voice: {}, stream: {} }
+let volumes: RemoteVolumes = { master: 1, music: 1, voice: {}, stream: {} }
 
 /** Volume 0 silencia quem chega (voz e transmissão) sem sair da sala: é o "fone" do painel do usuário. Com fone, vale o de cada pessoa. */
 const setRemoteVolume = (room: Room, listening: boolean): void => {
   room.remoteParticipants.forEach((p) => {
     const master = listening ? volumes.master : 0
     const id = mediaOwner(p.identity)
-    p.setVolume(master * (volumes.voice[id] ?? 1))
+    p.setVolume(master * (volumes.voice[id] ?? 1) * (isMaestroIdentity(id) ? volumes.music : 1))
     p.setVolume(master * (volumes.stream[id] ?? 1), Track.Source.ScreenShareAudio)
   })
 }
