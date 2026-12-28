@@ -32,10 +32,16 @@ export function LivesTable({ rows }: { rows: LiveRow[] }): React.JSX.Element {
       {rows.length === 0 ? (
         <Empty>Nenhuma live no período.</Empty>
       ) : (
-        <ScrollTable head={HEAD}>
+        <ScrollTable
+          label="Lives recentes"
+          head={HEAD}
+          className="max-h-[70vh] [&_td]:px-1.5! [&_th]:px-1.5! 2xl:[&_td]:px-3! 2xl:[&_th]:px-3!"
+        >
           {rows.map((r) => (
             <tr key={r.id}>
-              <td className="text-strong">{r.username || '—'}</td>
+              <td className="max-w-32 truncate text-strong" title={r.username || undefined}>
+                {r.username || '—'}
+              </td>
               <td>{timeLabel(r.started_at)}</td>
               <td>{durationLabel(r.duration_seconds)}</td>
               <td>{r.codec || '—'}</td>

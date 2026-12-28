@@ -1,0 +1,59 @@
+# Perfis
+
+Personalize seu avatar, banner, bio, cores, status, sons de chamada e crie perfis diferentes para cada servidor ou combinações salvas para trocar em um toque.
+
+## Como abrir o editor de perfis
+
+Acesse **Configurações de usuário** → **Perfis** (ou use o atalho do cartão em **Minha conta**).
+
+O editor mostra os blocos de personalização de um lado e uma prévia ao vivo do seu cartão de perfil do outro, exatamente como os outros usuários veem. Cada vez que você clicar em **Aplicar**, a mudança já é salva na hora.
+
+## Perfil global e perfil por servidor
+
+Se você participa de servidores, o topo da tela exibe o seletor **Qual perfil editar**:
+
+- **Perfil global:** é o seu perfil padrão, exibido nas mensagens diretas e em todos os servidores onde você não configurou nada específico.
+- **Perfil de um servidor:** escolha o nome de um servidor na lista para usar avatar, banner, nome de exibição, moldura e visual diferentes apenas naquele servidor.
+
+> **Dica:** se você não personalizar nada em um servidor, aparece lá automaticamente com o seu perfil global. Também é possível voltar qualquer item do servidor ao padrão quando quiser.
+
+## Perfis salvos
+
+No perfil global, o painel **Perfis salvos** permite guardar o seu perfil exatamente como está agora e alternar entre vários visuais sem precisar refazer tudo manualmente.
+
+1. Deixe seu perfil (foto, banner, cores e textos) do jeito que você quer guardar.
+2. Clique em **Salvar perfil atual** e dê um nome para ele.
+3. Depois, basta clicar em qualquer perfil salvo da lista para aplicá-lo na hora.
+
+Nos cartões salvos, você também pode **Renomear**, **Atualizar** (sobrescrever o perfil salvo com o visual atual) ou **Excluir** um perfil que não usa mais.
+
+> **Aviso:** se você trocar para um perfil salvo enquanto estiver usando um visual atual ainda não salvo, a Salinha avisa antes para você não perder suas alterações.
+
+## O que você pode personalizar
+
+### Visual e identidade
+
+- **Avatar e Banner:** envie imagens (com ferramenta de recorte antes de aplicar) ou remova para voltar à inicial do nome ou ao degradê padrão.
+- **Cor do banner:** escolha a cor de fundo exibida quando não há imagem de banner.
+- **Tema do perfil:** aplique predefinições de cores e moldura ao cartão do seu perfil.
+- **Cosméticos e Moldura:** personalize a faixa e a moldura ao redor do seu avatar.
+- **Nome de exibição:** altere como seu nome aparece e escolha um estilo de fonte e efeito.
+
+### Informações e presença
+
+- **Status** *(perfil global)*: defina sua presença entre Online, Ausente, Não perturbe ou Invisível.
+- **Pronomes:** informe como prefere ser chamado.
+- **Nota:** uma frase curta exibida no seu cartão de perfil.
+- **Sobre mim:** espaço para sua bio.
+- **Links:** adicione links para seus perfis externos (como Steam ou Twitch).
+- **Tag do servidor e Estilo de digitação** *(perfil global)*: escolha qual tag de servidor exibir ao lado do nome e personalize o estilo do indicador de digitação.
+
+### Sons do perfil
+
+No perfil global, você pode definir áudios próprios para momentos da chamada:
+
+- **Som de entrada:** toca quando você entra em uma chamada de voz.
+- **Som de saída:** toca quando você sai da chamada.
+- **Som da live:** toca quando você inicia uma transmissão de tela.
+
+Se preferir, deixe qualquer um deles no **Som padrão**.

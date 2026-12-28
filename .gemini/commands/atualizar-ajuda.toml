@@ -1,0 +1,8 @@
+description = "Revisa o diff antes do PR e atualiza ou enriquece os artigos da Central de Ajuda (docs/ajuda/ e site/ajuda/)."
+prompt = """
+Foco opcional: {{args}}
+
+Siga os passos abaixo respeitando as regras do AGENTS.md:
+
+@{.claude/skills/atualizar-ajuda/SKILL.md}
+"""

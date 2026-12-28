@@ -41,17 +41,21 @@ clara. Se a descrição for vaga ou tiver vários caminhos possíveis, rode ante
    [exemplos/god-files.md](exemplos/god-files.md)).
 8. **UI**: confira o responsivo em 360/768/1280 px ([exemplos/responsivo.md](exemplos/responsivo.md))
    e rode a skill `web-design-guidelines` nos arquivos de UI alterados.
-9. **Pré-PR**:
+9. **Central de Ajuda**: rode a skill
+   [atualizar-ajuda](../../.claude/skills/atualizar-ajuda/SKILL.md) para revisar
+   se a feature pede atualização ou novo artigo em `docs/ajuda/` e regerar
+   `site/ajuda/` (`node scripts/ajuda-docs.mjs`).
+10. **Pré-PR**:
    ```bash
    node scripts/affected-tests.mjs pr   # afetados + vet/typecheck + estrutura + CRAP
    ```
    Skill `superpowers:verification-before-completion`: só diga que está pronto
    com a saída dos comandos na mão.
-10. **Revisão**: skill `superpowers:requesting-code-review` (revisor num subagente,
+11. **Revisão**: skill `superpowers:requesting-code-review` (revisor num subagente,
     com contexto limpo, contra a spec e o plano). Trate o retorno com
     `superpowers:receiving-code-review`: corrija o que afeta correção ou
     requisito; o resto é opcional.
-11. **PR**: skill `superpowers:finishing-a-development-branch`. **Confirme com o
+12. **PR**: skill `superpowers:finishing-a-development-branch`. **Confirme com o
     usuário antes de dar push e abrir o PR.**
     - Base `develop`; título `feat(<área>): ...` em português.
     - Corpo no [modelo do repo](../../.github/pull_request_template.md): o que mudou,

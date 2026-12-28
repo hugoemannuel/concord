@@ -17,5 +17,5 @@ export function Panel({
 }
 
 export function Empty({ children }: { children: React.ReactNode }): React.JSX.Element {
-  return <p className="text-ds-sm text-gray-400">{children}</p>
+  return <p className="text-ds-sm text-muted">{children}</p>
 }

@@ -1,0 +1,44 @@
+# Eventos, bots, webhooks e plugins
+
+Configure quem pode organizar eventos no servidor, adicione bots da comunidade, crie webhooks para integrar alertas externos e instale plugins para expandir o que os canais podem fazer.
+
+## Eventos
+
+Na seção **Configurações do servidor → Eventos**, você define quais cargos podem criar, editar e excluir eventos do servidor. Essa configuração vale para todos os eventos da comunidade.
+
+> **Atenção:** A seção **Eventos** só aparece para o **dono do servidor** e para os cargos que receberam explicitamente a permissão de **Configurar eventos**. Ter apenas o cargo **Administrador** não libera essa aba automaticamente.
+
+## Bots
+
+Em **Configurações do servidor → Bots** (exige **Gerenciar servidor**), você gerencia os bots da comunidade instalados no servidor:
+
+- **Adicionar e remover bots**: coloque bots no servidor ou retire os que não são mais necessários.
+- **Controlar permissões**: ajuste o que cada bot pode fazer para mantê-lo limitado apenas aos canais e ações de que precisa.
+- Cada servidor conta com o cargo fixo **Bots**, associado aos bots adicionados, e suporta até `25` bots por servidor.
+
+## Webhooks
+
+A seção **Webhooks** (exige **Gerenciar servidor**) permite criar endereços de URL que enviam mensagens diretamente para um canal específico, sem precisar de conta ou login. Você também pode acessar os webhooks ligados a um canal diretamente pela tela de edição daquele canal.
+
+Webhooks são ideais para receber avisos automáticos de outros serviços — como atualizações do GitHub, alertas de monitoramento ou notificações enviadas por um script próprio.
+
+> **Cuidado com a URL do webhook:** Qualquer pessoa ou sistema que tiver o link do webhook consegue enviar mensagens no canal escolhido. Nunca publique a URL em lugares públicos e apague ou recrie o webhook se ela vazar.
+
+## Plugins
+
+Em **Configurações do servidor → Plugins** (exige **Gerenciar servidor**), você instala e desinstala plugins disponíveis para a comunidade.
+
+Plugins adicionam painéis interativos dentro dos canais — como enquetes, placares, cronômetros e outras ferramentas. Depois que um plugin é instalado no servidor, cada membro liga e usa os seus pela barra do canal.
+
+## Quer criar seus próprios bots, webhooks ou plugins?
+
+A Salinha tem uma área completa de documentação para quem quer automatizar o servidor ou criar novas ferramentas — com opções sem código, com ajuda de IA ou programando:
+
+| O que você quer fazer | Onde começar |
+|---|---|
+| Visão geral e primeiros passos | [Documentação para desenvolvedores](/dev/) |
+| Montar um bot com regras prontas, sem programar | [Bot sem código](/dev/sem-codigo/) |
+| Programar um bot com comandos, eventos e API | [Guia de bots](/dev/bots/) |
+| Enviar avisos automáticos para um canal | [Guia de webhooks](/dev/webhooks/) |
+| Criar um painel interativo dentro do canal | [Guia de plugins](/dev/plugins/) |
+| Conectar sua IA à Salinha | [Guia de MCP](/dev/mcp/) |

@@ -1,0 +1,67 @@
+# Notificações e privacidade
+
+Controle alertas visuais, sons personalizados, quem pode te adicionar ou enviar mensagens diretas, lista de bloqueados e o que aparece na sua atividade.
+
+## Notificações
+
+Acesse **Configurações do aplicativo** → **Notificações** para escolher como a Salinha avisa sobre novas mensagens e menções.
+
+### Alertas visuais e som
+
+- **No aplicativo desktop:**
+  - **Mostrar na barra de tarefas:** pisca a Salinha e mostra quantas mensagens chegaram enquanto você não olhava.
+  - **Notificações na área de trabalho:** exibe um aviso do sistema operacional com a mensagem recebida.
+  - **Som de notificação:** toca um som ao receber uma DM ou ser mencionado.
+- **No navegador (versão web):**
+  - Clique em **Permitir notificações** para autorizar os avisos do navegador.
+  - **Mostrar no título da aba:** exibe o contador de mensagens não lidas na aba, por exemplo `(3) Salinha`.
+  - **Notificações do navegador** e **Som de notificação** funcionam da mesma forma que no desktop.
+
+### Sons personalizados
+
+Na área **Sons**, você personaliza os áudios que o app toca para você (ninguém mais ouve a diferença):
+
+- Escolha um **pacote de sons** pronto e ajuste o **volume**.
+- Em **Ajustar por evento**, você pode trocar o som de um evento específico, deixá-lo sem som ou enviar um áudio próprio nos formatos `MP3`, `OGG`, `WAV` ou `M4A` (até 1 MB e 5 segundos).
+
+Logo abaixo, você também encontra a lista de canais e servidores silenciados para gerenciar suas exceções em um só lugar.
+
+## Privacidade e segurança
+
+Acesse **Configurações de usuário** → **Privacidade e segurança** para controlar quem pode interagir com você. Todas as opções salvam automaticamente.
+
+### Quem pode te enviar pedido de amizade
+
+Escolha uma das quatro opções:
+
+- **Todos:** qualquer pessoa que souber seu nome de usuário.
+- **Amigos de amigos e membros de servidores:** quem tem pelo menos um amigo ou servidor em comum com você.
+- **Amigos de amigos:** apenas quem já tem um amigo em comum com você.
+- **Ninguém:** bloqueia completamente novos pedidos de amizade.
+
+### Mensagens diretas
+
+A opção **Permitir DMs de membros de servidores** define se pessoas que não são suas amigas, mas dividem um servidor com você, podem iniciar uma mensagem direta. Seus amigos sempre podem te enviar mensagens.
+
+### Ranks, canais 18+ e histórico
+
+Nesta mesma tela, você também pode:
+
+- Controlar a visibilidade dos seus **Ranks**;
+- Configurar o acesso a **Canais 18+**;
+- Gerenciar opções do seu **Histórico** de mensagens.
+
+### Usuários bloqueados
+
+No final da seção, **Usuários bloqueados** mostra quantas contas você bloqueou. Clique em **Ver bloqueados** para abrir a lista completa e desbloquear alguém quando quiser.
+
+## Atividade (desktop)
+
+No aplicativo desktop, acesse **Configurações de usuário** → **Atividade** para decidir o que aparece embaixo do seu nome quando você está jogando, usando um app ou ouvindo música.
+
+- **Compartilhar minha atividade:** interruptor geral para ligar ou desligar a exibição. Quando ligado, você também pode clicar em **Pausar por 1 hora** (e **Retomar agora** quando quiser).
+- **Detectados neste computador:** filtre por **Todos**, **Jogos**, **Apps** ou **Música**, busque pelo nome e ligue ou desligue cada item individualmente.
+- **Outros jogos da Steam:** exibe jogos abertos pela Steam que não estão na lista padrão com o nome da Steam.
+- **Quando a Salinha reconhecer um jogo ou app novo:** escolha entre **Mostrar na hora** ou **Deixar escondido até eu ligar**.
+
+> **Privacidade:** somente jogos e aplicativos conhecidos são detectados, e tudo o que você esconde nessa tela nem sai do seu computador.

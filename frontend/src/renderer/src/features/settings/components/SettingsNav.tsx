@@ -1,7 +1,8 @@
 import type { User } from '../../auth/store/authStore'
 import { useHoverActive } from '../../../shared/hooks/useHoverActive'
 import Avatar from '../../../shared/ui/Avatar'
-import { PencilIcon, SearchIcon } from '../../../shared/ui/icons'
+import { HelpCircleIcon, PencilIcon, SearchIcon } from '../../../shared/ui/icons'
+import { HELP_URL } from '../../../shared/lib/helpUrl'
 import { LegalFooter } from '../../legal/components/LegalLinks'
 import {
   SETTINGS_GROUPS,
@@ -101,6 +102,15 @@ function SettingsNav({
         )}
 
         <div className="mt-2 border-t border-subtle pt-2">
+          <a
+            href={HELP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="focus-ring mb-0.5 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-ds-md font-medium text-muted transition-colors hover:bg-fg/5 hover:text-normal"
+          >
+            <HelpCircleIcon size={16} className="shrink-0" />
+            <span>Central de Ajuda</span>
+          </a>
           <button
             type="button"
             onClick={onLogout}
