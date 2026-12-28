@@ -18,7 +18,7 @@ import { friendNicknames } from '../../personalNotes/store/friendNicknameStore'
 import { ReportSheet } from '../../reports/components/ReportSheet'
 import { changeMyStatus } from '../lib/myStatus'
 import type { ProfileData } from '../lib/profileTypes'
-import { canMessage, friendButtonOf, isStranger, relationOf } from '../lib/relationship'
+import { canCall, canMessage, friendButtonOf, isStranger, relationOf } from '../lib/relationship'
 import { RetrospectivaRow } from '../../retrospectiva/components/RetrospectivaRow'
 import { CopyProfileButton } from './CopyProfileButton'
 import { PersonSheet } from './PersonSheet'
@@ -160,7 +160,7 @@ function OtherActions({ profile, serverId, onOpenConversation, onCalling }: Prof
         </View>
       ) : null}
       <IconButton icon="ellipsis-horizontal" label="Mais" onPress={() => setMore(true)} />
-      {more ? <PersonSheet profile={profile} serverId={serverId} relation={relation} onCall={messageable ? () => void call() : undefined} onClose={() => setMore(false)} /> : null}
+      {more ? <PersonSheet profile={profile} serverId={serverId} relation={relation} onCall={canCall(profile.relationship, relation) ? () => void call() : undefined} onClose={() => setMore(false)} /> : null}
     </View>
   )
 }

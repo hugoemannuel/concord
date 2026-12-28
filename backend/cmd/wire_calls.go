@@ -35,7 +35,7 @@ func (a *app) wireCalls() {
 	})
 	// Expulso, banido ou saiu do servidor: sai da chamada de voz dele.
 	a.moderationService.OnRemoved(a.callService.RemoveFromServerCalls)
-	a.callService.SetBlockedCheck(a.friendshipService.IsBlockedEither)
+	a.callService.SetBlockedCheck(a.friendshipService.CallBlocked)
 	a.callService.SetFriendChecker(a.friendshipService)
 	a.callService.SetMemberChecker(a.serverService)
 	a.callService.SetPlaceSources(a.channelService, a.serverService)

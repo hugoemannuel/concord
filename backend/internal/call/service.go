@@ -20,7 +20,6 @@ var (
 	ErrBusy           = errors.New("user is busy in another call")
 	ErrCalleeOffline  = errors.New("callee is offline")
 	ErrNotParticipant = errors.New("you are not a participant of this conversation")
-	ErrBlocked        = errors.New("you cannot call this user")
 	ErrNotMember      = errors.New("you are not a member of this server")
 	ErrNotAllowed     = errors.New("not allowed")
 	ErrInvalidType    = errors.New("invalid call type")
@@ -150,11 +149,6 @@ type Service struct {
 }
 
 const defaultDisconnectGrace = 15 * time.Second
-
-// SetBlockedCheck liga a checagem de bloqueio da chamada na DM.
-func (s *Service) SetBlockedCheck(check func(ctx context.Context, a string, b string) (bool, error)) {
-	s.blockedCheck = check
-}
 
 func CallService(
 	repository *Repository,

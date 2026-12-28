@@ -343,6 +343,10 @@
           },
           "description": "Só para quem tem um destes cargos. Vazio: todo mundo."
         },
+        "managers_only": {
+          "type": "boolean",
+          "description": "true: só quem tem Gerenciar servidor. Não vale em member_join, member_leave e schedule."
+        },
         "cooldown_seconds": {
           "type": "integer",
           "minimum": 0,
@@ -608,6 +612,73 @@
           "properties": {
             "type": {
               "const": "delete_message"
+            }
+          }
+        },
+        {
+          "description": "Cria um canal privado para quem usou e a equipe, e manda nele esta mensagem. Um aberto por pessoa. Vale em command e button; o bot precisa de Gerenciar canais e Gerenciar cargos.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "open_ticket"
+            },
+            "role_ids": {
+              "type": "array",
+              "maxItems": 50,
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "description": "Os cargos que atendem. Vazio: os cargos que moderam o servidor."
+            },
+            "content": {
+              "type": "string",
+              "maxLength": 4000,
+              "description": "O texto, com variáveis."
+            },
+            "embeds": {
+              "$ref": "#/$defs/embeds"
+            },
+            "components": {
+              "$ref": "#/$defs/components"
+            }
+          },
+          "anyOf": [
+            {
+              "required": [
+                "content"
+              ],
+              "properties": {
+                "content": {
+                  "minLength": 1
+                }
+              }
+            },
+            {
+              "required": [
+                "embeds"
+              ],
+              "properties": {
+                "embeds": {
+                  "minItems": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "description": "Fecha o ticket: apaga o canal com as mensagens. Só funciona dentro de um ticket. Vale em command e button.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "close_ticket"
             }
           }
         }

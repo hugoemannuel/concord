@@ -1,0 +1,2 @@
+DROP TABLE IF EXISTS ready_bots;
+DROP TABLE IF EXISTS bot_tickets;

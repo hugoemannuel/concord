@@ -103,6 +103,9 @@ func (x *execution) try(ctx context.Context, a Action) TryResult {
 	if a.Type == DoReact || a.Type == DoDeleteMessage {
 		return TryResult{Action: a.Type, Status: TrySkipped, Detail: "Só dá para ver com uma mensagem de verdade."}
 	}
+	if a.Type == DoCloseTicket {
+		return TryResult{Action: a.Type, Status: TrySkipped, Detail: "Só dá para ver dentro de um ticket."}
+	}
 	if err := explain(x.do(ctx, a)); err != nil {
 		return failed(a, err)
 	}

@@ -18,6 +18,19 @@ Em **Configurações do servidor → Bots** (exige **Gerenciar servidor**), voc�
 - **Controlar permissões**: ajuste o que cada bot pode fazer para mantê-lo limitado apenas aos canais e ações de que precisa.
 - Cada servidor conta com o cargo fixo **Bots**, associado aos bots adicionados, e suporta até `25` bots por servidor.
 
+### Atendimento por ticket
+
+O bot **Ticket** já vem pronto: cada pessoa abre um canal que só ela e a equipe veem.
+
+1. Em **Configurações de usuário → Bots e API → Vitrine**, procure **Ticket** e adicione ao seu servidor.
+2. No canal em que o botão vai ficar, escreva `/painel`. Só quem tem **Gerenciar servidor** consegue.
+3. Quem precisar de ajuda toca em **Abrir ticket**. O canal aparece para a pessoa e para os cargos que moderam o servidor.
+4. Terminou? Toque em **Fechar ticket** dentro do canal e confirme.
+
+> **Atenção:** Fechar um ticket apaga o canal e todas as mensagens dele. Não dá para desfazer.
+
+Quer mudar os textos ou escolher quem atende? Crie o seu bot e use o modelo **Ticket** em **Sem código**.
+
 Para criar bots e plugins pelo próprio aplicativo, com ou sem programação, veja [IA, bots e plugins](/ajuda/conta/ia-bots-e-plugins/).
 
 ## Webhooks

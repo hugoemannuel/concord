@@ -35,7 +35,9 @@ export const ACTIONS: ActionInfo[] = [
   { type: 'add_role', label: 'Dar um cargo', hint: 'A quem disparou.' },
   { type: 'remove_role', label: 'Tirar um cargo', hint: 'De quem disparou.' },
   { type: 'react', label: 'Reagir com um emoji', hint: 'Na mensagem da pessoa.' },
-  { type: 'delete_message', label: 'Apagar a mensagem', hint: 'A que disparou a regra.' }
+  { type: 'delete_message', label: 'Apagar a mensagem', hint: 'A que disparou a regra.' },
+  { type: 'open_ticket', label: 'Abrir um ticket', hint: 'Um canal só da pessoa e da equipe.' },
+  { type: 'close_ticket', label: 'Fechar o ticket', hint: 'Apaga o canal e as mensagens dele.' }
 ]
 
 const WITH_PLACE: TriggerType[] = ['command', 'message', 'mention', 'reaction', 'button']
@@ -49,7 +51,9 @@ const ALLOWED: Partial<Record<ActionType, TriggerType[]>> = {
   remove_role: WITH_PERSON,
   toggle_role: WITH_PERSON,
   react: ['message', 'mention', 'reaction'],
-  delete_message: ['message', 'mention']
+  delete_message: ['message', 'mention'],
+  open_ticket: ['command', 'button'],
+  close_ticket: ['command', 'button']
 }
 
 export const MAX_ACTIONS = 5
