@@ -62,7 +62,7 @@ export function createCallController(deps: ControllerDeps) {
     }
   })
   const camera = createCameraControl(deps)
-  const screen = createScreenShareControl(deps)
+  const { toggleScreenShare, watchScreen, followMedia } = createScreenShareControl(deps)
 
   deps.media.onSpeakers((ids) => useSpeakingStore.getState().set(ids))
   deps.media.onConnection((state) => onMediaConnection(state))
@@ -86,7 +86,10 @@ export function createCallController(deps: ControllerDeps) {
   function onMediaConnection(state: MediaConnection): void {
     const { phase } = session()
     if (state === 'reconnecting' && phase === 'active') session().setPhase('reconnecting')
-    else if (state === 'connected' && phase === 'reconnecting') session().setPhase('active')
+    else if (state === 'connected' && phase === 'reconnecting') {
+      session().setPhase('active')
+      followMedia()
+    }
     else if (state === 'replaced' && isInCall({ phase })) {
       // A conta continua na chamada pelo outro aparelho: sair sem call:leave, senão o servidor tira os dois.
       notice('Você entrou nesta chamada em outro aparelho.')
@@ -312,7 +315,7 @@ export function createCallController(deps: ControllerDeps) {
     await joinChannel({ id: movedTo.channelId, name: movedTo.name, serverId }, leaveNow(false))
   }
 
-  return { joinChannel, callDm, joinGroup, connectIfNeeded, acceptIncoming, declineIncoming, leave, applyAudio, followMove, dispose: teardown.dispose, ...camera, ...screen }
+  return { joinChannel, callDm, joinGroup, connectIfNeeded, acceptIncoming, declineIncoming, leave, applyAudio, followMove, dispose: teardown.dispose, toggleScreenShare, watchScreen, ...camera }
 }
 
 export type CallController = ReturnType<typeof createCallController>
