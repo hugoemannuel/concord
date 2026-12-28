@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { useAuthStore } from '../../../auth/store/authStore'
+import { useUnreadStore } from '../../../chat/store/unreadStore'
 import { useNotifySettingsStore } from '../../../notifications/store/notifySettingsStore'
 import { useToastStore } from '../../../../shared/store/toastStore'
 import { deleteCategory, syncChannelWithCategory } from '../../api/categories'
@@ -45,6 +46,16 @@ describe('ChannelEditorHost', () => {
     useChannelEditorStore.getState().open({ kind: 'channel-menu', serverId: 's1', channel: voz })
     await render(<ChannelEditorHost />)
     expect(screen.queryByText('sala-1')).toBeNull()
+    expect(useChannelEditorStore.getState().dialog).toBeNull()
+  })
+
+  it('com mensagem nova no canal de voz, o menu abre para marcar como lido e fecha depois', async () => {
+    asUser('ana')
+    useUnreadStore.getState().add('v1', 's1')
+    useChannelEditorStore.getState().open({ kind: 'channel-menu', serverId: 's1', channel: { ...geral, id: 'v1', name: 'sala-1', type: 'voice' } })
+    await render(<ChannelEditorHost />)
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Marcar como lido' }))
+    expect(useUnreadStore.getState().byChannel).toEqual({})
     expect(useChannelEditorStore.getState().dialog).toBeNull()
   })
 

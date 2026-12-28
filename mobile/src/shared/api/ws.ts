@@ -1,4 +1,6 @@
 import { wsConnectUrl } from './wsTicket'
+import { createListeners } from '../lib/listeners'
+import { createHeartbeat } from '../lib/wsHeartbeat'
 import { isPlannedRestart, reconnectDelay } from '../lib/wsReconnect'
 
 export interface WsEvent<T = unknown> {
@@ -17,33 +19,44 @@ interface WsClientConfig {
   getUserId: () => string | null
   onEvent: (event: WsEvent) => void
   /**
-   * Conexão (re)aberta, depois de reassinar as salas. `reconnected`: já tinha
-   * aberto antes desde o connect(): eventos da queda podem ter se perdido.
+   * Conexão (re)aberta, depois de reassinar as salas. `missed`: o app ficou um tempo sem ela desde o connect()
+   * (caiu, foi para o segundo plano ou nem abriu de primeira, sem internet): avisos podem ter se perdido.
    */
-  onOpen?: (reconnected: boolean) => void
+  onOpen?: (missed: boolean) => void
   /**
    * Conexão caiu (ou uma tentativa de reconectar falhou) sem ser por
    * disconnect(). `attempt`: a tentativa agendada agora (1 = a primeira);
    * `planned`: o servidor avisou que estava reiniciando (1012).
    */
   onLost?: (info: { attempt: number; planned: boolean }) => void
+  /** O app passou a querer a conexão (connect, volta do segundo plano) ou deixou de querer (disconnect, suspend). */
+  onWanted?: (wanted: boolean) => void
 }
 
 type WsListener = (event: WsEvent) => void
 
-const listeners = new Set<WsListener>()
+const wsEvents = createListeners<[WsEvent]>()
 
 /**
  * Ouvinte extra dos eventos do servidor, chamado depois do `onEvent` do
  * cliente. As features (chat, kanban) se inscrevem aqui. Devolve o "desligar".
  */
 export function onWsEvent(listener: WsListener): () => void {
-  listeners.add(listener)
-  return () => listeners.delete(listener)
+  return wsEvents.add(listener)
 }
 
-function emitWsEvent(event: WsEvent): void {
-  listeners.forEach((listener) => listener(event))
+/** Também para um evento só deste aparelho (a limpeza das minhas mensagens, que o servidor não avisa). */
+export function emitWsEvent(event: WsEvent): void {
+  wsEvents.emit(event)
+}
+
+function parseFrame(raw: unknown): WsEvent | null {
+  try {
+    const data = JSON.parse(raw as string) as WsEvent | null
+    return typeof data?.type === 'string' ? data : null
+  } catch {
+    return null // quadro malformado: ignora
+  }
 }
 
 // Porte do WsClient do desktop (shared/api/ws.ts), sem a lista fechada de eventos.
@@ -58,11 +71,15 @@ export class WsClient {
   private attempt = 0
   /** O servidor avisou que estava reiniciando (1012): reconecta logo. */
   private serverRestarting = false
-  /** Já abriu alguma vez desde o connect(). */
-  private everOpened = false
+  /** O app ficou sem a conexão em algum momento desde a última abertura (ou desde o connect()). */
+  private missed = false
   private retryTimer: ReturnType<typeof setTimeout> | null = null
   /** Pedindo o endereço (ticket): ninguém abre outra tentativa em paralelo. */
   private opening = false
+  private heartbeat = createHeartbeat({
+    ping: () => this.send({ type: 'ping', payload: {} }),
+    onDead: () => this.dropDead()
+  })
 
   constructor(config: WsClientConfig) {
     this.config = config
@@ -76,7 +93,8 @@ export class WsClient {
   connect(): void {
     this.closedByUser = false
     this.suspended = false
-    this.everOpened = false
+    this.missed = false
+    this.config.onWanted?.(true)
     this.open()
   }
 
@@ -84,8 +102,8 @@ export class WsClient {
     this.closedByUser = true
     this.clearRetry()
     this.subscriptions.clear()
-    this.ws?.close()
-    this.ws = null
+    this.config.onWanted?.(false)
+    this.letGo()?.close()
   }
 
   /**
@@ -93,17 +111,24 @@ export class WsClient {
    * ver a pessoa offline para mandar push. `resume()` volta.
    */
   suspend(): void {
+    if (!this.closedByUser && !this.suspended) this.config.onWanted?.(false)
     this.suspended = true
+    this.missed = true
     this.clearRetry()
-    const ws = this.ws
-    this.ws = null
-    ws?.close()
+    this.letGo()?.close()
   }
 
   /** Volta do `suspend()`: reabre na hora e reassina as salas. */
   resume(): void {
+    if (this.suspended && !this.closedByUser) this.config.onWanted?.(true)
     this.suspended = false
     this.retryNow()
+  }
+
+  /** Há motivo para desconfiar (a rede trocou): confere se a conexão ainda responde; se não, reconecta. */
+  probe(): void {
+    if (this.isConnected()) this.heartbeat.probe()
+    else this.retryNow()
   }
 
   /** "Tentar agora": pula a espera do backoff (sem efeito se já conectado ou conectando). */
@@ -173,26 +198,42 @@ export class WsClient {
     const userId = this.config.getUserId()
     if (userId) this.subscriptions.add(`user:${userId}`)
     for (const room of this.subscriptions) this.send({ type: 'subscribe', payload: { room } })
-    const reconnected = this.everOpened
-    this.everOpened = true
-    this.config.onOpen?.(reconnected)
+    this.heartbeat.start()
+    const missed = this.missed
+    this.missed = false
+    this.config.onOpen?.(missed)
   }
 
   private handleMessage(event: MessageEvent): void {
-    try {
-      const data = JSON.parse(event.data as string) as WsEvent
-      this.config.onEvent(data)
-      emitWsEvent(data)
-    } catch {
-      // quadro malformado: ignora
-    }
+    const data = parseFrame(event.data)
+    if (!data) return
+    const pong = data.type === 'pong'
+    this.heartbeat.noteAlive(pong)
+    if (pong) return
+    this.config.onEvent(data)
+    wsEvents.emit(data)
+  }
+
+  /** Larga a conexão atual (o fechamento atrasado dela é ignorado) e a devolve para quem for fechar. */
+  private letGo(): WebSocket | null {
+    const ws = this.ws
+    this.ws = null
+    this.heartbeat.stop()
+    return ws
+  }
+
+  /** Meio aberta: o onclose pode demorar minutos. Reconecta já. */
+  private dropDead(): void {
+    const ws = this.letGo()
+    this.lost()
+    ws?.close()
   }
 
   private handleClose(ws: WebSocket, code: number): void {
     // Conexão antiga (disconnect() e connect() logo em seguida): a nova já
     // está no lugar; o fechamento atrasado desta não é queda.
     if (this.ws !== ws) return
-    this.ws = null
+    this.letGo()
     if (this.closedByUser) return
     if (isPlannedRestart(code)) this.serverRestarting = true
     this.lost()
@@ -200,6 +241,7 @@ export class WsClient {
 
   /** Caiu (ou não deu para pedir o ticket): agenda a volta e avisa. */
   private lost(): void {
+    this.missed = true
     this.scheduleReconnect()
     this.config.onLost?.({ attempt: this.attempt, planned: this.serverRestarting })
   }

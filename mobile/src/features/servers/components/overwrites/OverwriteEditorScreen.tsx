@@ -6,6 +6,7 @@ import { useHardwareBack } from '../../../../shared/hooks/useHardwareBack'
 import { Button } from '../../../../shared/ui/Button'
 import { ConfirmSheet } from '../../../../shared/ui/ConfirmSheet'
 import { IconButton } from '../../../../shared/ui/IconButton'
+import { KeyboardScreen } from '../../../../shared/ui/KeyboardScreen'
 import { SwitchRow } from '../../../../shared/ui/SwitchRow'
 import { useOverwriteEditor, type OverwriteEditorSource } from '../../hooks/useOverwriteEditor'
 import type { OverwriteTargetRef } from '../../lib/channelPermissions'
@@ -64,7 +65,7 @@ export function OverwriteEditorScreen({ title, privateLabel, privateHint, myPerm
     return true
   })
   return (
-    <View style={styles.screen}>
+    <KeyboardScreen style={styles.screen}>
       <View style={styles.header}>
         <IconButton icon="arrow-back" label="Voltar" onPress={back} />
         <View style={styles.titles}>
@@ -101,7 +102,7 @@ export function OverwriteEditorScreen({ title, privateLabel, privateHint, myPerm
           O que você mudou aqui vai ser perdido.
         </ConfirmSheet>
       ) : null}
-    </View>
+    </KeyboardScreen>
   )
 }
 

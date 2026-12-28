@@ -9,6 +9,7 @@ export function useCollapsedCategories(serverId: string | undefined) {
     if (userId && serverId) collapsedCategoriesPref.set(userId, serverId, next)
   }
   return {
+    ids,
     isCollapsed: (id: string): boolean => ids.includes(id),
     toggle: (id: string): void => save(ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]),
     collapseAll: (all: string[]): void => save(all),

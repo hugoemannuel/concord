@@ -7,6 +7,7 @@ import type { Bot } from '../../api/bots'
 import { serverCountText } from '../../lib/listingView'
 import { useMyBotsStore } from '../../store/myBotsStore'
 import { BotHeading, BotStatusChip } from '../BotHeading'
+import { PersonalTokensSection } from '../../../apitokens/components/PersonalTokensSection'
 import { ComputerNote } from '../ComputerNote'
 import { LoadGate } from '../LoadGate'
 import { CreateBotForm } from './CreateBotForm'
@@ -41,7 +42,8 @@ export function BotsSection() {
           </>
         )}
       </LoadGate>
-      <ComputerNote>As regras do bot, criar com IA e os tokens da sua conta ficam no computador ou na web, em Configurações, Bots e API:</ComputerNote>
+      <PersonalTokensSection />
+      <ComputerNote>As regras do bot e criar com IA ficam no computador ou na web, em Configurações, Bots e API:</ComputerNote>
     </View>
   )
 }

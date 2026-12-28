@@ -1,6 +1,8 @@
-// Cópia do desktop (frontend/src/renderer/src/features/reports/lib/reportMeta.ts): mantenha os dois iguais.
+// Cópia do desktop (frontend/src/renderer/src/features/reports/lib/reportMeta.ts): mantenha os dois iguais (só o
+// selo difere: aqui é um tom do kit em vez de classes).
 import { ApiError } from '../../../shared/api/client'
-import type { ReportDestination } from '../api/reports'
+import type { Tone } from '../../team/components/kit/Blocks'
+import type { ReportDestination, ReportItem, ReportStatus } from '../api/reports'
 
 export const REPORT_MAX_DETAILS = 500
 
@@ -88,6 +90,35 @@ const subjectOf = (target: ReportModalTarget): (typeof SUBJECTS)[keyof typeof SU
 export const reportTitle = (target: ReportModalTarget): string => subjectOf(target).title
 
 export const categoriesForTarget = (target: ReportModalTarget): ReportCategoryOption[] => subjectOf(target).categories
+
+interface ReportBadge {
+  label: string
+  tone: Tone
+}
+
+const STATUS_BADGE: Record<ReportStatus, ReportBadge> = {
+  open: { label: 'Em aberto', tone: 'warning' },
+  resolved: { label: 'Resolvida', tone: 'good' },
+  dismissed: { label: 'Arquivada', tone: 'neutral' }
+}
+
+const NOTICE_BADGE: Record<NonNullable<ReportItem['notice_state']>, ReportBadge> = {
+  waiting: { label: 'Aguardando resposta', tone: 'neutral' },
+  replied: { label: 'Explicação recebida', tone: 'warning' },
+  expired: { label: 'Prazo vencido', tone: 'danger' }
+}
+
+const PUNISHMENT_BADGE: Record<NonNullable<ReportItem['punishment']>, ReportBadge> = {
+  suspensao: { label: 'Conta suspensa', tone: 'danger' },
+  banimento: { label: 'Conta banida', tone: 'danger' }
+}
+
+/** O selo da denúncia: a punição valendo, o aviso em andamento ou o status. */
+export function reportBadge(report: Pick<ReportItem, 'status' | 'notice_state' | 'punishment'>): ReportBadge {
+  if (report.punishment) return PUNISHMENT_BADGE[report.punishment]
+  if (report.status === 'open' && report.notice_state) return NOTICE_BADGE[report.notice_state]
+  return STATUS_BADGE[report.status]
+}
 
 const SENSITIVE_CATEGORIES = new Set(['explicit_avatar', 'explicit_content', 'server_icon', 'server_banner'])
 

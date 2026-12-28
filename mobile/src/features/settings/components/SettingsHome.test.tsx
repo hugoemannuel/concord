@@ -1,10 +1,15 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { Linking } from 'react-native'
 import { useAuthStore } from '../../auth/store/authStore'
+import { useAvisosStore } from '../../announcements/store/avisosStore'
 import { SettingsHome } from './SettingsHome'
 
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 jest.mock('../../auth/lib/secureTokens')
 jest.mock('../../creditos/api/creditos', () => ({ fetchCredits: jest.fn() }))
 jest.mock('../../riot/api/riot', () => ({ fetchRiotAccount: jest.fn() }))
+const mockPush = jest.fn()
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
 import { fetchCredits } from '../../creditos/api/creditos'
 import { fetchRiotAccount } from '../../riot/api/riot'
 
@@ -40,6 +45,31 @@ describe('SettingsHome', () => {
     expect(names.indexOf('Voz e áudio')).toBeLessThan(names.indexOf('Notificações'))
     await fireEvent.press(screen.getByRole('button', { name: 'Voz e áudio' }))
     expect(onOpenSection).toHaveBeenCalledWith('voice')
+  })
+
+  it('o nome no topo abre os perfis', async () => {
+    const onOpenSection = jest.fn()
+    await render(<SettingsHome {...props} onOpenSection={onOpenSection} />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Ana. Editar perfis' }))
+    expect(onOpenSection).toHaveBeenCalledWith('profiles')
+  })
+
+  it('a busca acha a seção pelo que tem dentro e diz quando não acha', async () => {
+    await render(<SettingsHome {...props} />)
+    await fireEvent.changeText(screen.getByLabelText('Buscar nas configurações'), 'microfone')
+    expect(screen.getByRole('button', { name: 'Voz e áudio' })).toBeOnTheScreen()
+    expect(screen.queryByRole('button', { name: 'Minha conta' })).toBeNull()
+    await fireEvent.changeText(screen.getByLabelText('Buscar nas configurações'), 'xyz ')
+    expect(screen.getByText('Nada encontrado para “xyz”.')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('button', { name: 'Limpar busca' }))
+    expect(screen.getByRole('button', { name: 'Minha conta' })).toBeOnTheScreen()
+  })
+
+  it('Central de Ajuda abre no navegador', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined)
+    await render(<SettingsHome {...props} />)
+    await fireEvent.press(screen.getByRole('link', { name: 'Central de Ajuda' }))
+    expect(open).toHaveBeenCalledWith('https://salinha.bhrx.com.br/ajuda/')
   })
 
   it('o voltar chama onBack', async () => {
@@ -79,5 +109,17 @@ describe('SettingsHome', () => {
     )
     await fireEvent.press(screen.getByRole('button', { name: 'Sair' }))
     await waitFor(() => expect(useAuthStore.getState().status).toBe('signedOut'))
+  })
+
+  it('a Área do time só aparece para quem é do time, e abre a área', async () => {
+    useAvisosStore.setState({ canManage: false })
+    const view = await render(<SettingsHome {...props} />)
+    expect(screen.queryByText('Área do time')).toBeNull()
+    await view.unmount()
+
+    useAvisosStore.setState({ canManage: true })
+    await render(<SettingsHome {...props} />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Área do time' }))
+    expect(mockPush).toHaveBeenCalledWith('/time')
   })
 })

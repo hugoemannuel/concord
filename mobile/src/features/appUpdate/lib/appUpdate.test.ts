@@ -8,6 +8,15 @@ describe('parseManifest', () => {
     expect(parseManifest({ versionCode: 5, apk: APK })).toEqual({ versionCode: 5, apk: APK })
   })
 
+  it('leva a versão mínima; sem ela (ou inválida), a atualização é opcional', () => {
+    expect(parseManifest({ versionCode: 5, apk: APK, minVersionCode: 4 })).toEqual({ versionCode: 5, apk: APK, minVersionCode: 4 })
+    expect(parseManifest({ versionCode: 5, apk: APK, minVersionCode: '4' })).toEqual({ versionCode: 5, apk: APK })
+  })
+
+  it('mínima maior que a publicada não vale: ninguém conseguiria sair do bloqueio', () => {
+    expect(parseManifest({ versionCode: 5, apk: APK, minVersionCode: 6 })).toEqual({ versionCode: 5, apk: APK })
+  })
+
   it('recusa o que não é um android.json válido', () => {
     expect(parseManifest('<html>')).toBeNull()
     expect(parseManifest(null)).toBeNull()
@@ -33,6 +42,13 @@ describe('decideAction', () => {
   it('"Agora não" vale para aquela versão', () => {
     expect(decideAction({ ...base, dismissedVersion: 11 })).toBe('none')
     expect(decideAction({ ...base, dismissedVersion: 10 })).toBe('offer')
+  })
+
+  it('abaixo da versão mínima, obriga: nem o "Agora não" vale', () => {
+    const required = { ...remote(11), minVersionCode: 11 }
+    expect(decideAction({ ...base, remote: required, dismissedVersion: 11 })).toBe('require')
+    expect(decideAction({ ...base, remote: required, coldStart: true })).toBe('require')
+    expect(decideAction({ ...base, remote: { ...remote(11), minVersionCode: 10 } })).toBe('offer')
   })
 
   it('sem versão nova ou sem dados, nada', () => {

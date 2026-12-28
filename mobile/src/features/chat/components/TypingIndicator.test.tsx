@@ -1,5 +1,5 @@
 import { render, screen, waitFor } from '@testing-library/react-native'
-import { AccessibilityInfo, Animated } from 'react-native'
+import { AccessibilityInfo, Animated, StyleSheet } from 'react-native'
 import { TypingIndicator } from './TypingIndicator'
 
 describe('TypingIndicator', () => {
@@ -34,6 +34,17 @@ describe('TypingIndicator', () => {
     await waitFor(() => expect(loop.stop).toHaveBeenCalled())
     // Tudo que chegou a começar antes da resposta do sistema parou, e nada recomeçou.
     expect(loop.stop).toHaveBeenCalledTimes(loop.start.mock.calls.length)
+  })
+
+  // Regressão: a linha flutuava por cima do fim da lista e cobria a última mensagem.
+  it('tem o lugar dela sempre reservado: não cobre a última mensagem nem empurra o chat ao aparecer', async () => {
+    const view = await render(<TypingIndicator names={[]} />)
+    const empty = StyleSheet.flatten(screen.getByTestId('digitando').props.style)
+    await view.rerender(<TypingIndicator names={['Ana']} />)
+    const typing = StyleSheet.flatten(screen.getByTestId('digitando').props.style)
+    expect(typing).toEqual(empty)
+    expect(typing.position).toBeUndefined()
+    expect(typing.minHeight).toBeGreaterThan(0)
   })
 
   it('ninguém digitando: nada aparece', async () => {

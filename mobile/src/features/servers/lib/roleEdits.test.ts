@@ -10,7 +10,8 @@ const role: Role = {
   permissions: 8,
   hoist: false,
   is_default: false,
-  mentionable: false
+  mentionable: false,
+  auto_assign: false
 }
 
 describe('roleDraft', () => {
@@ -22,15 +23,20 @@ describe('roleDraft', () => {
       colorSecondary: null,
       hoist: false,
       mentionable: false,
+      autoAssign: false,
       permissions: 8
     })
   })
 
   it('só o que a pessoa mexeu fica por cima; o resto acompanha o cargo', () => {
-    const draft = roleDraft({ ...role, name: 'Renomeado por outro' }, { hoist: true, mentionable: true })
+    const draft = roleDraft(
+      { ...role, name: 'Renomeado por outro' },
+      { hoist: true, mentionable: true, autoAssign: true }
+    )
     expect(draft.name).toBe('Renomeado por outro')
     expect(draft.hoist).toBe(true)
     expect(draft.mentionable).toBe(true)
+    expect(draft.autoAssign).toBe(true)
   })
 
   it('tirar a cor (null) é uma edição, diferente de não mexer', () => {
@@ -38,9 +44,10 @@ describe('roleDraft', () => {
     expect(roleDraft(role, {}).color).toBe(0x3366ff)
   })
 
-  it('cargo antigo sem o campo mentionable conta como desligado', () => {
-    const old = { ...role, mentionable: undefined }
+  it('cargo antigo sem o campo mentionable ou auto_assign conta como desligado', () => {
+    const old = { ...role, mentionable: undefined, auto_assign: undefined }
     expect(roleDraft(old, {}).mentionable).toBe(false)
+    expect(roleDraft(old, {}).autoAssign).toBe(false)
     expect(isRoleDirty(old, roleDraft(old, {}))).toBe(false)
   })
 })
@@ -59,9 +66,21 @@ describe('isRoleDirty / roleInputFor', () => {
   })
 
   it('cada campo sozinho já deixa o cargo com alteração', () => {
-    for (const edits of [{ color: 0xff0000 }, { hoist: true }, { permissions: 9 }, { mentionable: true }]) {
+    for (const edits of [
+      { color: 0xff0000 },
+      { hoist: true },
+      { permissions: 9 },
+      { mentionable: true },
+      { autoAssign: true }
+    ]) {
       expect(isRoleDirty(role, roleDraft(role, edits))).toBe(true)
     }
+  })
+
+  it('autoAssign manda auto_assign para o servidor', () => {
+    expect(roleInputFor(role, roleDraft(role, { autoAssign: true }))).toEqual({
+      auto_assign: true
+    })
   })
 
   it('cor: trocar manda a cor; tirar manda clear_color', () => {

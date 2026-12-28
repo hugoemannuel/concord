@@ -3,13 +3,17 @@ import type { Message } from '../../chat/api/messages'
 import { ConfirmSheet } from '../../../shared/ui/ConfirmSheet'
 import { previewLinks } from '../lib/previewLinks'
 import { useLinkPreviewStore } from '../store/linkPreviewStore'
+import { EmbedFailed, EmbedLoading } from './EmbedPlaceholder'
 import { LinkEmbed } from './LinkEmbed'
 
-/** Um cartão: pede a prévia ao aparecer; carregando ou sem prévia, nada aparece. */
+/** Um cartão: pede a prévia ao aparecer e guarda o lugar dela; página sem prévia não mostra nada. */
 function LinkEmbedSlot({ url, onRemove }: { url: string; onRemove?: () => void }) {
   const entry = useLinkPreviewStore((s) => s.entries[url])
+  const load = (): void => useLinkPreviewStore.getState().ensure(url)
   useEffect(() => useLinkPreviewStore.getState().ensure(url), [url])
-  if (entry?.status !== 'ready') return null
+  if (!entry || entry.status === 'loading') return <EmbedLoading />
+  if (entry.status === 'error') return <EmbedFailed onRetry={load} />
+  if (entry.status === 'none') return null
   return <LinkEmbed preview={entry.preview} onRemove={onRemove} />
 }
 

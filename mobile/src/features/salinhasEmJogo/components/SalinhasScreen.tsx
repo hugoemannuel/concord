@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
+import { usePullToRefresh } from '../../../shared/hooks/usePullToRefresh'
 import { showToast } from '../../../shared/store/toastStore'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { Button } from '../../../shared/ui/Button'
@@ -56,7 +57,8 @@ function Intro({ failed, onRetry }: { failed: boolean; onRetry: () => void }) {
 export function SalinhasScreen({ onBack, onOpenMatch }: { onBack: () => void; onOpenMatch: (id: string) => void }) {
   const [tab, setTab] = useState<MatchTab>('vagas')
   const [publishing, setPublishing] = useState(false)
-  const { list, failed, refreshing, refresh } = useSalinhasList(tab)
+  const { list, failed, refresh } = useSalinhasList(tab)
+  const refreshControl = usePullToRefresh(refresh)
   const viewer = useViewer()
   const actions = useMatchActions()
   const servers = useServersStore((s) => s.servers)
@@ -80,7 +82,7 @@ export function SalinhasScreen({ onBack, onOpenMatch }: { onBack: () => void; on
         data={list ?? []}
         keyExtractor={(m) => m.id}
         contentContainerStyle={styles.list}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.brand} colors={[colors.brand]} progressBackgroundColor={colors.bgSurface} />}
+        refreshControl={refreshControl}
         ListHeaderComponent={<Intro failed={failed} onRetry={() => void refresh()} />}
         ListEmptyComponent={failed ? undefined : <Text style={styles.empty}>{list ? EMPTY[tab] : 'Carregando…'}</Text>}
         renderItem={({ item }) => <MatchCard match={item} viewer={viewer} actions={actions} onOpen={() => onOpenMatch(item.id)} />}

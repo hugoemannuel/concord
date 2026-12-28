@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { useToastStore } from '../../../shared/store/toastStore'
 import type { Attachment } from '../api/messages'
 import { MessageAttachments } from './MessageAttachments'
 
@@ -18,6 +19,13 @@ jest.mock('expo-video', () => ({
     return <View testID={props.testID as string} accessibilityLabel={(props.player as { src: string }).src} />
   }
 }))
+const mockOpen = jest.fn().mockResolvedValue(true)
+const mockSave = jest.fn().mockResolvedValue(true)
+jest.mock('../lib/chatFiles', () => ({ attachmentFile: (a: { id: string; content_type: string }) => ({ id: a.id, mimeType: a.content_type }), openChatFile: (f: unknown) => mockOpen(f), saveChatFile: (f: unknown) => mockSave(f), shareChatFile: jest.fn(), copyChatImage: jest.fn() }))
+const mockFetchHead = jest.fn()
+jest.mock('../api/mediaFile', () => ({ fetchMediaFile: (...args: unknown[]) => mockFetchHead(...args) }))
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
+jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn().mockResolvedValue(true) }))
 jest.mock('expo-secure-store', () => ({ getItem: () => null }))
 jest.mock('expo', () => ({ useEvent: () => ({ status: mockStatus }) }))
 jest.mock('../store/mediaToken', () => ({ ensureMediaToken: jest.fn().mockResolvedValue('tk'), invalidateMediaToken: jest.fn() }))
@@ -41,6 +49,8 @@ describe('MessageAttachments', () => {
     await fireEvent(img, 'error')
     await fireEvent(await waitFor(() => screen.getByTestId('anexo-imagem')), 'error')
     expect(await screen.findByText('Não foi possível carregar a imagem.')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByText('Tentar de novo'))
+    expect(await screen.findByTestId('anexo-imagem')).toBeOnTheScreen()
   })
 
   it('vídeo: toca dentro da conversa ao tocar no botão; áudio: o tocador dentro da mensagem', async () => {
@@ -64,5 +74,31 @@ describe('MessageAttachments', () => {
     await render(<MessageAttachments attachments={[att({ id: 'v2', kind: 'video', filename: 'ruim.mp4' })]} />)
     await fireEvent.press(screen.getByRole('button', { name: 'Reproduzir ruim.mp4' }))
     expect(await screen.findByText('Não foi possível carregar o vídeo.')).toBeOnTheScreen()
+  })
+
+  it('só com um PDF: aparece o cartão com nome e tamanho, que abre e baixa', async () => {
+    await render(<MessageAttachments attachments={[att({ id: 'f1', kind: 'file', content_type: 'application/pdf', filename: 'relatorio.pdf', size_bytes: 1536 })]} />)
+    expect(screen.getByText('relatorio.pdf')).toBeOnTheScreen()
+    expect(screen.getByText('1,5 KB')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('button', { name: 'Abrir relatorio.pdf' }))
+    expect(mockOpen).toHaveBeenCalledWith(expect.objectContaining({ id: 'f1' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Baixar relatorio.pdf' }))
+    await waitFor(() => expect(useToastStore.getState().current?.text).toBe('Salvo no aparelho.'))
+  })
+
+  it('nenhum app abre o arquivo: a pessoa é avisada', async () => {
+    mockOpen.mockResolvedValueOnce(false)
+    await render(<MessageAttachments attachments={[att({ id: 'f1', kind: 'file', content_type: 'application/x-foo', filename: 'jogo.foo' })]} />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Abrir jogo.foo' }))
+    await waitFor(() => expect(useToastStore.getState().current?.text).toBe('Nenhum app do seu aparelho abre este arquivo.'))
+  })
+
+  it('arquivo de texto: mostra o começo e abre inteiro numa folha, sem sair do app', async () => {
+    mockFetchHead.mockResolvedValue({ ok: true, status: 206, text: async () => '# Notas' })
+    await render(<MessageAttachments attachments={[att({ id: 't1', kind: 'file', content_type: 'text/plain; charset=utf-8', filename: 'notas.md', size_bytes: 8 })]} />)
+    expect(await screen.findByText('# Notas')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('button', { name: 'Ler notas.md' }))
+    expect(await screen.findByRole('button', { name: 'Copiar' })).toBeOnTheScreen()
+    expect(mockOpen).not.toHaveBeenCalledWith({ id: 't1' })
   })
 })

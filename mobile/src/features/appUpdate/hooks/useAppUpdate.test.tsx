@@ -84,6 +84,19 @@ describe('useAppUpdate', () => {
     expect(downloadMock).not.toHaveBeenCalled()
   })
 
+  it('versão obrigatória: ao abrir já baixa e bloqueia; com o app aberto, bloqueia e espera o toque', async () => {
+    const required = { ...v11, minVersionCode: 11 }
+    await mountOpenApp()
+    useAppUpdateStore.setState({ lastCheckAt: hourAgo(), offer: v11 })
+    fetchMock.mockResolvedValue(required)
+    await act(async () => emit('active'))
+    expect(useAppUpdateStore.getState()).toMatchObject({ required, offer: null })
+    expect(downloadMock).not.toHaveBeenCalled()
+    await mount()
+    await act(async () => {})
+    expect(downloadMock).toHaveBeenCalledWith(required)
+  })
+
   it('"Atualizar" baixa e abre o instalador', async () => {
     const { result } = await mountOpenApp()
     useAppUpdateStore.setState({ offer: v11 })

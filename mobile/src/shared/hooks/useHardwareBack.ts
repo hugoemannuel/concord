@@ -4,7 +4,7 @@ import { BackHandler } from 'react-native'
 
 /**
  * O Voltar do Android enquanto esta tela está na frente. `onBack` devolve true quando já resolveu (a tela fica) e
- * false para deixar o app voltar como sempre. Dentro de uma folha (Modal) quem recebe o Voltar é o `onClose` dela.
+ * false para deixar o app voltar como sempre. Com uma folha aberta, quem recebe o Voltar é ela (`shared/ui/sheet`).
  */
 export function useHardwareBack(onBack: () => boolean): void {
   const focused = useIsFocused()

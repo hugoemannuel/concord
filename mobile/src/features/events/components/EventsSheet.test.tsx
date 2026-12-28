@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
+import { mockHardwareBack } from '../../../../tests/mocks/hardwareBack'
 import { fetchActivities } from '../../activity/api/activities'
 import { fetchEvents, fetchGoing, sendRsvp } from '../api/events'
 import { useEventsStore } from '../store/eventsStore'
@@ -64,12 +65,14 @@ describe('Eventos do servidor', () => {
   })
 
   it('no detalhe, o Voltar do Android volta à lista; na lista, fecha', async () => {
+    const back = mockHardwareBack()
     jest.mocked(fetchEvents).mockResolvedValue([ev()])
     await openSheet()
     await fireEvent.press(await screen.findByRole('button', { name: 'Noite do jogo' }))
-    await fireEvent(screen.getByText('Traga pipoca'), 'requestClose')
+    await back()
     expect(screen.queryByText('Traga pipoca')).toBeNull()
-    await fireEvent(screen.getByRole('button', { name: 'Noite do jogo' }), 'requestClose')
+    expect(screen.getByRole('button', { name: 'Noite do jogo' })).toBeOnTheScreen()
+    await back()
     expect(screen.queryByRole('button', { name: 'Noite do jogo' })).toBeNull()
   })
 

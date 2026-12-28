@@ -21,17 +21,17 @@ func (p *Player) ensurePreparingLocked() {
 	ctx, cancel := context.WithTimeout(p.ctx, downloadTimeout)
 	p.preparing[head.ID] = cancel
 	go func(it *Item) {
-		path, err := fetchAudio(ctx, p.deps.Source, it.Track, p.deps.CacheDir)
+		audio, err := fetchAudio(ctx, p.deps.Source, it.Track, p.deps.CacheDir)
 		var r io.ReadCloser
 		if err == nil {
-			r, err = p.deps.Prepare(p.ctx, path, it.ResumeAt)
+			r, err = p.deps.Prepare(p.ctx, audio.Path, it.ResumeAt)
 		}
 		cancel()
-		p.onPrepared(it, path, r, err)
+		p.onPrepared(it, audio, r, err)
 	}(head)
 }
 
-func (p *Player) onPrepared(it *Item, path string, r io.ReadCloser, err error) {
+func (p *Player) onPrepared(it *Item, audio Audio, r io.ReadCloser, err error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	delete(p.preparing, it.ID)
@@ -59,7 +59,8 @@ func (p *Player) onPrepared(it *Item, path string, r io.ReadCloser, err error) {
 		p.deps.Notify.PublishState(p)
 		return
 	}
-	it.AudioPath = path
+	it.AudioPath = audio.Path
+	it.Track.DurationMs = audio.DurationMs // a barra do painel anda pelo tempo da gravação
 	p.nextTag = it.ID
 	p.mixer.SetNext(it.ID, r)
 }

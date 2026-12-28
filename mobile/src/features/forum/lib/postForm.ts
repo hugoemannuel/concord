@@ -1,4 +1,5 @@
 import type { ForumSettings } from '../api/forum'
+import { needsTag } from './forumTags'
 
 export const MAX_POST_TAGS = 5
 
@@ -19,7 +20,7 @@ export function postProblem({ title, content, tagIds, attachments, uploading, fa
   if (uploading) return 'Espere os anexos terminarem de subir.'
   if (failed) return 'Tire o anexo que não subiu.'
   if (!content.trim() && attachments === 0) return 'Escreva a mensagem ou anexe um arquivo.'
-  if (settings?.require_tag && settings.tags.length > 0 && tagIds.length === 0) return 'Escolha pelo menos uma etiqueta.'
+  if (needsTag(settings) && tagIds.length === 0) return 'Escolha pelo menos uma etiqueta.'
   return null
 }
 

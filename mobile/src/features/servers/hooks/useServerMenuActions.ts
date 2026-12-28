@@ -4,7 +4,6 @@ import { useNotifySettingsStore } from '../../notifications/store/notifySettings
 import { usePublishMatchStore } from '../../salinhasEmJogo/store/publishMatchStore'
 import { useServerCardStore } from '../../serverprofile/store/serverCardStore'
 import type { Server } from '../api/servers'
-import { markServerRead } from '../lib/markServerRead'
 import type { SERVER_MENU_LOOK } from '../lib/serverMenuLook'
 import { useChannelEditorStore } from '../store/channelEditorStore'
 import { useSelectedServerStore } from '../store/selectedServerStore'
@@ -28,7 +27,6 @@ export function useServerMenuActions(server: Server, onPanel: (panel: ServerMenu
     })
   const panel = (next: ServerMenuPanel) => () => onPanel(next)
   return {
-    markRead: and(() => markServerRead(id)),
     invite: panel('invite'),
     publishMatch: and(() => usePublishMatchStore.getState().open(id)),
     notifications: and(() => useNotifySettingsStore.getState().openModal({ serverId: id, name })),

@@ -33,6 +33,20 @@ describe('PrivacySection', () => {
     await waitFor(() => expect(screen.getByLabelText('Permitir DMs de membros de servidores').props.value).toBe(true))
   })
 
+  it('não carregou: diz e deixa tentar de novo, sem girar para sempre', async () => {
+    jest.mocked(getPrivacy).mockRejectedValueOnce(new Error('sem rede'))
+    await render(<PrivacySection />)
+    expect(await screen.findByText('Não foi possível carregar a privacidade.')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('button', { name: 'Tentar de novo' }))
+    expect(await screen.findByRole('radio', { name: 'Ninguém' })).toBeOnTheScreen()
+    expect(getPrivacy).toHaveBeenCalledTimes(2)
+  })
+
+  it('conta o que as estatísticas das calls mandam (o mesmo texto do desktop)', async () => {
+    await render(<PrivacySection />)
+    expect(await screen.findByText('Estatísticas das calls e lives')).toBeOnTheScreen()
+  })
+
   it('bloqueados: conta e abre a aba', async () => {
     await render(<PrivacySection />)
     expect(await screen.findByText('1 usuário bloqueado.')).toBeOnTheScreen()

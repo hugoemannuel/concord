@@ -8,6 +8,8 @@ interface PermissionSwitchesProps {
   onChange: (next: number) => void
   /** Pode ligar/desligar esse bit? Quem não tem uma permissão não a dá a outros. */
   canToggle: (bit: number) => boolean
+  /** Motivo visível quando o switch Administrador está bloqueado (ex.: atribuição automática). */
+  adminBlockedReason?: string
   groups?: PermissionGroup[]
 }
 
@@ -22,9 +24,17 @@ export function computeItemState(
   isCurrentAdmin: boolean,
   isAdminActive: boolean,
   currentValue: number,
-  canToggle: (bit: number) => boolean
+  canToggle: (bit: number) => boolean,
+  adminBlockedReason?: string
 ): ItemState {
   if (isCurrentAdmin) {
+    if (adminBlockedReason) {
+      return {
+        allowed: false,
+        checked: isAdminActive,
+        title: adminBlockedReason
+      }
+    }
     const allowed = canToggle(bit)
     return {
       allowed,
@@ -63,6 +73,7 @@ function PermissionSwitches({
   value,
   onChange,
   canToggle,
+  adminBlockedReason,
   groups = PERMISSION_GROUPS
 }: PermissionSwitchesProps): React.JSX.Element {
   const isAdminActive = has(value, Perm.ADMINISTRATOR)
@@ -81,7 +92,8 @@ function PermissionSwitches({
                 isCurrentAdmin,
                 isAdminActive,
                 value,
-                canToggle
+                canToggle,
+                adminBlockedReason
               )
 
               return (
@@ -95,6 +107,11 @@ function PermissionSwitches({
                   <div className="min-w-0">
                     <p className="text-ds-sm font-semibold text-strong">{p.label}</p>
                     <p className="text-ds-xs leading-snug text-muted">{p.description}</p>
+                    {isCurrentAdmin && adminBlockedReason && (
+                      <p className="mt-1 text-ds-xs leading-snug text-muted">
+                        {adminBlockedReason}
+                      </p>
+                    )}
                   </div>
                   <Switch
                     checked={checked}

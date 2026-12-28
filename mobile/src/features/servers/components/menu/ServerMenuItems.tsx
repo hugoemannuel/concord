@@ -10,6 +10,7 @@ import { useServerMenuContext } from '../../hooks/useServerMenuContext'
 import { insideMenuGroups, railMenuGroups, type ServerMenuItem } from '../../lib/serverMenu'
 import { SERVER_MENU_LOOK } from '../../lib/serverMenuLook'
 import { HideMutedItem } from './HideMutedItem'
+import { MarkServerReadItem } from './MarkReadItems'
 import { MuteItem } from './MuteItem'
 
 interface ServerMenuItemsProps {
@@ -26,6 +27,7 @@ export function ServerMenuItems({ server, moveItems, onPanel, onClose }: ServerM
   const actions = useServerMenuActions(server, onPanel, onClose)
   const draw = (item: ServerMenuItem): ReactNode => {
     if (item === 'moveTo') return <Fragment key={item}>{moveItems}</Fragment>
+    if (item === 'markRead') return <MarkServerReadItem key={item} serverId={server.id} onDone={onClose} />
     if (item === 'hideMuted') return <HideMutedItem key={item} serverId={server.id} />
     if (item === 'mute') return <MuteItem key={item} serverId={server.id} onPick={() => onPanel('mute')} onClose={onClose} />
     return <MenuItem key={item} {...SERVER_MENU_LOOK[item]} onPress={actions[item]} />

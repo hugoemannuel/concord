@@ -35,6 +35,14 @@ beforeEach(() => {
 })
 
 describe('MembersSection', () => {
+  // Regressão: a seção desenhava todos os membros, com os botões de cada um, de uma vez.
+  it('servidor grande: só desenha o que aparece', async () => {
+    useServerMembersStore.setState({ byServer: { s1: Array.from({ length: 300 }, (_, i) => ({ user_id: `m${i}`, username: `m${i}`, display_name: `Pessoa ${i}` })) } })
+    await render(<MembersSection serverId="s1" access={accessFor('mod')} />)
+    expect(screen.getByText('Membros — 300')).toBeOnTheScreen()
+    expect(screen.getAllByText(/^Pessoa/).length).toBeLessThan(60)
+  })
+
   it('moderador: age em quem está abaixo; no dono, nada', async () => {
     await render(<MembersSection serverId="s1" access={accessFor('mod')} />)
     expect(screen.getByText('Membros — 3')).toBeOnTheScreen()

@@ -2,10 +2,13 @@ import { useEffect } from 'react'
 import { useAgeGateStore } from '../../agegate/store/ageGateStore'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useBoasVindasStore } from '../../boasvindas/store/boasVindasStore'
+import { useVoiceChannelsStore } from '../../call/store/voiceChannelsStore'
 import { useActiveRoomStore } from '../../chat/store/activeRoomStore'
 import { useConversationsStore } from '../../chat/store/conversationsStore'
+import { useSeenUntilStore } from '../../chat/store/seenUntilStore'
 import { useUnreadStore } from '../../chat/store/unreadStore'
 import { resetEventAccessStore } from '../../events/store/eventAccessStore'
+import { usePostDraftStore } from '../../forum/store/postDraftStore'
 import { useFriendsStore } from '../../friends/store/friendsStore'
 import { usePresenceStore } from '../../friends/store/presenceStore'
 import { usePendingCountsStore } from '../../joinrequests/store/pendingCountsStore'
@@ -56,6 +59,8 @@ export function useResetOnSignOut(): void {
     usePresenceStore.getState().reset()
     useFriendsStore.getState().reset()
     useUnreadStore.getState().reset()
+    useVoiceChannelsStore.getState().reset()
+    useSeenUntilStore.getState().reset()
     useProfileCardStore.getState().reset()
     useLevelStore.getState().reset()
     useBadgeStore.getState().reset()
@@ -67,6 +72,7 @@ export function useResetOnSignOut(): void {
     useSearchStore.getState().clearJump()
     useActiveRoomStore.getState().reset()
     useTopicsStore.getState().reset()
-    useSelectedServerStore.getState().select(null)
+    usePostDraftStore.getState().reset()
+    useSelectedServerStore.getState().reset()
   }, [signedOut])
 }

@@ -23,6 +23,8 @@ export interface RoleInput {
   hoist?: boolean
   /** Qualquer pessoa pode mencionar o cargo no chat. */
   mentionable?: boolean
+  /** Novos membros recebem este cargo ao entrar. */
+  auto_assign?: boolean
   permissions?: number
 }
 

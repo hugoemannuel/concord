@@ -8,8 +8,7 @@ interface ServerMenuLook {
 }
 
 /** Texto, ícone e cor de cada item (os dois menus do servidor usam esta tabela; os textos são os do desktop). */
-export const SERVER_MENU_LOOK: Record<Exclude<ServerMenuItem, 'mute' | 'hideMuted' | 'moveTo'>, ServerMenuLook> = {
-  markRead: { label: 'Marcar como lido', icon: 'checkmark' },
+export const SERVER_MENU_LOOK: Record<Exclude<ServerMenuItem, 'markRead' | 'mute' | 'hideMuted' | 'moveTo'>, ServerMenuLook> = {
   invite: { label: 'Convidar pessoas', icon: 'person-add-outline', tone: 'brand' },
   publishMatch: { label: 'Publicar partida', icon: 'game-controller-outline' },
   notifications: { label: 'Notificações do servidor', icon: 'notifications-outline' },

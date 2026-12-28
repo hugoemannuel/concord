@@ -12,9 +12,17 @@ export function computeItemState(
   isCurrentAdmin: boolean,
   isAdminActive: boolean,
   currentValue: number,
-  canToggle: (bit: number) => boolean
+  canToggle: (bit: number) => boolean,
+  adminBlockedReason?: string
 ): ItemState {
   if (isCurrentAdmin) {
+    if (adminBlockedReason) {
+      return {
+        allowed: false,
+        checked: isAdminActive,
+        title: adminBlockedReason
+      }
+    }
     const allowed = canToggle(bit)
     return {
       allowed,

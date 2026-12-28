@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { Text } from 'react-native'
+import { mockHardwareBack } from '../../../../../tests/mocks/hardwareBack'
 import { useToastStore } from '../../../../shared/store/toastStore'
 import { useAuthStore } from '../../../auth/store/authStore'
 import { callController } from '../../../call/lib/callRuntime'
@@ -79,9 +80,11 @@ describe('menu do ícone do servidor', () => {
   })
 
   it('Voltar nas durações leva de volta ao menu', async () => {
+    const back = mockHardwareBack()
     await open()
     await press('Silenciar servidor')
-    await fireEvent(screen.getByText('Por 1 hora'), 'requestClose')
+    expect(screen.getByText('Por 1 hora')).toBeOnTheScreen()
+    await back()
     expect(screen.getByRole('menuitem', { name: 'Marcar como lido' })).toBeOnTheScreen()
   })
 

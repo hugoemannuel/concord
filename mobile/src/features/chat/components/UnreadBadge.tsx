@@ -4,19 +4,21 @@ import { badgeText, unreadLabel } from '../lib/unreadCounts'
 
 interface UnreadBadgeProps {
   count: number
+  /** O que o leitor de tela diz ("2 menções"); sem ele, as não lidas. */
+  label?: string
 }
 
-/** Selo vermelho com o número de mensagens não lidas (DMs); sem não lidas não aparece. */
-export function UnreadBadge({ count }: UnreadBadgeProps) {
+/** Selo vermelho com o número de mensagens não lidas ou de menções; zerado não aparece. */
+export function UnreadBadge({ count, label = unreadLabel(count) }: UnreadBadgeProps) {
   if (count <= 0) return null
   return (
-    <View accessible accessibilityLabel={unreadLabel(count)} style={styles.badge}>
+    <View accessible accessibilityLabel={label} style={styles.badge}>
       <Text style={styles.text}>{badgeText(count)}</Text>
     </View>
   )
 }
 
-/** Ponto branco de "tem não lida" (servidor e canal: o backend não guarda a contagem). */
+/** Ponto branco de "tem não lida". */
 export function UnreadDot() {
   return <View accessible accessibilityLabel="Mensagens não lidas" style={styles.dot} />
 }

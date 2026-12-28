@@ -12,6 +12,7 @@ import { makePrimary, syncWithCategory } from '../../lib/channelActions'
 import { channelMenuItems, hasChannelMenu, type ChannelMenuItem } from '../../lib/channelMenu'
 import { channelTitle } from '../../lib/channelNames'
 import { useChannelEditorStore } from '../../store/channelEditorStore'
+import { MarkChannelReadItem, useChannelNews } from '../menu/MarkReadItems'
 import { ChannelCategoryField, ChannelMoveItems, OrganizeItem } from './MoveItems'
 
 const LOOK = {
@@ -66,12 +67,13 @@ function SyncItem({ serverId, channel, canSync }: { serverId: string; channel: C
   )
 }
 
-/** Segurar um canal na lista: o ChannelMenu do desktop. Sem nada para oferecer (voz de quem só entra), não abre. */
+/** Segurar um canal na lista: o ChannelMenu do desktop. Sem nada para oferecer (voz de quem só entra, sem mensagem nova), não abre. */
 export function ChannelMenuSheet({ serverId, channel }: { serverId: string; channel: Channel }) {
   const close = useChannelEditorStore((s) => s.close)
   const context = useChannelMenuContext(serverId, channel)
   const actions = useChannelMenuActions(serverId, channel)
-  const empty = !hasChannelMenu(context)
+  const hasNews = useChannelNews(channel.id)
+  const empty = !hasChannelMenu(context) && !hasNews
   useEffect(() => {
     if (empty) close()
   }, [empty, close])
@@ -81,6 +83,7 @@ export function ChannelMenuSheet({ serverId, channel }: { serverId: string; chan
   return (
     <ModalSheet title={channelTitle(channel)} onClose={close}>
       <MenuList>
+        <MarkChannelReadItem channelId={channel.id} serverId={serverId} onDone={close} />
         {draw(items.filter((item) => BEFORE_MOVES.includes(item)))}
         {context.canManageChannels ? <ChannelMoveItems serverId={serverId} channelId={channel.id} /> : null}
         {context.canManageChannels ? <OrganizeItem serverId={serverId} /> : null}

@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { useFriendsStore } from '../../friends/store/friendsStore'
 import { useFriendNicknameStore } from '../../personalNotes/store/friendNicknameStore'
 import type { Message } from '../api/messages'
 import type { GroupedMessage } from '../lib/messageGroups'
@@ -208,5 +209,56 @@ describe('MessageItem: moldura (#482)', () => {
     const topic = { id: 't1', name: 'Raid', message_count: 2, last_activity_at: new Date().toISOString(), archived: false, locked: false }
     await render(<MessageItem item={item({}, message({ topic }))} timeZone="UTC" />)
     expect(screen.getByRole('button', { name: 'Tópico Raid, 2 mensagens · agora' })).toBeOnTheScreen()
+  })
+
+  const serverInfo = { labels: {}, roleColors: {}, mentionsMe: () => false, nicknames: { u1: 'Aninha' }, serverId: 's1', serverName: 'Clube' }
+  const inServer = (msg: Message, over: Partial<GroupedMessage> = {}, onOpenProfile?: (id: string) => void) => (
+    <MessageTextContext.Provider value={serverInfo}>
+      <MessageItem item={item(over, msg)} timeZone="UTC" onOpenProfile={onOpenProfile} />
+    </MessageTextContext.Provider>
+  )
+
+  it('em canal, o autor aparece com o apelido do servidor; o webhook, com o nome dele', async () => {
+    const view = await render(inServer(message({ channel_id: 'c1' })))
+    expect(screen.getByText('Aninha')).toBeOnTheScreen()
+    expect(screen.queryByText('Ana Mobile')).toBeNull()
+    await view.rerender(inServer(message({ channel_id: 'c1', webhook_id: 'w1' })))
+    expect(screen.getByText('Ana Mobile')).toBeOnTheScreen()
+  })
+
+  it('primeira do dia mandada pelo Maestro: o separador continua', async () => {
+    await render(<MessageItem item={item({ dayLabel: '2026-10-28' }, message({ system_kind: 'maestro', content: 'Tocando agora' }))} timeZone="UTC" />)
+    expect(screen.getByText('28 de outubro de 2026')).toBeOnTheScreen()
+  })
+
+  it('mensagem do próprio servidor sai com o nome dele, não de quem responde por ele', async () => {
+    await render(inServer(message({ system_kind: 'birthday', content: 'O servidor Clube deseja feliz aniversário!' })))
+    expect(screen.getByText('Clube')).toBeOnTheScreen()
+    expect(screen.getByText('Servidor')).toBeOnTheScreen()
+    expect(screen.getByText('O servidor Clube')).toBeOnTheScreen()
+    expect(screen.queryByText('Aninha')).toBeNull()
+  })
+
+  it('de quem bloqueei: escondida até tocar em Mostrar, e aí com o nome', async () => {
+    useFriendsStore.setState({ blocked: [{ id: 'u1', username: 'ana', display_name: 'Ana Mobile' }] })
+    await render(<MessageItem item={item({ showHeader: false })} timeZone="UTC" />)
+    expect(screen.queryByText('olá, pessoal')).toBeNull()
+    await fireEvent.press(screen.getByRole('button', { name: 'Mostrar mensagem bloqueada' }))
+    expect(screen.getByText('olá, pessoal')).toBeOnTheScreen()
+    expect(screen.getByText('Ana Mobile')).toBeOnTheScreen()
+    await act(async () => useFriendsStore.setState({ blocked: [] }))
+  })
+
+  it('fixada leva o selo, também no meio de um bloco', async () => {
+    const pinned = message({ pinned_at: '2026-10-28T10:00:00Z' })
+    const view = await render(<MessageItem item={item({}, pinned)} timeZone="UTC" />)
+    expect(screen.getByLabelText('Mensagem fixada')).toBeOnTheScreen()
+    await view.rerender(<MessageItem item={item({ showHeader: false }, pinned)} timeZone="UTC" />)
+    expect(screen.getByLabelText('Mensagem fixada')).toBeOnTheScreen()
+  })
+
+  it('figurinha apagada: avisa no lugar dela', async () => {
+    await render(<MessageItem item={item({}, message({ content: '', sticker_id: 's1' }))} timeZone="UTC" />)
+    expect(screen.getByText('Figurinha indisponível')).toBeOnTheScreen()
   })
 })

@@ -66,8 +66,10 @@ export function LineChart({ title, unit, times, pointLabel, series }: LineChartP
         </Canvas>
       </Pressable>
       <View style={styles.range} importantForAccessibility="no-hide-descendants">
-        <Text style={styles.edge}>{pointLabel(times[0])}</Text>
-        <Text style={styles.edge}>{pointLabel(times[times.length - 1])}</Text>
+        <Text maxFontSizeMultiplier={1.5} style={styles.edge}>
+          {pointLabel(times[0])}
+        </Text>
+        <Text maxFontSizeMultiplier={1.5} style={styles.edge}>{pointLabel(times[times.length - 1])}</Text>
       </View>
       <Legend series={series} index={point} unit={unit} />
     </ChartFrame>

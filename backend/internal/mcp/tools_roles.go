@@ -15,6 +15,7 @@ var roleID = id("role_id", "").must()
 var roleLook = []param{
 	text("color", "#rrggbb."), text("color_secondary", "Segunda cor, com style gradient."), oneOf("style", "", "solid", "gradient", "holographic"),
 	flag("hoist", "Mostra separado na lista de membros."), flag("mentionable", "Qualquer um pode mencionar."),
+	flag("auto_assign", "Atribui automaticamente a novos membros (só Administrador)."),
 }
 
 var roleTools = []tool{
@@ -34,7 +35,7 @@ var roleTools = []tool{
 
 // look traduz a aparência do cargo para o que a API espera.
 func look(a args) (map[string]any, error) {
-	body := a.only("name", "hoist", "mentionable")
+	body := a.only("name", "hoist", "mentionable", "auto_assign")
 	for _, field := range []string{"color", "color_secondary"} {
 		if !a.has(field) {
 			continue

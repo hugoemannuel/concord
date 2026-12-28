@@ -8,6 +8,7 @@ import { useScreenTaken } from '../hooks/useScreenTaken'
 import { announcesRetro, useRetrospectivaStore } from '../../retrospectiva/store/retrospectivaStore'
 import { avisoSeenId, nextAviso } from '../lib/avisos'
 import { canShowAnnouncement } from '../lib/canShowAnnouncement'
+import { NameVoteFirstTime } from '../../namevote/components/NameVoteHost'
 import { nextAnnouncement } from '../lib/nextAnnouncement'
 import { ANNOUNCEMENTS } from '../lib/registry'
 import { markAnnouncementSeen, readSeenAnnouncements } from '../lib/seenAnnouncements'
@@ -61,7 +62,7 @@ export function AnnouncementHost() {
   // A sessão abre antes de a conta chegar (/users/me): até lá não dá para saber o que é novidade para a pessoa.
   if (!account) return null
   const announcement = nextAnnouncement(ANNOUNCEMENTS, seen, { retrospectivaOpen, accountCreatedAt: account.created_at })
-  if (!announcement) return null
+  if (!announcement) return typing ? null : <NameVoteFirstTime seen={seen} />
   const { Content } = announcement
   return <Content {...handlers(announcement.id)} />
 }

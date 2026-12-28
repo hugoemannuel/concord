@@ -23,3 +23,8 @@ export function removeMessage(current: Message[], id: string): Message[] {
 export function oldestId(current: Message[]): string | undefined {
   return current[current.length - 1]?.id
 }
+
+/** Cursor `after` da página seguinte: a mais nova já carregada. */
+export function newestId(current: Message[]): string | undefined {
+  return current[0]?.id
+}
