@@ -41,6 +41,7 @@ import { startRenderTelemetry } from './features/apm/lib/renderTelemetryStart'
 import { startUsage } from './features/usage/lib/usageStart'
 import { IS_WEB } from './shared/lib/config'
 import { keepNativeFieldMenu } from './shared/lib/nativeFieldMenu'
+import { ignoreAnimationLoops } from './shared/lib/quietAnimations'
 
 // Relatório de erros (docs/adr/0068): primeiro, para pegar os erros dos outros start*.
 startErrorReports()
@@ -143,6 +144,7 @@ if (import.meta.env.DEV) {
     useBoostStore.getState().previewBoost(useCallStore.getState().callId ?? PREVIEW_BOOST_CALL_ID, percent)
 }
 
+ignoreAnimationLoops(Element.prototype)
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AppErrorBoundary>
