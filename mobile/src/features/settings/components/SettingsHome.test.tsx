@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { useAuthStore } from '../../auth/store/authStore'
+import { creditsView } from '../../creditos/components/creditosFixtures'
+import { useCreditosStore } from '../../creditos/store/creditosStore'
 import { SettingsHome } from './SettingsHome'
 
 jest.mock('../../auth/lib/secureTokens')
@@ -14,7 +16,8 @@ const props = { onBack: () => {}, onOpenSection: () => {} }
 describe('SettingsHome', () => {
   beforeEach(() => {
     useAuthStore.setState({ ...useAuthStore.getInitialState(), status: 'signedIn', accessToken: 'a', refreshToken: 'r', user })
-    jest.mocked(fetchCredits).mockResolvedValue({ enabled: false, balance_cents: 0, entries: [] })
+    useCreditosStore.getState().reset()
+    jest.mocked(fetchCredits).mockResolvedValue(creditsView({ enabled: false, balance_cents: 0 }))
     jest.mocked(fetchRiotAccount).mockResolvedValue({ enabled: false, linked: false, riot_id: '', platform: '', platforms: [] })
   })
 

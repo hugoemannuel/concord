@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AgendaSync } from '../../src/features/agenda/components/AgendaSync'
 import { AnnouncementHost } from '../../src/features/announcements/components/AnnouncementHost'
 import { ApoioGate } from '../../src/features/apoio/components/ApoioGate'
+import { CreditosGate } from '../../src/features/creditos/components/CreditosGate'
 import { AppUpdateBanner } from '../../src/features/appUpdate/components/AppUpdateBanner'
 import { BotsHost } from '../../src/features/botMessages/components/BotsHost'
 import { BoasVindasHost } from '../../src/features/boasvindas/components/BoasVindasHost'
@@ -44,6 +45,8 @@ export default function AppLayout() {
       <BadgesModal />
       {/* Campanha de apoio por Pix (coração dourado no trilho). */}
       <ApoioGate />
+      {/* Saldo de pontos em tempo real e "Você ganhou um presente!". */}
+      <CreditosGate />
       {/* Novidades que abrem uma vez por aparelho (ADR 0092). */}
       <AnnouncementHost />
       {/* O dia de Natal e a virada do ano, em tela cheia, uma vez por conta (ADR 0123). */}
