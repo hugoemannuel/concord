@@ -1,9 +1,11 @@
+import { router } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { Button } from '../../../shared/ui/Button'
 import type { ReportItem, ReportStatus } from '../api/reports'
 import { canDeleteReportedMessage, deleteReportedMessage, resolveServerReportAction } from '../lib/reportActions'
+import { openReportedMessage } from '../lib/openReportedMessage'
 import { useServerReportsStore } from '../store/serverReportsStore'
 import { ReportEvidenceCard } from './ReportEvidenceCard'
 
@@ -21,6 +23,7 @@ function ReportsBody({
   busyId,
   onRetry,
   onResolve,
+  onJump,
   onDelete
 }: {
   failed: boolean
@@ -30,6 +33,7 @@ function ReportsBody({
   busyId: string | null
   onRetry: () => void
   onResolve: (id: string, action: 'resolved' | 'dismissed', note: string) => Promise<void>
+  onJump: (rep: ReportItem) => void
   onDelete: (rep: ReportItem) => Promise<void>
 }) {
   if (failed) {
@@ -58,6 +62,7 @@ function ReportsBody({
           report={rep}
           busy={busyId === rep.id}
           onResolve={(action, note) => onResolve(rep.id, action, note)}
+          onJumpToMessage={rep.channel_id ? () => onJump(rep) : undefined}
           onDeleteMessage={canDeleteReportedMessage(rep) ? () => void onDelete(rep) : undefined}
         />
       ))}
@@ -124,6 +129,7 @@ export function ServerReportsSection({ serverId }: { serverId: string }) {
         busyId={busyId}
         onRetry={() => setAttempt((n) => n + 1)}
         onResolve={handleResolve}
+        onJump={(rep) => void openReportedMessage(rep, serverId, router.push)}
         onDelete={handleDelete}
       />
     </View>

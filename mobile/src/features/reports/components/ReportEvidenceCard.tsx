@@ -170,11 +170,12 @@ export interface ReportEvidenceCardProps {
   report: ReportItem
   busy?: boolean
   onResolve: (action: 'resolved' | 'dismissed', note: string) => Promise<void>
+  onJumpToMessage?: () => void
   onDeleteMessage?: () => void
 }
 
 /** Cartão com snapshot da evidência (imagem ocultável se sensível, links não clicáveis e controles de resolução). */
-export function ReportEvidenceCard({ report, busy = false, onResolve, onDeleteMessage }: ReportEvidenceCardProps) {
+export function ReportEvidenceCard({ report, busy = false, onResolve, onJumpToMessage, onDeleteMessage }: ReportEvidenceCardProps) {
   const sensitive = isSensitiveCategory(report.category)
   return (
     <View style={styles.card}>
@@ -190,6 +191,7 @@ export function ReportEvidenceCard({ report, busy = false, onResolve, onDeleteMe
       {report.evidence_snapshot.profile ? (
         <ProfileEvidence profile={report.evidence_snapshot.profile} sensitive={sensitive} />
       ) : null}
+      {onJumpToMessage ? <Button title="Ir para mensagem" variant="secondary" onPress={onJumpToMessage} /> : null}
       {onDeleteMessage ? (
         <Button title="Excluir mensagem" variant="danger" disabled={busy} onPress={onDeleteMessage} />
       ) : null}
