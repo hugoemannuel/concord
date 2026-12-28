@@ -1,10 +1,10 @@
 import { act, renderHook } from '@testing-library/react-native'
-import { useRefreshControl } from './useRefreshControl'
+import { usePullToRefresh } from './usePullToRefresh'
 
-describe('useRefreshControl', () => {
+describe('usePullToRefresh', () => {
   it('gira enquanto atualiza e para mesmo se der erro', async () => {
     let fail: (err: Error) => void = () => {}
-    const { result } = await renderHook(() => useRefreshControl(() => new Promise((_, reject) => (fail = reject))))
+    const { result } = await renderHook(() => usePullToRefresh(() => new Promise((_, reject) => (fail = reject))))
     await act(async () => result.current.props.onRefresh?.())
     expect(result.current.props.refreshing).toBe(true)
     await act(async () => fail(new Error('rede')))

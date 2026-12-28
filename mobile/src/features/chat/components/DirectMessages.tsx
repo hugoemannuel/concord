@@ -1,29 +1,23 @@
 import { useEffect, useState } from 'react'
-import { FlatList, StyleSheet, Text, View } from 'react-native'
-import { onRealtimeReconnect } from '../../../shared/api/realtime'
-import { onWsEvent } from '../../../shared/api/ws'
+import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native'
+import { usePullToRefresh } from '../../../shared/hooks/usePullToRefresh'
+import { useStableCallback } from '../../../shared/hooks/useStableCallback'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { useAuthStore } from '../../auth/store/authStore'
+import { friendRequestsLabel } from '../../friends/lib/friendLists'
 import { useFriendsStore } from '../../friends/store/friendsStore'
 import { usePresenceStore } from '../../friends/store/presenceStore'
-import { groupCallSubtitle } from '../../call/lib/groupCalls'
-import { useGroupCallStore } from '../../call/store/groupCallStore'
 import { useActivities } from '../../activity/hooks/useActivities'
 import { getOrCreateConversationWith, type ConversationPerson, type ConversationSummary } from '../api/conversations'
-import {
-  conversationSubtitle,
-  conversationTitle,
-  filterConversations,
-  friendsWithoutConversation,
-  peerIds
-} from '../lib/conversationList'
+import { filterConversations, friendsWithoutConversation, peerIds } from '../lib/conversationList'
 import { useConversationsStore } from '../store/conversationsStore'
 import { friendName } from '../../personalNotes/lib/friendNames'
 import { useFriendNicknameStore } from '../../personalNotes/store/friendNicknameStore'
 import { ConversationMenuSheet } from './ConversationMenuSheet'
 import { ConversationRow } from './ConversationRow'
+import { DmRow } from './DmRow'
 import { DmSearch } from './DmSearch'
 import { AgendaRow } from '../../agenda/components/AgendaRow'
 import { SalinhasRow } from '../../salinhasEmJogo/components/SalinhasRow'
@@ -48,11 +42,8 @@ export function DirectMessages({ onOpenConversation, onOpenFriends }: DirectMess
   const friends = useConversationsStore((s) => s.friends)
   const load = useConversationsStore((s) => s.load)
   const loadFriends = useConversationsStore((s) => s.loadFriends)
-  const statuses = usePresenceStore((s) => s.statuses)
   const loadPresence = usePresenceStore((s) => s.load)
-  const applyPresence = usePresenceStore((s) => s.apply)
   const nicknames = useFriendNicknameStore((s) => s.nicknames)
-  const groupCalls = useGroupCallStore((s) => s.calls)
   /** Pedidos de amizade que esperam a minha resposta. */
   const requests = useFriendsStore((s) => s.pending.filter((p) => p.direction === 'incoming').length)
   const [query, setQuery] = useState('')
@@ -60,9 +51,9 @@ export function DirectMessages({ onOpenConversation, onOpenFriends }: DirectMess
   const [menu, setMenu] = useState<{ conversation: ConversationSummary; title: string } | null>(null)
   const [openFailed, setOpenFailed] = useState(false)
 
+  // Quem lê ao entrar na conta e ao reconectar é o useUnreadLive; aqui, só se ele ainda não leu.
   useEffect(() => {
-    void load()
-    return onRealtimeReconnect(() => void load())
+    if (useConversationsStore.getState().status === 'idle') void load()
   }, [load])
 
   const peers = peerIds(conversations).join(',')
@@ -71,21 +62,16 @@ export function DirectMessages({ onOpenConversation, onOpenFriends }: DirectMess
     if (peers) void loadPresence(peers.split(','))
   }, [peers, loadPresence])
 
-  useEffect(
-    () =>
-      onWsEvent((event) => {
-        const payload = event.payload as { user_id?: string; status?: unknown; online?: unknown } | null
-        if (event.type === 'presence:update' && payload) applyPresence(payload)
-      }),
-    [applyPresence]
-  )
-
   useEffect(() => {
     if (query.trim()) void loadFriends()
   }, [query, loadFriends])
 
   const visible = filterConversations(conversations, query, nicknames)
   const offered = friendsWithoutConversation(friends, conversations, query, nicknames)
+
+  const openConversation = useStableCallback((c: ConversationSummary, title: string) => onOpenConversation({ id: c.id, title, type: c.type }))
+  const openMenu = useStableCallback((conversation: ConversationSummary, title: string) => setMenu({ conversation, title }))
+  const refreshControl = usePullToRefresh(() => Promise.all([load(), useFriendsStore.getState().load(), loadPresence(peers.split(',').filter(Boolean))]))
 
   async function openFriend(friend: ConversationPerson): Promise<void> {
     setOpenFailed(false)
@@ -106,6 +92,7 @@ export function DirectMessages({ onOpenConversation, onOpenFriends }: DirectMess
     )
   }
 
+  const loading = conversations.length === 0 && (status === 'idle' || status === 'loading')
   const empty = status === 'ready' && conversations.length === 0 && !query.trim()
   const nothingFound = !!query.trim() && visible.length === 0 && offered.length === 0
 
@@ -116,37 +103,23 @@ export function DirectMessages({ onOpenConversation, onOpenFriends }: DirectMess
         data={visible}
         keyExtractor={(c) => c.id}
         keyboardShouldPersistTaps="handled"
+        refreshControl={refreshControl}
         ListHeaderComponent={
           <View>
             <DmSearch value={query} onChangeText={setQuery} />
-            <ConversationRow title="Amigos" icon="people" unread={requests} onPress={onOpenFriends} />
+            <ConversationRow title="Amigos" icon="people" unread={requests} unreadText={friendRequestsLabel(requests)} onPress={onOpenFriends} />
             <AgendaRow />
             <SalinhasRow />
             <View style={styles.sectionRow}>
               <Text style={styles.section}>Mensagens diretas</Text>
               <CreateGroupButton myId={myId} onOpenConversation={onOpenConversation} />
             </View>
+            {loading ? <ActivityIndicator accessibilityLabel="Carregando" color={colors.textMuted} style={styles.loading} /> : null}
             {empty ? <Text style={styles.note}>Você ainda não tem conversas.</Text> : null}
             {nothingFound ? <Text style={styles.note}>Nada encontrado.</Text> : null}
           </View>
         }
-        renderItem={({ item }) => {
-          const title = conversationTitle(item, myId, nicknames)
-          return (
-            <ConversationRow
-              title={title}
-              subtitle={groupCallSubtitle(groupCalls[item.id]) ?? conversationSubtitle(item)}
-              avatarUri={item.type === 'group' ? item.icon_url : item.other_user?.avatar_url}
-              decorationUrl={item.type === 'dm' ? item.other_user?.avatar_decoration_url : null}
-              nameplateUrl={item.type === 'dm' ? item.other_user?.nameplate_url : null}
-              activityUserId={item.type === 'dm' ? item.other_user?.id : undefined}
-              presence={item.type === 'dm' && item.other_user ? (statuses[item.other_user.id] ?? 'offline') : 'none'}
-              unread={item.unread_count}
-              onPress={() => onOpenConversation({ id: item.id, title, type: item.type })}
-              onLongPress={() => setMenu({ conversation: item, title })}
-            />
-          )
-        }}
+        renderItem={({ item }) => <DmRow conversation={item} onOpen={openConversation} onMenu={openMenu} />}
         ListFooterComponent={
           offered.length > 0 || openFailed ? (
             <View>
@@ -175,5 +148,6 @@ const styles = StyleSheet.create({
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl, backgroundColor: colors.bgPrimary },
   sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: spacing.xs },
   section: { color: colors.textMuted, fontSize: fontSize.xs, fontWeight: '700', paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  loading: { paddingVertical: spacing.xl },
   note: { color: colors.textMuted, fontSize: fontSize.sm, padding: spacing.md }
 })

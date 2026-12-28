@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { memo, useMemo } from 'react'
 import { ActivityIndicator, Pressable, SectionList, StyleSheet, Text, View } from 'react-native'
-import { useRefreshControl } from '../../../shared/hooks/useRefreshControl'
+import { usePullToRefresh } from '../../../shared/hooks/usePullToRefresh'
 import { useStableCallback } from '../../../shared/hooks/useStableCallback'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { EventsButton } from '../../events/components/EventsButton'
@@ -139,7 +139,7 @@ export function ChannelList({ serverId, serverName, onOpenMenu, channels, layout
   const openChat = useStableCallback(onOpenChannel)
   const openMenu = useStableCallback((channel: Channel) => onLongPressChannel?.(channel))
   const sections = useMemo(() => channelSections(channels, layout).map(({ channels: data, ...section }) => ({ ...section, data })), [channels, layout])
-  const refreshControl = useRefreshControl(async () => onRetry())
+  const refreshControl = usePullToRefresh(async () => onRetry())
   const { serverMuted, isChannelMuted } = useMutedChannels(serverId)
 
   return (

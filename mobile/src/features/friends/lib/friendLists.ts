@@ -1,15 +1,10 @@
 import type { Friend, PendingRequest, SendRequestResult } from '../api/friends'
+import { plainName } from './personFilter'
 import type { PresenceStatus } from './presenceStatus'
-
-const normalize = (text: string): string =>
-  text
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
 
 /** Ordem alfabética, sem acento nem maiúsculas (não muda a lista de entrada). */
 export function sortByName<T extends { display_name: string }>(list: T[]): T[] {
-  return [...list].sort((a, b) => normalize(a.display_name).localeCompare(normalize(b.display_name)))
+  return [...list].sort((a, b) => plainName(a.display_name).localeCompare(plainName(b.display_name)))
 }
 
 /** Amigos que estão online, ausentes ou em não perturbe (offline e sem status ficam de fora). */
