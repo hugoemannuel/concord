@@ -90,21 +90,18 @@ const KIND_BY_EXTENSION: Record<string, AttachmentKind> = {
   mp4: 'video', webm: 'video', mp3: 'audio', ogg: 'audio', wav: 'audio', m4a: 'audio'
 }
 
-function kindOf(file: Pick<PickedFile, 'name' | 'mimeType'>): AttachmentKind | null {
+/** Foto, vídeo e áudio tocam no chat; o resto (pdf, zip, código...) vai como arquivo para baixar. */
+function kindOf(file: Pick<PickedFile, 'name' | 'mimeType'>): AttachmentKind {
   const mime = file.mimeType.split(';')[0].trim().toLowerCase()
   if (KIND_BY_MIME[mime]) return KIND_BY_MIME[mime]
   const ext = file.name.includes('.') ? file.name.split('.').pop()!.toLowerCase() : ''
-  return KIND_BY_EXTENSION[ext] ?? null
+  return KIND_BY_EXTENSION[ext] ?? 'file'
 }
 
 export function classifyFile(file: PickedFile): { ok: true; kind: AttachmentKind } | { ok: false; error: string } {
-  const kind = kindOf(file)
-  if (!kind) {
-    return { ok: false, error: `"${file.name}" não é um tipo aceito. Envie fotos (png, jpg, webp, gif), vídeos (mp4, webm) ou áudios (mp3, ogg, wav, m4a).` }
-  }
   if (file.size <= 0) return { ok: false, error: `"${file.name}" está vazio.` }
   if (file.size > MAX_ATTACHMENT_BYTES) return { ok: false, error: `"${file.name}" tem mais de 25 MB.` }
-  return { ok: true, kind }
+  return { ok: true, kind: kindOf(file) }
 }
 
 /** Separa o que pode entrar no rascunho (que já tem currentCount anexos). */

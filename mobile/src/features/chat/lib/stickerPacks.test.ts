@@ -1,5 +1,5 @@
 import type { ServerSticker, StickerPack } from '../api/stickers'
-import { filterPacks, filterStickers } from './stickerPacks'
+import { filterPacks } from './stickerPacks'
 
 const sticker = (name: string): ServerSticker => ({ id: name, server_id: '', uploader_id: '', name, content_type: 'image/webp', size_bytes: 1, created_at: '' })
 const natal: StickerPack = { id: 'natal', name: 'Natal', stickers: [sticker('Árvore dançando'), sticker('Peru fugindo')] }
@@ -14,12 +14,5 @@ describe('filterPacks', () => {
   it('o nome do pacote traz o pacote todo; sem nada que combine, ele some', () => {
     expect(names('natal')).toHaveLength(2)
     expect(filterPacks([natal], 'gato')).toEqual([])
-  })
-})
-
-describe('filterStickers', () => {
-  it('as do servidor, pelo mesmo critério', () => {
-    expect(filterStickers(natal.stickers, 'peru').map((s) => s.name)).toEqual(['Peru fugindo'])
-    expect(filterStickers(natal.stickers, '')).toHaveLength(2)
   })
 })

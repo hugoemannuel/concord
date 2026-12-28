@@ -18,6 +18,19 @@ export interface StickerPack {
   stickers: ServerSticker[]
 }
 
+/** As figurinhas de um servidor de que a pessoa é membro. */
+export interface ServerStickers {
+  server_id: string
+  server_name: string
+  server_icon_url?: string | null
+  stickers: ServerSticker[]
+}
+
+/** As figurinhas de todos os meus servidores, agrupadas. */
+export function fetchMyStickers(): Promise<ServerStickers[]> {
+  return request<ServerStickers[]>('/stickers')
+}
+
 /** Os pacotes do app na temporada (fora dela, lista vazia). */
 export function fetchStickerPacks(): Promise<StickerPack[]> {
   return request<StickerPack[]>('/stickers/packs')

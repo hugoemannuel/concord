@@ -1,31 +1,30 @@
+import { Ionicons } from '@expo/vector-icons'
 import { useState } from 'react'
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../shared/theme/tokens'
-import { Sheet } from '../../../shared/ui/sheet/Sheet'
+import { PickerSheet } from '../../emojis/components/PickerSheet'
+import { messageToken } from '../../emojis/lib/customEmoji'
 import type { GifItem } from '../api/gifs'
 import type { ServerSticker } from '../api/stickers'
 import { useGifFavorites } from '../hooks/useGifFavorites'
 import { useGifSearch } from '../hooks/useGifSearch'
-import { useServerStickers } from '../hooks/useServerStickers'
-import { useStickerPacks } from '../hooks/useStickerPacks'
 import { EmojisTab } from './EmojisTab'
-import { messageToken } from '../../emojis/lib/customEmojiSections'
 import { GifsTab } from './GifsTab'
 import { StickersTab } from './StickersTab'
 
 type TabId = 'emojis' | 'gifs' | 'stickers'
 
-// Mesmas abas, ícones e textos do seletor do desktop.
-const TABS: { id: TabId; icon: string; label: string; placeholder: string }[] = [
-  { id: 'emojis', icon: '😊', label: 'Emojis', placeholder: 'Buscar emoji…' },
-  { id: 'gifs', icon: '👾', label: 'GIFs', placeholder: 'Search KLIPY' },
-  { id: 'stickers', icon: '💟', label: 'Figurinhas', placeholder: 'Filtrar figurinhas…' }
+// Mesmas abas e textos do seletor do desktop.
+const TABS: { id: TabId; icon: keyof typeof Ionicons.glyphMap; label: string; placeholder: string }[] = [
+  { id: 'emojis', icon: 'happy-outline', label: 'Emojis', placeholder: 'Buscar emoji…' },
+  { id: 'gifs', icon: 'film-outline', label: 'GIFs', placeholder: 'Search KLIPY' },
+  { id: 'stickers', icon: 'albums-outline', label: 'Figurinhas', placeholder: 'Filtrar figurinhas…' }
 ]
 
 interface MediaPickerSheetProps {
-  /** Servidor do canal aberto (de onde saem as figurinhas do servidor); ausente na DM. */
+  /** Servidor do canal aberto (os emojis e figurinhas dele vêm primeiro); ausente na DM. */
   serverId?: string | null
-  /** Emojis de outros servidores liberados (USE_EXTERNAL_EMOJIS no canal). */
+  /** Emojis e figurinhas de outros servidores liberados (USE_EXTERNAL_EMOJIS no canal). */
   allowExternalEmojis?: boolean
   onSelectEmoji: (emoji: string) => void
   onSelectGif: (gif: GifItem) => void
@@ -33,72 +32,65 @@ interface MediaPickerSheetProps {
   onClose: () => void
 }
 
+function Tabs({ tab, onChange }: { tab: TabId; onChange: (tab: TabId) => void }) {
+  return (
+    <View accessibilityRole="tablist" style={styles.tabs}>
+      {TABS.map((t) => {
+        const on = tab === t.id
+        return (
+          <Pressable key={t.id} accessibilityRole="tab" accessibilityLabel={t.label} accessibilityState={{ selected: on }} onPress={() => onChange(t.id)} style={[styles.tab, on && styles.tabOn]}>
+            <Ionicons name={t.icon} size={18} color={on ? colors.textStrong : colors.textMuted} />
+            <Text numberOfLines={1} style={[styles.tabText, on && styles.tabTextOn]}>
+              {t.label}
+            </Text>
+          </Pressable>
+        )
+      })}
+    </View>
+  )
+}
+
+function GifsPanel({ search, onSelect }: { search: string; onSelect: (gif: GifItem) => void }) {
+  const { gifs, loading, unavailable } = useGifSearch(true, search)
+  const { favorites, toggle } = useGifFavorites(true)
+  return (
+    <>
+      <GifsTab gifs={gifs} loading={loading} unavailable={unavailable} favorites={favorites} searching={search.trim() !== ''} onSelect={onSelect} onToggleFavorite={(gif) => void toggle(gif)} />
+      <Text style={styles.attribution}>Powered by KLIPY</Text>
+    </>
+  )
+}
+
 /** Seletor de emoji, GIF e figurinha: no celular a web abre como folha de baixo (MobileSheet), com fundo escurecido. */
 export function MediaPickerSheet({ serverId, allowExternalEmojis, onSelectEmoji, onSelectGif, onSelectSticker, onClose }: MediaPickerSheetProps) {
   const [tab, setTab] = useState<TabId>('emojis')
   const [search, setSearch] = useState('')
-  const { gifs, loading: loadingGifs, unavailable: gifsUnavailable } = useGifSearch(tab === 'gifs', search)
-  const favoriteGifs = useGifFavorites(tab === 'gifs')
-  const { stickers, loading: loadingStickers } = useServerStickers(serverId, tab === 'stickers')
-  const stickerPacks = useStickerPacks(tab === 'stickers')
-  const active = TABS.find((t) => t.id === tab)!
 
   const pick = <T,>(handler: (value: T) => void) => (value: T): void => {
     handler(value)
     onClose()
   }
-
-  const tabs = (
-    <View accessibilityRole="tablist" style={styles.tabs}>
-      {TABS.map((t) => (
-        <Pressable
-          key={t.id}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: tab === t.id }}
-          onPress={() => {
-            setTab(t.id)
-            setSearch('')
-          }}
-          style={[styles.tab, tab === t.id && styles.tabOn]}
-        >
-          <Text style={[styles.tabText, tab === t.id && styles.tabTextOn]}>
-            {t.icon} {t.label}
-          </Text>
-        </Pressable>
-      ))}
-    </View>
-  )
+  const change = (next: TabId): void => {
+    setTab(next)
+    setSearch('')
+  }
 
   return (
-    <Sheet closeLabel="Fechar seletor" onClose={onClose} height="65%" maxHeight={448} style={styles.sheet} header={tabs}>
-      <TextInput
-        accessibilityLabel={active.placeholder}
-        placeholder={active.placeholder}
-        placeholderTextColor={colors.textFaint}
-        value={search}
-        onChangeText={setSearch}
-        style={styles.search}
-      />
-      <View style={styles.content}>
-        {tab === 'emojis' ? <EmojisTab search={search} serverId={serverId} allowExternal={allowExternalEmojis} onSelect={pick(onSelectEmoji)} onSelectCustom={(e) => pick(onSelectEmoji)(messageToken(e))} /> : null}
-        {tab === 'gifs' ? <GifsTab gifs={gifs} loading={loadingGifs} unavailable={gifsUnavailable} favorites={favoriteGifs.favorites} searching={search.trim() !== ''} onSelect={pick(onSelectGif)} onToggleFavorite={(gif) => void favoriteGifs.toggle(gif)} /> : null}
-        {tab === 'stickers' ? (
-          <StickersTab serverId={serverId} stickers={stickers} packs={stickerPacks} loading={loadingStickers} search={search} onSelect={pick(onSelectSticker)} />
-        ) : null}
-      </View>
-      {tab === 'gifs' ? <Text style={styles.attribution}>Powered by KLIPY</Text> : null}
-    </Sheet>
+    <PickerSheet closeLabel="Fechar seletor" onClose={onClose} header={<Tabs tab={tab} onChange={change} />} search={search} placeholder={TABS.find((t) => t.id === tab)!.placeholder} onSearch={setSearch}>
+      {tab === 'emojis' ? (
+        <EmojisTab creates search={search} serverId={serverId} allowExternal={allowExternalEmojis} onSelect={pick(onSelectEmoji)} onSelectCustom={(e) => pick(onSelectEmoji)(messageToken(e))} />
+      ) : null}
+      {tab === 'gifs' ? <GifsPanel search={search} onSelect={pick(onSelectGif)} /> : null}
+      {tab === 'stickers' ? <StickersTab serverId={serverId} search={search} allowExternal={allowExternalEmojis} onSelect={pick(onSelectSticker)} /> : null}
+    </PickerSheet>
   )
 }
 
 const styles = StyleSheet.create({
-  sheet: { paddingHorizontal: spacing.md, gap: spacing.sm },
-  tabs: { flexDirection: 'row', justifyContent: 'space-around', borderBottomWidth: 1, borderBottomColor: veil(0.1), paddingBottom: spacing.sm },
-  tab: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.md },
+  tabs: { flexDirection: 'row', gap: spacing.xs },
+  tab: { flex: 1, minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: radius.md },
   tabOn: { backgroundColor: veil(0.1) },
-  tabText: { color: colors.textMuted, fontSize: fontSize.sm, fontWeight: '500' },
+  tabText: { flexShrink: 1, color: colors.textMuted, fontSize: fontSize.sm, fontWeight: '500' },
   tabTextOn: { color: colors.textStrong, fontWeight: '600' },
-  search: { minHeight: MIN_TOUCH, borderRadius: radius.md, borderWidth: 1, borderColor: veil(0.1), backgroundColor: colors.bgInput, color: colors.textStrong, fontSize: fontSize.sm, paddingHorizontal: spacing.md },
-  content: { flex: 1 },
-  attribution: { color: colors.textFaint, fontSize: 10, textAlign: 'center', letterSpacing: 1 }
+  attribution: { color: colors.textFaint, fontSize: fontSize.xs, textAlign: 'center' }
 })
