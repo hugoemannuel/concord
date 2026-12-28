@@ -139,6 +139,7 @@ describe('ServerView', () => {
     const html = render()
     expect(html).toContain('data-coluna-direita="members"')
     expect(html).toMatch(/<header class="col-span-2[^"]*grid-cols-subgrid/)
+    expect(html).toContain('<div class="@container relative flex h-14')
     expect(cellOf(html, 'data-busca')).toContain('lg:contain-inline-size')
     expect(cellOf(html, 'data-membros=""')).toContain('row-start-2')
   })

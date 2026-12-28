@@ -72,15 +72,16 @@ describe('ChannelBarInviteButton', () => {
     expect(onInviteServer).toHaveBeenCalledTimes(1)
   })
 
-  it('modo call: visível em todas as larguras com aria-haspopup e modal da call', () => {
+  it('modo call: visível em todas as larguras com container query, aria-haspopup e modal da call', () => {
     const html = renderToStaticMarkup(
       <ChannelBarInviteButton invite={{ kind: 'call', callId: 'call-1' }} onInviteServer={noop} />
     )
     expect(html).toContain('Convidar para a call')
     expect(html).toContain('type="button"')
+    expect(html).toContain('whitespace-nowrap')
     expect(html).not.toContain('max-sm:hidden')
-    expect(html).toContain('max-md:sr-only')
-    expect(html).toContain('max-md:size-10')
+    expect(html).toContain('@max-[379px]:sr-only')
+    expect(html).toContain('@max-[379px]:size-10')
     expect(html).toContain('width="16"')
     expect(html).toContain('height="16"')
     expect(html).toContain('title="Convidar para a call"')

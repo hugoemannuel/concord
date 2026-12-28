@@ -5,8 +5,11 @@ import InviteFriendsModal from '../../call/components/InviteFriendsModal'
 import { INVITE_COPY } from '../../call/lib/callInviteCopy'
 import type { ChannelBarInvite } from '../lib/channelBarInvite'
 
-const BASE_BUTTON_CLASS =
-  'flex items-center gap-1.5 px-3 py-1.5 text-ds-sm font-medium max-md:size-10 max-md:justify-center max-md:px-0'
+const CALL_BUTTON_CLASS =
+  'flex items-center gap-1.5 whitespace-nowrap px-3 py-1.5 text-ds-sm font-medium @max-[379px]:size-10 @max-[379px]:justify-center @max-[379px]:px-0'
+
+const SERVER_BUTTON_CLASS =
+  'flex items-center gap-1.5 px-3 py-1.5 text-ds-sm font-medium max-sm:hidden max-md:size-10 max-md:justify-center max-md:px-0'
 
 /** Botão "Convidar para a call" na barra principal, remontado por `key={callId}`. */
 function CallBarInviteButton({ callId }: { callId: string }): React.JSX.Element {
@@ -18,11 +21,11 @@ function CallBarInviteButton({ callId }: { callId: string }): React.JSX.Element 
         variant="secondary"
         title={INVITE_COPY.buttonLabel}
         aria-haspopup="dialog"
-        className={BASE_BUTTON_CLASS}
+        className={CALL_BUTTON_CLASS}
         onClick={() => setOpen(true)}
       >
         <UserPlusIcon size={16} />
-        <span className="max-md:sr-only">{INVITE_COPY.buttonLabel}</span>
+        <span className="@max-[379px]:sr-only">{INVITE_COPY.buttonLabel}</span>
       </Button>
       <InviteFriendsModal open={open} callId={callId} onClose={() => setOpen(false)} />
     </>
@@ -45,7 +48,7 @@ function ChannelBarInviteButton({
       variant="secondary"
       title="Convidar"
       // No celular estreito o nome do canal precisa do espaço; convidar está no menu do servidor.
-      className={`${BASE_BUTTON_CLASS} max-sm:hidden`}
+      className={SERVER_BUTTON_CLASS}
       onClick={onInviteServer}
     >
       <UserPlusIcon size={16} />
