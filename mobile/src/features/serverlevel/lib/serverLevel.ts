@@ -1,5 +1,6 @@
 // Cópia do desktop (frontend/src/renderer/src/features/serverlevel/lib/serverLevel.ts): mantenha os dois iguais.
 import { levelPercent } from '../../levels/lib/levels'
+import { sourceLabel } from './serverXpRules'
 
 // Nível do servidor (backend internal/serverlevel, ADR 0016): sobe só com o
 // que as pessoas fazem nele.
@@ -21,18 +22,6 @@ export interface ServerLevelDetail extends ServerLevelProgress {
   week: SourceXP[]
 }
 
-/** Nome de cada fonte de XP no detalhamento. */
-export const SOURCE_LABEL: Record<string, string> = {
-  membros: 'Membros novos',
-  mensagens: 'Mensagens',
-  figurinhas: 'Figurinhas enviadas',
-  sons: 'Sons da mesa de áudio',
-  voz: 'Tempo em call',
-  live: 'Lives transmitidas',
-  espectador: 'Lives assistidas',
-  presenca: 'Call cheia'
-}
-
 export interface WeekRow {
   source: string
   label: string
@@ -47,7 +36,7 @@ export function weekBreakdown(week: SourceXP[]): { rows: WeekRow[]; total: numbe
   const rows = week
     .map((s) => ({
       source: s.source,
-      label: SOURCE_LABEL[s.source] ?? s.source,
+      label: sourceLabel(s.source),
       xp: Math.max(0, s.xp),
       percent: total > 0 ? Math.round((Math.max(0, s.xp) / total) * 100) : 0
     }))
@@ -63,6 +52,12 @@ export function serverLevelPercent(p: ServerLevelProgress): number {
 /** "1.234" (milhar com ponto). */
 export function formatXP(xp: number): string {
   return Math.max(0, Math.floor(xp)).toLocaleString('pt-BR')
+}
+
+/** "Faltam 2.200 XP para o nível 4". */
+export function remainingText(p: ServerLevelProgress): string {
+  const xp = Math.max(0, p.xp_for_next - p.xp_into_level)
+  return `${xp === 1 ? 'Falta' : 'Faltam'} ${formatXP(xp)} XP para o nível ${p.level + 1}`
 }
 
 /** Aviso de subida de nível (toast). */

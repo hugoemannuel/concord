@@ -1,12 +1,15 @@
-import { useEffect, useRef } from 'react'
-import { Animated, StyleSheet, Text, View } from 'react-native'
+import { useEffect, useRef, useState } from 'react'
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native'
 import { legible } from '../../../shared/theme/legible'
 import { colors, spacing, veil } from '../../../shared/theme/tokens'
+import { ModalSheet } from '../../../shared/ui/ModalSheet'
+import type { LevelProgress } from '../api/levels'
 import { useMyBoostPercent } from '../hooks/useMyBoost'
 import { boostRank } from '../lib/boost'
 import { formatVoiceTime, levelPercent, levelTier, minutesToNext } from '../lib/levels'
 import { xpPauseLabel, type XpPauseReason } from '../lib/xpPause'
 import { useLevelStore } from '../store/levelStore'
+import { VoiceXpExplain } from './VoiceXpExplain'
 
 /** O rank do bônus de call cheia ao lado do nível (o StyleRank da barra do desktop); pausado, nada. */
 function BoostChip({ paused }: { paused: boolean }) {
@@ -22,9 +25,13 @@ function BoostChip({ paused }: { paused: boolean }) {
   )
 }
 
-/** Barra de XP de quem está logado, na chamada. Pulsa ganhando XP; pausada, fica cinza. */
-export function XpBar({ pauseReason }: { pauseReason: XpPauseReason | null }) {
-  const me = useLevelStore((s) => s.me)
+interface XpBarContentProps {
+  me: LevelProgress
+  pauseReason: XpPauseReason | null
+}
+
+/** O nível, o XP e o trilho. Pulsa ganhando XP; pausada, fica cinza. */
+function XpBarContent({ me, pauseReason }: XpBarContentProps) {
   const paused = pauseReason !== null
   const pulse = useRef(new Animated.Value(paused ? 1 : 0.6)).current
 
@@ -44,10 +51,8 @@ export function XpBar({ pauseReason }: { pauseReason: XpPauseReason | null }) {
     return () => loop.stop()
   }, [paused, pulse])
 
-  if (!me) return null
   const tier = levelTier(me.level)
   const percent = levelPercent(me.xp_into_level, me.xp_for_next)
-  const minutes = minutesToNext(me.xp_into_level, me.xp_for_next)
   const fillStyle = [
     styles.fill,
     {
@@ -59,13 +64,7 @@ export function XpBar({ pauseReason }: { pauseReason: XpPauseReason | null }) {
   ]
 
   return (
-    <View
-      accessible
-      accessibilityRole="progressbar"
-      accessibilityValue={{ min: 0, max: 100, now: percent }}
-      accessibilityLabel={`Nível ${me.level}. ${formatVoiceTime(me.voice_seconds)} de call no total, faltam cerca de ${minutes} min para o nível ${me.level + 1}.`}
-      style={styles.box}
-    >
+    <>
       <View style={styles.row}>
         <View style={styles.left}>
           <Text style={[styles.level, { color: paused ? colors.textFaint : legible(tier.color) }]}>Nível {me.level}</Text>
@@ -76,7 +75,35 @@ export function XpBar({ pauseReason }: { pauseReason: XpPauseReason | null }) {
       <View style={styles.track}>
         <Animated.View testID="xp-bar-fill" style={fillStyle} />
       </View>
-    </View>
+    </>
+  )
+}
+
+/** Barra de XP de quem está logado, na chamada. Tocar nela explica como o XP funciona. */
+export function XpBar({ pauseReason }: { pauseReason: XpPauseReason | null }) {
+  const me = useLevelStore((s) => s.me)
+  const [explaining, setExplaining] = useState(false)
+  if (!me) return null
+  const minutes = minutesToNext(me.xp_into_level, me.xp_for_next)
+  return (
+    <>
+      <Pressable
+        accessibilityRole="progressbar"
+        accessibilityValue={{ min: 0, max: 100, now: levelPercent(me.xp_into_level, me.xp_for_next) }}
+        accessibilityLabel={`Nível ${me.level}. ${formatVoiceTime(me.voice_seconds)} de call no total, faltam cerca de ${minutes} min para o nível ${me.level + 1}.`}
+        accessibilityHint="Toque para ver como funciona o seu XP"
+        onPress={() => setExplaining(true)}
+        hitSlop={{ top: 10, bottom: 10 }}
+        style={styles.box}
+      >
+        <XpBarContent me={me} pauseReason={pauseReason} />
+      </Pressable>
+      {explaining ? (
+        <ModalSheet title="Como funciona o seu XP" onClose={() => setExplaining(false)}>
+          <VoiceXpExplain me={me} pauseReason={pauseReason} />
+        </ModalSheet>
+      ) : null}
+    </>
   )
 }
 
