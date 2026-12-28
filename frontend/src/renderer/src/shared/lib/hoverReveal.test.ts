@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { readFile, readdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -24,13 +24,21 @@ const INFORMATIVO = [
   'app/UserBar.tsx' // troca o status pelo @ ao passar o mouse
 ]
 
-function sourceFiles(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const full = path.join(dir, name)
-    if (statSync(full).isDirectory()) return sourceFiles(full)
-    return /\.tsx$/.test(name) && !/\.test\./.test(name) ? [full] : []
-  })
+/** Todo componente do renderer, com o caminho a partir de `SRC` e o texto. */
+async function readComponents(): Promise<{ rel: string; text: string }[]> {
+  const entries = await readdir(SRC, { recursive: true, withFileTypes: true })
+  const files = entries.filter((e) => e.isFile() && /\.tsx$/.test(e.name) && !/\.test\./.test(e.name))
+  return Promise.all(
+    files.map(async (e) => {
+      const file = path.join(e.parentPath, e.name)
+      return { rel: path.relative(SRC, file).replaceAll('\\', '/'), text: await readFile(file, 'utf8') }
+    })
+  )
 }
+
+// Fora do teste de propósito: são mais de mil arquivos, e com o disco ocupado a leitura
+// passava dos 5 s que o teste tem. O que o teste faz (procurar no texto) leva milissegundos.
+const components = await readComponents()
 
 /** Trechos entre aspas (className, template e ternários) de um arquivo. */
 function literals(text: string): string[] {
@@ -78,10 +86,9 @@ describe('hidesOnlyForHover (o detector)', () => {
 
 describe('ações escondidas só no hover', () => {
   it('nenhum componente esconde uma ação sem alternativa para toque e teclado', () => {
-    const offenders = sourceFiles(SRC)
-      .map((file) => ({ rel: path.relative(SRC, file).replaceAll('\\', '/'), file }))
+    const offenders = components
       .filter(({ rel }) => !INFORMATIVO.includes(rel))
-      .filter(({ file }) => literals(readFileSync(file, 'utf8')).some(hidesOnlyForHover))
+      .filter(({ text }) => literals(text).some(hidesOnlyForHover))
       .map(({ rel }) => rel)
     expect(offenders).toEqual([])
   })
