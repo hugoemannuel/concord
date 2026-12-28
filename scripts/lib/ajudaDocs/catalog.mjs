@@ -25,6 +25,7 @@ export const CATEGORIES = [
       { slug: 'voz-video-e-atalhos', title: 'Voz, vídeo e atalhos' },
       { slug: 'notificacoes-e-privacidade', title: 'Notificações e privacidade' },
       { slug: 'pontos-e-presentes', title: 'Pontos, recarga e presentes' },
+      { slug: 'ia-bots-e-plugins', title: 'IA, bots e plugins' },
       { slug: 'aplicativo-desktop', title: 'Aplicativo no desktop' }
     ]
   },

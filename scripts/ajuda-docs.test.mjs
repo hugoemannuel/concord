@@ -11,7 +11,7 @@ import { search, snippet } from '../site/ajuda/ajuda.js'
 
 const generated = outputs()
 
-test('outputs gera home, 4 categorias, 22 artigos e busca.json', () => {
+test('outputs gera home, 4 categorias, 23 artigos e busca.json', () => {
   assert.ok(generated['index.html'], 'falta index.html')
   assert.equal(CATEGORIES.length, 4)
   let articleCount = 0
@@ -22,9 +22,9 @@ test('outputs gera home, 4 categorias, 22 artigos e busca.json', () => {
       assert.ok(generated[`${cat.id}/${art.slug}/index.html`], `falta artigo ${cat.id}/${art.slug}`)
     }
   }
-  assert.equal(articleCount, 22)
+  assert.equal(articleCount, 23)
   const index = JSON.parse(generated['busca.json'])
-  assert.ok(Array.isArray(index) && index.length >= 22)
+  assert.ok(Array.isArray(index) && index.length >= 23)
   for (const item of index) {
     assert.equal(typeof item.title, 'string')
     assert.equal(typeof item.category, 'string')
