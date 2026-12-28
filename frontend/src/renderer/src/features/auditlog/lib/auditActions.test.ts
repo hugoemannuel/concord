@@ -67,6 +67,16 @@ describe('frase de cada registro', () => {
     expect(text({ action: 'voice.castigo.lift', changes: [] })).toBe('@Fulano tirou o castigo de @Ciclano')
   })
 
+  it('pedido de entrada diz quem aceitou e quem recusou', () => {
+    expect(text({ action: 'join_request.approve' })).toBe('@Fulano aceitou o pedido de entrada de @Ciclano')
+    expect(text({ action: 'join_request.decline' })).toBe('@Fulano recusou o pedido de entrada de @Ciclano')
+    expect(actionInfo('join_request.approve')).toMatchObject({ label: 'Pedido de entrada aceito', tone: 'create' })
+    expect(actionInfo('join_request.decline')).toMatchObject({ label: 'Pedido de entrada recusado', tone: 'delete' })
+    expect(ACTION_GROUPS.find((g) => g.label === 'Membros')?.actions).toEqual(
+      expect.arrayContaining(['join_request.approve', 'join_request.decline'])
+    )
+  })
+
   it('silenciar e liberar dependem do valor novo', () => {
     const at = { channel_name: 'Sala 1' }
     expect(text({ action: 'voice.mute', ...at, changes: [{ field: 'mute', after: true }] })).toBe(
