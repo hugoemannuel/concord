@@ -9,6 +9,7 @@ import { useScreenShareStore } from '../store/screenShareStore'
 import { useSpeakingStore } from '../store/speakingStore'
 import type { CallMedia, MediaConnection } from './callMedia'
 import { createCallController, type ControllerDeps } from './callController'
+import type { PublishAllowed } from './publishPermissions'
 
 // A chamada com mídia, API e WebSocket falsos, para os testes do controlador e das partes dele.
 
@@ -22,6 +23,7 @@ export function rig(over: Partial<ControllerDeps> = {}) {
   let peers: (p: Record<string, string>) => void = () => {}
   let cameras: (ids: string[]) => void = () => {}
   let quality: (id: string, q: CallQuality) => void = () => {}
+  let permissions: (allowed: PublishAllowed) => void = () => {}
   const media: jest.Mocked<CallMedia> = {
     connect: jest.fn().mockResolvedValue(undefined),
     disconnect: jest.fn().mockResolvedValue(undefined),
@@ -48,6 +50,10 @@ export function rig(over: Partial<ControllerDeps> = {}) {
     }),
     onQuality: jest.fn((l) => {
       quality = l
+      return () => {}
+    }),
+    onPermissions: jest.fn((l) => {
+      permissions = l
       return () => {}
     }),
     onSpeakers: jest.fn((l) => {
@@ -80,7 +86,7 @@ export function rig(over: Partial<ControllerDeps> = {}) {
   const controller = createCallController(deps)
   dispose()
   dispose = controller.dispose
-  return { deps, media, controller, emitConnection: (s: MediaConnection) => connection(s), emitSpeakers: (ids: string[]) => speakers(ids), emitScreens: (ids: string[]) => screens(ids), emitPeers: (p: Record<string, string>) => peers(p), emitCameras: (ids: string[]) => cameras(ids), emitQuality: (id: string, q: CallQuality) => quality(id, q) }
+  return { deps, media, controller, emitConnection: (s: MediaConnection) => connection(s), emitSpeakers: (ids: string[]) => speakers(ids), emitScreens: (ids: string[]) => screens(ids), emitPeers: (p: Record<string, string>) => peers(p), emitCameras: (ids: string[]) => cameras(ids), emitQuality: (id: string, q: CallQuality) => quality(id, q), emitPermissions: (allowed: PublishAllowed) => permissions(allowed) }
 }
 
 /** Volta tudo ao estado de quem não está em chamada nenhuma. */

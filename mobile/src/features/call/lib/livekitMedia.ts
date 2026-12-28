@@ -8,6 +8,7 @@ import { createNativeTracks, releaseNativeTrack } from './releaseNativeTrack'
 import { clearActiveCallStats, setActiveCallStats, type CallStatsReader } from './callStatsSource'
 import { openScreenAudio } from './livekitScreenAudio'
 import { createLiveKitStats } from './livekitStats'
+import { publishAllowed, type PublishAllowed } from './publishPermissions'
 import { createRemoteScreens } from './remoteScreens'
 import { CALL_ROOM_OPTIONS } from './roomOptions'
 import { createScreenAudioShare } from './screenAudioShare'
@@ -91,6 +92,7 @@ export function createLiveKitMedia(): CallMedia {
   const peerListeners = new Set<(peers: Record<string, string>) => void>()
   const qualityListeners = new Set<(userId: string, quality: CallQuality) => void>()
   const cameraListeners = new Set<(ids: string[]) => void>()
+  const permissionListeners = new Set<(allowed: PublishAllowed) => void>()
   let facing: 'user' | 'environment' = 'user'
   // Configurações > Voz e áudio (voiceProcessingSync manda logo ao abrir o app); sem nada, o padrão do SDK.
   let micProcessing: MicProcessing | undefined
@@ -127,6 +129,9 @@ export function createLiveKitMedia(): CallMedia {
     peerListeners.forEach((l) => l(peers))
   }
 
+  /** O que o servidor me deixa publicar (muda com o cargo ou com o silêncio de um moderador). */
+  const emitPermissions = (current: Room): void => permissionListeners.forEach((l) => l(publishAllowed(current.localParticipant.permissions)))
+
   function watch(next: Room): void {
     /** A sala que está fechando ainda avisa, e isso não pode valer para a chamada seguinte. */
     const stale = (): boolean => room !== next
@@ -160,6 +165,9 @@ export function createLiveKitMedia(): CallMedia {
     next.on(RoomEvent.TrackUnpublished, () => {
       emitScreens(next)
       emitCameras(next)
+    })
+    next.on(RoomEvent.ParticipantPermissionsChanged, (_before, participant) => {
+      if (participant === next.localParticipant && !stale()) emitPermissions(next)
     })
     next.on(RoomEvent.TrackMuted, () => emitCameras(next))
     next.on(RoomEvent.TrackUnmuted, () => emitCameras(next))
@@ -205,6 +213,7 @@ export function createLiveKitMedia(): CallMedia {
       emitScreens(next)
       emitPeers(next)
       emitCameras(next)
+      emitPermissions(next)
       setActiveCallStats((stats = createLiveKitStats(next)))
     },
     async disconnect() {
@@ -277,6 +286,10 @@ export function createLiveKitMedia(): CallMedia {
     onScreens(listener) {
       screenListeners.add(listener)
       return () => screenListeners.delete(listener)
+    },
+    onPermissions(listener) {
+      permissionListeners.add(listener)
+      return () => permissionListeners.delete(listener)
     },
     onConnection(listener) {
       connectionListeners.add(listener)

@@ -4,6 +4,7 @@ import { useVoiceControlsStore } from '../../voice/store/voiceControlsStore'
 import { NO_VOICE, type VoiceState } from '../lib/callTypes'
 import { useCallSessionStore } from '../store/callSessionStore'
 import { useParticipantsStore } from '../store/participantsStore'
+import { usePublishStore } from '../store/publishStore'
 
 /** Como os outros me veem na chamada: os meus botões, na hora, mais o que um moderador impôs. */
 export function useMyVoice(): VoiceState {
@@ -12,5 +13,6 @@ export function useMyVoice(): VoiceState {
   const muted = useVoiceControlsStore((s) => s.muted)
   const deafened = useVoiceControlsStore((s) => s.deafened)
   const micDenied = useCallSessionStore((s) => s.micDenied)
-  return useMemo(() => ({ muted: muted || micDenied, deafened, serverMuted, serverDeafened }), [muted, micDenied, deafened, serverMuted, serverDeafened])
+  const canSpeak = usePublishStore((s) => s.canSpeak)
+  return useMemo(() => ({ muted: muted || micDenied || !canSpeak, deafened, serverMuted, serverDeafened }), [muted, micDenied, canSpeak, deafened, serverMuted, serverDeafened])
 }

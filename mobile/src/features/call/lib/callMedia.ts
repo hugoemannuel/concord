@@ -1,5 +1,6 @@
 import type { CallQuality } from './connectionQuality'
 import type { MicProcessing } from './micProcessing'
+import type { PublishAllowed } from './publishPermissions'
 
 /**
  * `replaced`: a mesma conta entrou na chamada em outro aparelho e o LiveKit tirou este (DUPLICATE_IDENTITY).
@@ -44,6 +45,8 @@ export interface CallMedia {
   onSpeakers(listener: (userIds: string[]) => void): () => void
   /** A qualidade da conexão de alguém mudou (eu inclusive, pelo meu id). */
   onQuality(listener: (userId: string, quality: CallQuality) => void): () => void
+  /** O que as permissões do canal me deixam publicar: ao entrar e quando mudam no meio da chamada. */
+  onPermissions(listener: (allowed: PublishAllowed) => void): () => void
   /** `expected`: o servidor tirou da sala ou ela acabou (não é queda de rede; a telemetria não conta). */
   onConnection(listener: (state: MediaConnection, info?: { expected: boolean }) => void): () => void
 }

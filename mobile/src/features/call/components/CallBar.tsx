@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { IconButton } from '../../../shared/ui/IconButton'
-import { useVoiceControlsStore } from '../../voice/store/voiceControlsStore'
+import { useMicButton } from '../hooks/useMicButton'
 import { phaseLabel } from '../lib/callLayout'
 import { isInCall, useCallSessionStore } from '../store/callSessionStore'
 
@@ -16,8 +16,7 @@ export function CallBar({ onOpen, onLeave }: CallBarProps) {
   const inCall = useCallSessionStore((s) => isInCall(s))
   const name = useCallSessionStore((s) => s.name)
   const phase = useCallSessionStore((s) => s.phase)
-  const muted = useVoiceControlsStore((s) => s.muted)
-  const toggleMute = useVoiceControlsStore((s) => s.toggleMute)
+  const mic = useMicButton()
   if (!inCall) return null
 
   const status = phaseLabel(phase) || 'Em chamada'
@@ -34,7 +33,7 @@ export function CallBar({ onOpen, onLeave }: CallBarProps) {
           </Text>
         </View>
       </Pressable>
-      <IconButton icon={muted ? 'mic-off' : 'mic'} label={muted ? 'Ativar microfone' : 'Silenciar microfone'} onPress={() => void toggleMute()} danger={muted} />
+      <IconButton icon={mic.off ? 'mic-off' : 'mic'} label={mic.label} onPress={mic.press} danger={mic.off} />
       <IconButton icon="call" label="Sair da chamada" onPress={onLeave} danger />
     </View>
   )

@@ -12,6 +12,7 @@ import { KNOCK_HANDLERS } from './knockFlow'
 import { isRoomCall, type InvitePayload, type MovedPayload, type UserPayload, type VoicePayload } from './callTypes'
 import { ringGroupInvite } from './groupInvite'
 import { LIVE_HANDLERS } from './liveEvents'
+import { LOCK_HANDLERS } from './roomLock'
 
 type Handler = (payload: never, meId: string | null) => void
 
@@ -118,6 +119,7 @@ const HANDLERS: Record<string, Handler> = {
   'call:moved': onMoved as Handler,
   ...(KNOCK_HANDLERS as Record<string, Handler>),
   ...(LIVE_HANDLERS as Record<string, Handler>),
+  ...(LOCK_HANDLERS as Record<string, Handler>),
   'call:invite_ended': onInviteEnded as Handler
 }
 

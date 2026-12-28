@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { Button } from '../../../shared/ui/Button'
+import { ScreenWatchers } from './ScreenWatchers'
 
 interface ScreenViewerProps {
   /** Nome de quem transmite. */
@@ -17,6 +18,9 @@ export function ScreenViewer({ name, userId, onStop, renderScreen }: ScreenViewe
   return (
     <View style={styles.box}>
       {renderScreen(userId)}
+      <View pointerEvents="none" style={styles.watchers}>
+        <ScreenWatchers sharerId={userId} />
+      </View>
       <View style={styles.bar}>
         <Text style={styles.text} numberOfLines={1}>
           Assistindo a {name}
@@ -29,6 +33,7 @@ export function ScreenViewer({ name, userId, onStop, renderScreen }: ScreenViewe
 
 const styles = StyleSheet.create({
   box: { backgroundColor: '#000' },
+  watchers: { position: 'absolute', top: spacing.sm, left: spacing.sm },
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, padding: spacing.sm, backgroundColor: colors.bgSurface },
   text: { flex: 1, color: colors.textStrong, fontSize: fontSize.sm, fontWeight: '600' }
 })

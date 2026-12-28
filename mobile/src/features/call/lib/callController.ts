@@ -6,6 +6,7 @@ import { isInCall, useCallSessionStore, type CallSession } from '../store/callSe
 import { useIncomingCallStore } from '../store/incomingCallStore'
 import { useKnockStore } from '../store/knockStore'
 import { useParticipantsStore, voiceOf } from '../store/participantsStore'
+import { usePublishStore } from '../store/publishStore'
 import { useConnectionQualityStore } from '../store/connectionQualityStore'
 import { useSpeakingStore } from '../store/speakingStore'
 import { useUserAudioStore } from '../store/userAudioStore'
@@ -18,6 +19,7 @@ import { createCameraControl } from './cameraControl'
 import type { ControllerDeps } from './controllerDeps'
 import { isLockedError } from './knockFlow'
 import { mergeMediaPeers } from './mediaPeers'
+import type { PublishAllowed } from './publishPermissions'
 import { createScreenShareControl } from './screenShareControl'
 import { playSound } from './sounds/soundPlayer'
 import { outputVolume } from './userVolume'
@@ -68,6 +70,7 @@ export function createCallController(deps: ControllerDeps) {
   deps.media.onSpeakers((ids) => useSpeakingStore.getState().set(ids))
   deps.media.onConnection((state) => onMediaConnection(state))
   deps.media.onPeers((peers) => onPeers(peers))
+  deps.media.onPermissions((allowed) => onPermissions(allowed))
   deps.media.onQuality((id, quality) => useConnectionQualityStore.getState().set(id, quality))
   // Volume e silenciar de cada pessoa (só para mim): manda para a mídia só quem mudou.
   useUserAudioStore.subscribe(({ settings }, prev) => {
@@ -82,6 +85,15 @@ export function createCallController(deps: ControllerDeps) {
     const store = useParticipantsStore.getState()
     const merged = mergeMediaPeers(store.people, peers, deps.meId?.() ?? null)
     if (merged !== store.people) store.replace(merged, store.voice)
+  }
+
+  /** O cargo ou um moderador mudou o que eu posso publicar: perder o direito de transmitir desliga a tela e a câmera. */
+  function onPermissions(allowed: PublishAllowed): void {
+    const { canSpeak } = usePublishStore.getState()
+    if (session().phase === 'idle') return
+    usePublishStore.getState().set(allowed)
+    if (canSpeak !== allowed.microphone && session().phase === 'active') void applyAudio()
+    if (!allowed.stream) void Promise.all([screen.stop(), camera.stop()])
   }
 
   function onMediaConnection(state: MediaConnection): void {
@@ -115,11 +127,12 @@ export function createCallController(deps: ControllerDeps) {
     if (!s.callId || mediaCallId !== s.callId) return
     const local = deps.controls()
     const server = voiceOf(useParticipantsStore.getState().voice, deps.meId?.() ?? '')
-    const { micOn, listening } = effectiveAudio(local, server, !s.micDenied)
+    const { canSpeak } = usePublishStore.getState()
+    const { micOn, listening } = effectiveAudio(local, server, !s.micDenied && canSpeak)
     deps.media.setListening(listening)
     useSpeakingStore.getState().setListening(listening)
     await deps.media.setMicEnabled(micOn).catch(() => {})
-    deps.ws.send('call:voice', { call_id: s.callId, muted: local.muted, deafened: local.deafened })
+    deps.ws.send('call:voice', { call_id: s.callId, muted: local.muted || !canSpeak, deafened: local.deafened })
   }
 
   async function connectMedia(callId: string, still: Still): Promise<void> {
@@ -329,7 +342,7 @@ export function createCallController(deps: ControllerDeps) {
     screen.dispose()
   }
 
-  return { joinChannel, callDm, joinGroup, connectIfNeeded, acceptIncoming, declineIncoming, leave, applyAudio, followMove, dispose, toggleScreenShare: screen.toggleScreenShare, watchScreen: screen.watchScreen, ...camera }
+  return { joinChannel, callDm, joinGroup, connectIfNeeded, acceptIncoming, declineIncoming, leave, applyAudio, followMove, dispose, toggleScreenShare: screen.toggleScreenShare, watchScreen: screen.watchScreen, toggleCamera: camera.toggleCamera, flipCamera: camera.flipCamera }
 }
 
 export type CallController = ReturnType<typeof createCallController>

@@ -1,9 +1,11 @@
 import { useAnnouncedLivesStore } from '../store/announcedLivesStore'
 import { useCallNoticeStore } from '../store/callNoticeStore'
 import { useCallSessionStore } from '../store/callSessionStore'
+import { usePublishStore } from '../store/publishStore'
 import { useScreenShareStore } from '../store/screenShareStore'
 import type { ControllerDeps } from './controllerDeps'
 import { createLiveHold } from './liveHold'
+import { streamBlockReason } from './publishPermissions'
 import { playSound } from './sounds/soundPlayer'
 
 const session = () => useCallSessionStore.getState()
@@ -91,6 +93,8 @@ export function createScreenShareControl(deps: Deps) {
   /** Liga ou desliga a transmissão da minha tela; sem permissão de captura, avisa e fica desligada. */
   async function toggleScreenShare(): Promise<void> {
     const next = !share().sharing
+    const blocked = next && streamBlockReason(usePublishStore.getState().canStream)
+    if (blocked) return notice(blocked)
     toggling = true
     try {
       await deps.media.setScreenShareEnabled(next)
@@ -111,10 +115,20 @@ export function createScreenShareControl(deps: Deps) {
   /** Assiste à transmissão de alguém (null para de assistir). Uma de cada vez. */
   function watchScreen(userId: string | null): void {
     const { watching, setWatching } = share()
-    for (const id of watching) if (id !== userId) deps.media.watchScreen(id, false)
-    if (userId) deps.media.watchScreen(userId, true)
+    for (const id of watching) if (id !== userId) receive(id, false)
+    if (userId) receive(userId, true)
     setWatching(userId ? [userId] : [])
   }
 
-  return { toggleScreenShare, watchScreen, followMedia, forget, dispose: stopAnnounced }
+  /** Começa ou para de receber uma transmissão e conta ao servidor: é dele que sai o "quem está assistindo" dos outros. */
+  function receive(sharerId: string, watching: boolean): void {
+    deps.media.watchScreen(sharerId, watching)
+    const { callId } = session()
+    if (callId) deps.ws.send('call:screen_watch', { call_id: callId, sharer_id: sharerId, watching })
+  }
+
+  /** Perdi o direito de transmitir. */
+  const stop = async (): Promise<void> => (share().sharing ? toggleScreenShare() : undefined)
+
+  return { toggleScreenShare, watchScreen, stop, followMedia, forget, dispose: stopAnnounced }
 }

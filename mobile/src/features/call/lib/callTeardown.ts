@@ -1,8 +1,10 @@
 import { useAnnouncedLivesStore } from '../store/announcedLivesStore'
+import { useCallLockAccessStore } from '../store/callLockAccessStore'
 import { useCallSessionStore, type CallSession } from '../store/callSessionStore'
 import { useCameraStore } from '../store/cameraStore'
 import { useConnectionQualityStore } from '../store/connectionQualityStore'
 import { useParticipantsStore } from '../store/participantsStore'
+import { usePublishStore } from '../store/publishStore'
 import { useScreenShareStore } from '../store/screenShareStore'
 import { useSpeakingStore } from '../store/speakingStore'
 import type { ControllerDeps } from './controllerDeps'
@@ -20,6 +22,8 @@ function resetStores(): void {
   useAnnouncedLivesStore.getState().reset()
   useCameraStore.getState().reset()
   useConnectionQualityStore.getState().reset()
+  useCallLockAccessStore.getState().clear()
+  usePublishStore.getState().reset()
 }
 
 /**

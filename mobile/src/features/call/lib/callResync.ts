@@ -1,5 +1,6 @@
 import { ApiError } from '../../../shared/api/client'
 import type { CallParticipantInfo, CallStateResponse } from '../api/calls'
+import { useCallLockAccessStore } from '../store/callLockAccessStore'
 import { useCallSessionStore } from '../store/callSessionStore'
 import { useParticipantsStore } from '../store/participantsStore'
 import type { CallUser, VoiceState } from './callTypes'
@@ -64,6 +65,7 @@ export async function resyncCall(deps: ResyncDeps): Promise<void> {
     const { people, voice } = stateToPeople(state, deps.meId)
     useParticipantsStore.getState().replace(keepUnlisted(people), voice)
     syncLives(state)
+    useCallLockAccessStore.getState().setLocked(Boolean(state.call.locked))
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) deps.onEnded()
   }

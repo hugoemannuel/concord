@@ -1,12 +1,15 @@
+import { Ionicons } from '@expo/vector-icons'
 import { StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { IconButton } from '../../../shared/ui/IconButton'
 import { useMusicStore } from '../../music/store/musicStore'
 import { useCallName, useCallStatus } from '../hooks/useCallStatus'
+import { useCallLockAccessStore } from '../store/callLockAccessStore'
 import { useCallSessionStore } from '../store/callSessionStore'
 import { CallChatButton } from './CallChatButton'
 import { CallClock } from './CallClock'
 import { CallInviteButton } from './CallInviteButton'
+import { CallOptionsButton } from './CallOptionsButton'
 import { GroupRingButton } from './GroupRingButton'
 
 /** Topo da tela da chamada: minimizar, o nome e há quanto tempo, e os atalhos da chamada. */
@@ -14,6 +17,7 @@ export function CallHeader({ people, onBack }: { people: number; onBack: () => v
   const name = useCallName()
   const status = useCallStatus(people)
   const serverId = useCallSessionStore((s) => s.serverId)
+  const locked = useCallLockAccessStore((s) => s.locked)
   const hasMusic = useMusicStore((s) => s.state !== null)
   const openMusic = useMusicStore((s) => s.openPanel)
   return (
@@ -26,12 +30,14 @@ export function CallHeader({ people, onBack }: { people: number; onBack: () => v
         <View style={styles.statusRow}>
           <Text style={styles.status}>{status}</Text>
           <CallClock />
+          {locked ? <Ionicons name="lock-closed" size={14} color={colors.textMuted} accessibilityLabel="Sala trancada" /> : null}
         </View>
       </View>
       <CallChatButton />
       <CallInviteButton />
       <GroupRingButton />
       {hasMusic && serverId ? <IconButton icon="musical-notes" label="Tocando agora" onPress={openMusic} /> : null}
+      <CallOptionsButton />
     </View>
   )
 }

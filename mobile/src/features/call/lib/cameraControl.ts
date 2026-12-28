@@ -1,7 +1,9 @@
 import { useCallNoticeStore } from '../store/callNoticeStore'
 import { useCallSessionStore } from '../store/callSessionStore'
 import { useCameraStore } from '../store/cameraStore'
+import { usePublishStore } from '../store/publishStore'
 import type { ControllerDeps } from './controllerDeps'
+import { streamBlockReason } from './publishPermissions'
 
 const notice = (message: string): void => useCallNoticeStore.getState().show(message)
 
@@ -16,6 +18,8 @@ export function createCameraControl({ media, ensureCameraPermission }: Pick<Cont
   async function toggleCamera(): Promise<void> {
     const store = useCameraStore.getState()
     const next = !store.on
+    const blocked = next && streamBlockReason(usePublishStore.getState().canStream)
+    if (blocked) return notice(blocked)
     if (next && !(await ensureCameraPermission())) return notice('Sem permissão da câmera. Libere nas configurações do Android.')
     try {
       await media.setCameraEnabled(next)
@@ -31,5 +35,8 @@ export function createCameraControl({ media, ensureCameraPermission }: Pick<Cont
     await media.flipCamera().catch(() => notice('Não foi possível trocar de câmera.'))
   }
 
-  return { toggleCamera, flipCamera }
+  /** Perdi o direito de transmitir. */
+  const stop = async (): Promise<void> => (useCameraStore.getState().on ? toggleCamera() : undefined)
+
+  return { toggleCamera, flipCamera, stop }
 }
