@@ -8,7 +8,7 @@ const still = { value: 0 } as SharedValue<number>
 
 describe('RailGhost (o ícone que segue o dedo)', () => {
   it('mostra o servidor arrastado', async () => {
-    await render(<RailGhost source={{ kind: 'server', serverId: 'beta' }} servers={servers} entries={[]} y={still} />)
+    await render(<RailGhost source={{ kind: 'server', serverId: 'beta', folderId: null }} servers={servers} entries={[]} y={still} />)
     expect(screen.getByText('B', hidden)).toBeTruthy()
     expect(screen.queryByText('A', hidden)).toBeNull()
   })
