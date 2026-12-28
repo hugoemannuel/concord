@@ -58,6 +58,20 @@ const msgReport: ReportItem = {
 }
 
 describe('ReportEvidenceCard', () => {
+  it('denúncia de servidor: mostra o motivo e os detalhes, sem quebrar', async () => {
+    const report: ReportItem = {
+      ...msgReport,
+      target_type: 'server',
+      destination: 'salinha',
+      category: 'server_banner',
+      details: 'A capa é ofensiva',
+      evidence_snapshot: { server: { server_id: 's1', name: 'Clube', banner_url: '/api/server-profile-images/capa' } }
+    }
+    await render(<ReportEvidenceCard report={report} onResolve={jest.fn()} />)
+    expect(screen.getByText('Capa inapropriada')).toBeOnTheScreen()
+    expect(screen.getByText('A capa é ofensiva')).toBeOnTheScreen()
+  })
+
   beforeEach(() => jest.clearAllMocks())
 
   it('oculta imagem sensível com blur, permite revelar/ocultar e copiar links com segurança', async () => {

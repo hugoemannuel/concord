@@ -16,7 +16,12 @@ const (
 	KindOther Kind = "other"
 
 	maxSpansPerTrace = 60
-	nPlusOneMinCount = 3
+	// maxQueriesPerTrace: consultas diferentes num pedido só; além disso, o
+	// tempo e a quantidade continuam contando, mas não por consulta.
+	maxQueriesPerTrace = 64
+	spansPrealloc      = 8
+	// NPlusOneMinCount: a mesma consulta tantas vezes num pedido é N+1.
+	NPlusOneMinCount = 3
 )
 
 // Span representa uma operação filha dentro de um pedido HTTP.
@@ -46,18 +51,37 @@ type Summary struct {
 
 type traceKey struct{}
 
+// queryTally: uma consulta (a forma dela) dentro de um pedido.
+type queryTally struct {
+	shape *Shape
+	calls int
+	// loose: chamadas fora de lote. Só elas contam para o N+1 (um lote vai e
+	// volta numa viagem só ao banco).
+	loose   int
+	errors  int
+	totalMs float64
+	maxMs   float64
+}
+
+func (q *queryTally) repeated() bool {
+	return !q.shape.control && q.loose >= NPlusOneMinCount
+}
+
 // Trace acumula spans de um único pedido HTTP de forma segura para goroutines.
 type Trace struct {
 	start      time.Time
 	mu         sync.Mutex
+	done       bool
 	spans      []Span
 	queryCount int
-	sqlCounts  map[string]int
+	dbMs       float64
+	otherMs    float64
+	queries    []queryTally
 }
 
 // NewTrace inicia o rastreio de um pedido no instante informado.
 func NewTrace(start time.Time) *Trace {
-	return &Trace{start: start, sqlCounts: map[string]int{}}
+	return &Trace{start: start}
 }
 
 // WithTrace anexa o trace ao contexto do pedido.
@@ -95,77 +119,116 @@ func StartSpan(ctx context.Context, kind Kind, name string) func(err error) {
 
 // RecordQuery registra uma query SQL normalizada (sem Args) no trace.
 func (t *Trace) RecordQuery(offsetMs, durationMs float64, rawSQL string, err error) {
-	norm := NormalizeSQL(rawSQL)
-	name := SummarizeSQL(norm)
+	t.recordQuery(offsetMs, durationMs, ShapeOf(rawSQL), err != nil, false)
+}
+
+func (t *Trace) recordQuery(offsetMs, durationMs float64, shape *Shape, failed, batched bool) {
+	durationMs = max(0, durationMs)
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	t.queryCount++
-	if norm != "" {
-		t.sqlCounts[norm]++
+	if t.done {
+		return
 	}
-	if len(t.spans) < maxSpansPerTrace {
-		t.spans = append(t.spans, Span{
-			Kind:       KindDB,
-			Name:       name,
-			SQL:        norm,
-			OffsetMs:   max(0, offsetMs),
-			DurationMs: max(0, durationMs),
-			Error:      err != nil,
-		})
+	t.queryCount++
+	t.dbMs += durationMs
+	t.tally(shape, durationMs, failed, batched)
+	t.appendSpan(Span{
+		Kind:       KindDB,
+		Name:       shape.Label,
+		SQL:        shape.span,
+		OffsetMs:   max(0, offsetMs),
+		DurationMs: durationMs,
+		Error:      failed,
+	})
+}
+
+// tally soma a consulta na linha dela. Um pedido tem poucas consultas
+// diferentes: a busca linear sai mais barata que um mapa por pedido.
+func (t *Trace) tally(shape *Shape, ms float64, failed, batched bool) {
+	i := t.tallyIndex(shape.ID)
+	if i < 0 {
+		if len(t.queries) >= maxQueriesPerTrace {
+			return
+		}
+		t.queries = append(t.queries, queryTally{shape: shape})
+		i = len(t.queries) - 1
+	}
+	q := &t.queries[i]
+	q.calls++
+	q.totalMs += ms
+	q.maxMs = max(q.maxMs, ms)
+	if !batched {
+		q.loose++
+	}
+	if failed {
+		q.errors++
 	}
 }
 
-// RecordSpan adiciona um span manual (app/other) respeitando o teto por trace.
-func (t *Trace) RecordSpan(s Span) {
-	t.mu.Lock()
-	defer t.mu.Unlock()
+func (t *Trace) tallyIndex(id uint64) int {
+	for i := range t.queries {
+		if t.queries[i].shape.ID == id {
+			return i
+		}
+	}
+	return -1
+}
+
+func (t *Trace) appendSpan(s Span) {
 	if len(t.spans) >= maxSpansPerTrace {
 		return
 	}
-	s.OffsetMs = max(0, s.OffsetMs)
-	s.DurationMs = max(0, s.DurationMs)
+	if t.spans == nil {
+		t.spans = make([]Span, 0, spansPrealloc)
+	}
 	t.spans = append(t.spans, s)
 }
 
-// Finish calcula os totais (db, other, app), o tipo de resposta e se houve N+1.
+// RecordSpan adiciona um span manual (app/other). O tempo conta sempre; o teto
+// por trace vale para o que fica guardado no exemplo.
+func (t *Trace) RecordSpan(s Span) {
+	s.OffsetMs = max(0, s.OffsetMs)
+	s.DurationMs = max(0, s.DurationMs)
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.done {
+		return
+	}
+	if s.Kind == KindOther {
+		t.otherMs += s.DurationMs
+	}
+	t.appendSpan(s)
+}
+
+// Finish calcula os totais (db, other, app), o tipo de resposta e se houve
+// N+1. Depois dele o trace não muda mais (goroutine que passou do pedido não
+// entra na conta), então os spans e as consultas podem ser lidos sem cópia.
 func (t *Trace) Finish(route string, status int, contentType string, now time.Time) Summary {
 	totalMs := msSince(t.start, now)
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	spans := make([]Span, len(t.spans))
-	copy(spans, t.spans)
-	dbMs, otherMs := sumByKind(spans)
-	appMs := max(0, totalMs-dbMs-otherMs)
+	t.done = true
+	if t.spans == nil {
+		t.spans = []Span{}
+	}
 	return Summary{
 		Route:        route,
 		ResponseKind: responseKindOf(status, contentType),
 		Status:       status,
 		CapturedAt:   now,
 		TotalMs:      totalMs,
-		DBMs:         dbMs,
-		AppMs:        appMs,
-		OtherMs:      otherMs,
+		DBMs:         t.dbMs,
+		AppMs:        max(0, totalMs-t.dbMs-t.otherMs),
+		OtherMs:      t.otherMs,
 		QueryCount:   t.queryCount,
-		HasNPlusOne:  hasRepeatedSQL(t.sqlCounts),
-		Spans:        spans,
+		HasNPlusOne:  hasRepeated(t.queries),
+		Spans:        t.spans,
 	}
 }
 
-func sumByKind(spans []Span) (dbMs, otherMs float64) {
-	for _, s := range spans {
-		switch s.Kind {
-		case KindDB:
-			dbMs += s.DurationMs
-		case KindOther:
-			otherMs += s.DurationMs
-		}
-	}
-	return dbMs, otherMs
-}
-
-func hasRepeatedSQL(counts map[string]int) bool {
-	for _, n := range counts {
-		if n >= nPlusOneMinCount {
+func hasRepeated(queries []queryTally) bool {
+	for i := range queries {
+		if queries[i].repeated() {
 			return true
 		}
 	}

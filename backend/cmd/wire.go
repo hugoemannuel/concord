@@ -34,6 +34,7 @@ import (
 	"gin-quickstart/backend/internal/rankprivacy"
 	"gin-quickstart/backend/internal/role"
 	"gin-quickstart/backend/internal/server"
+	"gin-quickstart/backend/internal/serverranking"
 	"gin-quickstart/backend/internal/soundboard"
 	"gin-quickstart/backend/internal/typingstyle"
 	"gin-quickstart/backend/internal/usageobs"
@@ -92,6 +93,8 @@ type app struct {
 	nicknameService   *server.Nicknames
 	// oficial: o servidor em que toda conta nasce (wireOficial).
 	oficial *oficial.Service
+	// serverRanking: o rank de servidores, com o cache dele (wireServerRanking).
+	serverRanking *serverranking.Service
 
 	friendshipService *friendship.Service
 	// rankListeners: ranks que querem saber quando alguém troca "aparecer nos

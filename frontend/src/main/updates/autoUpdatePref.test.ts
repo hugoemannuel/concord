@@ -1,3 +1,4 @@
+import { join } from 'path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const h = vi.hoisted(() => ({
@@ -36,6 +37,8 @@ import {
   writeAutoUpdateEnabled
 } from './autoUpdatePref'
 
+// Com join, como no app: no Windows o separador é outro.
+const PREFS = join('/tmp/concord-prefs-teste', 'update-prefs.json')
 const win = { webContents: { id: 1 } }
 
 describe('parseAutoUpdatePref', () => {
@@ -57,7 +60,7 @@ describe('readAutoUpdateEnabled / writeAutoUpdateEnabled', () => {
 
   it('sem arquivo ou JSON inválido: desligada por padrão', () => {
     expect(readAutoUpdateEnabled()).toBe(false)
-    h.files['/tmp/concord-prefs-teste/update-prefs.json'] = '{invalido'
+    h.files[PREFS] = '{invalido'
     expect(readAutoUpdateEnabled()).toBe(false)
   })
 
@@ -90,7 +93,7 @@ describe('registerAutoUpdatePref', () => {
   })
 
   it('lê o valor salvo, recusa remetente/tipo inválido e persiste alterações', () => {
-    h.files['/tmp/concord-prefs-teste/update-prefs.json'] = JSON.stringify({ autoInstall: true })
+    h.files[PREFS] = JSON.stringify({ autoInstall: true })
     const pref = registerAutoUpdatePref(() => win as never, () => true)
     expect(pref.enabled()).toBe(true)
     expect(h.handlers['update:auto-install']()).toBe(true)
@@ -102,7 +105,7 @@ describe('registerAutoUpdatePref', () => {
     expect(h.handlers['update:set-auto-install']({ sender: win.webContents }, false)).toBe(false)
     expect(pref.enabled()).toBe(false)
     expect(h.handlers['update:auto-install']()).toBe(false)
-    expect(JSON.parse(h.files['/tmp/concord-prefs-teste/update-prefs.json'])).toEqual({
+    expect(JSON.parse(h.files[PREFS])).toEqual({
       autoInstall: false
     })
   })

@@ -42,6 +42,7 @@ export const SERVER_MENU_LOOK: Record<ServerMenuItem, ServerMenuLook> = {
   events: { label: 'Eventos', icon: <CalendarIcon className={SMALL} /> },
   boasVindas: { label: 'Regras e respostas', icon: <FlagIcon className={SMALL} /> },
   moveTo: { label: 'Mover para…' },
+  report: { label: 'Denunciar servidor', icon: <FlagIcon className={SMALL} />, tone: 'danger' },
   leave: { label: 'Sair do servidor', icon: <TrashIcon className={SMALL} />, tone: 'danger' },
   delete: { label: 'Deletar servidor', icon: <TrashIcon className={SMALL} />, tone: 'danger' }
 }

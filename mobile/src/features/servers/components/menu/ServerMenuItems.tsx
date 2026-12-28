@@ -60,6 +60,7 @@ export function ServerMenuItems({ server, canNickname, onPanel, onClose }: Serve
         <ReviewWelcomeItem serverId={server.id} onPicked={onClose} />
         <Item icon="notifications-outline" label="Notificações do servidor" onPress={and(() => useNotifySettingsStore.getState().openModal({ serverId: server.id, name: server.name }))} />
         {hasSettings ? <Item icon="settings-outline" label="Configurações do servidor" onPress={and(() => router.push(`/servidor/${server.id}/configuracoes`))} /> : null}
+        {isOwner ? null : <Item icon="flag-outline" label="Denunciar servidor" tone="danger" onPress={() => onPanel('report')} />}
         {isOwner ? <Item icon="trash-outline" label="Deletar servidor" tone="danger" onPress={() => onPanel('delete')} /> : <Item icon="exit-outline" label="Sair do servidor" tone="danger" onPress={() => onPanel('leave')} />}
       </MenuList>
     </ModalSheet>

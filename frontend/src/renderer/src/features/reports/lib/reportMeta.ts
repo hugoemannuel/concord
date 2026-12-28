@@ -1,5 +1,5 @@
 import { ApiError } from '../../../shared/api/client'
-import type { ReportDestination, ReportItem, ReportStatus, ReportTargetType } from '../api/reports'
+import type { ReportDestination, ReportItem, ReportStatus } from '../api/reports'
 
 export const REPORT_MAX_DETAILS = 500
 
@@ -22,6 +22,14 @@ export const PROFILE_CATEGORIES: ReportCategoryOption[] = [
   { id: 'suspicious_links', label: 'Links suspeitos ou golpe' },
   { id: 'inappropriate_info', label: 'Nome, bio ou informações inapropriadas' },
   { id: 'impersonation', label: 'Falsa identidade' },
+  { id: 'other', label: 'Outro motivo' }
+]
+
+/** Aparência do servidor (o botão do "Perfil do servidor"). A conduta usa os motivos de mensagem. */
+export const SERVER_LOOK_CATEGORIES: ReportCategoryOption[] = [
+  { id: 'server_icon', label: 'Imagem inapropriada' },
+  { id: 'server_banner', label: 'Capa inapropriada' },
+  { id: 'server_name', label: 'Nome inapropriado' },
   { id: 'other', label: 'Outro motivo' }
 ]
 
@@ -54,7 +62,31 @@ export interface ProfileReportTarget {
   serverId?: string
 }
 
-export type ReportModalTarget = MessageReportTarget | ProfileReportTarget
+export interface ServerReportTarget {
+  kind: 'server'
+  /** conduct: o que acontece no servidor; look: a imagem, a capa ou o nome dele. */
+  focus: 'conduct' | 'look'
+  serverId: string
+  name: string
+  iconUrl?: string | null
+}
+
+export type ReportModalTarget = MessageReportTarget | ProfileReportTarget | ServerReportTarget
+
+/** O título da janela e os motivos de cada tipo de denúncia. */
+const SUBJECTS = {
+  message: { title: 'Denunciar mensagem', categories: MESSAGE_CATEGORIES },
+  profile: { title: 'Denunciar perfil', categories: PROFILE_CATEGORIES },
+  conduct: { title: 'Denunciar servidor', categories: MESSAGE_CATEGORIES },
+  look: { title: 'Denunciar imagem, capa ou nome', categories: SERVER_LOOK_CATEGORIES }
+}
+
+const subjectOf = (target: ReportModalTarget): (typeof SUBJECTS)[keyof typeof SUBJECTS] =>
+  SUBJECTS[target.kind === 'server' ? target.focus : target.kind]
+
+export const reportTitle = (target: ReportModalTarget): string => subjectOf(target).title
+
+export const categoriesForTarget = (target: ReportModalTarget): ReportCategoryOption[] => subjectOf(target).categories
 
 interface ReportBadge {
   label: string
@@ -89,27 +121,29 @@ export function reportBadge(report: ReportItem): ReportBadge {
   return STATUS_BADGE[report.status]
 }
 
-const SENSITIVE_CATEGORIES = new Set(['explicit_avatar', 'explicit_content'])
+const SENSITIVE_CATEGORIES = new Set(['explicit_avatar', 'explicit_content', 'server_icon', 'server_banner'])
 
-export function categoriesForTarget(type: ReportTargetType): ReportCategoryOption[] {
-  return type === 'message' ? MESSAGE_CATEGORIES : PROFILE_CATEGORIES
-}
+const ALL_CATEGORIES = [...MESSAGE_CATEGORIES, ...PROFILE_CATEGORIES, ...SERVER_LOOK_CATEGORIES]
 
 export function categoryLabel(category: string): string {
-  return (
-    MESSAGE_CATEGORIES.find((c) => c.id === category)?.label ??
-    PROFILE_CATEGORIES.find((c) => c.id === category)?.label ??
-    category
-  )
+  return ALL_CATEGORIES.find((c) => c.id === category)?.label ?? category
 }
 
 export function isSensitiveCategory(category: string): boolean {
   return SENSITIVE_CATEGORIES.has(category)
 }
 
+/** O servidor denunciado nunca recebe a própria denúncia: ela vai só para a Salinha. */
 export function destinationsForTarget(target: ReportModalTarget): ReportDestination[] {
-  if (!target.serverId) return ['salinha']
+  if (target.kind === 'server' || !target.serverId) return ['salinha']
   return target.kind === 'message' ? ['server', 'salinha'] : ['salinha', 'server']
+}
+
+/** O aviso de para onde vai a denúncia que só tem um destino. */
+export function destinationNote(target: ReportModalTarget): string {
+  return target.kind === 'server'
+    ? 'Esta denúncia vai só para a equipe da Salinha. Quem administra o servidor não vê quem denunciou.'
+    : 'Esta denúncia será enviada para a administração da Salinha.'
 }
 
 export function validateReportForm(input: { category: string; details: string }): string | null {
@@ -123,14 +157,16 @@ export function validateReportForm(input: { category: string; details: string })
   return null
 }
 
+const ERROR_BY_CODE: Record<string, string> = {
+  already_reported: 'Você já enviou uma denúncia para isso e ela está em análise.',
+  own_server: 'Você não pode denunciar o seu próprio servidor.'
+}
+
 export function reportErrorMessage(err: unknown): string {
   if (err instanceof ApiError) {
-    if (err.code === 'already_reported') {
-      return 'Você já enviou uma denúncia para isso e ela está em análise.'
-    }
-    if (err.status === 429) {
-      return 'Muitas denúncias em pouco tempo. Tente novamente mais tarde.'
-    }
+    const known = err.code ? ERROR_BY_CODE[err.code] : undefined
+    if (known) return known
+    if (err.status === 429) return 'Muitas denúncias em pouco tempo. Tente novamente mais tarde.'
   }
   return 'Não foi possível enviar a denúncia.'
 }

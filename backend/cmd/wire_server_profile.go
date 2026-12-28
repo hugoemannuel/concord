@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 
 	"gin-quickstart/backend/internal/auth"
+	"gin-quickstart/backend/internal/report"
 	"gin-quickstart/backend/internal/server"
 	"gin-quickstart/backend/internal/serverprofile"
 	"gin-quickstart/backend/internal/user"
@@ -30,8 +31,10 @@ func (a *app) wireServerProfile() {
 	media := user.NewProfileHandler(nil, files, static, a.uploadSpace)
 	stills := serverprofile.StillFiles(static)
 	service.SetStills(stills)
-	go serverprofile.NewImageJanitor(files, repo).Run(a.ctx)
-	go serverprofile.NewImageJanitor(static, repo).Run(a.ctx)
+	// A capa de um servidor denunciado é prova: fica mesmo depois de trocada.
+	inUse := serverprofile.ImageRefs{repo, report.NewRepository(a.db)}
+	go serverprofile.NewImageJanitor(files, inUse).Run(a.ctx)
+	go serverprofile.NewImageJanitor(static, inUse).Run(a.ctx)
 	go serverprofile.NewGameSampler(a.hub.PlayingGames, repo).Run(a.ctx)
 
 	handler := serverprofile.NewHandler(service, a.permissionService, repo)

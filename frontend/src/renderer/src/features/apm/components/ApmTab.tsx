@@ -1,195 +1,78 @@
-import { useState } from 'react'
-import type { ApmRange } from '../api/apm'
-import { useApmDetail, type ApmSelection, type DetailState } from '../hooks/useApmDetail'
-import { useApmOverview, type ApmMode, type OverviewState } from '../hooks/useApmOverview'
-import { EndpointDetailView } from './EndpointDetailView'
-import { EndpointsTable } from './EndpointsTable'
-import { OverviewTimeline } from './OverviewTimeline'
-import { RenderDetailView } from './RenderDetailView'
-import { RenderScreensTable } from './RenderScreensTable'
-import { TimeRangeBar } from './TimeRangeBar'
-import Button from '../../../shared/ui/Button'
-import IconButton from '../../../shared/ui/IconButton'
-import { DatabaseIcon, LayersIcon, RefreshIcon } from '../../../shared/ui/icons'
-import { Skeleton, SkeletonRegion } from '../../../shared/ui/skeleton/Skeleton'
+import { useMemo } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { fetchSummary } from '../api/apm'
+import { useApmData } from '../hooks/useApmData'
+import { useAutoRefresh } from '../hooks/useAutoRefresh'
+import {
+  APM_VIEWS,
+  openView,
+  readApmUrl,
+  windowQuery,
+  withRange,
+  writeApmUrl,
+  type ApmUrl
+} from '../lib/apmUrl'
+import { refreshEvery } from '../lib/collection'
+import type { ApmViewProps } from '../lib/viewProps'
+import { OverviewView } from './overview/OverviewView'
+import { QueriesView } from './queries/QueriesView'
+import { RoutesView } from './routes/RoutesView'
+import { ScreensView } from './screens/ScreensView'
+import { PeriodCard } from './timeline/PeriodCard'
+import { ViewSwitch } from './ViewSwitch'
 
-function ApmSkeleton(): React.JSX.Element {
-  return (
-    <SkeletonRegion label="Carregando métricas de desempenho…" className="flex flex-col gap-4">
-      <Skeleton className="h-48 rounded-lg" />
-      <Skeleton className="h-64 rounded-lg" />
-    </SkeletonRegion>
-  )
-}
+const ITEM_VIEWS = { rotas: RoutesView, consultas: QueriesView, telas: ScreensView }
 
-function ModeToggle({
-  mode,
-  onChange
-}: {
-  mode: ApmMode
-  onChange: (next: ApmMode) => void
-}): React.JSX.Element {
-  return (
-    <div
-      className="inline-flex rounded-lg border border-subtle bg-surface p-1"
-      role="group"
-      aria-label="Tipo de observabilidade"
-    >
-      <button
-        type="button"
-        onClick={() => onChange('api')}
-        aria-pressed={mode === 'api'}
-        className={`focus-ring inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-ds-sm font-medium transition-colors ${
-          mode === 'api' ? 'bg-brand/20 text-brand' : 'text-secondary hover:text-strong'
-        }`}
-      >
-        <DatabaseIcon size={16} />
-        <span>API e queries</span>
-      </button>
-      <button
-        type="button"
-        onClick={() => onChange('render')}
-        aria-pressed={mode === 'render'}
-        className={`focus-ring inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-ds-sm font-medium transition-colors ${
-          mode === 'render' ? 'bg-brand/20 text-brand' : 'text-secondary hover:text-strong'
-        }`}
-      >
-        <LayersIcon size={16} />
-        <span>Render do app</span>
-      </button>
-    </div>
-  )
-}
-
-export function DetailBody({
-  state,
-  onBack
-}: {
-  state: DetailState
-  onBack: () => void
-}): React.JSX.Element {
-  if (state.status === 'loading') return <ApmSkeleton />
-  if (state.status === 'error') {
-    return (
-      <div className="flex flex-col items-start gap-3 rounded-lg border border-subtle bg-surface p-6">
-        <p className="text-ds-sm text-danger">Não foi possível carregar o detalhe.</p>
-        <Button variant="ghost" onClick={onBack}>
-          Voltar à lista
-        </Button>
-      </div>
-    )
-  }
-  return state.mode === 'api' ? (
-    <EndpointDetailView detail={state.data} onBack={onBack} />
-  ) : (
-    <RenderDetailView detail={state.data} onBack={onBack} />
-  )
-}
-
-export function OverviewBody({
-  state,
-  range,
-  onRange,
-  onSelect,
-  onRetry
-}: {
-  state: OverviewState
-  range: ApmRange
-  onRange: (next: ApmRange) => void
-  onSelect: (sel: ApmSelection) => void
-  onRetry: () => void
-}): React.JSX.Element {
-  if (state.status === 'loading') return <ApmSkeleton />
-  if (state.status === 'error') {
-    return (
-      <div className="flex flex-col items-start gap-3 rounded-lg border border-subtle bg-surface p-6">
-        <p className="text-ds-sm text-danger">
-          Não foi possível carregar as métricas de desempenho.
-        </p>
-        <Button variant="ghost" onClick={onRetry}>
-          Tentar de novo
-        </Button>
-      </div>
-    )
-  }
-  if (state.mode === 'api') {
-    const data = state.data
-    return (
-      <>
-        <OverviewTimeline
-          range={range}
-          problemMs={data.problem_ms}
-          typicalMs={data.typical_ms}
-          ratePerMin={data.requests_per_min}
-          rateLabel="Requisições"
-          points={data.timeline}
-        />
-        <EndpointsTable
-          rows={data.endpoints}
-          onSelect={(row) =>
-            onSelect({ mode: 'api', route: row.route, kind: row.response_kind })
-          }
-        />
-        <TimeRangeBar range={range} label={data.label} points={data.timeline} onChange={onRange} />
-      </>
-    )
-  }
-  const data = state.data
-  return (
-    <>
-      <OverviewTimeline
-        range={range}
-        problemMs={data.problem_ms}
-        typicalMs={data.typical_ms}
-        ratePerMin={data.renders_per_min}
-        rateLabel="Renders"
-        points={data.timeline}
-      />
-      <RenderScreensTable
-        rows={data.screens}
-        onSelect={(screen) => onSelect({ mode: 'render', screen })}
-      />
-      <TimeRangeBar range={range} label={data.label} points={data.timeline} onChange={onRange} />
-    </>
-  )
-}
-
-/** Aba Desempenho do Painel do time (/admin/desempenho), inspirada no Skylight.io. */
+/**
+ * Aba Desempenho do painel do time (/admin/desempenho, ADR 0149). O período fica
+ * no topo e vale para todas as visões; o que a pessoa escolheu fica na URL.
+ */
 export default function ApmTab(): React.JSX.Element {
-  const [mode, setMode] = useState<ApmMode>('api')
-  const [range, setRange] = useState<ApmRange>('6h')
-  const [selection, setSelection] = useState<ApmSelection | null>(null)
-  const overview = useApmOverview(mode, range)
-  const detail = useApmDetail(selection, range)
+  const [params, setParams] = useSearchParams()
+  const url = useMemo(() => readApmUrl(params), [params])
+  const { version, refresh } = useAutoRefresh(refreshEvery(url.range, url.zoom))
+  const query = windowQuery(url)
+  const summary = useApmData(fetchSummary, query, version)
 
-  const switchMode = (next: ApmMode): void => {
-    setMode(next)
-    setSelection(null)
+  // Período e filtro trocam o endereço; abrir algo empilha (o voltar fecha).
+  const replace = (patch: Partial<ApmUrl>): void =>
+    setParams(writeApmUrl({ ...url, ...patch }), { replace: true })
+  const open: ApmViewProps['onOpen'] = (view, item) => {
+    // "Todas as rotas" não empilha: o voltar do navegador não reabre o detalhe.
+    const closing = view === url.view && item === ''
+    setParams(writeApmUrl(openView(url, view, item)), { replace: closing })
   }
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <ModeToggle mode={mode} onChange={switchMode} />
-        <IconButton
-          icon={RefreshIcon}
-          label="Atualizar métricas"
-          variant="ghost"
-          onClick={overview.reload}
+      <PeriodCard
+        state={summary}
+        range={url.range}
+        zoom={url.zoom}
+        onRange={(range) => replace(withRange(url, range))}
+        onZoom={(zoom) => replace({ zoom })}
+        onRefresh={refresh}
+      />
+      <ViewSwitch view={url.view} onChange={(view) => open(view, '')} />
+      {/* Com um item aberto, o título é o dele. */}
+      {!url.item && <h2 className="sr-only">{APM_VIEWS.find((v) => v.id === url.view)?.label}</h2>}
+      {url.view === 'geral' ? (
+        <OverviewView
+          summary={summary}
+          query={query}
+          version={version}
+          onOpen={open}
+          onRetry={refresh}
         />
-      </div>
-
-      {selection ? (
-        <DetailBody state={detail} onBack={() => setSelection(null)} />
       ) : (
-        <OverviewBody
-          state={overview.state}
-          range={range}
-          onRange={setRange}
-          onSelect={setSelection}
-          onRetry={overview.reload}
-        />
+        <ItemView url={url} version={version} onRetry={refresh} onFilter={replace} onOpen={open} />
       )}
     </div>
   )
+}
+
+function ItemView(props: ApmViewProps): React.JSX.Element | null {
+  if (props.url.view === 'geral') return null
+  const View = ITEM_VIEWS[props.url.view]
+  return <View {...props} />
 }

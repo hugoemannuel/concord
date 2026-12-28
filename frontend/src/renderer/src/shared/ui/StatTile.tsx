@@ -8,9 +8,9 @@ export function StatTile({
   hint,
   warn = false
 }: {
-  label: string
+  label: React.ReactNode
   value: string
-  hint?: string
+  hint?: React.ReactNode
   warn?: boolean
 }): React.JSX.Element {
   return (

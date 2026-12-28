@@ -68,7 +68,7 @@ func TestSummarizeSQL(t *testing.T) {
 		{"UPDATE ONLY channels SET name = $1", "UPDATE channels"},
 		{"UPDATE", "UPDATE"},
 		{"DELETE FROM reactions WHERE id = $1", "DELETE FROM reactions"},
-		{"WITH cte AS (SELECT 1) SELECT * FROM cte", "WITH SELECT"},
+		{"WITH cte AS (SELECT 1) SELECT * FROM cte", "WITH · SELECT FROM cte"},
 		{"WITH cte AS (x)", "WITH"},
 		{"BEGIN", "BEGIN"},
 	}

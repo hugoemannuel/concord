@@ -8,9 +8,11 @@ import type { ReportDestination } from '../api/reports'
 import {
   categoriesForTarget,
   DESTINATION_META,
+  destinationNote,
   destinationsForTarget,
   REPORT_MAX_DETAILS,
-  type ReportModalTarget
+  type ReportModalTarget,
+  reportTitle
 } from '../lib/reportMeta'
 import { submitReportForm } from '../lib/reportSubmit'
 
@@ -27,6 +29,14 @@ function TargetPreview({ target }: { target: ReportModalTarget }) {
         <Text style={styles.previewSub} numberOfLines={3}>
           {target.preview || 'Mensagem selecionada'}
         </Text>
+      </View>
+    )
+  }
+  if (target.kind === 'server') {
+    return (
+      <View style={[styles.previewBox, styles.profilePreview]}>
+        <Avatar name={target.name} uri={target.iconUrl} size={36} square />
+        <Text style={[styles.previewTitle, styles.flex1]}>{target.name}</Text>
       </View>
     )
   }
@@ -49,17 +59,20 @@ function TargetPreview({ target }: { target: ReportModalTarget }) {
 
 function DestinationPicker({
   options,
+  note,
   value,
   onChange
 }: {
   options: ReportDestination[]
+  /** Com um destino só, não há o que escolher: diz para onde vai. */
+  note: string
   value: ReportDestination
   onChange: (dest: ReportDestination) => void
 }) {
   if (options.length <= 1) {
     return (
       <View style={styles.noticeBox}>
-        <Text style={styles.noticeText}>Esta denúncia será enviada para a administração da Salinha.</Text>
+        <Text style={styles.noticeText}>{note}</Text>
       </View>
     )
   }
@@ -93,15 +106,15 @@ function DestinationPicker({
 }
 
 function CategoryList({
-  kind,
+  target,
   value,
   onChange
 }: {
-  kind: ReportModalTarget['kind']
+  target: ReportModalTarget
   value: string
   onChange: (category: string) => void
 }) {
-  const categories = categoriesForTarget(kind)
+  const categories = categoriesForTarget(target)
   return (
     <View style={styles.group}>
       <Text style={styles.legend}>Qual é o motivo?</Text>
@@ -127,10 +140,10 @@ function CategoryList({
   )
 }
 
-/** Folha modal de denúncia de mensagem ou perfil (espelho de ReportModal no desktop). */
+/** Folha modal de denúncia de mensagem, perfil ou servidor (espelho de ReportModal no desktop). */
 export function ReportSheet({ target, onClose }: ReportSheetProps) {
   const destinations = destinationsForTarget(target)
-  const categories = categoriesForTarget(target.kind)
+  const categories = categoriesForTarget(target)
   const [destination, setDestination] = useState<ReportDestination>(destinations[0])
   const [category, setCategory] = useState<string>(categories[0].id)
   const [details, setDetails] = useState('')
@@ -139,7 +152,7 @@ export function ReportSheet({ target, onClose }: ReportSheetProps) {
 
   useEffect(() => {
     setDestination(destinationsForTarget(target)[0])
-    setCategory(categoriesForTarget(target.kind)[0].id)
+    setCategory(categoriesForTarget(target)[0].id)
     setDetails('')
     setError(null)
     setSubmitting(false)
@@ -153,18 +166,17 @@ export function ReportSheet({ target, onClose }: ReportSheetProps) {
     setSubmitting(false)
   }
 
-  const title = target.kind === 'message' ? 'Denunciar mensagem' : 'Denunciar perfil'
   const placeholder =
     category === 'other' ? 'Explique o motivo da denúncia' : 'Explique o que aconteceu (opcional)'
 
   return (
-    <ModalSheet title={title} onClose={submitting ? undefined : onClose}>
+    <ModalSheet title={reportTitle(target)} onClose={submitting ? undefined : onClose}>
       <TargetPreview target={target} />
 
-      <DestinationPicker options={destinations} value={destination} onChange={setDestination} />
+      <DestinationPicker options={destinations} note={destinationNote(target)} value={destination} onChange={setDestination} />
 
       <CategoryList
-        kind={target.kind}
+        target={target}
         value={category}
         onChange={(next) => {
           setCategory(next)

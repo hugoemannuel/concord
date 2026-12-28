@@ -23,6 +23,13 @@ var profileCategories = map[string]bool{
 	"other":              true,
 }
 
+// serverLookCategories: a aparência do servidor. A conduta usa os motivos de mensagem.
+var serverLookCategories = map[string]bool{
+	"server_icon":   true,
+	"server_banner": true,
+	"server_name":   true,
+}
+
 // Validate normaliza e confere alvo, destino, categoria e detalhes da denúncia.
 func (in *CreateInput) Validate() error {
 	if in.Destination != DestServer && in.Destination != DestSalinha {
@@ -53,9 +60,22 @@ func validateTargetAndCategory(in *CreateInput) error {
 			return ErrInvalidInput
 		}
 		return nil
+	case TargetServer:
+		return validateServerTarget(in)
 	default:
 		return ErrInvalidInput
 	}
+}
+
+// validateServerTarget: a administração do servidor nunca recebe a denúncia dele.
+func validateServerTarget(in *CreateInput) error {
+	if in.Destination != DestSalinha {
+		return ErrInvalidDestination
+	}
+	if !hasNonEmpty(in.ServerID) || !(messageCategories[in.Category] || serverLookCategories[in.Category]) {
+		return ErrInvalidInput
+	}
+	return nil
 }
 
 func hasNonEmpty(s *string) bool {

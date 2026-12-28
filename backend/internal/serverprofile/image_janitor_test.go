@@ -48,6 +48,18 @@ func TestImageJanitorApagaSoOQueSobrou(t *testing.T) {
 	}
 }
 
+func TestImageRefsJuntaTodosOsDonos(t *testing.T) {
+	refs := ImageRefs{fakeRefs{urls: []string{"perfil"}}, fakeRefs{urls: []string{"denuncia"}}}
+	if got, err := refs.ImagesInUse(context.Background()); err != nil || !reflect.DeepEqual(got, []string{"perfil", "denuncia"}) {
+		t.Errorf("em uso = %v (%v)", got, err)
+	}
+	// Sem saber de um deles, a faxina não pode apagar nada.
+	boom := errors.New("fora")
+	if _, err := (ImageRefs{fakeRefs{urls: []string{"perfil"}}, fakeRefs{err: boom}}).ImagesInUse(context.Background()); !errors.Is(err, boom) {
+		t.Errorf("erro = %v", err)
+	}
+}
+
 func TestImageJanitorErros(t *testing.T) {
 	boom := errors.New("fora")
 	if err := NewImageJanitor(&fakeFiles{}, fakeRefs{err: boom}).Sweep(context.Background()); !errors.Is(err, boom) {

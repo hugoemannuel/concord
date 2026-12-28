@@ -3,13 +3,16 @@ import Avatar from '../../../shared/ui/Avatar'
 import Button from '../../../shared/ui/Button'
 import { FlagIcon } from '../../../shared/ui/icons'
 import Modal from '../../../shared/ui/Modal'
+import ServerIcon from '../../../shared/ui/ServerIcon'
 import type { ReportDestination } from '../api/reports'
 import {
   categoriesForTarget,
   DESTINATION_META,
+  destinationNote,
   destinationsForTarget,
   REPORT_MAX_DETAILS,
-  type ReportModalTarget
+  type ReportModalTarget,
+  reportTitle
 } from '../lib/reportMeta'
 import { submitReportForm } from '../lib/reportSubmit'
 import { useReportModalStore } from '../store/reportModalStore'
@@ -27,6 +30,14 @@ function TargetPreview({ target }: { target: ReportModalTarget }): React.JSX.Ele
       </div>
     )
   }
+  if (target.kind === 'server') {
+    return (
+      <div className="flex items-center gap-3 rounded-lg border border-subtle bg-surface p-3">
+        <ServerIcon name={target.name} iconUrl={target.iconUrl} size="lg" shape="xl" />
+        <p className="min-w-0 break-words text-ds-sm font-semibold text-strong">{target.name}</p>
+      </div>
+    )
+  }
   return (
     <div className="flex items-center gap-3 rounded-lg border border-subtle bg-surface p-3">
       <Avatar userId={target.userId} name={target.displayName} avatarUrl={target.avatarUrl} size={36} />
@@ -40,17 +51,20 @@ function TargetPreview({ target }: { target: ReportModalTarget }): React.JSX.Ele
 
 function DestinationPicker({
   options,
+  note,
   value,
   onChange
 }: {
   options: ReportDestination[]
+  /** Com um destino só, não há o que escolher: diz para onde vai. */
+  note: string
   value: ReportDestination
   onChange: (dest: ReportDestination) => void
 }): React.JSX.Element {
   if (options.length <= 1) {
     return (
       <p className="rounded-lg border border-subtle bg-surface px-3 py-2 text-ds-xs text-secondary">
-        Esta denúncia será enviada para a administração da Salinha.
+        {note}
       </p>
     )
   }
@@ -95,7 +109,7 @@ function ReportModalBody({
   onClose: () => void
 }): React.JSX.Element {
   const destinations = destinationsForTarget(target)
-  const categories = categoriesForTarget(target.kind)
+  const categories = categoriesForTarget(target)
   const [destination, setDestination] = useState<ReportDestination>(destinations[0])
   const [category, setCategory] = useState<string>(categories[0].id)
   const [details, setDetails] = useState('')
@@ -104,7 +118,7 @@ function ReportModalBody({
 
   useEffect(() => {
     setDestination(destinationsForTarget(target)[0])
-    setCategory(categoriesForTarget(target.kind)[0].id)
+    setCategory(categoriesForTarget(target)[0].id)
     setDetails('')
     setError(null)
     setSubmitting(false)
@@ -123,7 +137,12 @@ function ReportModalBody({
     <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-4">
       <TargetPreview target={target} />
 
-      <DestinationPicker options={destinations} value={destination} onChange={setDestination} />
+      <DestinationPicker
+        options={destinations}
+        note={destinationNote(target)}
+        value={destination}
+        onChange={setDestination}
+      />
 
       <fieldset className="flex flex-col gap-1.5" role="radiogroup" aria-label="Qual é o motivo?">
         <legend className="mb-1 text-ds-xs font-semibold uppercase tracking-wide text-muted">
@@ -193,9 +212,8 @@ function ReportModalBody({
 function ReportModal(): React.JSX.Element {
   const target = useReportModalStore((s) => s.target)
   const close = useReportModalStore((s) => s.close)
-  const title = target?.kind === 'message' ? 'Denunciar mensagem' : 'Denunciar perfil'
   return (
-    <Modal open={Boolean(target)} title={title} onClose={close}>
+    <Modal open={Boolean(target)} title={target ? reportTitle(target) : ''} onClose={close}>
       {target ? <ReportModalBody target={target} onClose={close} /> : null}
     </Modal>
   )

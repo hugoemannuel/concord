@@ -39,6 +39,7 @@ func (a *app) wireReports() {
 		a.hub,
 		envList("TECH_TEAM_USER_IDS"),
 	)
+	svc.SetServers(a.reportServers())
 	a.wireModeracao(svc)
 	handler := report.NewHandler(svc)
 	a.route(func(_ *gin.Engine, api *gin.RouterGroup) {

@@ -58,6 +58,7 @@ describe('SalinhaReportsPage', () => {
     expect(html).toContain('Todas')
     expect(html).toContain('Mensagens')
     expect(html).toContain('Perfis')
+    expect(html).toContain('Servidores')
     expect(html).toContain('Nenhuma denúncia em aberto.')
   })
 })

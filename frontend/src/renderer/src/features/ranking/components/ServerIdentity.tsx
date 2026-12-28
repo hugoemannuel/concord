@@ -8,7 +8,7 @@ function ServerIdentity({ entry, className, children }: { entry: ServerRankingEn
   return (
     <button
       type="button"
-      onClick={() => useServerCardStore.getState().open(entry.server_id)}
+      onClick={() => useServerCardStore.getState().open(entry.server_id, { name: entry.name, iconUrl: entry.icon_url })}
       aria-label={`Abrir o perfil de ${entry.name}`}
       className={`cursor-pointer rounded-lg text-left transition-colors hover:bg-fg/5 focus-ring ${className}`}
     >

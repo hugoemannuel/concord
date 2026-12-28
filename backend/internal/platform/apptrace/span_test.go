@@ -5,6 +5,8 @@ import (
 	"errors"
 	"testing"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 func TestTraceFinishAndNPlusOne(t *testing.T) {
@@ -69,5 +71,39 @@ func TestStartSpanWithAndWithoutContext(t *testing.T) {
 	end(errors.New("timeout"))
 	if len(tr.spans) != 1 || tr.spans[0].Name != "livekit" || !tr.spans[0].Error {
 		t.Fatalf("span inesperado: %+v", tr.spans)
+	}
+}
+
+// Um lote vai e volta numa viagem só, e begin/commit se repetem em todo pedido
+// com mais de uma transação: nenhum dos dois é N+1.
+func TestLoteETransacaoNaoSaoNPlusOne(t *testing.T) {
+	tracer := NewPGXTracer()
+	tr := NewTrace(time.Now())
+	ctx := WithTrace(context.Background(), tr)
+	batch := tracer.TraceBatchStart(ctx, nil, pgx.TraceBatchStartData{})
+	for range 5 {
+		tracer.TraceBatchQuery(batch, nil, pgx.TraceBatchQueryData{SQL: "INSERT INTO logs VALUES ($1)"})
+		tr.RecordQuery(0, 1, "begin", nil)
+	}
+	if got := tr.Finish("POST /x", 200, "application/json", time.Now()); got.HasNPlusOne {
+		t.Fatalf("lote e transação viraram N+1")
+	}
+}
+
+// O teto é dos exemplos guardados: o tempo de banco conta todas as consultas
+// (é justamente no N+1 que ele passa do teto).
+func TestTempoDeBancoContaAlemDoTeto(t *testing.T) {
+	start := time.Now()
+	tr := NewTrace(start)
+	for range maxSpansPerTrace * 2 {
+		tr.RecordQuery(0, 1, "SELECT 1 FROM a", nil)
+	}
+	got := tr.Finish("GET /x", 200, "", start.Add(time.Second))
+	if got.DBMs != maxSpansPerTrace*2 || len(got.Spans) != maxSpansPerTrace {
+		t.Fatalf("db = %v ms em %d spans", got.DBMs, len(got.Spans))
+	}
+	tr.RecordQuery(0, 1, "SELECT 1 FROM a", nil)
+	if tr.queryCount != maxSpansPerTrace*2 {
+		t.Fatalf("consulta depois do fim do pedido entrou na conta")
 	}
 }

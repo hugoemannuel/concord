@@ -55,7 +55,7 @@ func TestHandlerCreateAndErrors(t *testing.T) {
 	msgUUID := uuid.NewString()
 	st.createErr = ErrAlreadyReported
 	chID := "ch-1"
-	svc.messages = &fakeMessages{msgs: map[string]*MessageData{
+	svc.evidence.messages = &fakeMessages{msgs: map[string]*MessageData{
 		msgUUID: {ID: msgUUID, AuthorID: "u-bad", ChannelID: &chID, Content: "x", CreatedAt: time.Now()},
 	}}
 	perms.channelOK = true
