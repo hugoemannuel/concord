@@ -41,13 +41,13 @@ export function PostFormScreen({ channelId, forumName, serverId, onCreated, onBa
       <ChannelHeader name="Novo post" prefix="" subtitle={forumName} onBack={onBack} />
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         {settings?.guidelines ? <Banner tone="info" message={settings.guidelines} /> : null}
-        <Input label="Título" placeholder="Sobre o que é o post?" value={form.title} onChangeText={form.setTitle} maxLength={MAX_TOPIC_NAME} />
+        <Input label="Título" placeholder="Resuma o assunto" value={form.title} onChangeText={form.setTitle} maxLength={MAX_TOPIC_NAME} />
         <View style={styles.field}>
           <Text style={styles.label}>Mensagem</Text>
           <TextInput
             ref={input}
             accessibilityLabel="Mensagem"
-            placeholder="Escreva a primeira mensagem do post"
+            placeholder="Conte os detalhes…"
             placeholderTextColor={colors.textFaint}
             value={composer.text}
             onChangeText={composer.change}

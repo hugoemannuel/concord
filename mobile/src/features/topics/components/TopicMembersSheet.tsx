@@ -1,14 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
-import { Banner } from '../../../shared/ui/Banner'
-import { Button } from '../../../shared/ui/Button'
+import { LoadFailed } from '../../../shared/ui/LoadFailed'
 import { ModalSheet } from '../../../shared/ui/ModalSheet'
 import { useAuthStore } from '../../auth/store/authStore'
 import { PersonRow } from '../../chat/components/PersonRow'
 import { usePeople } from '../../chat/hooks/usePeople'
-import { nicknamesOf } from '../../servers/lib/serverNames'
-import { useServerMembersStore } from '../../servers/store/serverMembersStore'
+import { useServerNicknames } from '../../servers/hooks/useServerNicknames'
 import { listTopicMembers, type Topic } from '../api/topics'
 
 interface TopicMembersSheetProps {
@@ -19,9 +17,7 @@ interface TopicMembersSheetProps {
 
 function People({ ids, topic, onOpenProfile, onClose }: TopicMembersSheetProps & { ids: string[] }) {
   const meId = useAuthStore((s) => s.user?.id)
-  const members = useServerMembersStore((s) => s.byServer[topic.server_id])
-  const nicknames = useMemo(() => nicknamesOf(members), [members])
-  const people = usePeople(ids, topic.server_id, nicknames)
+  const people = usePeople(ids, topic.server_id, useServerNicknames(topic.server_id))
   const open = (id: string): void => {
     onClose()
     onOpenProfile?.(id)
@@ -48,12 +44,7 @@ export function TopicMembersSheet(props: TopicMembersSheetProps) {
   useEffect(load, [load])
   return (
     <ModalSheet title={`Participantes de ${topic.name}`} onClose={onClose}>
-      {failed ? (
-        <View style={styles.failed}>
-          <Banner message="Não foi possível carregar os participantes." />
-          <Button title="Tentar de novo" variant="secondary" onPress={load} />
-        </View>
-      ) : null}
+      {failed ? <LoadFailed text="Não foi possível carregar os participantes." onRetry={load} /> : null}
       {!failed && !ids ? <ActivityIndicator accessibilityLabel="Carregando participantes" color={colors.textMuted} /> : null}
       {ids ? <People {...props} ids={ids} /> : null}
     </ModalSheet>
@@ -61,6 +52,5 @@ export function TopicMembersSheet(props: TopicMembersSheetProps) {
 }
 
 const styles = StyleSheet.create({
-  failed: { gap: spacing.md },
   empty: { color: colors.textMuted, fontSize: fontSize.sm, textAlign: 'center', paddingVertical: spacing.lg }
 })

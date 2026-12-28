@@ -6,7 +6,8 @@ export interface LoadedForumSettings {
   /** null enquanto carrega ou se falhar; `loaded` diz qual dos dois. */
   settings: ForumSettings | null
   loaded: boolean
-  retry: () => void
+  /** Lê de novo. */
+  reload: () => void
 }
 
 /** Etiquetas, diretrizes e ordem padrão do fórum, lidas ao abrir; acompanha o que outra pessoa muda. */
@@ -19,7 +20,8 @@ export function useForumSettings(channelId: string): LoadedForumSettings {
     const keep = (next: ForumSettings | undefined): void => {
       if (open && next?.channel_id === channelId) setSettings(next)
     }
-    setSettings(null)
+    // Reler (depois de salvar, ou com a etiqueta recusada) não some com o que já está na tela.
+    setSettings((shown) => (shown?.channel_id === channelId ? shown : null))
     setLoaded(false)
     getForumSettings(channelId)
       .then(keep, () => {})
@@ -32,6 +34,6 @@ export function useForumSettings(channelId: string): LoadedForumSettings {
       off()
     }
   }, [channelId, attempt])
-  const retry = useCallback(() => setAttempt((n) => n + 1), [])
-  return { settings, loaded, retry }
+  const reload = useCallback(() => setAttempt((n) => n + 1), [])
+  return { settings, loaded, reload }
 }
