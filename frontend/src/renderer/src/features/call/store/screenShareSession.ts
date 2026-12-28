@@ -24,8 +24,14 @@ import {
   type ScreenShareQuality
 } from '../lib/screenShareQuality'
 import { captureScreenPreview } from '../lib/screenSnapshot'
+import { registerSourceSwitch } from '../lib/screenSourceSwitch'
 import { streamBlockReason } from '../lib/voicePermissions'
-import { abortWindowAudio, notePickedSource, resetWindowAudio } from '../lib/windowAudio'
+import {
+  abortWindowAudio,
+  notePickedSource,
+  resetWindowAudio,
+  type WindowAudio
+} from '../lib/windowAudio'
 import { showToast } from '../../../shared/store/toastStore'
 import type { CallState } from './callStore'
 
@@ -153,7 +159,11 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
       onEnded: onNativeEnded
     })
     if (result.status === 'fallback') return result.quality ?? quality
-    if (result.status === 'cancelled') return 'done'
+    if (result.status === 'cancelled') {
+      // Nada no ar: o som que uma live anterior tenha deixado aberto para aqui.
+      abortWindowAudio()
+      return 'done'
+    }
     if (isCurrent()) markSharing(result.quality, result.stream)
     else stopNativeLive(media())
     return 'done'
@@ -215,6 +225,22 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
     }
   }
 
+  /** Outra captura na mesma live: para a sala, ela não acabou. */
+  const replace = async (next: MediaStream, sound: WindowAudio | null): Promise<void> => {
+    qualities.clear()
+    set({
+      localScreenStream: next,
+      screenShareQuality: streamQuality(next),
+      pendingScreenQuality: null
+    })
+    pending = true
+    try {
+      await capture.putOnAir(next, sound)
+    } finally {
+      pending = false
+    }
+  }
+
   const stop = (): void => {
     if (!get().isScreenSharing && !capture.stream()) return
     qualities.clear()
@@ -249,6 +275,14 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
     set({ pendingScreenQuality: { ...quality } })
     qualities.push({ stream, connection, callId, quality: { ...quality } })
   }
+
+  registerSourceSwitch({
+    ready: () => get().isScreenSharing && canStart(),
+    sharing: () => get().isScreenSharing,
+    capture: capture.stream,
+    quality: () => get().screenShareQuality,
+    replace
+  })
 
   return {
     start,

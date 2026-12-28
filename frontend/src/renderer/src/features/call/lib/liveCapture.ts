@@ -3,8 +3,8 @@ import type { CallMedia } from './livekit'
 import { notifyScreenShareEnded, releaseMediaStream } from './screenCleanup'
 import type { WindowAudio } from './windowAudio'
 
-// A captura do Chromium que está no ar: publica na sala, acaba quando a janela fecha e
-// solta tudo que anda junto com ela. O estado da chamada fica no screenShareSession.
+// A captura do Chromium que está no ar: publica na sala, troca por outra, acaba quando a
+// janela fecha e solta tudo que anda junto com ela. O estado da chamada fica no screenShareSession.
 
 export interface LiveCaptureDeps {
   /** Conexão com a sala de mídia da chamada atual. */
@@ -16,6 +16,10 @@ export interface LiveCaptureDeps {
 export interface LiveCapture {
   /** O que está no ar; null = nada (a live nativa não passa por aqui). */
   stream: () => MediaStream | null
+  /**
+   * A live passa a ser esta captura. Se havia outra, a nova entra na sala antes de ela sair:
+   * na ordem contrária quem assiste perde a live (docs/adr/0139 e 0150).
+   */
   putOnAir: (stream: MediaStream, sound: WindowAudio | null) => Promise<void>
   /** Conectei à sala: publica a captura ligada antes disso, se houver. */
   publish: (connection: CallMedia) => Promise<void>
@@ -25,6 +29,8 @@ export interface LiveCapture {
 
 export function createLiveCapture({ media, stop }: LiveCaptureDeps): LiveCapture {
   let screen: MediaStream | null = null
+  /** A que foi trocada, na sala até a nova entrar. */
+  let leaving: MediaStream | null = null
   // Som só da janela compartilhada (Windows), quando o helper nativo captura
   let sound: WindowAudio | null = null
 
@@ -44,10 +50,19 @@ export function createLiveCapture({ media, stop }: LiveCaptureDeps): LiveCapture
     }
   }
 
+  /** A captura antiga cala já: os dois sons juntos dobrariam para quem assiste. */
+  const retire = (): void => {
+    leaving = screen
+    // Sem parar o helper: o main já o trocou pelo da janela nova.
+    sound?.detach()
+    leaving?.getAudioTracks().forEach((track) => track.stop())
+  }
+
   return {
     stream: () => screen,
 
     putOnAir: async (stream, streamSound) => {
+      retire()
       screen = stream
       sound = streamSound
       // Parar pela barra do sistema também encerra.
@@ -58,6 +73,8 @@ export function createLiveCapture({ media, stop }: LiveCaptureDeps): LiveCapture
       })
       const connection = media()
       if (connection) await publish(connection, stream)
+      if (leaving) releaseMediaStream(connection, leaving)
+      leaving = null
     },
 
     publish: async (connection) => {
@@ -65,13 +82,13 @@ export function createLiveCapture({ media, stop }: LiveCaptureDeps): LiveCapture
     },
 
     release: (connection) => {
-      const stream = screen
+      const streams = [screen, leaving].filter((stream) => stream !== null)
       screen = null
+      leaving = null
       sound?.stop()
       sound = null
-      if (!stream) return
-      releaseMediaStream(connection, stream)
-      notifyScreenShareEnded()
+      streams.forEach((stream) => releaseMediaStream(connection, stream))
+      if (streams.length > 0) notifyScreenShareEnded()
     }
   }
 }

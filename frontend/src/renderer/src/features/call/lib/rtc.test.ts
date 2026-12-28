@@ -8,7 +8,7 @@ vi.mock('../../../shared/lib/config', () => ({
 }))
 vi.mock('./noiseSuppression', () => ({ openMicrophone: vi.fn() }))
 
-import { getCameraStream, getDisplayStream } from './rtc'
+import { getCameraStream, getDisplayStream, getOtherDisplayStream } from './rtc'
 import { saveScreenQuality, streamQuality } from './screenShareQuality'
 import { useScreenQualityStore } from '../store/screenQualityStore'
 import { notePickerCancelled } from './screenPickerCancel'
@@ -118,6 +118,30 @@ describe('captura de tela', () => {
       throw new DOMException('cancelado', 'AbortError')
     })
     await expect(getDisplayStream()).rejects.toMatchObject({ name: 'NotAllowedError' })
+  })
+
+  describe('outra fonte com a live no ar', () => {
+    const NOW = { resolution: '720p', frameRate: 60 } as const
+
+    it('navegador: abre o seletor na hora, com a qualidade de agora', async () => {
+      config.web = true
+      const { stream } = fakeStream()
+      capture.mockResolvedValueOnce(stream)
+      expect(await getOtherDisplayStream(NOW)).toBe(stream)
+      expect(useScreenQualityStore.getState().request).toBeNull()
+      expect(streamQuality(stream)).toEqual(NOW)
+    })
+
+    it('desktop: vale a qualidade que a pessoa deixou no seletor do app', async () => {
+      const { stream } = fakeStream()
+      const chosen = { resolution: 'source', frameRate: 30 } as const
+      capture.mockImplementationOnce(async () => {
+        saveScreenQuality(chosen)
+        return stream
+      })
+      await getOtherDisplayStream(NOW)
+      expect(streamQuality(stream)).toEqual(chosen)
+    })
   })
 
   describe('Linux/Wayland (portal)', () => {

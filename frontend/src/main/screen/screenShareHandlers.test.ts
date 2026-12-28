@@ -174,12 +174,17 @@ describe('getDisplayMedia (Chromium)', () => {
     expect(send).toHaveBeenCalledExactlyOnceWith('screen-picker:show')
   })
 
-  it('cancelar recusa o pedido e para o som da janela', () => {
-    const { call, getDisplayMedia } = setup()
+  // Regressão: com uma live no ar, desistir de trocar a janela calava o som dela. Quem não tem
+  // live no ar para o som que sobrou pelo renderer (abortWindowAudio, no screenShareSession).
+  it('cancelar recusa o pedido e não mexe no som da live que está no ar', async () => {
+    const { picker, call, getDisplayMedia } = setup()
     const callback = getDisplayMedia()
     call('screen-picker:cancel')
     expect(callback).toHaveBeenCalledExactlyOnceWith(null)
-    expect(audio.stopWindowAudio).toHaveBeenCalled()
+    const choice = picker.pick()
+    call('screen-picker:cancel')
+    expect(await choice).toBeNull()
+    expect(audio.stopWindowAudio).not.toHaveBeenCalled()
   })
 })
 
