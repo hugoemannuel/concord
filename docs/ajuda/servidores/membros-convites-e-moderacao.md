@@ -29,7 +29,7 @@ Em **Boas-vindas** (exige **Gerenciar servidor**), você monta a tela de apresen
 
 ### Pedidos de entrada
 
-Quando o servidor aparece no rank global e recebe solicitações de pessoas interessadas em participar, elas chegam na seção **Pedidos de entrada** (exige **Gerenciar servidor**). Ali você pode revisar e aprovar ou recusar cada pedido.
+Quando o servidor aparece no rank global e recebe solicitações de pessoas interessadas em participar, elas chegam na seção **Pedidos de entrada** (exige **Gerenciar servidor**). Ali você pode revisar e aprovar ou recusar cada pedido. Se a pessoa tiver registros de má conduta em outros servidores, eles aparecem junto do pedido.
 
 ### Visitantes em chamadas de voz
 
@@ -38,6 +38,7 @@ Se você quiser chamar alguém de fora apenas para uma call, sem torná-lo membr
 - Você escolhe a validade do link (`2 h`, `6 h`, `12 h` ou `1 dia`) e define se o visitante pode **Falar** e usar **Câmera e tela** (ouvir e assistir vêm liberados).
 - O visitante entra somente naquela chamada e não vê canais de texto, lista de membros nem outros servidores.
 - Quem tem **Convidar visitantes** ou **Desconectar membros** no canal pode listar e revogar links ou expulsar visitantes antes do prazo.
+- No celular, entre no canal de voz e toque em **Convidar visitante**, no topo da chamada.
 
 ## Expulsão e Banimentos
 
@@ -45,6 +46,17 @@ Se você quiser chamar alguém de fora apenas para uma call, sem torná-lo membr
 - **Banir**: remove o membro e bloqueia o retorno dele por qualquer convite ou link de visitante.
 
 Todos os usuários banidos ficam listados em **Configurações do servidor → Banimentos** (exige **Banir membros**), onde é possível consultar a lista e **desbanir** alguém quando necessário.
+
+### Motivo e registro de má conduta
+
+Ao expulsar ou banir, no computador ou no celular, você escolhe o motivo:
+
+- **Má conduta**: conte o que aconteceu e envie de 1 a 4 imagens de prova (`PNG`, `JPG`, `GIF` ou `WebP`, até 5 MB cada). Isso cria um registro.
+- **Outro motivo**: expulsa ou bane sem criar registro.
+
+Quando essa pessoa pede para entrar em outro servidor, quem analisa o pedido vê o registro, com o motivo e as provas. Ela não é avisada de que ele foi visto.
+
+Os registros feitos pelo seu servidor ficam em **Configurações do servidor → Banimentos**, em **Registros de má conduta**. Use **Retirar** para apagar um deles. Ao desbanir alguém que tem registro, você escolhe entre **Desbanir e retirar** e **Só desbanir**.
 
 ## Moderação em chamadas de voz e Castigo
 

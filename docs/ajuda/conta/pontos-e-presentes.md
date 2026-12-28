@@ -4,7 +4,7 @@ Compre pontos com Pix, cartão ou cripto, acompanhe o extrato e envie presentes 
 
 ## Onde encontrar
 
-Abra **Configurações de usuário** → **Pontos**. A seção aparece quando a compra de pontos está disponível no servidor ou quando você já tem saldo ou lançamentos no extrato.
+Abra **Configurações de usuário** → **Pontos**. No celular, toque na engrenagem e em **Pontos**: dá para comprar, enviar presente e ver o extrato do mesmo jeito. A seção aparece quando a compra de pontos está disponível no servidor ou quando você já tem saldo ou lançamentos no extrato.
 
 No topo ficam o seu saldo, os botões **Comprar pontos** e **Enviar presente**, a lista de **Pagamentos pendentes** (quando houver) e o **Extrato**.
 
@@ -22,6 +22,8 @@ No topo ficam o seu saldo, os botões **Comprar pontos** e **Enviar presente**, 
 2. Escolha o meio de pagamento disponível: **Pix**, **Cartão** (pelo Stripe) e/ou **Cripto** (pela NOWPayments). Os meios exibidos variam conforme a configuração do servidor.
 3. Escolha a quantidade de pontos: use os atalhos de 10, 25, 50 ou 100 pontos, ou informe outro valor inteiro entre 5 e 1.000 pontos.
 4. Conclua o pagamento. Pix e cartão abrem o fluxo de pagamento do Stripe (no Pix, o código ou QR aparece nesse fluxo).
+
+No celular, o Pix mostra o QR e o botão **Copiar código** para colar no app do banco. O cartão abre a página de pagamento no navegador.
 
 A janela de pagamento acompanha o andamento da compra. Cada pessoa pode manter até **3 pagamentos pendentes** por vez.
 
@@ -42,7 +44,7 @@ Em cada pagamento pendente você pode:
 
 ## Extrato
 
-O **Extrato** lista os lançamentos mais recentes primeiro, com data e hora no horário de Brasília. Use **Carregar mais** para ver os lançamentos anteriores.
+O **Extrato** lista os lançamentos mais recentes primeiro, com data e hora no horário de Brasília. Use **Carregar mais** para ver os lançamentos anteriores. No celular, puxe a tela para baixo para atualizar.
 
 O extrato registra compras, compras por cripto parciais, presentes enviados e recebidos, palpites (aposta, prêmio, cancelamento e sobra devolvida), estornos, estornos desfeitos, pagamentos contestados, contestações resolvidas, gastos e ajustes.
 

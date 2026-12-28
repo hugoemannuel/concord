@@ -8,6 +8,8 @@ Acesse **Configurações de usuário** → **Perfis** (ou use o atalho do cartã
 
 O editor mostra os blocos de personalização de um lado e uma prévia ao vivo do seu cartão de perfil do outro, exatamente como os outros usuários veem. Cada vez que você clicar em **Aplicar**, a mudança já é salva na hora.
 
+No celular, toque na sua foto no painel de baixo e em **Editar perfil**, ou abra **Configurações** → **Perfis**. As opções são as mesmas do computador.
+
 ![Editor de Perfis com opções de personalização e prévia ao vivo do cartão](/ajuda/imagens/config-perfis.webp)
 
 ## Perfil global e perfil por servidor
@@ -35,7 +37,7 @@ Nos cartões salvos, você também pode **Renomear**, **Atualizar** (sobrescreve
 
 ### Visual e identidade
 
-- **Avatar e Banner:** envie imagens (com ferramenta de recorte antes de aplicar) ou remova para voltar à inicial do nome ou ao degradê padrão.
+- **Avatar e Banner:** envie imagens e recorte antes de aplicar, ou remova para voltar à inicial do nome ou ao degradê padrão. No celular, arraste a imagem e use dois dedos para dar zoom. Um GIF recortado continua animado.
 - **Cor do banner:** escolha a cor de fundo exibida quando não há imagem de banner.
 - **Tema do perfil:** aplique predefinições de cores e moldura ao cartão do seu perfil.
 - **Cosméticos e Moldura:** personalize a faixa e a moldura ao redor do seu avatar.
@@ -58,4 +60,4 @@ No perfil global, você pode definir áudios próprios para momentos da chamada:
 - **Som de saída:** toca quando você sai da chamada.
 - **Som da live:** toca quando você inicia uma transmissão de tela.
 
-Se preferir, deixe qualquer um deles no **Som padrão**.
+Se preferir, deixe qualquer um deles no **Som padrão**. No celular, você também escolhe, ouve e troca cada som por aqui.

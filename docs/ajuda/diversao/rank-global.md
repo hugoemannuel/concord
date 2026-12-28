@@ -4,7 +4,7 @@ Veja o ranking das pessoas por XP e dos servidores por nível, entenda como cada
 
 ## Como abrir
 
-Na barra lateral de servidores, clique no ícone de diamante **Melhorias** e escolha o cartão **Rank global**. Quando você já tem posição, o cartão mostra o resumo "sua posição".
+Na barra lateral de servidores, clique no ícone de diamante **Melhorias** e escolha o cartão **Rank global**. O caminho é o mesmo no computador e no celular. Quando você já tem posição, o cartão mostra o resumo "sua posição".
 
 A tela tem duas abas: **Pessoas** e **Servidores**. No navegador, a aba Servidores fica no endereço `/ranking?aba=servidores`.
 
@@ -63,9 +63,9 @@ Cada nível do servidor custa mais que o anterior (`250·L² XP` para passar do 
 
 ## Detalhes do nível do servidor
 
-Clique no nome do servidor no topo e escolha **Nível do servidor** para abrir o detalhamento: barra de progresso, últimos 7 dias por fonte de XP e a tabela **Como o servidor ganha XP**.
+Clique no nome do servidor no topo e escolha **Nível do servidor** para abrir o detalhamento: barra de progresso, últimos 7 dias por fonte de XP e a tabela **Como o servidor ganha XP**. No celular, toque no nome do servidor e no cartão de nível, no topo do menu.
 
-Nas **Configurações do servidor**, a seção **Nível** é somente leitura e aparece para quem abre qualquer seção de gerenciamento ou moderação. Já **Estatísticas** mostra totais agregados do servidor, sem expor quem fez cada coisa.
+Nas **Configurações do servidor**, a seção **Nível** é somente leitura e aparece para quem abre qualquer seção de gerenciamento ou moderação. Já **Estatísticas** mostra totais agregados do servidor, sem expor quem fez cada coisa. Além dos gráficos, dá para usar **Ver os dias em tabela** e **Ver os horários em tabela**.
 
 ## Privacidade das pessoas
 

@@ -18,7 +18,7 @@ O ganho **pausa** quando:
 - você fica **10 minutos sem falar** (modo ausente);
 - a call ainda não conectou.
 
-> **Dica:** ao ficar em call, passe o mouse sobre a sua barra de XP para abrir o cartão de XP da chamada. Ele mostra quanto você está ganhando por minuto, o que está pausando o ganho e quanto falta para o próximo bônus ou nível.
+> **Dica:** ao ficar em call, passe o mouse sobre a sua barra de XP para abrir o cartão de XP da chamada. Ele mostra quanto você está ganhando por minuto, o que está pausando o ganho e quanto falta para o próximo bônus ou nível. No celular, toque na barra de XP da chamada para ver como funciona o seu XP.
 
 ### Bônus por pessoas na call
 

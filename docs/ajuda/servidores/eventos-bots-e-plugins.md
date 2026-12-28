@@ -24,15 +24,17 @@ Para criar bots e plugins pelo próprio aplicativo, com ou sem programação, ve
 
 A seção **Webhooks** (exige **Gerenciar servidor**) permite criar endereços de URL que enviam mensagens diretamente para um canal específico, sem precisar de conta ou login. Você também pode acessar os webhooks ligados a um canal diretamente pela tela de edição daquele canal.
 
-Webhooks são ideais para receber avisos automáticos de outros serviços — como atualizações do GitHub, alertas de monitoramento ou notificações enviadas por um script próprio.
+Webhooks são ideais para receber avisos automáticos de outros serviços, como atualizações do GitHub, alertas de monitoramento ou notificações enviadas por um script próprio.
 
-> **Cuidado com a URL do webhook:** Qualquer pessoa ou sistema que tiver o link do webhook consegue enviar mensagens no canal escolhido. Nunca publique a URL em lugares públicos e apague ou recrie o webhook se ela vazar.
+No celular, abra **Configurações do servidor → Webhooks** ou segure o dedo no canal e toque em **Editar canal**. Lá você cria o webhook e pode **Copiar endereço**, **Testar agora** ou apagar. **Ver como usar** traz exemplos prontos.
+
+> **Cuidado com a URL do webhook:** Qualquer pessoa ou sistema que tiver o link do webhook consegue enviar mensagens no canal escolhido. Nunca publique a URL em lugares públicos. Se ela vazar, use **Gerar endereço novo** ou apague o webhook.
 
 ## Plugins
 
 Em **Configurações do servidor → Plugins** (exige **Gerenciar servidor**), você instala e desinstala plugins disponíveis para a comunidade.
 
-Plugins adicionam painéis interativos dentro dos canais — como enquetes, placares, cronômetros e outras ferramentas. Depois que um plugin é instalado no servidor, cada membro liga e usa os seus pela barra do canal.
+Plugins adicionam painéis interativos dentro dos canais, como enquetes, placares, cronômetros e outras ferramentas. Depois que um plugin é instalado no servidor, cada membro liga e usa os seus pela barra do canal. No celular, eles ficam no canal, em **Mais opções** → **Plugins**.
 
 ## Quer criar seus próprios bots, webhooks ou plugins?
 

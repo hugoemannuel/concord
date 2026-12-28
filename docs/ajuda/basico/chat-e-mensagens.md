@@ -16,7 +16,9 @@ Ao passar o mouse sobre uma mensagem (ou tocar e segurar no celular), você aces
 - **Me lembrar**: agenda um lembrete pessoal para aquela mensagem.
 - **Copiar texto**: copia o conteúdo da mensagem.
 - **Fixar mensagem**: fixa no topo do canal (quando você tem permissão).
-- **Apagar**: remove a mensagem da conversa.
+- **Apagar** (no celular, **Excluir mensagem**): remove a mensagem da conversa.
+
+Se uma mensagem não sair, no celular ela aparece como **Não enviada**, com as opções de tentar de novo, copiar o texto ou descartar.
 
 ## Formatação de texto
 
@@ -29,7 +31,13 @@ A Salinha aceita marcações simples de Markdown para destacar trechos das suas 
 | Três crases antes e depois de várias linhas | Bloco de código formatado |
 | `https://...` | Link clicável com prévia automática |
 
-> Quando você cola links de páginas, vídeos ou imagens, a Salinha gera uma prévia abaixo da mensagem automaticamente.
+> Quando você cola links de páginas, vídeos ou imagens, a Salinha gera uma prévia abaixo da mensagem automaticamente. Vídeos do YouTube tocam ali mesmo, dentro da conversa.
+
+### O que acontece ao abrir um link
+
+- **Link da Salinha** (convite, servidor, canal, tópico, conversa, plugin, Propostas e outras telas): abre dentro do app, no computador e no celular. Se o link for de um servidor de que você não participa, a Salinha avisa e você continua onde estava.
+- **Link de outro site no computador**: abre no seu navegador.
+- **Link de outro site no celular**: abre numa aba por cima da conversa. Use o voltar do aparelho para retornar.
 
 ## Menções
 
@@ -43,9 +51,22 @@ Use `@` para chamar a atenção de pessoas ou grupos específicos:
 
 Além de texto, você pode enriquecer a conversa pelo menu do campo de mensagem:
 
-- **Arquivos e imagens**: clique no botão de anexo ou arraste o arquivo direto para a janela do chat. Você também pode colar prints com `Ctrl + V`.
+- **Arquivos e imagens**: clique no botão de anexo ou arraste o arquivo direto para a janela do chat. Você também pode colar prints com `Ctrl + V`. No celular, toque no **`+`** ao lado do campo e escolha **Fotos e vídeos**, **Câmera** ou **Arquivos**. Se você copiou uma imagem, aparece também **Colar imagem**.
 - **Emojis**: abra o seletor de emojis para usar emojis padrão ou personalizados do servidor.
 - **Figurinhas e GIFs**: envie figurinhas animadas ou pesquise GIFs para reagir rápido na conversa.
+
+### Abrir, salvar e compartilhar no celular
+
+- **Arquivos**: toque no nome para abrir em outro app do aparelho. Arquivos de texto abrem na própria Salinha. O botão de baixar salva o arquivo onde você escolher.
+- **Imagens**: toque para ver em tela cheia, com zoom. No topo ficam **Copiar imagem**, **Salvar imagem** e **Compartilhar imagem**, e deslizar para o lado passa para a próxima.
+- **Vídeos**: tocam dentro da conversa.
+
+### Mensagem de voz no celular
+
+Segure o microfone ao lado do campo para gravar e solte para enviar. Antes de soltar, você também pode:
+
+- **Deslizar para cima** para ouvir a gravação antes. Depois, escolha enviar ou descartar.
+- **Deslizar para o lado** para cancelar.
 
 ## Mensagens temporárias e visualização única
 
@@ -56,12 +77,12 @@ Quando a conversa pede mais privacidade ou menos acúmulo de histórico:
 
 ## Busca e modo lento
 
-- **Buscar mensagens**: use o campo de busca no topo do canal ou da DM para localizar palavras, links ou mensagens de um autor específico.
+- **Buscar mensagens**: use o campo de busca no topo do canal ou da DM para localizar palavras, links ou mensagens de um autor específico. No celular, toque na lupa no topo da conversa.
 - **Modo lento**: alguns canais de servidor podem ter um intervalo mínimo entre uma mensagem e outra para manter o chat organizado. Quando estiver ativo, um aviso discreto aparece abaixo do campo de texto mostrando o tempo de espera.
 
 ## Favoritas, lembretes e mensagens agendadas
 
-Na tela inicial, clique em **Favoritas** na barra lateral para abrir a sua área de itens guardados. Ela tem três abas: **Favoritas**, **Lembretes** e **Agendadas**. Tudo ali é pessoal: só você vê.
+Na tela inicial, clique em **Favoritas** na barra lateral para abrir a sua área de itens guardados. No celular, o atalho **Favoritas** fica acima das conversas. Ela tem três abas: **Favoritas**, **Lembretes** e **Agendadas**. Tudo ali é pessoal: só você vê.
 
 ### Favoritas
 
@@ -77,7 +98,7 @@ Na aba **Lembretes** de **Favoritas**, você vê os próximos lembretes e os que
 
 ### Mensagens agendadas
 
-Para escrever agora e enviar depois, digite o texto no campo de mensagem e clique no ícone de relógio **Enviar depois** (ele aparece quando há texto no campo). A janela **Enviar depois** mostra a prévia do texto e oferece atalhos — **Em 1 hora**, **Hoje à noite**, **Amanhã às 9 h** e **Segunda às 9 h** — ou outra data e hora, com limite de 30 dias. Não dá para agendar mensagens com anexos.
+Para escrever agora e enviar depois, digite o texto no campo de mensagem e clique no ícone de relógio **Enviar depois** (ele aparece quando há texto no campo). No celular, **Enviar depois** fica no menu do **`+`** ao lado do campo. A janela **Enviar depois** mostra a prévia do texto e oferece os atalhos **Em 1 hora**, **Hoje à noite**, **Amanhã às 9 h** e **Segunda às 9 h**, ou outra data e hora, com limite de 30 dias. Não dá para agendar mensagens com anexos.
 
 Quando chegar o horário, a mensagem é enviada como uma mensagem normal. Permissões, modo lento e bloqueios são conferidos na hora do envio, não quando você agendou. Se não puder sair (por exemplo, você perdeu o acesso ao canal ou o canal foi apagado), ela aparece em **Agendadas** com o aviso **Não foi enviada** e o motivo.
 
