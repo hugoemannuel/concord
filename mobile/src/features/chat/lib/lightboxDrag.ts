@@ -3,6 +3,12 @@ import type { Point, ZoomView } from './imageZoom'
 
 export type DragEnd = 'prev' | 'next' | 'close' | 'stay'
 
+/** Para que lado troca: 1 = a próxima. */
+export const swipeStep = (end: 'prev' | 'next'): 1 | -1 => {
+  'worklet'
+  return end === 'next' ? 1 : -1
+}
+
 export interface Neighbors {
   prev: boolean
   next: boolean

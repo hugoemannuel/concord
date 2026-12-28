@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils'
+import { State } from 'react-native-gesture-handler'
 import { shareChatFile } from '../lib/chatFiles'
 import { MediaLightbox } from './MediaLightbox'
 
@@ -81,5 +82,26 @@ describe('MediaLightbox', () => {
     await open()
     await fireEvent.press(screen.getByLabelText('Compartilhar imagem'))
     expect(shareChatFile).toHaveBeenCalledWith(expect.objectContaining({ id: 'foto.png' }))
+  })
+
+  describe('arrastar sem zoom', () => {
+    const drag = (translationX: number, translationY: number) =>
+      act(async () =>
+        fireGestureHandler(getByGestureTestId('lightbox-arraste'), [
+          { state: State.BEGAN },
+          { state: State.ACTIVE },
+          { state: State.ACTIVE, translationX, translationY, velocityX: 0, velocityY: 0 },
+          { state: State.END, translationX, translationY, velocityX: 0, velocityY: 0 }
+        ])
+      )
+
+    it('para baixo fecha; pouco, a imagem volta', async () => {
+      const onClose = jest.fn()
+      await open(onClose)
+      await drag(0, 5)
+      expect(onClose).not.toHaveBeenCalled()
+      await drag(0, 5000)
+      expect(onClose).toHaveBeenCalledTimes(1)
+    })
   })
 })

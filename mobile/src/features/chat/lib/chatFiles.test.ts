@@ -2,7 +2,7 @@ import * as Clipboard from 'expo-clipboard'
 import { File } from 'expo-file-system'
 import { startActivityAsync } from 'expo-intent-launcher'
 import { shareAsync } from 'expo-sharing'
-import { cachedChatFile, copyChatImage, openChatFile, safeFilename, saveChatFile, shareChatFile, type ChatFile } from './chatFiles'
+import { cachedChatFile, copyChatImage, openChatFile, remoteImage, safeFilename, saveChatFile, shareChatFile, type ChatFile } from './chatFiles'
 
 const mockDisk: Record<string, number> = {}
 const mockWrite = jest.fn()
@@ -50,6 +50,12 @@ describe('arquivos da conversa', () => {
   it('nome sem barra nem caractere proibido, e nunca vazio', () => {
     expect(safeFilename('a/b\\c:d?.pdf')).toBe('a_b_c_d_.pdf')
     expect(safeFilename('...')).toBe('arquivo')
+  })
+
+  it('imagem de cartão de bot: o tipo sai da extensão; sem ela, JPEG', () => {
+    expect(remoteImage('https://x.co/a/mapa.PNG?w=2#z', 'Mapa')).toEqual({ id: 'mapa.PNG', filename: 'Mapa.png', mimeType: 'image/png', src: 'https://x.co/a/mapa.PNG?w=2#z' })
+    expect(remoteImage('https://x.co/', '')).toMatchObject({ id: 'imagem', filename: 'imagem.jpg', mimeType: 'image/jpeg' })
+    expect(remoteImage('https://x.co/f.exe', 'Foto')).toMatchObject({ filename: 'Foto.jpg', mimeType: 'image/jpeg' })
   })
 
   it('baixa com o nome original; inteiro no aparelho, não baixa de novo; cortado, baixa', async () => {

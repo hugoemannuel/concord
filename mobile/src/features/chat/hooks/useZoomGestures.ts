@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { useExclusiveGestures, usePanGesture, usePinchGesture, useSimultaneousGestures, useTapGesture } from 'react-native-gesture-handler'
 import { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
-import { dragAtRest, dragEnd, type DragEnd, type Neighbors } from '../lib/lightboxDrag'
+import { dragAtRest, dragEnd, type DragEnd, type Neighbors, swipeStep } from '../lib/lightboxDrag'
 import { IDENTITY, MIN_ZOOM, panBy, pinchView, toggleZoom, zoomAt, type Point, type ZoomBounds, type ZoomView } from '../lib/imageZoom'
 
 const TIMING = { duration: 180 }
@@ -81,7 +81,7 @@ export function useZoomGestures(bounds: ZoomBounds, { onClose, neighbors, onSwip
     'worklet'
     if (end === 'stay') return animateTo(IDENTITY)
     if (end === 'close') return scheduleOnRN(onClose)
-    const step = end === 'next' ? 1 : -1
+    const step = swipeStep(end)
     x.value = withTiming(-step * bounds.viewWidth, TIMING, (finished) => {
       'worklet'
       if (finished) scheduleOnRN(onSwipe, step)
