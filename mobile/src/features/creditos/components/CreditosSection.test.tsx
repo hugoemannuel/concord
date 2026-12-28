@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import * as Clipboard from 'expo-clipboard'
+import { useToastStore } from '../../../shared/store/toastStore'
 import { useFriendsStore } from '../../friends/store/friendsStore'
 import { cancelTopUp, createTopUp, createTransfer, fetchCredits, fetchEntries } from '../api/creditos'
 import { resetCreditos } from '../store/creditosLive'
@@ -44,7 +45,15 @@ describe('Pontos: saldo e extrato', () => {
     expect(screen.getByText('Gasto 19')).toBeOnTheScreen()
     await press('Tentar de novo')
     expect(fetchEntries).toHaveBeenLastCalledWith(81)
-    expect(screen.getByText('Compra por Pix')).toBeOnTheScreen()
+    // A lista só desenha o que está perto da tela: rola até o fim.
+    const list = screen.getByTestId('extrato')
+    const scroll = { contentOffset: { x: 0, y: 1200 }, contentSize: { width: 360, height: 2000 }, layoutMeasurement: { width: 360, height: 800 } }
+    await act(async () => {
+      fireEvent(list, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 800 } } })
+      fireEvent(list, 'contentSizeChange', 360, 2000)
+      fireEvent.scroll(list, { nativeEvent: scroll })
+    })
+    expect(await screen.findByText('Compra por Pix')).toBeOnTheScreen()
     expect(screen.queryByRole('button', { name: 'Carregar mais' })).toBeNull()
   })
 
@@ -54,6 +63,18 @@ describe('Pontos: saldo e extrato', () => {
     expect(await screen.findByText('Não foi possível carregar os pontos.')).toBeOnTheScreen()
     await press('Tentar de novo')
     expect(screen.getByText('Nada por aqui ainda.')).toBeOnTheScreen()
+  })
+
+  it('puxar para atualizar traz o saldo novo; sem rede, avisa e o que estava na tela fica', async () => {
+    await open({ entries })
+    const pull = () => act(async () => screen.getByTestId('extrato').props.refreshControl.props.onRefresh())
+    jest.mocked(fetchCredits).mockResolvedValue(creditsView({ entries, balance_cents: 9900 }))
+    await pull()
+    expect(screen.getByText('99 pontos')).toBeOnTheScreen()
+    jest.mocked(fetchCredits).mockRejectedValue(new Error('offline'))
+    await pull()
+    expect(useToastStore.getState().current?.text).toBe('Não foi possível atualizar. Tente de novo.')
+    expect(screen.getByText('99 pontos')).toBeOnTheScreen()
   })
 
   it('compra desligada no servidor: só o extrato e o presente do próprio saldo', async () => {

@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
 import { Button } from '../../../shared/ui/Button'
-import { LoadFailed } from '../../../shared/ui/LoadFailed'
+import { LoadState } from '../../../shared/ui/LoadState'
 import { SettingsBlock } from '../../../shared/ui/SettingsBlock'
 import type { CreditsView } from '../api/creditos'
 import { blockedMessage } from '../lib/creditos'
@@ -42,16 +42,8 @@ function Sheets({ view }: { view: CreditsView }) {
   )
 }
 
-/** Configurações > Pontos: saldo, compra, presente, pagamentos pendentes e extrato. */
-export function CreditosSection() {
-  const view = useCreditosStore((s) => s.view)
-  const failed = useCreditosStore((s) => s.failed)
-  const load = (): void => void useCreditosStore.getState().load()
-
-  // Ao abrir a seção, o saldo e o extrato vêm frescos.
-  useEffect(load, [])
-
-  if (!view) return failed ? <LoadFailed text="Não foi possível carregar os pontos." onRetry={load} /> : <ActivityIndicator color={colors.textMuted} />
+/** O que vem acima do extrato: saldo, compra, presente e pagamentos pendentes. */
+function Summary({ view }: { view: CreditsView }) {
   const negative = view.balance_cents < 0
   return (
     <View style={styles.body}>
@@ -62,15 +54,31 @@ export function CreditosSection() {
       <Actions view={view} />
       {negative ? <Text style={styles.notice}>Seu saldo ficou negativo por causa de um estorno. Ele volta ao normal na próxima compra.</Text> : null}
       <PagamentosPendentes view={view} />
-      <SettingsBlock title="Extrato">
-        <ExtratoList entries={view.entries} />
-      </SettingsBlock>
+      <SettingsBlock title="Extrato" />
+    </View>
+  )
+}
+
+/** Configurações > Pontos: o resumo e o extrato numa lista só, que puxa para atualizar. */
+export function CreditosSection() {
+  const view = useCreditosStore((s) => s.view)
+  const failed = useCreditosStore((s) => s.failed)
+  const load = (): void => void useCreditosStore.getState().load()
+
+  // Ao abrir a seção, o saldo e o extrato vêm frescos.
+  useEffect(load, [])
+
+  if (!view) return <LoadState status={failed ? 'error' : 'loading'} loadingLabel="Carregando os pontos" errorText="Não foi possível carregar os pontos." onRetry={load} />
+  return (
+    <View style={styles.screen}>
+      <ExtratoList entries={view.entries} header={<Summary view={view} />} />
       <Sheets view={view} />
     </View>
   )
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1 },
   body: { gap: spacing.lg },
   balanceBox: { gap: spacing.xs, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.bgSurface },
   balance: { color: colors.textStrong, fontSize: fontSize.xxl, fontWeight: '700', fontVariant: ['tabular-nums'] },

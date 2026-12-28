@@ -35,10 +35,22 @@ const CONTENT: Record<SettingsSectionId, ComponentType<{ initialServerId?: strin
   app: AppSettingsSection
 }
 
+/** Seções com lista própria (virtualizada, com puxar para atualizar): rolam sozinhas, sem o ScrollView em volta. */
+const OWN_LIST: ReadonlySet<SettingsSectionId> = new Set(['creditos'])
+
+function SectionBody({ id, serverId }: { id: SettingsSectionId | undefined; serverId?: string }) {
+  const Content = id && CONTENT[id]
+  if (Content && OWN_LIST.has(id)) return <Content />
+  return (
+    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      {Content ? <Content initialServerId={serverId} /> : <Text style={styles.empty}>Seção não encontrada.</Text>}
+    </ScrollView>
+  )
+}
+
 /** Uma seção das Configurações em tela cheia, com o voltar para a lista (como no Discord mobile). */
 export function SettingsSectionScreen({ id, serverId, onBack }: { id: string | undefined; /** Perfis: começa no perfil deste servidor. */ serverId?: string; onBack: () => void }) {
   const section = findSection(id)
-  const Content = section && CONTENT[section.id]
   return (
     <KeyboardScreen style={styles.screen}>
       <View style={styles.header}>
@@ -47,10 +59,7 @@ export function SettingsSectionScreen({ id, serverId, onBack }: { id: string | u
           {section?.label ?? 'Configurações'}
         </Text>
       </View>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {Content ? <Content initialServerId={serverId} /> : null}
-        {section ? null : <Text style={styles.empty}>Seção não encontrada.</Text>}
-      </ScrollView>
+      <SectionBody id={section?.id} serverId={serverId} />
     </KeyboardScreen>
   )
 }
