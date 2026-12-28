@@ -29,10 +29,13 @@ func (a *app) wireApmObs() {
 	})
 }
 
+// skipApmTrace: fora da medição ficam o que o skipMetrics já tira, o /ws (só
+// "responde" quando a conexão fecha: seria um pedido de horas), a chegada das
+// medições de tela e a própria aba.
 func skipApmTrace(c *gin.Context) bool {
 	if skipMetrics(c) {
 		return true
 	}
 	route := c.FullPath()
-	return route == "/api/obs/render" || strings.HasPrefix(route, "/api/admin/desempenho")
+	return route == "/ws" || route == "/api/obs/render" || strings.HasPrefix(route, "/api/admin/desempenho")
 }

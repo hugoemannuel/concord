@@ -32,7 +32,7 @@ func TestRecorderMiddlewareAndTake(t *testing.T) {
 	req3 := httptest.NewRequest(http.MethodGet, "/nao-existe", nil)
 	r.ServeHTTP(httptest.NewRecorder(), req3)
 
-	eps := rec.TakeEndpoints(10)
+	eps := rec.TakeMinute(10).Endpoints
 	if len(eps) != 2 {
 		t.Fatalf("esperava 2 endpoints, got %d (%+v)", len(eps), eps)
 	}
@@ -53,7 +53,7 @@ func TestRecorderMiddlewareAndTake(t *testing.T) {
 	if len(traces) != 2 {
 		t.Fatalf("esperava 2 traces, got %d", len(traces))
 	}
-	if len(rec.TakeEndpoints(10)) != 0 || len(rec.TakeTraces(10)) != 0 {
+	if len(rec.TakeMinute(10).Endpoints) != 0 || len(rec.TakeTraces(10)) != 0 {
 		t.Fatalf("esperava buffers limpos apos Take")
 	}
 }

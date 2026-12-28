@@ -57,15 +57,15 @@ func routeOf(c *gin.Context) string {
 // panicObservation: panic de verdade vira 5xx e conta; conexão quebrada fica
 // com o status que já tinha saído.
 func panicObservation(c *gin.Context, route string, latency time.Duration, p any) observation {
-	if isBrokenConnection(p) {
+	if BrokenConnection(p) {
 		return observation{route: route, status: c.Writer.Status(), latency: latency}
 	}
 	return observation{route: route, status: http.StatusInternalServerError, latency: latency, panicked: true}
 }
 
-// isBrokenConnection: a mesma regra do gin.Recovery (cliente fechou a
+// BrokenConnection: a mesma regra do gin.Recovery (cliente fechou a
 // conexão; http.ErrAbortHandler é o jeito normal de cortar uma resposta).
-func isBrokenConnection(p any) bool {
+func BrokenConnection(p any) bool {
 	err, ok := p.(error)
 	return ok && (errors.Is(err, http.ErrAbortHandler) || errors.Is(err, syscall.EPIPE) || errors.Is(err, syscall.ECONNRESET))
 }
