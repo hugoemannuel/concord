@@ -64,6 +64,20 @@ describe('RailServers', () => {
     expect(saveServerLayout).toHaveBeenLastCalledWith([srv('alfa'), srv('beta'), srv('gama')])
   })
 
+  it('segurar sem arrastar abre o menu do servidor ou da pasta', async () => {
+    await open([srv('gama'), folder(['alfa', 'beta'])])
+    for (const [i, id] of ['gama', 'p1'].entries()) {
+      await fireEvent(screen.getByTestId(`rail-${id}`), 'layout', { nativeEvent: { layout: { x: 0, y: i * 56, width: 48, height: 48 } } })
+    }
+    const hold = (y: number) => act(() => fireGestureHandler(getByGestureTestId('trilho-arrastar'), [{ state: State.BEGAN, x: 24, y }, { state: State.ACTIVE, x: 24, y }, { state: State.END, x: 24, y }]))
+    await hold(20)
+    expect(screen.getByText('Gama')).toBeOnTheScreen()
+    expect(screen.getByRole('menuitem', { name: 'Criar pasta' })).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('button', { name: 'Fechar' }))
+    await hold(76)
+    expect(screen.getByRole('menuitem', { name: 'Desfazer pasta' })).toBeOnTheScreen()
+  })
+
   it('segurar e arrastar para baixo do outro muda a ordem na conta', async () => {
     await open([srv('alfa'), srv('beta'), srv('gama')])
     for (const [i, id] of ['alfa', 'beta', 'gama'].entries()) {

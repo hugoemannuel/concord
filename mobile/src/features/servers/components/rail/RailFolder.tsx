@@ -61,7 +61,7 @@ export function RailFolder({ folder, drag, ...rest }: RailIconProps & { folder: 
   const collapsed = useServerLayoutStore((s) => Boolean(s.collapsedFolders[folder.id]))
   const look = railDropLook(drag, folder.id)
   return (
-    <RailSlot look={look === 'inside' ? null : look} onLayout={(e) => rest.onMeasure(folder.id, e.nativeEvent.layout)}>
+    <RailSlot testID={`rail-${folder.id}`} look={look === 'inside' ? null : look} onLayout={(e) => rest.onMeasure(folder.id, e.nativeEvent.layout)}>
       <View style={[styles.folder, collapsed ? null : styles.open]}>
         <FolderButton folder={folder} collapsed={collapsed} look={look} {...rest} />
         {collapsed ? null : folder.servers.map((server) => <RailServer key={server.id} server={server} look={railDropLook(drag, server.id)} {...rest} />)}
