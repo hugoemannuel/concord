@@ -4,6 +4,8 @@ import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { AuthorTag } from '../../botMessages/components/AuthorTag'
 import { authorTag } from '../../botMessages/lib/richMessage'
 import { ExpiryMark } from '../../disappearing/components/ExpiryMark'
+import { authorNameStyle } from '../../memberProfiles/lib/serverNameStyle'
+import { StyledName } from '../../profile/components/name/StyledName'
 import { ProfileTap } from '../../profile/components/ProfileTap'
 import { UserServerTag } from '../../serverprofile/components/ServerTagChip'
 import { RoleIcon } from '../../servers/components/roles/RoleIcon'
@@ -24,13 +26,14 @@ interface MessageHeaderProps {
 /** Nome (na cor do cargo e com o ícone dele, em canal), selo de bot ou webhook, hora e o relógio de quem expira. */
 export function MessageHeader({ message, name, timeZone, onOpenProfile }: MessageHeaderProps) {
   const personId = personIdOf(message)
-  const looks = useMessageTextInfo()?.looks
-  const look = personId ? looks?.get(personId) : undefined
+  const info = useMessageTextInfo()
+  const look = personId ? info?.looks?.get(personId) : undefined
+  const nameStyle = personId ? authorNameStyle(message.author, name, info?.profiles?.[personId]) : undefined
   return (
     <View style={styles.head}>
       <View style={styles.name}>
         <ProfileTap userId={personId} label={name} onOpen={onOpenProfile}>
-          <Text style={[styles.author, look?.color ? { color: legible(look.color) } : null]}>{name}</Text>
+          <StyledName name={name} {...nameStyle} roleColors={look?.color ? [legible(look.color)] : undefined} style={styles.author} />
         </ProfileTap>
       </View>
       <UserServerTag userId={personId} />

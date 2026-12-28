@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
-import { Pressable, StyleSheet, Text, View, type TextStyle } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { clampTo } from '../../../../shared/lib/sliderValue'
 import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../../shared/theme/tokens'
 import { Slider } from '../../../../shared/ui/Slider'
+import { StyledName } from '../../../profile/components/name/StyledName'
+import type { NameStyle } from '../../../profile/lib/nameStyle'
 
 export { ColorField, PALETTE } from '../../../../shared/ui/colorPicker/ColorField'
 
@@ -26,8 +28,8 @@ export function SubLabel({ children }: { children: ReactNode }) {
 export interface ChipOption {
   id: string
   label: string
-  /** Estilo do rótulo (ex.: o nome da fonte escrito nela mesma). */
-  labelStyle?: TextStyle
+  /** O rótulo já mostra a opção (o nome da fonte escrito nela, o do efeito com ele). */
+  nameStyle?: Partial<NameStyle>
 }
 
 /** Escolha de uma opção entre várias, em fichas que quebram de linha (o "ChipGroup" do desktop). */
@@ -43,7 +45,7 @@ export function ChipGroup({ label, options, value, onPick }: { label: string; op
           onPress={() => onPick(o.id)}
           style={[styles.chip, value === o.id && styles.chipOn]}
         >
-          <Text style={[styles.chipText, o.labelStyle]}>{o.label}</Text>
+          {o.nameStyle ? <StyledName name={o.label} nameStyle={o.nameStyle} style={styles.chipText} /> : <Text style={styles.chipText}>{o.label}</Text>}
         </Pressable>
       ))}
     </View>

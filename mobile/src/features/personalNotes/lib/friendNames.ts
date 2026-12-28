@@ -15,9 +15,9 @@ export function friendName(person: NameSource, nicknames: Nicknames | undefined,
   return nicknames?.[person.id] || person.display_name || person.username || fallback
 }
 
-/** A lista com o apelido no lugar do nome (quem não tem continua o mesmo objeto). */
+/** A lista com o apelido no lugar do nome, sem o estilo dele (quem não tem continua o mesmo objeto). */
 export function withFriendNicknames<T extends { id: string; display_name: string }>(people: T[], nicknames: Nicknames): T[] {
-  return people.map((p) => (nicknames[p.id] ? { ...p, display_name: nicknames[p.id] } : p))
+  return people.map((p) => (nicknames[p.id] ? { ...p, display_name: nicknames[p.id], name_style: null } : p))
 }
 
 /** Tudo por que dá para achar a pessoa numa busca: apelido, nome de exibição e @. */

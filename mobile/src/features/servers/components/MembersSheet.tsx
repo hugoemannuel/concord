@@ -9,6 +9,8 @@ import { ActivityLine } from '../../activity/components/ActivityLine'
 import { useActivities } from '../../activity/hooks/useActivities'
 import { Button } from '../../../shared/ui/Button'
 import { ModalSheet } from '../../../shared/ui/ModalSheet'
+import { serverNameStyle } from '../../memberProfiles/lib/serverNameStyle'
+import { StyledName } from '../../profile/components/name/StyledName'
 import { STATUS_COLOR, type PresenceStatus } from '../../friends/lib/presenceStatus'
 import { usePresenceStore } from '../../friends/store/presenceStore'
 import { UserServerTag } from '../../serverprofile/components/ServerTagChip'
@@ -39,9 +41,7 @@ function MemberRow({ member, look, status, owner, onPress }: { member: ServerMem
       </View>
       <View style={styles.texts}>
         <View style={styles.nameLine}>
-          <Text numberOfLines={1} style={[styles.name, look.color ? { color: legible(look.color) } : null]}>
-            {name}
-          </Text>
+          <StyledName name={name} {...serverNameStyle(member)} roleColors={look.color ? [legible(look.color)] : undefined} style={styles.name} />
           <UserServerTag userId={member.is_bot ? undefined : member.user_id} still />
           <RoleIcon role={look.iconRole} />
           {owner ? (

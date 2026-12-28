@@ -5,6 +5,7 @@ import { Avatar } from '../../../shared/ui/Avatar'
 import { IconButton } from '../../../shared/ui/IconButton'
 import { useAuthStore } from '../../auth/store/authStore'
 import { VoiceControls } from '../../voice/components/VoiceControls'
+import { StyledName } from './name/StyledName'
 
 interface UserPanelProps {
   onOpenSettings: () => void
@@ -21,9 +22,7 @@ export function UserPanel({ onOpenSettings, onOpenProfile }: UserPanelProps) {
         <Who name={user.display_name} onPress={onOpenProfile ? () => onOpenProfile(user.id) : undefined}>
           <Avatar name={user.display_name} uri={user.avatar_url} size={36} animated decorationUrl={user.avatar_decoration_url} />
           <View style={styles.names}>
-            <Text style={styles.name} numberOfLines={1}>
-              {user.display_name}
-            </Text>
+            <StyledName name={user.display_name} nameStyle={user.name_style} style={styles.name} />
             <Text style={styles.username} numberOfLines={1}>
               @{user.username}
             </Text>

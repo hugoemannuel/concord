@@ -1,5 +1,6 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 import * as ImagePicker from 'expo-image-picker'
+import { StyleSheet } from 'react-native'
 import { useAuthStore } from '../../../auth/store/authStore'
 import { deleteProfileImage, uploadProfileImage } from '../../../profile/api/profileImages'
 import { updateProfile } from '../../../profile/api/users'
@@ -9,6 +10,7 @@ import { DECORATION_PRESETS } from '../../../profile/lib/decorationCatalog'
 import { ProfilesSection } from './ProfilesSection'
 
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
+jest.mock('expo-font', () => ({ isLoaded: () => false, loadAsync: () => Promise.resolve() }))
 jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }))
 jest.mock('../../../profile/api/cosmetics', () => ({ setDecoration: jest.fn(), setNameplateMode: jest.fn() }))
 jest.mock('../../../profile/api/users', () => ({ updateProfile: jest.fn(), getProfile: jest.fn() }))
@@ -127,6 +129,17 @@ describe('ProfilesSection', () => {
     await fireEvent.press(screen.getAllByRole('radio', { name: 'Degradê' }).at(-1)!)
     await apply()
     await waitFor(() => expect(updateProfile).toHaveBeenCalledWith(expect.objectContaining({ profile_theme: expect.objectContaining({ effect: 'fire', border: 'neon' }) })))
+  })
+
+  it('o efeito e a fonte do nome aparecem na prévia antes de aplicar', async () => {
+    await render(<ProfilesSection />)
+    await tile('Editar nome de exibição e estilo')
+    const preview = within(screen.getByLabelText('Prévia'))
+    expect(preview.queryByText('A')).toBeNull()
+    await fireEvent.press(screen.getByRole('radio', { name: 'Degradê' }))
+    expect(StyleSheet.flatten(preview.getByText('A').props.style).color).toBe('#5865f2')
+    await fireEvent.press(screen.getByRole('radio', { name: 'Sakura' }))
+    await waitFor(() => expect(StyleSheet.flatten(preview.getByText('Ana').props.style).fontFamily).toBe('nome-sakura'))
   })
 
   it('o código da cor acompanha a predefinição escolhida', async () => {

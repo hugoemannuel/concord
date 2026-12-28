@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import type { VoiceRosterMember } from '../../call/lib/voiceRoster'
+import { StyledName } from '../../profile/components/name/StyledName'
 
 /** O ícone que mostra o estado da voz: ensurdecido pesa mais que silenciado; o do servidor fica em vermelho. */
 function voiceIcon(member: VoiceRosterMember): { name: keyof typeof Ionicons.glyphMap; label: string; color: string } | null {
@@ -18,9 +19,7 @@ export function VoiceMemberRow({ member }: { member: VoiceRosterMember }) {
   return (
     <View accessible accessibilityLabel={icon ? `${member.display_name}, ${icon.label}` : member.display_name} style={styles.row}>
       <Avatar name={member.display_name} uri={member.avatar_url} size={24} decorationUrl={member.avatar_decoration_url} />
-      <Text style={styles.name} numberOfLines={1}>
-        {member.display_name}
-      </Text>
+      <StyledName name={member.display_name} userId={member.id} nameStyle={member.name_style} style={styles.name} />
       {icon ? <Ionicons name={icon.name} size={14} color={icon.color} /> : null}
     </View>
   )

@@ -13,7 +13,8 @@ function toUser(p: CallParticipantInfo): CallUser {
     display_name: p.display_name || UNKNOWN,
     avatar_url: p.avatar_url ?? null,
     nameplate_url: p.nameplate_url,
-    avatar_decoration_url: p.avatar_decoration_url
+    avatar_decoration_url: p.avatar_decoration_url,
+    name_style: p.name_style
   }
 }
 

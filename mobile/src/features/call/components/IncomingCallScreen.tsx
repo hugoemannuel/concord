@@ -3,6 +3,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { Button } from '../../../shared/ui/Button'
+import { StyledName } from '../../profile/components/name/StyledName'
 import { useFriendNickname } from '../../personalNotes/store/friendNicknameStore'
 import { useIncomingCallStore } from '../store/incomingCallStore'
 
@@ -23,9 +24,7 @@ export function IncomingCallScreen({ onAccept, onDecline }: IncomingCallScreenPr
     <SafeAreaView style={styles.screen}>
       <View style={styles.who}>
         <Avatar name={name} uri={group ? group.iconUrl : initiator.avatar_url} size={112} animated decorationUrl={group ? undefined : initiator.avatar_decoration_url} />
-        <Text style={styles.name} numberOfLines={2}>
-          {name}
-        </Text>
+        <StyledName name={name} userId={group ? undefined : initiator.id} nameStyle={group || nickname ? null : initiator.name_style} numberOfLines={2} style={styles.name} />
         <Text style={styles.hint}>{group ? `${caller} está ligando para o grupo` : 'Está te ligando'}</Text>
       </View>
       <View style={styles.actions}>

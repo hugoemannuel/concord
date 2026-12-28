@@ -21,6 +21,7 @@ import {
 } from '../lib/conversationList'
 import { useConversationsStore } from '../store/conversationsStore'
 import { friendName } from '../../personalNotes/lib/friendNames'
+import { peerNameStyle } from '../../personalNotes/lib/friendNameStyle'
 import { useFriendNicknameStore } from '../../personalNotes/store/friendNicknameStore'
 import { ConversationMenuSheet } from './ConversationMenuSheet'
 import { ConversationRow } from './ConversationRow'
@@ -135,6 +136,7 @@ export function DirectMessages({ onOpenConversation, onOpenFriends }: DirectMess
           return (
             <ConversationRow
               title={title}
+              titleStyle={item.type === 'dm' ? peerNameStyle(item.other_user, nicknames) : undefined}
               subtitle={groupCallSubtitle(groupCalls[item.id]) ?? conversationSubtitle(item)}
               avatarUri={item.type === 'group' ? item.icon_url : item.other_user?.avatar_url}
               decorationUrl={item.type === 'dm' ? item.other_user?.avatar_decoration_url : null}
@@ -155,6 +157,7 @@ export function DirectMessages({ onOpenConversation, onOpenFriends }: DirectMess
                 <ConversationRow
                   key={friend.id}
                   title={friendName(friend, nicknames)}
+                  titleStyle={peerNameStyle(friend, nicknames)}
                   avatarUri={friend.avatar_url}
                   decorationUrl={friend.avatar_decoration_url}
                   onPress={() => void openFriend(friend)}

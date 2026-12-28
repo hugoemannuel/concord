@@ -11,6 +11,7 @@ import { ModalSheet } from '../../../shared/ui/ModalSheet'
 import { showToast } from '../../../shared/store/toastStore'
 import { useAuthStore } from '../../auth/store/authStore'
 import { ApiError } from '../../../shared/api/client'
+import { StyledName } from '../../profile/components/name/StyledName'
 import { pickProfileImage } from '../../profile/lib/pickProfileImage'
 import type { ConversationPerson, ConversationSummary } from '../../chat/api/conversations'
 import { useConversationsStore } from '../../chat/store/conversationsStore'
@@ -40,9 +41,7 @@ function MemberRow({ member, owner, onRemove }: { member: ConversationPerson; ow
     <View style={styles.member}>
       <Nameplate url={member.nameplate_url} fade={colors.bgFloating} />
       <Avatar name={member.display_name} uri={member.avatar_url} size={32} decorationUrl={member.avatar_decoration_url} />
-      <Text style={styles.name} numberOfLines={1}>
-        {member.display_name}
-      </Text>
+      <StyledName name={member.display_name} userId={member.id} nameStyle={member.name_style} style={styles.name} />
       {owner ? <Text style={styles.owner}>Dono</Text> : null}
       {onRemove ? <IconButton icon="person-remove" label={`Remover ${member.display_name} do grupo`} onPress={onRemove} /> : null}
     </View>

@@ -92,7 +92,7 @@ export function FriendsScreen({ onBack, onOpenConversation, onOpenProfile, initi
 
   const renderFriends = (list: Friend[]) =>
     list.map((f) => (
-      <FriendRow key={f.id} onPress={open(f.id)} name={f.display_name} avatarUri={f.avatar_url} decorationUrl={f.avatar_decoration_url} activityUserId={f.id} presence={statuses[f.id] ?? 'offline'} actions={friendActions(f)} />
+      <FriendRow key={f.id} onPress={open(f.id)} name={f.display_name} userId={f.id} nameStyle={f.name_style} avatarUri={f.avatar_url} decorationUrl={f.avatar_decoration_url} activityUserId={f.id} presence={statuses[f.id] ?? 'offline'} actions={friendActions(f)} />
     ))
 
   function body() {
@@ -119,7 +119,7 @@ export function FriendsScreen({ onBack, onOpenConversation, onOpenProfile, initi
     if (current === 'all') return renderFriends(sortByName(friends))
     if (current === 'blocked') {
       return sortByName(blocked).map((p) => (
-        <FriendRow key={p.id} onPress={open(p.id)} name={p.display_name} avatarUri={p.avatar_url} decorationUrl={p.avatar_decoration_url} actions={[{ label: 'Desbloquear', onPress: () => void run(store().unblock(p.id)) }]} />
+        <FriendRow key={p.id} onPress={open(p.id)} name={p.display_name} userId={p.id} nameStyle={p.name_style} avatarUri={p.avatar_url} decorationUrl={p.avatar_decoration_url} actions={[{ label: 'Desbloquear', onPress: () => void run(store().unblock(p.id)) }]} />
       ))
     }
     const { incoming, outgoing } = splitPending(pending)
@@ -128,6 +128,8 @@ export function FriendsScreen({ onBack, onOpenConversation, onOpenProfile, initi
         <FriendRow
           key={p.user_id}
           name={p.display_name}
+          userId={p.user_id}
+          nameStyle={p.name_style}
           avatarUri={p.avatar_url}
           decorationUrl={p.avatar_decoration_url}
           onPress={open(p.user_id)}
@@ -142,6 +144,8 @@ export function FriendsScreen({ onBack, onOpenConversation, onOpenProfile, initi
         <FriendRow
           key={p.user_id}
           name={p.display_name}
+          userId={p.user_id}
+          nameStyle={p.name_style}
           avatarUri={p.avatar_url}
           decorationUrl={p.avatar_decoration_url}
           onPress={open(p.user_id)}

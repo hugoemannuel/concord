@@ -2,6 +2,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { ActivityLine } from '../../activity/components/ActivityLine'
 import { Avatar } from '../../../shared/ui/Avatar'
+import { StyledName } from '../../profile/components/name/StyledName'
+import type { NameStyle } from '../../profile/lib/nameStyle'
 import type { PresenceStatus } from '../lib/presenceStatus'
 import { PresenceDot } from './PresenceDot'
 
@@ -13,6 +15,9 @@ export interface RowAction {
 
 interface FriendRowProps {
   name: string
+  /** De quem é o nome e o estilo dele. */
+  userId?: string
+  nameStyle?: Partial<NameStyle> | null
   subtitle?: string
   avatarUri?: string | null
   /** Moldura do avatar (#482). */
@@ -27,7 +32,7 @@ interface FriendRowProps {
 }
 
 /** Linha de uma pessoa nas listas de amigos, com os botões de ação (cada um com o nome para o leitor de tela). */
-export function FriendRow({ name, subtitle, avatarUri, decorationUrl, activityUserId, presence, onPress, actions }: FriendRowProps) {
+export function FriendRow({ name, userId, nameStyle, subtitle, avatarUri, decorationUrl, activityUserId, presence, onPress, actions }: FriendRowProps) {
   const person = (
       <View style={styles.person}>
         <View>
@@ -39,9 +44,7 @@ export function FriendRow({ name, subtitle, avatarUri, decorationUrl, activityUs
           ) : null}
         </View>
         <View style={styles.texts}>
-          <Text style={styles.name} numberOfLines={1}>
-            {name}
-          </Text>
+          <StyledName name={name} userId={userId} nameStyle={nameStyle} style={styles.name} />
           {activityUserId ? <ActivityLine userId={activityUserId} /> : null}
           {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
         </View>
