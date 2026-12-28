@@ -118,6 +118,24 @@ describe('PermissionSwitches component', () => {
     expect(html).not.toContain('pointer-events-none')
     expect(html.match(/role="switch"[^>]*disabled=""/g)).toHaveLength(3)
   })
+
+  it('quando adminBlockedReason é passado, bloqueia Administrador e exibe o motivo visível', () => {
+    const reason = 'Desative a atribuição automática na aba Exibição para habilitar Administrador.'
+    const state = computeItemState(Perm.ADMINISTRATOR, true, false, 0, () => true, reason)
+    expect(state).toEqual({ allowed: false, checked: false, title: reason })
+
+    const html = renderToStaticMarkup(
+      <PermissionSwitches
+        value={0}
+        onChange={vi.fn()}
+        canToggle={() => true}
+        groups={mockGroups}
+        adminBlockedReason={reason}
+      />
+    )
+    expect(html).toContain(reason)
+    expect(html).toMatch(/aria-label="Administrador"[^>]*disabled=""/)
+  })
 })
 
 describe('nextPermissionsValue com o bit mais alto', () => {
