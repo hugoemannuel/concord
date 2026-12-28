@@ -7,7 +7,7 @@ import { formatDuration, playableDuration } from '../lib/attachments'
 
 /** Tocador de áudio dentro da mensagem (o AudioPlayer do desktop): play/pausa, barra e tempo. */
 export function AudioPlayer({ attachment }: { attachment: Attachment }) {
-  const audio = useInlineAudio(attachment.id)
+  const audio = useInlineAudio(attachment.id, attachment.url)
   const total = playableDuration(audio.duration, attachment.duration_ms)
   const fraction = total ? Math.min(1, audio.current / total) : 0
   const time = audio.failed ? 'Indisponível' : `${formatDuration(audio.current * 1000)} / ${total ? formatDuration(total * 1000) : '--:--'}`

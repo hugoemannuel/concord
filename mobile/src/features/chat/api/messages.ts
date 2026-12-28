@@ -22,6 +22,8 @@ export interface Attachment {
   width?: number | null
   height?: number | null
   duration_ms?: number | null
+  /** Anexo de comentário de proposta: arquivo público, aberto sem token. */
+  url?: string | null
 }
 
 export interface MessageSticker {

@@ -13,7 +13,7 @@ const PHONE_MAX = { width: 280, height: 300 }
 
 /** Imagem/foto animada: caixa já no tamanho final; toque abre em tela cheia. */
 function ImageAttachment({ attachment }: { attachment: Attachment }) {
-  const { src, onError, failed } = useMediaSrc(attachment.id, true)
+  const { src, onError, failed } = useMediaSrc(attachment.id, true, attachment.url)
   const [open, setOpen] = useState(false)
   const box = fitMedia(attachment.width, attachment.height, PHONE_MAX)
   return (

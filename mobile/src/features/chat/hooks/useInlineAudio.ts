@@ -24,9 +24,9 @@ const IDLE: InlineAudioState = { playing: false, current: 0, duration: NaN }
  * Tocador de um áudio do chat: nada é baixado até o primeiro toque (como o <audio preload="none"> do desktop);
  * depois toca e pausa, e volta ao começo quando acaba.
  */
-export function useInlineAudio(attachmentId: string) {
+export function useInlineAudio(attachmentId: string, directUrl?: string | null) {
   const [activated, setActivated] = useState(false)
-  const { src, failed } = useMediaSrc(attachmentId, activated)
+  const { src, failed } = useMediaSrc(attachmentId, activated, directUrl)
   const player = useRef<AudioPlayer | null>(null)
   const [state, setState] = useState<InlineAudioState>(IDLE)
 
