@@ -1,5 +1,5 @@
 import { Skia } from '@shopify/react-native-skia'
-import { fitWithin, isAnimatedImage, redrawImage, squareImage } from './artImage'
+import { fitWithin, isAnimatedImage, redrawImage } from './artImage'
 
 const mockHead = jest.fn<Uint8Array, []>()
 const mockClose = jest.fn()
@@ -42,13 +42,6 @@ describe('redrawImage', () => {
     expect(file).toMatchObject({ mimeType: 'image/jpeg', size: 3, uri: expect.stringMatching(/^file:\/\/\/cache\/fundo-\d+\.jpg$/) })
     expect(drawImageRect).toHaveBeenCalledWith(image, { x: 0, y: 0, width: 2560, height: 720 }, { x: 0, y: 0, width: 1280, height: 360 }, 'paint')
     expect(mockWrite).toHaveBeenCalledWith(Uint8Array.from([1, 2, 3]))
-  })
-
-  it('o ícone sai quadrado, do meio da imagem, num PNG que guarda a transparência', async () => {
-    drawImageRect.mockClear()
-    const file = await squareImage('file:///a.png', 64)
-    expect(file).toMatchObject({ mimeType: 'image/png', uri: expect.stringMatching(/icone-\d+\.png$/) })
-    expect(drawImageRect).toHaveBeenCalledWith(image, { x: 920, y: 0, width: 720, height: 720 }, { x: 0, y: 0, width: 64, height: 64 }, 'paint')
   })
 
   it('imagem que não abre falha em vez de mandar um arquivo vazio', async () => {

@@ -72,16 +72,3 @@ export async function redrawImage(uri: string, max: Size): Promise<UploadFile & 
   const bytes = drawPiece(image, whole, fitWithin(whole.width, whole.height, max), ImageFormat.JPEG)
   return saveInCache(`fundo-${Date.now()}.jpg`, 'image/jpeg', bytes)
 }
-
-/** O maior quadrado do meio da imagem. */
-export function middleSquare(width: number, height: number): Piece {
-  const side = Math.min(width, height)
-  return { x: (width - side) / 2, y: (height - side) / 2, width: side, height: side }
-}
-
-/** Um PNG quadrado (guarda a transparência) com o meio da imagem, no tamanho `side`. */
-export async function squareImage(uri: string, side: number): Promise<UploadFile & { size: number }> {
-  const image = await firstFrame(uri)
-  const bytes = drawPiece(image, middleSquare(image.width(), image.height()), { width: side, height: side }, ImageFormat.PNG)
-  return saveInCache(`icone-${Date.now()}.png`, 'image/png', bytes)
-}
