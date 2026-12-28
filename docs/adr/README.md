@@ -178,4 +178,5 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0150. Trocar a tela ou janela da live sem encerrá-la](0150-trocar-a-janela-da-live.md)
 - [0152. Servidor grande leve: foto pequena feita no servidor e animação só na placa de vídeo](0152-servidor-grande-leve.md)
 - [0153. Segunda fonte do Maestro: só o SoundCloud, e só com prova de que é a mesma música](0153-maestro-segunda-fonte.md)
-- [0154. Ticket no bot sem código: um canal privado por atendimento, e o bot pronto que nasce no boot](0154-ticket-no-bot-sem-codigo.md)
+- [0154. Suspender servidor pela tabela `servers` e barrar acesso no snapshot de permissões](0154-suspensao-de-servidor-no-painel.md)
+- [0155. Ticket no bot sem código: um canal privado por atendimento, e o bot pronto que nasce no boot](0155-ticket-no-bot-sem-codigo.md)

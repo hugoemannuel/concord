@@ -46,13 +46,22 @@ vi.mock('../../auth/store/authStore', () => ({
 const servers = vi.hoisted(() => ({
   updateLocalServer: vi.fn(),
   selectServer: vi.fn(async () => {}),
-  currentServer: { id: 's1' } as { id: string } | null
+  refreshServer: vi.fn(async () => {}),
+  servers: [] as { id: string; suspended_at?: string | null }[],
+  currentServer: { id: 's1' } as { id: string; suspended_at?: string | null } | null
 }))
 vi.mock('../../servers/store/serverStore', () => ({ useServerStore: { getState: () => servers } }))
 // O chatStore consulta quem está bloqueado e se a janela tem foco.
 vi.mock('../../friends/store/friendStore', () => ({ useFriendStore: { getState: () => ({ blocked: [] }) } }))
 vi.stubGlobal('document', { hasFocus: () => false })
-vi.mock('../../call/store/callStore', () => ({ useCallStore: { getState: () => ({}) } }))
+const callState = vi.hoisted(() => ({
+  status: 'idle' as string,
+  type: null as string | null,
+  serverId: null as string | null,
+  channelId: null as string | null,
+  endCall: vi.fn()
+}))
+vi.mock('../../call/store/callStore', () => ({ useCallStore: { getState: () => callState } }))
 vi.mock('../../levels/store/levelStore', () => ({ useLevelStore: { getState: () => ({}) } }))
 vi.mock('../../call/store/soundboardStore', () => ({ useSoundboardStore: { getState: () => ({}) } }))
 vi.mock('../../profile/store/profileStore', () => ({ useProfileStore: { getState: () => ({}) } }))
@@ -67,7 +76,21 @@ const send = (payload: Record<string, unknown>): void =>
 beforeEach(() => {
   servers.updateLocalServer.mockClear()
   servers.selectServer.mockClear()
-  servers.currentServer = { id: 's1' }
+  servers.refreshServer.mockClear()
+  servers.servers = []
+  servers.currentServer = { id: 's1', suspended_at: null }
+  callState.status = 'idle'
+  callState.type = null
+  callState.serverId = null
+  callState.channelId = null
+  callState.endCall.mockClear()
+  useChatStore.setState({
+    channelsByServer: {},
+    messagesByRoom: {},
+    unreadByRoom: {},
+    unreadByServer: {},
+    activeRoom: null
+  })
 })
 
 describe('server:update', () => {
@@ -76,6 +99,69 @@ describe('server:update', () => {
     send({ server_id: 's1', server })
     expect(servers.updateLocalServer).toHaveBeenCalledWith(server)
     expect(servers.selectServer).not.toHaveBeenCalled()
+    expect(servers.refreshServer).not.toHaveBeenCalled()
+    expect(callState.endCall).not.toHaveBeenCalled()
+  })
+
+  it('ativo para suspenso: limpa canais, fecha sala ativa e sai de chamada daquele servidor', () => {
+    useChatStore.setState({
+      channelsByServer: { s1: ['c1', 'c2'] },
+      messagesByRoom: { 'channel:c1': [] },
+      unreadByRoom: { 'channel:c1': 3 },
+      unreadByServer: { s1: 3 },
+      activeRoom: 'channel:c1'
+    })
+    callState.status = 'active'
+    callState.type = 'channel'
+    callState.serverId = 's1'
+    callState.channelId = 'c2'
+
+    send({
+      server_id: 's1',
+      server: { id: 's1', name: 'Clube', owner_id: 'ana', suspended_at: '2026-12-28T15:00:00Z' }
+    })
+
+    expect(servers.updateLocalServer).toHaveBeenCalled()
+    expect(useChatStore.getState().channelsByServer.s1).toBeUndefined()
+    expect(useChatStore.getState().unreadByServer.s1).toBeUndefined()
+    expect(useChatStore.getState().activeRoom).toBeNull()
+    expect(callState.endCall).toHaveBeenCalledTimes(1)
+  })
+
+  it('ativo para suspenso em outro servidor não derruba chamada de outro servidor nem de DM', () => {
+    callState.status = 'active'
+    callState.type = 'channel'
+    callState.serverId = 's2'
+    callState.channelId = 'c9'
+    servers.servers = [{ id: 's1', suspended_at: null }]
+    servers.currentServer = { id: 's2', suspended_at: null }
+
+    send({
+      server_id: 's1',
+      server: { id: 's1', name: 'Clube', owner_id: 'ana', suspended_at: '2026-12-28T15:00:00Z' }
+    })
+
+    expect(callState.endCall).not.toHaveBeenCalled()
+  })
+
+  it('suspenso para ativo no servidor aberto: recarrega servidor e canais', () => {
+    servers.currentServer = { id: 's1', suspended_at: '2026-12-28T15:00:00Z' }
+    const fetchChannelsForServers = vi.fn(async () => {})
+    useChatStore.setState({ fetchChannelsForServers })
+
+    send({
+      server_id: 's1',
+      server: {
+        id: 's1',
+        name: 'Clube',
+        owner_id: 'ana',
+        suspended_at: null,
+        suspended_reason: ''
+      }
+    })
+
+    expect(servers.refreshServer).toHaveBeenCalledWith('s1')
+    expect(fetchChannelsForServers).toHaveBeenCalledWith(['s1'])
   })
 
   it('sem o servidor no evento: relê o aberto por baixo', () => {

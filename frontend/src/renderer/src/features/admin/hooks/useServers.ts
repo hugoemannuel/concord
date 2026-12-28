@@ -17,11 +17,11 @@ export function useServerSearch(q: string): ReturnType<typeof usePagedList<Serve
   return usePagedList(fetchServerPage, useDebouncedValue(q.trim(), SEARCH_DELAY_MS))
 }
 
-/** O detalhe do servidor aberto (null = nenhum), só leitura. */
+/** O detalhe do servidor aberto (null = nenhum). */
 export function useServerDetail(id: string | null): {
   state: LoadState<ServerDetail>
+  busy: boolean
   reload: () => void
 } {
-  const { state, reload } = useLoad(fetchServer, id)
-  return { state, reload }
+  return useLoad(fetchServer, id)
 }

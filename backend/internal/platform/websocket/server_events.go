@@ -13,8 +13,26 @@ func (h *Hub) PublishServerUpdate(event server.UpdateEvent) {
 	h.BroadcastToRoom("server:"+event.ServerID, wsevent.Marshal("server:update", event))
 }
 
+// PublishServerUpdateToUsers envia server:update pela sala user:<uid> de cada
+// membro (reativação de servidor suspenso, quando ninguém está em server:<id>).
+func (h *Hub) PublishServerUpdateToUsers(event server.UpdateEvent, userIDs []string) {
+	payload := wsevent.Marshal("server:update", event)
+	for _, uid := range userIDs {
+		h.SendToUser(uid, payload)
+	}
+}
+
 func (h *Hub) PublishServerDelete(event server.DeleteEvent) {
 	h.BroadcastToRoom("server:"+event.ServerID, wsevent.Marshal("server:delete", event))
+}
+
+// PublishServerDeleteToUsers envia server:delete pela sala user:<uid> de cada
+// membro (exclusão de servidor que estava suspenso, sem clientes em server:<id>).
+func (h *Hub) PublishServerDeleteToUsers(event server.DeleteEvent, userIDs []string) {
+	payload := wsevent.Marshal("server:delete", event)
+	for _, uid := range userIDs {
+		h.SendToUser(uid, payload)
+	}
 }
 
 func (h *Hub) PublishMemberUpdate(event server.MemberJoinEvent) {

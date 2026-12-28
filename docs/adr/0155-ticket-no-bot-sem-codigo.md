@@ -1,4 +1,4 @@
-# 0154. Ticket no bot sem código: um canal privado por atendimento, e o bot pronto que nasce no boot
+# 0155. Ticket no bot sem código: um canal privado por atendimento, e o bot pronto que nasce no boot
 
 - Status: aceito
 - Data: 2026-12-28
@@ -49,7 +49,7 @@ Quem vem do Discord pede "um bot de ticket": a pessoa toca num botão e fala com
 
 - Boas: qualquer servidor tem atendimento em dois passos (adicionar e `/painel`), e quem quer outro texto usa o modelo.
 - Ruins: fechar apaga as mensagens, sem cópia. Quem precisar de histórico não fecha o ticket ou usa um bot com código.
-- Se o servidor cair no instante entre criar o bot pronto e anotar qual é, o próximo boot cria outro, e o primeiro fica privado na conta dona. Desfazer a migration 000317 e aplicá-la de novo também cria outro.
+- Se o servidor cair no instante entre criar o bot pronto e anotar qual é, o próximo boot cria outro, e o primeiro fica privado na conta dona. Desfazer a migration 000318 e aplicá-la de novo também cria outro.
 - Mudar as regras do bot pronto depois é na ficha dele, não numa versão nova.
 
 ## Fontes

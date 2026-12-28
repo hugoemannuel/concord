@@ -1,5 +1,5 @@
 // Package readybot cria os bots prontos da Salinha: nascem uma vez, na conta dona do
-// servidor oficial, já na vitrine e instalados no servidor oficial (ADR 0154). Depois
+// servidor oficial, já na vitrine e instalados no servidor oficial (ADR 0155). Depois
 // disso são bots sem código como os outros: quem é dono edita, tira da vitrine ou apaga,
 // e o servidor não mexe mais neles.
 package readybot

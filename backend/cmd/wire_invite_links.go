@@ -12,6 +12,7 @@ import (
 func (a *app) wireInviteLinks() {
 	repo := invitelink.NewRepository(a.db)
 	service := invitelink.NewService(repo, a.serverService, a.audit, server.NewTimedInviteCode)
+	a.inviteLinkService = service
 	a.serverService.SetInviteLinks(repo)
 	go service.Run(a.ctx)
 	handler := invitelink.NewHandler(service, a.permissionService)

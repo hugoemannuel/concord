@@ -1,5 +1,5 @@
 // Package ticket cuida dos canais de atendimento que um bot abre a pedido de alguém:
-// um canal privado para a pessoa e a equipe, que some quando é fechado (ADR 0154). Quem
+// um canal privado para a pessoa e a equipe, que some quando é fechado (ADR 0155). Quem
 // decide quando abrir e o que escrever nele é o bot (botrules).
 //
 // Tudo é feito com as permissões do bot: ele precisa de Ver canais, Enviar mensagens,

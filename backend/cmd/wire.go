@@ -20,6 +20,7 @@ import (
 	"gin-quickstart/backend/internal/friendship"
 	"gin-quickstart/backend/internal/guest"
 	"gin-quickstart/backend/internal/interaction"
+	"gin-quickstart/backend/internal/invitelink"
 	"gin-quickstart/backend/internal/message"
 	"gin-quickstart/backend/internal/moderacao"
 	"gin-quickstart/backend/internal/music"
@@ -35,6 +36,7 @@ import (
 	"gin-quickstart/backend/internal/readybot"
 	"gin-quickstart/backend/internal/role"
 	"gin-quickstart/backend/internal/server"
+	"gin-quickstart/backend/internal/serverprofile"
 	"gin-quickstart/backend/internal/serverranking"
 	"gin-quickstart/backend/internal/soundboard"
 	"gin-quickstart/backend/internal/typingstyle"
@@ -96,9 +98,12 @@ type app struct {
 	roleRepository    *role.Repository
 	roleService       *role.Service
 
-	serverService     *server.Service
-	moderationService *server.Moderation
-	nicknameService   *server.Nicknames
+	serverRepository     *server.Repository
+	serverService        *server.Service
+	moderationService    *server.Moderation
+	nicknameService      *server.Nicknames
+	inviteLinkService    *invitelink.Service
+	serverProfileService *serverprofile.Service
 	// oficial: o servidor em que toda conta nasce (wireOficial).
 	oficial *oficial.Service
 	// serverRanking: o rank de servidores, com o cache dele (wireServerRanking).

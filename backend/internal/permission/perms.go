@@ -141,16 +141,30 @@ const (
 	TargetMember = "member"
 )
 
+// suspendedServerError é um "sem permissão" específico para servidor suspenso:
+// para quem só checa ErrMissingPermission continua sendo falta de permissão.
+type suspendedServerError struct{}
+
+func (suspendedServerError) Error() string {
+	return "Este servidor foi suspenso pela equipe da Salinha."
+}
+
+func (suspendedServerError) Unwrap() error { return ErrMissingPermission }
+
 var (
 	ErrNotMember         = errors.New("you are not a member of this server")
 	ErrMissingPermission = errors.New("você não tem permissão para isso")
 	ErrChannelNotFound   = errors.New("channel not found")
+	// ErrServerSuspended: o servidor foi suspenso pela equipe da Salinha (ADR 0154).
+	ErrServerSuspended error = suspendedServerError{}
 )
 
 // HTTPError: status e código para os erros deste pacote; ok=false se err não
 // é um deles (cada handler trata o resto).
 func HTTPError(err error) (status int, code string, ok bool) {
 	switch {
+	case errors.Is(err, ErrServerSuspended):
+		return http.StatusForbidden, "server_suspended", true
 	case errors.Is(err, ErrRulesPending):
 		return http.StatusForbidden, "rules_pending", true
 	case errors.Is(err, ErrMissingPermission):

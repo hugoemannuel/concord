@@ -5452,6 +5452,16 @@
        "null"
       ]
      },
+     "suspended_at": {
+      "format": "date-time",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "suspended_reason": {
+      "type": "string"
+     },
      "updated_at": {
       "format": "date-time",
       "type": "string"
@@ -5462,6 +5472,8 @@
      "name",
      "icon_url",
      "owner_id",
+     "suspended_at",
+     "suspended_reason",
      "created_at",
      "updated_at"
     ],
