@@ -7,7 +7,7 @@ import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { IconButton } from '../../../shared/ui/IconButton'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useCallPeople } from '../hooks/useCallPeople'
-import { useCallStatus } from '../hooks/useCallStatus'
+import { useCallName, useCallStatus } from '../hooks/useCallStatus'
 import { callGrid } from '../lib/callGrid'
 import { NO_VOICE, type CallUser } from '../lib/callTypes'
 import { useCallSessionStore } from '../store/callSessionStore'
@@ -56,7 +56,7 @@ interface CallScreenProps {
 export function CallScreen({ onBack, onLeave, onOpenSettings, onToggleShare, onWatch, renderScreen, onToggleCamera, onFlipCamera, renderCamera }: CallScreenProps) {
   const { width, height: windowHeight } = useWindowDimensions()
   const [gridHeight, setGridHeight] = useState(windowHeight * 0.55)
-  const name = useCallSessionStore((s) => s.name)
+  const name = useCallName()
   const others = useCallPeople()
   const voice = useParticipantsStore((s) => s.voice)
   const speaking = useSpeakingStore((s) => s.speaking)
