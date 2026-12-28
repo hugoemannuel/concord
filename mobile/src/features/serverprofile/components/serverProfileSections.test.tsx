@@ -133,7 +133,18 @@ describe('LookSection', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Remover imagem' }))
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }))
     await flush()
-    expect(updateServerProfile).toHaveBeenCalledWith('s1', { theme: { starter: '', image: '', dim: 50 } })
+    expect(updateServerProfile).toHaveBeenCalledWith('s1', { theme: { starter: '', image: '', dim: 50, custom: {} } })
+  })
+
+  it('mexer só na imagem não apaga as cores feitas à mão no computador', async () => {
+    const theme = { starter: '', image: '/api/server-profile-images/a', dim: 50, custom: { colors: ['#102040'], blur: 8 } }
+    jest.mocked(getServerCard).mockResolvedValue(card({ theme }))
+    await render(<LookSection serverId="s1" />)
+    await flush()
+    await fireEvent.press(screen.getByRole('button', { name: 'Remover imagem' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }))
+    await flush()
+    expect(updateServerProfile).toHaveBeenLastCalledWith('s1', { theme: { starter: '', image: '', dim: 50, custom: { colors: ['#102040'] } } })
   })
 })
 

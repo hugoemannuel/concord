@@ -7,6 +7,7 @@
 
 import { gradientCss, type FillSpec } from './gradient'
 import { withAlpha } from './colorMath'
+import { imagePositionCss } from './imagePosition'
 import { buildPalette, type Palette } from './palette'
 import { shapeCss } from './shapeCss'
 import { themeImageSrc } from './themeImage'
@@ -38,7 +39,11 @@ function imageLayer(input: ThemeInput, palette: Palette, origin: string): string
 function windowDecls(input: ThemeInput, palette: Palette, origin: string): string[] {
   const image = imageLayer(input, palette, origin)
   const blur = image && input.imageBlur > 0 ? `blur(${input.imageBlur}px)` : 'none'
-  return [`--app-image: ${image ?? windowImage(palette.fills.window)};`, `--app-image-filter: ${blur};`]
+  return [
+    `--app-image: ${image ?? windowImage(palette.fills.window)};`,
+    `--app-image-filter: ${blur};`,
+    `--app-image-position: ${imagePositionCss(input.imagePosition)};`
+  ]
 }
 
 function fillDecls({ fills, blur }: Palette): string[] {

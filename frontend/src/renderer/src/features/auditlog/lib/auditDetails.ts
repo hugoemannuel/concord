@@ -4,6 +4,7 @@ import { Perm, has, remove } from '../../servers/lib/permissions'
 import { actionInfo } from './auditActions'
 import { slowmodeLabel } from '../../chat/lib/slowmode'
 import { DISAPPEARING_OPTIONS } from '../../disappearing/lib/disappearing'
+import { IMAGE_POSITIONS } from '../../appearance/lib/imagePosition'
 import { castigoEffectsLabel, durationLabel } from '../../castigo/lib/castigoCopy'
 
 /** Um campo que mudou: antes e depois já em texto. */
@@ -85,6 +86,11 @@ const art = (v: unknown): string => {
   return value.startsWith('/api/') ? 'imagem' : value
 }
 
+/** Cor do fundo do servidor feita à mão; vazia = a do tema. */
+const autoColor = (v: unknown): string => (v ? String(v) : 'automática')
+
+const imagePosition = (v: unknown): string => IMAGE_POSITIONS.find((p) => p.id === (v ?? ''))?.label ?? text(v)
+
 /** Modo lento do canal: "Desligado" ou "30 s", "2 min", "6 h". */
 const slowmode = (v: unknown): string => (Number(v) ? slowmodeLabel(Number(v)) : 'Desligado')
 
@@ -152,6 +158,11 @@ const FIELDS: Record<string, { label: string; format: (v: unknown) => string }> 
   server_theme: { label: 'Tema de fundo', format: art },
   server_theme_image: { label: 'Imagem de fundo', format: art },
   server_theme_dim: { label: 'Escurecer a imagem', format: (v) => `${String(v)}%` },
+  server_theme_colors: { label: 'Cor do fundo', format: autoColor },
+  server_theme_border: { label: 'Cor da borda', format: autoColor },
+  server_theme_text: { label: 'Cor do texto', format: autoColor },
+  server_theme_blur: { label: 'Desfoque da imagem', format: (v) => (Number(v) ? `${String(v)} px` : 'Desligado') },
+  server_theme_position: { label: 'Posição da imagem', format: imagePosition },
   tag_name: { label: 'Nome da tag', format: text },
   tag_badge: { label: 'Emblema da tag', format: text },
   tag_color: { label: 'Cor da tag', format: text },

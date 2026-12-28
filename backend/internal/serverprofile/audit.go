@@ -14,7 +14,7 @@ func artLabel(a Art) string {
 		return a.Image
 	}
 	if len(a.Colors) > 0 {
-		return fillLabel(a)
+		return fillLabel(a.Colors, a.Angle)
 	}
 	return a.Preset
 }
@@ -43,6 +43,19 @@ func tagFields(t *Tag) (name, badge, color string) {
 	return t.Name, t.Badge, t.Color
 }
 
+// themeChanges: o fundo pronto, a imagem e o que foi feito à mão.
+func themeChanges(changes []audit.Change, before, after Theme) []audit.Change {
+	changes = audit.Diff(changes, "server_theme", before.Starter, after.Starter)
+	changes = audit.Diff(changes, "server_theme_image", before.Image, after.Image)
+	changes = audit.Diff(changes, "server_theme_dim", before.Dim, after.Dim)
+	b, a := customOrEmpty(before), customOrEmpty(after)
+	changes = audit.Diff(changes, "server_theme_colors", fillLabel(b.Colors, b.Angle), fillLabel(a.Colors, a.Angle))
+	changes = audit.Diff(changes, "server_theme_border", b.Border, a.Border)
+	changes = audit.Diff(changes, "server_theme_text", b.Text, a.Text)
+	changes = audit.Diff(changes, "server_theme_blur", b.Blur, a.Blur)
+	return audit.Diff(changes, "server_theme_position", b.Position, a.Position)
+}
+
 // profileChanges: o que mudou, com os nomes que o app traduz
 // (features/auditlog/lib/auditDetails.ts).
 func profileChanges(before, after Profile) []audit.Change {
@@ -52,9 +65,7 @@ func profileChanges(before, after Profile) []audit.Change {
 	changes = audit.Diff(changes, "games", gamesLabel(before.Games), gamesLabel(after.Games))
 	changes = audit.Diff(changes, "profile_private", before.Private, after.Private)
 	changes = audit.Diff(changes, "strip", artLabel(before.Strip), artLabel(after.Strip))
-	changes = audit.Diff(changes, "server_theme", before.Theme.Starter, after.Theme.Starter)
-	changes = audit.Diff(changes, "server_theme_image", before.Theme.Image, after.Theme.Image)
-	changes = audit.Diff(changes, "server_theme_dim", before.Theme.Dim, after.Theme.Dim)
+	changes = themeChanges(changes, before.Theme, after.Theme)
 	beforeName, beforeBadge, beforeColor := tagFields(before.Tag)
 	afterName, afterBadge, afterColor := tagFields(after.Tag)
 	changes = audit.Diff(changes, "tag_name", beforeName, afterName)

@@ -129,16 +129,6 @@ func cleanGames(games []Game) ([]Game, error) {
 	return out, nil
 }
 
-func cleanTheme(theme Theme) (Theme, error) {
-	if !starterPattern.MatchString(theme.Starter) || !validImage(theme.Image) {
-		return theme, invalid("fundo inválido")
-	}
-	if theme.Dim < 0 || theme.Dim > 100 {
-		return theme, invalid("escurecimento inválido")
-	}
-	return theme, nil
-}
-
 func cleanDescription(text string) (string, error) {
 	text = strings.TrimSpace(text)
 	// A descrição pode ter quebra de linha; o resto dos controles, não.
@@ -199,7 +189,7 @@ func applyPatch(base Profile, serverID string, p Patch) (Profile, Change, error)
 		applyField(&next.Strip, p.Strip, cleanStrip),
 		applyField(&next.Traits, p.Traits, cleanTraits),
 		applyField(&next.Games, p.Games, cleanGames),
-		applyField(&next.Theme, p.Theme, cleanTheme),
+		applyField(&next.Theme, p.Theme, cleanTheme(base.Theme.Custom)),
 		applyField(&next.Description, p.Description, cleanDescription),
 	)
 	if err != nil {

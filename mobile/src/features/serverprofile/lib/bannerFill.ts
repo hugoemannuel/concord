@@ -24,6 +24,12 @@ export const GRADIENT_ANGLES = [
   { angle: 315, label: 'Para cima e à esquerda' }
 ] as const
 
+/** Só as cores e a direção: o que o banner e o fundo do servidor têm em comum. */
+export interface Fill {
+  colors?: string[]
+  angle?: number
+}
+
 const HEX6 = /^#[0-9a-f]{6}$/i
 
 const validAngle = (angle: number): boolean => Number.isInteger(angle) && angle >= 0 && angle <= 359
@@ -65,27 +71,27 @@ export function startGradient(art: ServerArt): ServerArt {
   return { preset: art.preset, image: '', colors: [first, neighbour(first)], angle: DEFAULT_GRADIENT_ANGLE }
 }
 
-const colorsOf = (art: ServerArt): string[] => art.colors ?? []
+const colorsOf = (fill: Fill): string[] => fill.colors ?? []
 
-export function setStop(art: ServerArt, index: number, hex: string): ServerArt {
-  return { ...art, colors: colorsOf(art).map((c, i) => (i === index ? hex : c)) }
+export function setStop<T extends Fill>(fill: T, index: number, hex: string): T {
+  return { ...fill, colors: colorsOf(fill).map((c, i) => (i === index ? hex : c)) }
 }
 
-export function addStop(art: ServerArt): ServerArt {
-  const colors = colorsOf(art)
-  if (colors.length === 0 || colors.length >= MAX_FILL_COLORS) return art
-  return { ...art, colors: [...colors, neighbour(colors[colors.length - 1])] }
+export function addStop<T extends Fill>(fill: T): T {
+  const colors = colorsOf(fill)
+  if (colors.length === 0 || colors.length >= MAX_FILL_COLORS) return fill
+  return { ...fill, colors: [...colors, neighbour(colors[colors.length - 1])] }
 }
 
-export function removeStop(art: ServerArt, index: number): ServerArt {
-  const colors = colorsOf(art)
-  if (colors.length <= MIN_GRADIENT_COLORS) return art
-  return { ...art, colors: colors.filter((_, i) => i !== index) }
+export function removeStop<T extends Fill>(fill: T, index: number): T {
+  const colors = colorsOf(fill)
+  if (colors.length <= MIN_GRADIENT_COLORS) return fill
+  return { ...fill, colors: colors.filter((_, i) => i !== index) }
 }
 
 /** Ângulo inteiro em 0–359 (360 = 0, negativo dá a volta). */
-export function withAngle(art: ServerArt, angle: number): ServerArt {
-  return { ...art, angle: ((Math.round(angle) % 360) + 360) % 360 }
+export function withAngle<T extends Fill>(fill: T, angle: number): T {
+  return { ...fill, angle: ((Math.round(angle) % 360) + 360) % 360 }
 }
 
 /** Mesmo banner, sem depender da ordem das chaves nem de `colors: []` × ausente. */

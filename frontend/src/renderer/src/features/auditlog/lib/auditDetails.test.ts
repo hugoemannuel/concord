@@ -227,6 +227,29 @@ describe('detalhes do que mudou', () => {
     ])
   })
 
+  it('fundo do servidor feito à mão: cores, desfoque e posição', () => {
+    expect(
+      describeChanges(
+        entry({
+          action: 'server.update',
+          changes: [
+            { field: 'server_theme_colors', before: '', after: '#112233, #445566 · 90°' },
+            { field: 'server_theme_border', before: '#00ff00', after: '' },
+            { field: 'server_theme_text', before: '', after: '#ffffff' },
+            { field: 'server_theme_blur', before: 0, after: 8 },
+            { field: 'server_theme_position', before: '', after: 'top-left' }
+          ]
+        })
+      )
+    ).toEqual([
+      { label: 'Cor do fundo', before: 'automática', after: '#112233, #445566 · 90°' },
+      { label: 'Cor da borda', before: '#00ff00', after: 'automática' },
+      { label: 'Cor do texto', before: 'automática', after: '#ffffff' },
+      { label: 'Desfoque da imagem', before: 'Desligado', after: '8 px' },
+      { label: 'Posição da imagem', before: 'No centro', after: 'No alto, à esquerda' }
+    ])
+  })
+
   it('apelido, ícone, tipo e canal principal', () => {
     expect(
       describeChanges(entry({ action: 'member.nickname', changes: [{ field: 'nick', before: 'Ana' }] }))

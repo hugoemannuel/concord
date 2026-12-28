@@ -26,6 +26,18 @@ describe('serverBackdrop', () => {
     expect(look(80).veil).toBeLessThan(look(0).veil)
   })
 
+  it('cores feitas à mão no computador aparecem, e o texto da pessoa continua legível', () => {
+    const custom = { colors: ['#102040', '#c02060'], angle: 90 }
+    const look = serverBackdrop(serverThemeInput({ starter: 'oceano', image: '', dim: 0, custom })!, mine)
+    expect(look.color).toBe('#102040')
+    expect(look.gradient).toBe('linear-gradient(90deg, #102040, #c02060)')
+    for (const stop of custom.colors) expect(contrastRatio(mine.text, mix(stop, mine.background, look.veil))).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('imagem com o desfoque escolhido', () => {
+    expect(serverBackdrop(serverThemeInput({ starter: '', image, dim: 50, custom: { blur: 8 } })!, mine).blur).toBe(8)
+  })
+
   it('sem como ficar legível, cobre tudo', () => {
     expect(veilFor(['#ffffff'], '#777777', '#808080')).toBe(1)
   })

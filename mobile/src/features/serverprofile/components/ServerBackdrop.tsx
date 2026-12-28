@@ -10,7 +10,7 @@ import { useServerThemePrefStore } from '../store/serverThemePrefStore'
 export function BackdropArt({ look }: { look: ServerBackdropLook }) {
   return (
     <View testID="server-backdrop" pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, { backgroundColor: look.color }, look.gradient ? { backgroundImage: look.gradient } : null]}>
-      {look.image ? <Image source={{ uri: look.image }} resizeMode="cover" style={StyleSheet.absoluteFill} /> : null}
+      {look.image ? <Image source={{ uri: look.image }} resizeMode="cover" blurRadius={look.blur} style={StyleSheet.absoluteFill} /> : null}
       <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bgPrimary, opacity: look.veil }]} />
     </View>
   )

@@ -162,7 +162,8 @@ func editCard(ctx context.Context, c *caller, a args) (any, error) {
 		body["games"] = games
 	}
 	if a.has("theme") {
-		body["theme"] = map[string]any{"starter": a["theme"], "dim": 50}
+		// Um fundo pronto entra inteiro: sem o custom vazio, as cores feitas à mão continuariam por cima dele.
+		body["theme"] = map[string]any{"starter": a["theme"], "dim": 50, "custom": map[string]any{}}
 	}
 	if a.has("banner_colors") {
 		body["banner"] = map[string]any{"colors": a["banner_colors"], "angle": a.number("banner_angle", 0)}

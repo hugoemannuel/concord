@@ -33,7 +33,14 @@ var (
 
 	artPreset = oneOf("preset", "Degradê pronto; \"\" é o padrão.", "", "noite", "rosa", "vermelho", "laranja", "amarelo", "roxo", "azul", "turquesa", "verde", "cinza")
 	artImage  = text("image", "A url devolvida por /profile/image; \"\" tira.")
-	cardBody  = []field{
+	// customLook: a parte do fundo feita à mão.
+	customLook = nested("custom", "Cores e ajustes feitos à mão, por cima do fundo pronto. Sem ele, ficam os que já havia; {} volta ao padrão; o que veio troca tudo.",
+		texts("colors", "Cor do fundo, #rrggbb; mais de uma vira degradê.").max(serverprofile.MaxBannerColors),
+		integer("angle", "Ângulo do degradê, em graus.").min(0).max(serverprofile.MaxBannerAngle),
+		text("border", "Cor da borda, #rrggbb."), text("text", "Cor do texto, #rrggbb. O app ajusta o tom se ficar difícil de ler."),
+		integer("blur", "Desfoque da imagem, em px.").min(0).max(serverprofile.MaxThemeBlur),
+		text("position", "Parte da imagem que continua à vista quando ela não cabe. Sem ela, o centro.").with("enum", serverprofile.ThemePositions))
+	cardBody = []field{
 		nested("banner", "A imagem vale mais que as cores, e as cores mais que o preset.", artPreset, artImage,
 			texts("colors", "Cores #rrggbb; mais de uma vira degradê.").max(serverprofile.MaxBannerColors),
 			integer("angle", "Ângulo do degradê, em graus.").min(0).max(serverprofile.MaxBannerAngle)),
@@ -42,7 +49,7 @@ var (
 		list("games", "", fields([]field{text("name", "").max(serverprofile.MaxGameName).must(), integer("app_id", "Número do jogo na Steam."), text("icon_hash", "Ícone do jogo na Steam.")})).max(serverprofile.MaxGames),
 		flag("private", "true: só quem é membro ou foi convidado vê o cartão."),
 		nested("strip", "A faixa no alto da lista de canais. Não aceita imagem animada.", artPreset, artImage),
-		nested("theme", "O fundo do servidor. Não aceita imagem animada.", text("starter", "Id de um fundo pronto do app; \"\" é nenhum.").max(32), artImage, integer("dim", "Quanto escurecer a imagem. Sem ele, 0.").min(0).max(100)),
+		nested("theme", "O fundo do servidor. Não aceita imagem animada.", text("starter", "Id de um fundo pronto do app; \"\" é nenhum.").max(32), artImage, integer("dim", "Quanto escurecer a imagem. Sem ele, 0.").min(0).max(100), customLook),
 		nested("tag", "A tag que os membros usam ao lado do nome.", text("name", "Letras e números, sem acento; \"\" tira a tag.").max(serverprofile.MaxTagName).must(),
 			oneOf("badge", "Obrigatório com nome.", "folha", "espada", "coracao", "chama", "gota", "caveira", "lua", "raio", "cristal", "cogumelo", "estrela", "coroa", "escudo", "fantasma", "pata", "planeta", "foguete", "dado", "nota", "controle"),
 			text("color", "#rrggbb. Obrigatório com nome.")),

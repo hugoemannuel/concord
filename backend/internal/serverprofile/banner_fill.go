@@ -99,13 +99,13 @@ func nearestPreset(color string) string {
 // cleanColors: 1 a MaxBannerColors cores #rrggbb, em minúsculas.
 func cleanColors(colors []string) ([]string, error) {
 	if len(colors) > MaxBannerColors {
-		return nil, invalid("cores demais no banner")
+		return nil, invalid("cores demais")
 	}
 	out := make([]string, 0, len(colors))
 	for _, c := range colors {
 		c = strings.ToLower(c)
 		if !colorPattern.MatchString(c) {
-			return nil, invalid("cor do banner inválida")
+			return nil, invalid("cor inválida")
 		}
 		out = append(out, c)
 	}
@@ -144,10 +144,10 @@ func cleanStrip(art Art) (Art, error) {
 }
 
 // fillLabel: as cores e, no degradê, o ângulo ("#aa…, #bb… · 90°").
-func fillLabel(a Art) string {
-	label := strings.Join(a.Colors, ", ")
-	if len(a.Colors) > 1 {
-		label += fmt.Sprintf(" · %d°", a.Angle)
+func fillLabel(colors []string, angle int) string {
+	label := strings.Join(colors, ", ")
+	if len(colors) > 1 {
+		label += fmt.Sprintf(" · %d°", angle)
 	}
 	return label
 }
