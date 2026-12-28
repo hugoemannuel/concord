@@ -1340,7 +1340,9 @@ explicar), tirar itens do perfil, suspender com prazo e banir. Usa a mesma trava
 `suspended_at`; o motivo, o prazo e o destino dos servidores ficam em
 `account_punishments` e aparecem no login. A suspensão com prazo volta sozinha em
 até 1 minuto. O banimento manda um e-mail (o SMTP da confirmação de e-mail), só
-para endereço confirmado. "Reativar" no painel também encerra a punição.
+para endereço confirmado. "Reativar" no painel também encerra a punição. Na denúncia
+de servidor ([ADR 0147](adr/0147-denuncia-de-servidor.md)) avisar, suspender e banir
+valem para o dono dele, e não há o que tirar do perfil.
 
 Limites da suspensão: quem já estava numa chamada com um app modificado pode
 continuar na sala de voz até o token do LiveKit vencer (até 6 h; o app normal sai
