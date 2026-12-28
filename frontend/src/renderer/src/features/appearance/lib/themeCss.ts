@@ -58,17 +58,21 @@ function fillDecls({ fills, blur }: Palette): string[] {
 }
 
 /**
- * Painéis opacos, sem desfoque: para quem pede menos transparência no sistema e
- * sempre nas telas cheias por cima do app (Configurações, .settings-shell em
- * shared/ui/SettingsShell), senão o chat aparece atrás do texto delas.
+ * Painéis opacos, sem desfoque: sempre nas telas cheias por cima do app
+ * (Configurações, .settings-shell em shared/ui/SettingsShell), senão o chat
+ * aparece atrás do texto delas; e para quem pede menos transparência no sistema,
+ * menos com imagem de fundo: painel opaco a esconderia inteira, e muita gente
+ * desliga a transparência do Windows só para ele ficar mais leve. Aí sai só o
+ * vidro fosco (a paleta já mede o texto contra a imagem).
  */
-function opaqueRule(sel: string, opaque: Palette['opaque']): string[] {
+function opaqueRule(sel: string, opaque: Palette['opaque'], hasImage: boolean): string[] {
   if (!opaque) return []
   const decls = Object.entries(opaque.tokens).map(([token, value]) => `--${token}: ${value};`)
   decls.push(`--fill-primary: ${image(opaque.primary)};`, `--fill-secondary: ${image(opaque.secondary)};`)
   decls.push('--app-image: none;', '--app-image-filter: none;', '--panel-backdrop: none;')
   const body = decls.join(' ')
-  return [`@media (prefers-reduced-transparency: reduce) { ${sel} { ${body} } }`, `${sel} .settings-shell { ${body} }`]
+  const reduced = hasImage ? '--panel-backdrop: none;' : body
+  return [`@media (prefers-reduced-transparency: reduce) { ${sel} { ${reduced} } }`, `${sel} .settings-shell { ${body} }`]
 }
 
 function block({ key, input }: ThemeStyleEntry, origin: string): string {
@@ -82,7 +86,7 @@ function block({ key, input }: ThemeStyleEntry, origin: string): string {
   const rules = [`${sel} { color-scheme: ${scheme}; ${decls.join(' ')} }`]
   if (hero) rules.push(`${sel} .app-decor { display: block; }`)
   if (shape.finePointer.length) rules.push(`@media (pointer: fine) { ${sel} { ${shape.finePointer.join(' ')} } }`)
-  rules.push(...opaqueRule(sel, palette.opaque))
+  rules.push(...opaqueRule(sel, palette.opaque, imageLayer(input, palette, origin) !== null))
   return rules.join('\n')
 }
 
