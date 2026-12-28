@@ -97,7 +97,7 @@ export function SoundboardSheet({ onClose }: { onClose: () => void }) {
   const nothing = loaded && groups.every((g) => g.sounds.length === 0) && favorites.length === 0
 
   if (options) return <SoundActionsSheet sound={options} onClose={() => setOptions(null)} />
-  if (adding && callServerId) return <UploadSoundSheet upload={(input, file) => uploadServerSound(callServerId, file, input).then(load)} onClose={() => setAdding(false)} />
+  if (adding && callServerId) return <UploadSoundSheet upload={(input, file) => uploadServerSound(callServerId, file, { name: input.name, emoji: input.emoji ?? '', duration_ms: input.duration_ms ?? 0 }).then(load)} onClose={() => setAdding(false)} />
   return (
     <ModalSheet title="Mesa de sons" onClose={onClose}>
       <Input label="Buscar som" value={search} onChangeText={setSearch} autoCorrect={false} />

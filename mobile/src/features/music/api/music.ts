@@ -80,6 +80,11 @@ export function removeQueueItem(serverId: string, itemId: string): Promise<void>
   return request<void>(`/servers/${serverId}/music/queue/${itemId}`, { method: 'DELETE' })
 }
 
+/** Põe na fila o primeiro resultado da busca "artista - título", na chamada em que estou. */
+export function enqueueMusicQuery(serverId: string, query: string): Promise<void> {
+  return request<void>(`/servers/${serverId}/music/enqueue`, { method: 'POST', body: JSON.stringify({ query }) })
+}
+
 /** Troca duas músicas minhas de lugar na fila. */
 export function swapQueueItems(serverId: string, a: string, b: string): Promise<void> {
   return request<void>(`/servers/${serverId}/music/queue/swap`, { method: 'POST', body: JSON.stringify({ a, b }) })

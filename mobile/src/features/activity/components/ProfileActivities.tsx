@@ -2,10 +2,12 @@ import { Ionicons } from '@expo/vector-icons'
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
+import { TextLink } from '../../../shared/ui/TextLink'
 import { useNow } from '../../disappearing/hooks/useNow'
 import { useActivities } from '../hooks/useActivities'
 import { activityElapsed, type GameActivity, type ListeningActivity } from '../lib/friendActivity'
 import { trackProgress } from '../lib/listeningProgress'
+import { ListenAlsoSheet } from './ListenAlsoSheet'
 import { useActivityStore } from '../store/activityStore'
 
 function Box({ title, children }: { title: string; children?: React.ReactNode }) {
@@ -84,10 +86,13 @@ function TrackLines({ listening }: { listening: ListeningActivity }) {
 
 /** "Ouvindo Spotify": a música, o artista, o álbum e o tempo; no modo discreto, só o app. */
 function ListeningNow({ listening }: { listening: ListeningActivity }) {
+  const [choosing, setChoosing] = useState(false)
   return (
     <Box title={`Ouvindo ${listening.app}`}>
       {listening.details_hidden ? null : <TrackLines listening={listening} />}
       {listening.hide_time ? null : <TrackProgressBar listening={listening} />}
+      {listening.details_hidden ? null : <TextLink title="Ouvir também" onPress={() => setChoosing(true)} />}
+      {choosing ? <ListenAlsoSheet listening={listening} onClose={() => setChoosing(false)} /> : null}
     </Box>
   )
 }
