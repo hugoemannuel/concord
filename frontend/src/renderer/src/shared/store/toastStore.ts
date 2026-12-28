@@ -17,6 +17,9 @@ export interface ToastMessage {
   leaving?: boolean
 }
 
+/** Aviso com números para ler (arquivo grande demais): o dobro do tempo comum. */
+export const LONG_TOAST_MS = 8000
+
 /** Duração da animação de saída (igual a `toast-out` no main.css). */
 export const EXIT_MS = 160
 

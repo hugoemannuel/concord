@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { showToast } from '../../../shared/store/toastStore'
+import { LONG_TOAST_MS, showToast } from '../../../shared/store/toastStore'
 import { imageFileError, type MediaChange } from '../../profile/lib/profileValidation'
 import { serverIconSrc } from '../lib/serverIcon'
 import ImageCropModal from '../../settings/components/ImageCropModal'
@@ -45,7 +45,7 @@ function ServerIconPicker({
     if (!file) return
     const error = imageFileError(file)
     if (error) {
-      showToast.error(error)
+      showToast.error(error, LONG_TOAST_MS)
       return
     }
     setCropping({ file, src: URL.createObjectURL(file) })

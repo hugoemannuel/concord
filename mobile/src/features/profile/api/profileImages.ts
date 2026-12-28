@@ -1,6 +1,8 @@
+import { fileTooLarge } from '../../../shared/lib/fileTooLarge'
 import { request } from '../../../shared/api/client'
 import { uploadFile, type UploadFile } from '../../../shared/api/upload'
 import type { User } from '../../auth/store/authStore'
+import { MAX_PROFILE_IMAGE_BYTES } from '../lib/profileValidation'
 
 export type ProfileImageKind = 'avatar' | 'banner'
 /** O que se envia para o perfil: as fotos e a imagem própria da faixa. */
@@ -8,7 +10,7 @@ export type ProfileMediaKind = ProfileImageKind | 'nameplate'
 
 /** O que cada recusa de imagem quer dizer (foto de perfil, de bot e de webhook: a mesma regra). */
 export const PROFILE_IMAGE_ERRORS: Record<number, string> = {
-  413: 'A imagem pode ter até 10 MB.',
+  413: fileTooLarge(MAX_PROFILE_IMAGE_BYTES),
   415: 'Use uma imagem PNG, JPG, GIF ou WebP.',
   507: 'O servidor está sem espaço agora. Tente mais tarde.'
 }

@@ -60,7 +60,9 @@ describe('prepareArtImage', () => {
   })
 
   it('diz o que está errado', async () => {
-    expect(await prepareArtImage(gif(10 * 1024 * 1024 + 1), 'banner')).toEqual({ problem: 'A imagem animada pode ter até 10 MB.' })
+    expect(await prepareArtImage(gif(10 * 1024 * 1024 + 1), 'banner')).toEqual({
+      problem: 'Arquivo muito grande: essa imagem animada tem 10,1 MB e o limite é 10 MB.'
+    })
     expect(await prepareArtImage(new File(['x'], 'a.svg', { type: 'image/svg+xml' }), 'banner')).toEqual({
       problem: 'Escolha uma imagem PNG, JPEG, WEBP ou GIF.'
     })
