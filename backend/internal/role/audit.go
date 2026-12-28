@@ -44,6 +44,7 @@ func roleChanges(before, after Role) []audit.Change {
 	changes = audit.DiffPtr(changes, "emoji", before.IconEmoji, after.IconEmoji)
 	changes = audit.Diff(changes, "hoist", before.Hoist, after.Hoist)
 	changes = audit.Diff(changes, "mentionable", before.Mentionable, after.Mentionable)
+	changes = audit.Diff(changes, "auto_assign", before.AutoAssign, after.AutoAssign)
 	return audit.Diff(changes, "permissions", before.Permissions, after.Permissions)
 }
 
