@@ -75,6 +75,7 @@ export function MessageFeed({ messages, meId, onOpenProfile, tail, listRef, ...w
         renderItem={renderItem}
         maintainVisibleContentPosition={keepPosition}
         onScroll={jump.onScroll}
+        onContentSizeChange={jump.onContentSizeChange}
         scrollEventThrottle={32}
         onEndReached={hasMore ? loadMore : undefined}
         onEndReachedThreshold={1}

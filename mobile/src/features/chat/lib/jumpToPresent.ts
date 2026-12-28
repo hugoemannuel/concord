@@ -22,6 +22,22 @@ export interface JumpState {
 
 export const JUMP_INITIAL: JumpState = { far: false, leftAt: null }
 
+/** Onde a lista estava: distância do fim e altura de tudo o que há nela (0: ainda não se sabe). */
+export interface ScrollSpot {
+  offset: number
+  content: number
+}
+
+/**
+ * A pessoa continua acompanhando o fim? Só ela sai dele, rolando para cima ou pulando para uma mensagem. Mensagem que
+ * chega também afasta a lista do fim (o conteúdo cresce), e a rolagem de volta passa por posições longe dele.
+ */
+export function followsEnd(following: boolean, from: ScrollSpot, to: ScrollSpot): boolean {
+  if (to.offset <= AT_END_PX) return true
+  const grew = from.content > 0 && to.content > from.content
+  return following && (grew || to.offset <= from.offset)
+}
+
 const threshold = (height: number): number => Math.min(MAX_THRESHOLD_PX, Math.max(MIN_THRESHOLD_PX, height))
 
 /** Estado depois de rolar; o mesmo objeto se nada mudou (a tela não redesenha a cada pixel). */

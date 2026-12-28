@@ -9,7 +9,7 @@ jest.mock('./MessageItem', () => ({ MessageItem: ({ item }: { item: { message: {
 const msg = (n: number, author = 'ana'): Message => ({ id: `m${n}`, author_id: author, content: `${n}`, created_at: `2026-12-28T10:00:${String(n).padStart(2, '0')}Z` })
 const base = { hasMore: false, onLoadMore: () => {}, meId: 'eu' }
 const list = () => screen.getByTestId('mensagens')
-const scrollTo = (y: number) => fireEvent.scroll(list(), { nativeEvent: { contentOffset: { x: 0, y }, layoutMeasurement: { width: 360, height: 600 }, contentSize: { width: 360, height: 9000 } } })
+const scrollTo = (y: number, content = 9000) => fireEvent.scroll(list(), { nativeEvent: { contentOffset: { x: 0, y }, layoutMeasurement: { width: 360, height: 600 }, contentSize: { width: 360, height: content } } })
 const jumpButton = () => screen.queryByRole('button', { name: /Voltar às mensagens recentes/ })
 
 /** Lista com o scrollToOffset espiado. */
@@ -29,6 +29,36 @@ describe('MessageFeed', () => {
   it('quem está no meio da conversa continua no lugar; quem está no fim acompanha', async () => {
     await open()
     expect(list().props.maintainVisibleContentPosition).toEqual({ minIndexForVisible: 0, autoscrollToTopThreshold: AT_END_PX })
+  })
+
+  // Regressão: numa rajada de mensagens, quem estava no fim ficava para trás, com o botão de voltar ao fim.
+  it('chegam muitas de uma vez: quem está no fim continua nele', async () => {
+    const { scrollToOffset, update } = await open()
+    await scrollTo(0)
+    await scrollTo(700, 9700)
+    await scrollTo(650, 9700)
+    await update({ messages: [msg(4), msg(3), msg(2), msg(1)] })
+    expect(jumpButton()).toBeNull()
+    await act(() => list().props.onContentSizeChange(360, 10400))
+    expect(scrollToOffset).toHaveBeenLastCalledWith({ offset: 0, animated: true })
+  })
+
+  it('pulou para uma mensagem logo depois de abrir: a conversa não volta sozinha para o fim', async () => {
+    const { scrollToOffset } = await open()
+    await act(() => list().props.onContentSizeChange(360, 5000))
+    await act(() => list().props.onContentSizeChange(360, 9000))
+    scrollToOffset.mockClear()
+    await scrollTo(2400)
+    await act(() => list().props.onContentSizeChange(360, 9400))
+    expect(scrollToOffset).not.toHaveBeenCalled()
+  })
+
+  it('quem rolou para cima não é levado ao fim quando a conversa cresce', async () => {
+    const { scrollToOffset } = await open()
+    await scrollTo(0)
+    await scrollTo(700)
+    await act(() => list().props.onContentSizeChange(360, 9700))
+    expect(scrollToOffset).not.toHaveBeenCalled()
   })
 
   it('no trecho antigo a lista não gruda no fim e busca as mais novas ao descer', async () => {
