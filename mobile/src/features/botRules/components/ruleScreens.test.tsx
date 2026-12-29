@@ -194,6 +194,34 @@ describe('formulário', () => {
     see(/42 segundos/)
   })
 
+  it('ticket: escolhe quem atende, com a mensagem e a prévia; fechar avisa que apaga', async () => {
+    const button: Trigger = { type: 'button', custom_id: 'b1' }
+    await form(rule({ trigger: button, actions: [{ type: 'open_ticket', content: 'Conte aqui' }] }))
+    see('Quem atende, além de quem abriu')
+    see('Sem escolher, atende quem modera o servidor.')
+    see('Como vai sair')
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Vip' }))
+    expect(screen.getByRole('checkbox', { name: 'Vip' })).toBeChecked()
+    expect(screen.queryByText('Sem escolher, atende quem modera o servidor.')).toBeNull()
+    await screen.unmount()
+    await form(rule({ trigger: button, actions: [{ type: 'close_ticket' }] }))
+    see('O canal do ticket é apagado com as mensagens dele. Não dá para desfazer.')
+    expect(screen.queryByText('Como vai sair')).toBeNull()
+  })
+
+  it('só quem gerencia: já ligado vem aberto; não aparece onde não há quem disparou', async () => {
+    const conditions = { channel_ids: [], role_ids: [], cooldown_seconds: 0, managers_only: true }
+    await form(rule({ trigger: { type: 'command', name: 'painel', description: 'x' }, conditions, actions: [{ type: 'reply', content: 'oi' }] }))
+    const toggle = screen.getByLabelText('Só quem gerencia o servidor')
+    expect(toggle).toHaveProp('value', true)
+    see('Os outros recebem um aviso e a regra não roda.')
+    await fireEvent(toggle, 'valueChange', false)
+    expect(screen.getByLabelText('Só quem gerencia o servidor')).toHaveProp('value', false)
+    await screen.unmount()
+    await form(rule({ trigger: { type: 'member_join' }, conditions, actions: [{ type: 'dm', content: 'oi' }] }))
+    expect(screen.queryByLabelText('Só quem gerencia o servidor')).toBeNull()
+  })
+
   it('sem servidor, diz como testar', async () => {
     await form(rule(), { place: place({ places: null, installed: false }) })
     see('Adicione o bot a um servidor para poder testar.')

@@ -44,6 +44,8 @@ export type ActionType =
   | 'toggle_role'
   | 'delete_message'
   | 'random_reply'
+  | 'open_ticket'
+  | 'close_ticket'
 
 export interface RuleEmbed {
   title?: string
@@ -85,11 +87,15 @@ export interface RuleAction {
   emoji?: string
   role_id?: string
   options?: string[]
+  /** Quem atende o ticket; vazio = quem modera o servidor. */
+  role_ids?: string[]
 }
 
 export interface RuleConditions {
   channel_ids: string[]
   role_ids: string[]
+  /** Só quem tem Gerenciar servidor. */
+  managers_only?: boolean
   cooldown_seconds: number
 }
 

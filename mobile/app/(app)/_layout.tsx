@@ -31,6 +31,7 @@ import { LevelSceneOverlay } from '../../src/features/levels/components/LevelSce
 import { LevelUpBanner } from '../../src/features/levels/components/LevelUpBanner'
 import { ImageCropHost } from '../../src/features/profile/components/crop/ImageCropHost'
 import { SeasonalDecor, SeasonalLights } from '../../src/features/seasonal/components/SeasonalDecor'
+import { ServerAccessSync } from '../../src/features/servers/components/ServerAccessSync'
 import { ServerLevelUpOverlay } from '../../src/features/serverlevel/components/ServerLevelUpOverlay'
 import { ServerProfileHost } from '../../src/features/serverprofile/components/ServerProfileHost'
 import { XpEventBanner } from '../../src/features/xpEvents/components/XpEventBanner'
@@ -83,6 +84,8 @@ export default function AppLayout() {
       </QuietWhileAuthorizing>
       {/* Pedidos de entrada em servidor do rank: lista da administração e aviso de aceito (#783). */}
       <JoinRequestsSync />
+      {/* Servidor suspenso pela equipe (ADR 0154) e canal apagado com ele na tela. */}
+      <ServerAccessSync />
       <ReportsSync />
       {/* Regras e perguntas de quem entra num servidor (ADR 0119). */}
       <QuietWhileAuthorizing>

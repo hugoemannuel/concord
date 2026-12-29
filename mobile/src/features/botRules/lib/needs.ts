@@ -1,6 +1,7 @@
 // Cópia do desktop (frontend/src/renderer/src/features/botRules/lib/needs.ts): mantenha os dois iguais.
 import { Perm, combine, has, hasAny } from '../../servers/lib/permissions'
 import type { BotRule, RuleAction } from '../api/rules'
+import { joinWords } from './phrase'
 import type { Places } from './places'
 
 // O que falta para as regras funcionarem no servidor escolhido. O servidor também
@@ -24,11 +25,15 @@ export interface BotAccess {
 
 const ROLE_ACTIONS = new Set<RuleAction['type']>(['add_role', 'remove_role', 'toggle_role'])
 
+const TICKET_ACTIONS = new Set<RuleAction['type']>(['open_ticket', 'close_ticket'])
+
 const NEEDED: [bit: number, label: string, when: (a: RuleAction) => boolean][] = [
-  [Perm.MANAGE_ROLES, 'Gerenciar cargos', (a) => ROLE_ACTIONS.has(a.type)],
+  [Perm.VIEW_CHANNEL, 'Ver canais', (a) => a.type === 'open_ticket'],
+  [Perm.MANAGE_CHANNELS, 'Gerenciar canais', (a) => TICKET_ACTIONS.has(a.type)],
+  [Perm.MANAGE_ROLES, 'Gerenciar cargos', (a) => ROLE_ACTIONS.has(a.type) || a.type === 'open_ticket'],
   [Perm.MANAGE_MESSAGES, 'Gerenciar mensagens', (a) => a.type === 'delete_message'],
   [Perm.ADD_REACTIONS, 'Adicionar reações', (a) => a.type === 'react'],
-  [Perm.SEND_MESSAGES, 'Enviar mensagens', (a) => ['reply', 'send_message', 'random_reply'].includes(a.type)]
+  [Perm.SEND_MESSAGES, 'Enviar mensagens', (a) => ['reply', 'send_message', 'random_reply', 'open_ticket'].includes(a.type)]
 ]
 
 /** As permissões que estas regras usam, num número só. */
@@ -47,8 +52,9 @@ function permissionNeed(rules: BotRule[], access: BotAccess, places: Places | nu
     ([bit]) => has(wanted, bit) && !(covers(access.asks.permissions, bit) && covers(access.has?.permissions ?? bit, bit))
   )
   if (lacks.length === 0) return null
-  const names = lacks.map(([, label]) => label).join(' e ')
-  return { id: 'permissions', text: `Falta ao bot a permissão ${names}${isIn(places)}.`, fix: 'Dar a permissão' }
+  const names = joinWords(lacks.map(([, label]) => label))
+  const [verb, fix] = lacks.length === 1 ? ['Falta ao bot a permissão', 'Dar a permissão'] : ['Faltam ao bot as permissões', 'Dar as permissões']
+  return { id: 'permissions', text: `${verb} ${names}${isIn(places)}.`, fix }
 }
 
 function readsNeed(rules: BotRule[], access: BotAccess, places: Places | null): Need | null {

@@ -34,6 +34,7 @@ describe('a regra em frase', () => {
     )
     expect(doing({ type: 'random_reply', options: ['a', 'b'] })).toBe('responda com uma de 2 frases')
     expect(actionsPhrase([{ type: 'toggle_role' }], null)).toBe('dê ou tire um cargo')
+    expect(doing({ type: 'open_ticket' }, { type: 'close_ticket' })).toBe('abra um ticket e feche o ticket')
   })
 
   it('junta palavras', () => {

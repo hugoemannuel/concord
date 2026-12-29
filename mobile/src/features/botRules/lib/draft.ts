@@ -49,7 +49,7 @@ export function newAction(type: ActionType, places: Places | null): RuleAction {
   if (ROLE_ACTIONS.includes(type)) return { type, role_id: places?.roles[0]?.id ?? '' }
   if (type === 'random_reply') return { type, options: ['', ''] }
   if (type === 'react') return { type, emoji: SUGGESTED_EMOJI }
-  return type === 'delete_message' ? { type } : { type, content: '' }
+  return type === 'delete_message' || type === 'close_ticket' ? { type } : { type, content: '' }
 }
 
 export function newRule(trigger: Trigger, action: RuleAction): BotRule {

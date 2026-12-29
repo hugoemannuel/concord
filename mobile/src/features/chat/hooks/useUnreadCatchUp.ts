@@ -6,6 +6,7 @@ import { notifySettingsReady } from '../../notifications/hooks/useNotifySettings
 import { channelDecision } from '../../notifications/lib/channelDecision'
 import { mentionKindOf } from '../../notifications/lib/notificationMute'
 import { searchMessages, type SearchResult } from '../../search/api/search'
+import { isSuspended } from '../../servers/lib/suspension'
 import { roleIdsOf, useMyRolesStore } from '../../servers/store/myRolesStore'
 import { useSelectedServerStore } from '../../servers/store/selectedServerStore'
 import { useServersStore } from '../../servers/store/serversStore'
@@ -35,10 +36,10 @@ function missedHit(message: SearchResult, serverId: string): UnreadHit {
   return mine ? unreadHit(message, serverId) : NOTHING
 }
 
-/** Os meus servidores, o aberto na frente: é a bolinha que a pessoa está vendo. */
+/** Os meus servidores, o aberto na frente: é a bolinha que a pessoa está vendo. O suspenso não responde; reativado, volta para a conta. */
 function serverIds(): string[] {
   const open = useSelectedServerStore.getState().serverId
-  const ids = useServersStore.getState().servers.map((s) => s.id)
+  const ids = useServersStore.getState().servers.filter((s) => !isSuspended(s)).map((s) => s.id)
   return ids.sort((a, b) => Number(b === open) - Number(a === open))
 }
 

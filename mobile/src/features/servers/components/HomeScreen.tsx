@@ -12,6 +12,7 @@ import { DirectMessages, type OpenConversationArgs } from '../../chat/components
 import { UserPanel } from '../../profile/components/UserPanel'
 import type { Channel } from '../api/channels'
 import type { RailItem } from '../lib/railDms'
+import { isSuspended } from '../lib/suspension'
 import { useSelectedServerStore } from '../store/selectedServerStore'
 import { useServersStore } from '../store/serversStore'
 import { ServerRail } from './ServerRail'
@@ -19,6 +20,7 @@ import { CreateServerSheet } from './CreateServerSheet'
 import { ServerMenuSheet } from './menu/ServerMenuSheet'
 import { ChannelEditorHost } from './editor/ChannelEditorHost'
 import { ServerChannels } from './home/ServerChannels'
+import { SuspendedServerView } from './home/SuspendedServerView'
 
 interface HomeScreenProps {
   onOpenChannel: (channel: Channel) => void
@@ -84,7 +86,9 @@ export function HomeScreen({ onOpenChannel, onOpenConversation, onOpenFriends, o
   const select = useSelectedServerStore((s) => s.select)
   const [dialog, setDialog] = useState<'menu' | 'create' | null>(null)
   const closeDialog = (): void => setDialog(null)
-  useVoiceChannelsLive(useMemo(() => servers.map((s) => s.id), [servers]))
+  const suspended = isSuspended(server)
+  // O suspenso não responde; reativado, volta para a lista e é lido.
+  useVoiceChannelsLive(useMemo(() => servers.filter((s) => !isSuspended(s)).map((s) => s.id), [servers]))
 
   const openDm = useStableCallback((dm: RailItem): void => (dm.inCall ? onOpenCall() : onOpenConversation({ id: dm.id, title: dm.title, type: dm.type })))
   const openHub = useStableCallback(() => onOpenHub?.())
@@ -92,6 +96,7 @@ export function HomeScreen({ onOpenChannel, onOpenConversation, onOpenFriends, o
 
   function main() {
     if (pending) return <ServersPending failed={failed} onRetry={() => void load()} />
+    if (server && suspended) return <SuspendedServerView key={server.id} server={server} />
     if (server) return <ServerChannels key={server.id} server={server} onOpenMenu={() => setDialog('menu')} onOpenChannel={onOpenChannel} onJoinVoice={onJoinVoice} />
     return <DirectMessages onOpenConversation={onOpenConversation} onOpenFriends={onOpenFriends} />
   }
@@ -106,7 +111,7 @@ export function HomeScreen({ onOpenChannel, onOpenConversation, onOpenFriends, o
       <KnockBanner />
       <CallBar onOpen={onOpenCall} onLeave={onLeaveCall} />
       <UserPanel onOpenSettings={onOpenSettings} onOpenProfile={onOpenProfile} />
-      {dialog === 'menu' && server ? <ServerMenuSheet server={server} onClose={closeDialog} /> : null}
+      {dialog === 'menu' && server && !suspended ? <ServerMenuSheet server={server} onClose={closeDialog} /> : null}
       {dialog === 'create' ? <CreateServerSheet onClose={closeDialog} onDone={select} /> : null}
       <ChannelEditorHost />
     </View>

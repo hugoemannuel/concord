@@ -3,8 +3,10 @@ import type { ReactElement } from 'react'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { State } from 'react-native-gesture-handler'
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils'
+import { useUnreadStore } from '../../../chat/store/unreadStore'
 import { usePendingCountsStore } from '../../../joinrequests/store/pendingCountsStore'
 import { getServerLayout, saveServerLayout } from '../../api/serverLayout'
+import type { Server } from '../../api/servers'
 import type { RailLayoutItem } from '../../lib/serverRailLayout'
 import { useServerLayoutStore } from '../../store/serverLayoutStore'
 import { RailServers } from './RailServers'
@@ -20,10 +22,10 @@ const srv = (server_id: string): RailLayoutItem => ({ kind: 'server', server_id 
 const folder = (server_ids: string[]): RailLayoutItem => ({ kind: 'folder', id: 'p1', name: 'Jogos', server_ids })
 const order = (): string[] => screen.getAllByRole('button').map((b) => b.props.accessibilityLabel as string)
 
-async function open(items: RailLayoutItem[]) {
+async function open(items: RailLayoutItem[], shown: Server[] = servers) {
   jest.mocked(getServerLayout).mockResolvedValue(items)
   jest.mocked(saveServerLayout).mockImplementation(async (saved) => saved)
-  await render(<RailServers servers={servers} selectedId={null} onSelect={jest.fn()} />)
+  await render(<RailServers servers={shown} selectedId={null} onSelect={jest.fn()} />)
   await act(async () => {})
 }
 
@@ -31,6 +33,7 @@ beforeEach(() => {
   jest.clearAllMocks()
   useServerLayoutStore.setState({ items: [], collapsedFolders: {} })
   usePendingCountsStore.setState({ counts: {} })
+  useUnreadStore.getState().reset()
 })
 
 describe('RailServers', () => {
@@ -87,6 +90,17 @@ describe('RailServers', () => {
     await act(() => fireGestureHandler(getByGestureTestId('trilho-arrastar'), [at(State.BEGAN, 20), at(State.ACTIVE, 20), at(State.ACTIVE, 60), at(State.ACTIVE, 100), at(State.END, 100)]))
     expect(saveServerLayout).toHaveBeenLastCalledWith([srv('beta'), srv('alfa'), srv('gama')])
     expect(screen.queryByRole('menuitem')).toBeNull()
+  })
+
+  it('servidor suspenso: marcado, sem os outros selos, também dentro da pasta recolhida', async () => {
+    usePendingCountsStore.setState({ counts: { beta: 2 } })
+    useUnreadStore.setState({ byServer: { beta: 3, gama: 1 } })
+    const shown = servers.map((s) => (s.id === 'beta' ? { ...s, suspended_at: '2026-12-28T15:00:00Z' } : s))
+    await open([folder(['beta', 'gama'])], shown)
+    expect(screen.getByRole('button', { name: 'Beta (suspenso)' })).toBeOnTheScreen()
+    expect(screen.getAllByTestId('rail-suspenso')).toHaveLength(1)
+    await fireEvent.press(screen.getByRole('button', { name: 'Pasta Jogos' }))
+    expect(screen.getByRole('button', { name: 'Pasta Jogos, 1 mensagem não lida' })).toBeOnTheScreen()
   })
 
   it('selo de pedidos de entrada no ícone', async () => {
