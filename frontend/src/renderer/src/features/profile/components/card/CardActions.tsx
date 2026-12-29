@@ -20,9 +20,28 @@ interface CardActionsProps {
   onClose: () => void
 }
 
+function isPendingRelation(relationship: string): boolean {
+  return relationship === 'incoming' || relationship === 'outgoing'
+}
+
+function cardActionState(
+  link: ProfileRelationship | undefined,
+  relationship: ReturnType<typeof useRelationship>,
+  username?: string,
+  pendingUsername?: string
+): { hidden: boolean; effectiveUsername?: string; messageable: boolean } {
+  const pending = isPendingRelation(relationship)
+  return {
+    hidden: isStranger(link) && !pending,
+    effectiveUsername: username || (pending ? pendingUsername : undefined),
+    messageable: canMessage(link, relationship)
+  }
+}
+
 /**
  * "Enviar mensagem", "Adicionar amigo" e "Mais" no cartão de outra pessoa.
- * Quem não tem vínculo comigo (aberto pelo ranking) fica sem nenhum deles.
+ * Quem não tem vínculo comigo (aberto pelo ranking) fica sem nenhum deles,
+ * exceto quando já existe um pedido de amizade pendente.
  */
 function CardActions({
   userId,
@@ -33,9 +52,18 @@ function CardActions({
   onClose
 }: CardActionsProps): React.JSX.Element | null {
   const relationship = useRelationship(userId)
+  const pendingUsername = useFriendStore(
+    (s) => s.pending.find((p) => p.user_id === userId)?.username
+  )
   const sendRequest = useFriendStore((s) => s.sendRequest)
   const accept = useFriendStore((s) => s.accept)
   const [sending, setSending] = useState(false)
+  const { hidden, effectiveUsername, messageable } = cardActionState(
+    link,
+    relationship,
+    username,
+    pendingUsername
+  )
 
   const sendMessage = (): void => {
     onClose()
@@ -43,13 +71,13 @@ function CardActions({
   }
 
   const addFriend = async (): Promise<void> => {
-    if (!username) return
+    if (!effectiveUsername) return
     setSending(true)
-    const notice = await befriend(relationship, username, displayName, { accept, sendRequest })
+    const notice = await befriend(relationship, effectiveUsername, displayName, { accept, sendRequest })
     setSending(false)
     if (notice) showToast[notice.kind](notice.message)
   }
-  const friend = friendButtonOf(relationship, Boolean(username))
+  const friend = friendButtonOf(relationship, Boolean(effectiveUsername))
 
   const openMore = (e: React.MouseEvent<HTMLButtonElement>): void => {
     const currentMenu = useUserMenuStore.getState().target
@@ -61,15 +89,14 @@ function CardActions({
     useUserMenuStore.getState().open({
       userId,
       name,
-      username,
+      username: effectiveUsername,
       x: r.left,
       y: r.bottom + 4,
       anchorEl: e.currentTarget
     })
   }
 
-  if (isStranger(link)) return null
-  const messageable = canMessage(link, relationship)
+  if (hidden) return null
 
   return (
     <div className="mt-3 flex gap-2">
