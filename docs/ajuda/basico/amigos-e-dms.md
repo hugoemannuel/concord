@@ -8,7 +8,7 @@ Clique no ícone da Salinha no topo da barra lateral esquerda para abrir sua ár
 
 - **Online**: mostra apenas os amigos conectados no momento (incluindo o que estão jogando ou em qual call estão, se compartilharem a atividade).
 - **Todos**: lista completa de todas as suas amizades.
-- **Pendente**: pedidos de amizade recebidos (para aceitar ou recusar) e pedidos enviados por você.
+- **Pendente**: pedidos de amizade recebidos (para aceitar ou recusar) e pedidos enviados por você. Clique na pessoa ou no botão de perfil ao lado dos botões de ação para ver as informações dela antes de aceitar.
 - **Bloqueado**: lista de contas bloqueadas, com opção de desbloquear quando quiser.
 - **Adicionar amigo**: campo para enviar um novo pedido de amizade.
 
