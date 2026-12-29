@@ -130,4 +130,13 @@ describe('ProfileActions', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Aceitar pedido' }))
     await waitFor(() => expect(acceptFriendRequest).toHaveBeenCalledWith('bia'))
   })
+
+  it('pedido que chegou de quem não tem vínculo: aceita e mostra Mais, sem enviar mensagem nem ligar', async () => {
+    useFriendsStore.setState({ pending: [{ user_id: 'u2', username: 'bia', display_name: 'Bia', direction: 'incoming', created_at: '' }] })
+    await render(<ProfileActions profile={{ ...bia, relationship: 'none', username: '' }} {...props} />)
+    expect(screen.queryByRole('button', { name: 'Enviar mensagem' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Mais' })).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('button', { name: 'Aceitar pedido' }))
+    await waitFor(() => expect(acceptFriendRequest).toHaveBeenCalledWith('bia'))
+  })
 })
