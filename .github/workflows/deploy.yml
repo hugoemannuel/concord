@@ -208,7 +208,7 @@ jobs:
             test -n "$path"
             curl -fsSIL "${PUBLIC_URL%/}/updates/$path"
             curl -fsSL "${PUBLIC_URL%/}/updates/$path.sig" | grep -q .
-            curl -fsSIL -o /dev/null "https://github.com/$GITHUB_REPOSITORY/releases/download/v${{ steps.version.outputs.version }}/$path"
+            curl --retry 3 --retry-delay 2 --retry-max-time 30 -fsSIL -o /dev/null "https://github.com/$GITHUB_REPOSITORY/releases/download/v${{ steps.version.outputs.version }}/$path"
           done
           test "$(curl -s -o /dev/null -w '%{http_code}' "${PUBLIC_URL%/}/rtc/validate")" = 401
           curl -fsS "${PUBLIC_URL%/}/healthz" | grep -q '"ok"'

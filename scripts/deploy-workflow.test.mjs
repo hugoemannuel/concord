@@ -61,5 +61,8 @@ test('o Conferir segue o redirect dos instaladores e confere a release no GitHub
   const { text } = step('Conferir')
   assert.match(text, /curl -fsSIL "\$\{PUBLIC_URL%\/\}\/updates\/\$path"/)
   assert.match(text, /curl -fsSL "\$\{PUBLIC_URL%\/\}\/updates\/\$path\.sig"/)
-  assert.match(text, /releases\/download\/v\$\{\{ steps\.version\.outputs\.version \}\}\/\$path/)
+  assert.match(
+    text,
+    /curl --retry 3 --retry-delay 2 --retry-max-time 30 -fsSIL -o \/dev\/null "https:\/\/github\.com\/\$GITHUB_REPOSITORY\/releases\/download\/v\$\{\{ steps\.version\.outputs\.version \}\}\/\$path"/
+  )
 })
