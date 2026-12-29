@@ -1,7 +1,7 @@
-// Nas configurações do servidor a pessoa troca de fundo olhando os controles: se
-// cada fundo trouxesse os seus cantos, espaços e letra, a tela mudaria de forma a
-// cada escolha (#940). Ali valem as cores do servidor com a forma do tema da
-// pessoa; a forma do fundo aparece na prévia e no resto do app. Puro.
+// Um fundo de servidor muda só o visual (cores, imagem e degradê): se trouxesse
+// os próprios cantos, espaços e fonte, alteraria o formato dos botões e da
+// interface (#940, #1007). Sempre valem as cores do servidor com a forma do tema
+// da pessoa (ou a forma padrão, nos temas prontos do app). Puro.
 
 import type { ThemeInput, ThemeShape } from '../../appearance/lib/themeInput'
 
