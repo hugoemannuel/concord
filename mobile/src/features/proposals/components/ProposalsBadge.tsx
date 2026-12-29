@@ -14,5 +14,5 @@ export function ProposalsBadge() {
 }
 
 const styles = StyleSheet.create({
-  badge: { position: 'absolute', right: -6, bottom: -6 }
+  badge: { position: 'absolute', right: -6, top: -6 }
 })
