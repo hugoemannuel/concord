@@ -123,6 +123,7 @@ type Facts struct {
 	IconURL   *string
 	CreatedAt time.Time
 	MemberIDs []string
+	Suspended bool
 }
 
 // Card é o cartão do servidor. Locked: quem vê não tem acesso a um perfil

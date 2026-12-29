@@ -1,18 +1,32 @@
+import { Ionicons } from '@expo/vector-icons'
 import { StyleSheet, Text, View } from 'react-native'
-import { legible } from '../../../shared/theme/legible'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { AuthorTag } from '../../botMessages/components/AuthorTag'
 import { authorTag } from '../../botMessages/lib/richMessage'
 import { ExpiryMark } from '../../disappearing/components/ExpiryMark'
+import { authorNameStyle } from '../../memberProfiles/lib/serverNameStyle'
+import { StyledName } from '../../profile/components/name/StyledName'
 import { ProfileTap } from '../../profile/components/ProfileTap'
 import { UserServerTag } from '../../serverprofile/components/ServerTagChip'
 import { RoleIcon } from '../../servers/components/roles/RoleIcon'
+import { roleInk } from '../../servers/lib/roleInk'
 import type { Message } from '../api/messages'
 import { timeLabel } from '../lib/dayLabel'
 import { useMessageTextInfo } from './markdown/messageTextContext'
 
 /** De quem é o perfil que o nome e a foto abrem: webhook não tem perfil. */
 export const personIdOf = (message: Message): string | undefined => (message.webhook_id ? undefined : message.author_id)
+
+/** O alfinete amarelo da mensagem fixada: ao lado da hora ou, na continuação de um bloco, em cima do texto. */
+export function PinnedBadge({ message }: { message: Message }) {
+  if (!message.pinned_at) return null
+  return (
+    <View accessible accessibilityLabel="Mensagem fixada" style={styles.pinned}>
+      <Ionicons name="pin" size={12} color={colors.textWarning} />
+      <Text style={styles.pinnedText}>fixada</Text>
+    </View>
+  )
+}
 
 interface MessageHeaderProps {
   message: Message
@@ -24,13 +38,14 @@ interface MessageHeaderProps {
 /** Nome (na cor do cargo e com o ícone dele, em canal), selo de bot ou webhook, hora e o relógio de quem expira. */
 export function MessageHeader({ message, name, timeZone, onOpenProfile }: MessageHeaderProps) {
   const personId = personIdOf(message)
-  const looks = useMessageTextInfo()?.looks
-  const look = personId ? looks?.get(personId) : undefined
+  const info = useMessageTextInfo()
+  const look = info?.looks?.get(personId ?? '')
+  const nameStyle = personId ? authorNameStyle(message.author, name, info?.profiles?.[personId]) : undefined
   return (
     <View style={styles.head}>
       <View style={styles.name}>
         <ProfileTap userId={personId} label={name} onOpen={onOpenProfile}>
-          <Text style={[styles.author, look?.color ? { color: legible(look.color) } : null]}>{name}</Text>
+          <StyledName name={name} {...nameStyle} roleColors={roleInk(look?.colorRole)} style={styles.author} />
         </ProfileTap>
       </View>
       <UserServerTag userId={personId} />
@@ -38,6 +53,7 @@ export function MessageHeader({ message, name, timeZone, onOpenProfile }: Messag
       <RoleIcon role={look?.iconRole} />
       <Text style={styles.time}>{timeLabel(message.created_at, new Date(), timeZone)}</Text>
       <ExpiryMark expiresAt={message.expires_at} />
+      <PinnedBadge message={message} />
     </View>
   )
 }
@@ -46,5 +62,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   name: { flexShrink: 1 },
   author: { color: colors.textStrong, fontSize: fontSize.md, fontWeight: '700' },
-  time: { color: colors.textFaint, fontSize: fontSize.xs }
+  time: { color: colors.textFaint, fontSize: fontSize.xs },
+  pinned: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  pinnedText: { color: colors.textWarning, fontSize: fontSize.xs, fontWeight: '500' }
 })

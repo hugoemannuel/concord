@@ -128,3 +128,19 @@ não houve troca de tema para avisar. Essa pessoa desliga em Configurações →
 - MDN, `prefers-reduced-transparency`: https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-transparency
 - MDN, `prefers-reduced-motion`: https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion
 - WCAG 2.2, 1.4.3 Contraste (mínimo): https://www.w3.org/TR/WCAG22/
+
+## Emenda (2026-12-28): o app Android
+
+O app ganhou o mesmo tema, com a mesma camada por cima da escolha e a mesma chave (`salinha.natal.2026`, no
+`expo-secure-store`). O que muda em relação ao desktop:
+
+- As cores são lidas na abertura ([0134](0134-temas-no-app-com-reinicio.md)), então a pergunta "o Natal vale agora?" fica em
+  `mobile/src/shared/theme/natalSeason.ts`, e ligar ou desligar reinicia o app. Por isso em chamada os dois botões esperam.
+  O fim da temporada vale na próxima abertura.
+- Só um "Alto contraste" escolhido no app deixa a pessoa de fora da ativação automática: o Android não informa o pedido de
+  contraste do sistema a tempo da abertura.
+- Enfeites por cima do app (`mobile/src/features/seasonal`): pisca-pisca, neve em três faixas (seis no tablet), gorro, trenó e
+  presentes, que o servidor conta como no desktop. As animações usam o `Animated` do React Native na thread da interface, sem
+  passar pela árvore do React a cada quadro. Somem nas telas de chamada, para um presente nunca cair em cima de um botão, e
+  com "reduzir movimento" fica só o pisca-pisca, aceso.
+- Os sons de Natal, as cores de Natal da subida de nível e o rastro completo do trenó ficam só no desktop.

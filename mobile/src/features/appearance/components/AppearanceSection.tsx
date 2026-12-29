@@ -1,15 +1,18 @@
 import { useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
-import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
-import { Button } from '../../../shared/ui/Button'
+import { StyleSheet, View } from 'react-native'
+import { NATAL_THEME_ID, natalSeasonOpen } from '../../../shared/theme/natalSeason'
+import { NATAL_THEME } from '../../../shared/theme/natalTheme'
+import { spacing } from '../../../shared/theme/tokens'
 import { SettingsBlock } from '../../../shared/ui/SettingsBlock'
 import { SwitchRow } from '../../../shared/ui/SwitchRow'
 import { useCallSessionStore } from '../../call/store/callSessionStore'
+import { NatalOptions } from '../../seasonal/components/NatalOptions'
 import { useServerThemePrefStore } from '../../serverprofile/store/serverThemePrefStore'
-import { applyTheme, currentPreference } from '../lib/applyTheme'
+import { applyTheme, currentPreference, switchNatal } from '../lib/applyTheme'
 import { presetTheme } from '../lib/themeColors'
 import { DEFAULT_THEME, THEMES } from '../lib/themes'
 import { useCustomThemesStore } from '../store/customThemesStore'
+import { ApplyThemeBar } from './ApplyThemeBar'
 import { CustomThemesBlock } from './CustomThemesBlock'
 import { ThemeCard } from './ThemeCard'
 
@@ -29,23 +32,18 @@ export function AppearanceSection() {
           {THEMES.map((theme) => (
             <ThemeCard key={theme.id} label={theme.label} description={theme.description} theme={presetTheme(theme.id)} selected={selected === theme.id} onSelect={() => setSelected(theme.id)} />
           ))}
+          {natalSeasonOpen() ? <ThemeCard label="Natal" description="Noite de inverno com neve e pisca-pisca." theme={NATAL_THEME} selected={selected === NATAL_THEME_ID} onSelect={() => setSelected(NATAL_THEME_ID)} /> : null}
         </View>
       </SettingsBlock>
-      <CustomThemesBlock selected={selected} inUse={inUse} onSelect={setSelected} onEditedInUse={(key) => (inCall ? undefined : apply(key))} />
-      {selected === inUse ? null : (
-        <View style={styles.apply}>
-          <Text style={styles.text}>{inCall ? 'Saia da chamada para trocar o tema: o app precisa reiniciar.' : 'O app reinicia para trocar o tema.'}</Text>
-          <Button title="Aplicar tema" variant="contrast" disabled={inCall} onPress={() => apply(selected)} />
-        </View>
-      )}
+      {inUse === NATAL_THEME_ID ? <NatalOptions inCall={inCall} onRestore={() => void switchNatal(false)} /> : null}
+      <CustomThemesBlock selected={selected} onSelect={setSelected} inCall={inCall} onUse={apply} />
       <SwitchRow title="Mostrar o fundo dos servidores" description="Enquanto você está num servidor, o app usa o fundo que ele escolheu." value={showServers} onChange={(on) => useServerThemePrefStore.getState().setEnabled(on)} />
+      {selected === inUse ? null : <ApplyThemeBar inCall={inCall} onApply={() => apply(selected)} />}
     </View>
   )
 }
 
 const styles = StyleSheet.create({
   section: { gap: spacing.xl },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  apply: { gap: spacing.sm },
-  text: { color: colors.textSecondary, fontSize: fontSize.sm }
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }
 })

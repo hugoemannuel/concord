@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { ApiError } from '../../../shared/api/client'
 import { useToastStore } from '../../../shared/store/toastStore'
 import type { Message } from '../../chat/api/messages'
+import { listMessageFavorites } from '../../messageFavorites/api/messageFavorites'
 import * as api from '../api/agenda'
 import { unseenFailures, unseenReminders } from '../lib/agendaAlerts'
 import { dateField } from '../lib/quickTimes'
@@ -11,6 +12,7 @@ import { ReminderSheet } from './ReminderSheet'
 
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 jest.mock('../api/agenda')
+jest.mock('../../messageFavorites/api/messageFavorites')
 const server = jest.mocked(api)
 
 const inDays = (days: number): string => new Date(Date.now() + days * 86_400_000).toISOString()
@@ -121,6 +123,16 @@ describe('Agendadas', () => {
     await show('lembretes', { scheduled: [scheduled()] })
     await fireEvent.press(screen.getByRole('tab', { name: 'Agendadas' }))
     expect(screen.getByText('oi gente')).toBeOnTheScreen()
+  })
+})
+
+describe('Favoritas', () => {
+  it('abre a mensagem pelo mesmo caminho do lembrete', async () => {
+    const message = { id: 'm9', author_id: 'u1', content: 'guardada', channel_id: 'c1', created_at: '2026-10-28T09:05:00Z' } as Message
+    jest.mocked(listMessageFavorites).mockResolvedValue([{ message_id: 'm9', favorited_at: '', message, origin: { server_id: 's1', channel_name: 'geral' } }])
+    await show('favoritas')
+    await fireEvent.press(await screen.findByText('guardada'))
+    expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ state: 'ok', message }))
   })
 })
 

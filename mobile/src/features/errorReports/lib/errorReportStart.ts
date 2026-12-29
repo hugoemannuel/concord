@@ -33,7 +33,7 @@ export function setErrorScreen(pattern: string): void {
 /** Só leitura dos stores da chamada: em chamada (não conta tocando) e em live (transmitindo ou assistindo). */
 export function callContext(): Pick<ReportContext, 'in_call' | 'in_live'> {
   const share = useScreenShareStore.getState()
-  return { in_call: isInCall(useCallSessionStore.getState()), in_live: share.sharing || share.watching !== null }
+  return { in_call: isInCall(useCallSessionStore.getState()), in_live: share.sharing || share.watching.length > 0 }
 }
 
 // 4xx que não é login (401) nem limite (429): mandar de novo dá o mesmo erro, então o lote sai da fila.

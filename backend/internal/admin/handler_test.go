@@ -39,10 +39,12 @@ func (f *fakeAudit) List(_ context.Context, af AuditFilter) (AuditPage, error) {
 func (f *fakeAudit) Filters(context.Context) (AuditFilters, error) { return AuditFilters{}, nil }
 
 type testServer struct {
-	router *gin.Engine
-	owners *fakeOwners
-	rec    *fakeRecorder
-	audit  *fakeAudit
+	router       *gin.Engine
+	owners       *fakeOwners
+	serverOwners *fakeServerOwners
+	serverTarget *fakeServerTargets
+	rec          *fakeRecorder
+	audit        *fakeAudit
 }
 
 func newTestServer(t *testing.T, accounts *fakeAccounts, servers fakeServers) *testServer {
@@ -50,6 +52,8 @@ func newTestServer(t *testing.T, accounts *fakeAccounts, servers fakeServers) *t
 	gin.SetMode(gin.TestMode)
 	team := NewTeam([]string{euID, colegaID})
 	owners, rec, audit := &fakeOwners{changed: true}, &fakeRecorder{}, &fakeAudit{}
+	srvTargets := &fakeServerTargets{target: defaultServerTarget(), usernames: map[string]string{anaID: "ana"}}
+	srvOwners := &fakeServerOwners{changed: true, iconOld: "/old.png", codeCleared: true}
 	live := fakeLive{}
 	h := NewHandler(
 		NewDashboard(&fakeCounts{}, live, "v1"),
@@ -58,6 +62,9 @@ func newTestServer(t *testing.T, accounts *fakeAccounts, servers fakeServers) *t
 			Emails: owners, Sessions: owners, Suspensions: owners, Founders: owners, Passwords: owners, TypingPhrases: owners,
 			AccountEdits: owners, DisplayNames: owners, ProfileCleaners: owners, EmailVerifier: owners,
 		}, rec, team),
+		NewServerActions(srvTargets, ServerActionOwners{
+			Servers: srvOwners, Ownership: srvOwners, Profiles: srvOwners, InviteLinks: srvOwners, Media: srvOwners,
+		}, rec),
 		servers, audit,
 	)
 	r := gin.New()
@@ -66,7 +73,7 @@ func newTestServer(t *testing.T, accounts *fakeAccounts, servers fakeServers) *t
 		c.Next()
 	}
 	Routes(r.Group("/api"), h, auth, team)
-	return &testServer{router: r, owners: owners, rec: rec, audit: audit}
+	return &testServer{router: r, owners: owners, serverOwners: srvOwners, serverTarget: srvTargets, rec: rec, audit: audit}
 }
 
 func (s *testServer) do(user, method, path, body string) *httptest.ResponseRecorder {
@@ -287,5 +294,69 @@ func TestErrosDasRotasDeEdicaoDeUsuario(t *testing.T) {
 	w = s.do(euID, http.MethodPost, "/api/admin/usuarios/"+anaID+"/limpar-perfil", `{"itens":[]}`)
 	if w.Code != http.StatusBadRequest {
 		t.Fatalf("400 limpar-perfil vazio: %d %s", w.Code, w.Body.String())
+	}
+}
+
+func TestRotasDeModeracaoDeServidor(t *testing.T) {
+	cases := []struct {
+		name   string
+		method string
+		path   string
+		body   string
+	}{
+		{"suspender", http.MethodPost, "suspender", `{"motivo":"spam"}`},
+		{"reativar", http.MethodPost, "reativar", `{}`},
+		{"apagar", http.MethodDelete, "", `{"confirmacao":"Sala Legal","motivo":"fim"}`},
+		{"renomear", http.MethodPatch, "nome", `{"nome":"Sala Nova","motivo":"ajuste"}`},
+		{"limpar", http.MethodPost, "limpar", `{"itens":["icone","tag"]}`},
+		{"transferir", http.MethodPost, "transferir-posse", `{"novo_dono_id":"` + anaID + `"}`},
+		{"revogar", http.MethodPost, "revogar-convites", `{"motivo":"vazou"}`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			s := newTestServer(t, &fakeAccounts{}, fakeServers{})
+			url := "/api/admin/servidores/" + serverID
+			if tc.path != "" {
+				url += "/" + tc.path
+			}
+			// Quem não é do time recebe 404.
+			if w := s.do(anaID, tc.method, url, tc.body); w.Code != http.StatusNotFound {
+				t.Fatalf("não-time = %d, quer 404", w.Code)
+			}
+			// Time consegue executar.
+			if w := s.do(euID, tc.method, url, tc.body); w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"changed":true`) {
+				t.Fatalf("%s %s = %d %s", tc.method, url, w.Code, w.Body.String())
+			}
+			// JSON quebrado devolve 400.
+			if w := s.do(euID, tc.method, url, `{`); w.Code != http.StatusBadRequest {
+				t.Fatalf("JSON inválido = %d, quer 400", w.Code)
+			}
+		})
+	}
+
+	// Servidor oficial devolve 403 em suspender, apagar e transferir posse.
+	s := newTestServer(t, &fakeAccounts{}, fakeServers{})
+	s.serverTarget.target.Official = true
+	for _, req := range []struct{ method, path, body string }{
+		{http.MethodPost, "/suspender", `{"motivo":"x"}`},
+		{http.MethodDelete, "", `{"confirmacao":"Sala Legal"}`},
+		{http.MethodPost, "/transferir-posse", `{"novo_dono_id":"` + anaID + `"}`},
+	} {
+		w := s.do(euID, req.method, "/api/admin/servidores/"+serverID+req.path, req.body)
+		if w.Code != http.StatusForbidden || !strings.Contains(w.Body.String(), ErrOfficialServer.Error()) {
+			t.Errorf("oficial %s %s = %d %s", req.method, req.path, w.Code, w.Body.String())
+		}
+	}
+
+	// Reativar e revogar aceitam corpo vazio; id inválido devolve 404.
+	s = newTestServer(t, &fakeAccounts{}, fakeServers{})
+	if w := s.do(euID, http.MethodPost, "/api/admin/servidores/"+serverID+"/reativar", ""); w.Code != http.StatusOK {
+		t.Fatalf("reativar sem corpo = %d", w.Code)
+	}
+	if w := s.do(euID, http.MethodPost, "/api/admin/servidores/"+serverID+"/revogar-convites", ""); w.Code != http.StatusOK {
+		t.Fatalf("revogar sem corpo = %d", w.Code)
+	}
+	if w := s.do(euID, http.MethodPost, "/api/admin/servidores/invalido/reativar", ""); w.Code != http.StatusNotFound {
+		t.Fatalf("id inválido = %d", w.Code)
 	}
 }

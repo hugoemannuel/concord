@@ -1,5 +1,6 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import type { WsEvent } from '../../../shared/api/ws'
+import { useToastStore } from '../../../shared/store/toastStore'
 import { getOrCreateConversationWith } from '../../chat/api/conversations'
 import * as api from '../api/friends'
 import type { Friend, PendingRequest } from '../api/friends'
@@ -13,6 +14,8 @@ import { useActivityStore } from '../../activity/store/activityStore'
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 48, bottom: 24, left: 0, right: 0 })
 }))
+jest.mock('expo-secure-store')
+jest.mock('../../call/lib/callRuntime', () => ({ callController: { joinChannel: jest.fn() } }))
 jest.mock('../api/friends')
 jest.mock('../api/presence')
 jest.mock('../../activity/api/activities', () => ({ fetchActivities: jest.fn(() => Promise.resolve({})) }))
@@ -36,6 +39,11 @@ describe('FriendsScreen', () => {
   const setup = () => render(<FriendsScreen onBack={onBack} onOpenConversation={onOpenConversation} />)
   const tab = (name: string) => fireEvent.press(screen.getByRole('tab', { name }))
   const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }))
+  /** "Mais opções" da pessoa e o item do menu. */
+  const choose = async (name: string, item: string) => {
+    await press(`Mais opções de ${name}`)
+    await fireEvent.press(screen.getByRole('menuitem', { name: item }))
+  }
 
   beforeEach(() => {
     jest.clearAllMocks()
@@ -65,26 +73,57 @@ describe('FriendsScreen', () => {
     await waitFor(() => expect(onOpenConversation).toHaveBeenCalledWith({ id: 'd1', title: 'Ana', type: 'dm' }))
   })
 
+  // Regressão: antes de a lista (ou o status dos amigos) chegar, a tela dizia "nenhum amigo online".
+  it('ainda carregando: não diz que está vazio', async () => {
+    let answer: (statuses: Record<string, string>) => void = () => {}
+    jest.mocked(fetchPresence).mockReturnValue(new Promise((resolve) => (answer = resolve)) as never)
+    await setup()
+    expect(screen.getByLabelText('Carregando')).toBeOnTheScreen()
+    expect(screen.queryByText('Nenhum amigo online agora. Volte mais tarde!')).toBeNull()
+    await act(async () => answer({}))
+    expect(screen.getByText('Nenhum amigo online agora. Volte mais tarde!')).toBeOnTheScreen()
+  })
+
+  it('a busca filtra a aba; sem ninguém, diz que não achou', async () => {
+    await setup()
+    await tab('Todos')
+    await screen.findByText('Todos os amigos — 2')
+    await fireEvent.changeText(screen.getByLabelText('Buscar'), 'bet')
+    expect(screen.getByText('Beto')).toBeOnTheScreen()
+    expect(screen.queryByText('Ana')).toBeNull()
+    await fireEvent.changeText(screen.getByLabelText('Buscar'), 'zzz')
+    expect(screen.getByText('Nada encontrado.')).toBeOnTheScreen()
+  })
+
+  it('puxar para atualizar relê as listas', async () => {
+    await setup()
+    await screen.findByText('Ana')
+    m.listFriends.mockResolvedValue([person('zoe', 'Zoe')])
+    jest.mocked(fetchPresence).mockResolvedValue({ zoe: 'online' })
+    await act(async () => screen.getByTestId('lista-de-amigos').props.refreshControl.props.onRefresh())
+    expect(await screen.findByText('Zoe')).toBeOnTheScreen()
+  })
+
   it('Online sem ninguém: aviso', async () => {
     jest.mocked(fetchPresence).mockResolvedValue({})
     await setup()
-    expect(await screen.findByText('Nenhum amigo online agora.')).toBeOnTheScreen()
+    expect(await screen.findByText('Nenhum amigo online agora. Volte mais tarde!')).toBeOnTheScreen()
   })
 
   it('Todos sem amigos: aviso', async () => {
     m.listFriends.mockResolvedValue([])
     await setup()
     await tab('Todos')
-    expect(await screen.findByText('Você ainda não tem amigos.')).toBeOnTheScreen()
+    expect(await screen.findByText('Você ainda não tem amigos. Mande um pedido em "Adicionar amigo".')).toBeOnTheScreen()
   })
 
   it('Pendentes: recebido (aceitar, recusar) e enviado (cancelar)', async () => {
     m.acceptFriendRequest.mockResolvedValue({ message: '' })
     m.cancelFriendRequest.mockResolvedValue({ message: '' })
     await setup()
-    await tab('Pendentes')
-    expect(await screen.findByText('Pedido recebido')).toBeOnTheScreen()
-    expect(screen.getByText('Pedido enviado')).toBeOnTheScreen()
+    await tab('Pendente, 1 pedido de amizade')
+    expect(await screen.findByText('Recebidos — 1')).toBeOnTheScreen()
+    expect(screen.getByText('Enviados — 1')).toBeOnTheScreen()
     await press('Aceitar Caio')
     expect(m.acceptFriendRequest).toHaveBeenCalledWith('caio')
     await press('Cancelar pedido Duda')
@@ -95,29 +134,29 @@ describe('FriendsScreen', () => {
   it('Pendentes vazio: aviso', async () => {
     m.listPending.mockResolvedValue([])
     await setup()
-    await tab('Pendentes')
-    expect(await screen.findByText('Nenhum pedido pendente.')).toBeOnTheScreen()
+    await tab('Pendente')
+    expect(await screen.findByText('Não há pedidos de amizade pendentes. Que tal mandar um?')).toBeOnTheScreen()
   })
 
   it('Bloqueados: desbloquear; vazio mostra aviso', async () => {
     m.unblockUser.mockResolvedValue({ message: '' })
     await setup()
-    await tab('Bloqueados')
+    await tab('Bloqueado')
     m.listBlocked.mockResolvedValue([]) // o servidor já não lista depois de desbloquear
     await press('Desbloquear Edu')
     expect(m.unblockUser).toHaveBeenCalledWith('edu')
-    await waitFor(() => expect(screen.getByText('Ninguém bloqueado.')).toBeOnTheScreen())
+    await waitFor(() => expect(screen.getByText('Você não bloqueou ninguém. Quem você bloquear aparece aqui.')).toBeOnTheScreen())
   })
 
   it('remover amigo pede confirmação; Cancelar não chama a API, Confirmar chama', async () => {
     m.removeFriend.mockResolvedValue({ message: '' })
     await setup()
     await screen.findByText('Ana')
-    await press('Remover amigo Ana')
+    await choose('Ana', 'Remover amigo')
     expect(screen.getByText('Remover Ana dos amigos?')).toBeOnTheScreen()
     await press('Cancelar')
     expect(m.removeFriend).not.toHaveBeenCalled()
-    await press('Remover amigo Ana')
+    await choose('Ana', 'Remover amigo')
     await press('Confirmar')
     expect(m.removeFriend).toHaveBeenCalledWith('ana')
   })
@@ -126,7 +165,7 @@ describe('FriendsScreen', () => {
     m.blockUser.mockResolvedValue({ message: '' })
     await setup()
     await screen.findByText('Ana')
-    await press('Bloquear Ana')
+    await choose('Ana', 'Bloquear')
     expect(screen.getByText('Bloquear Ana?')).toBeOnTheScreen()
     await press('Confirmar')
     expect(m.blockUser).toHaveBeenCalledWith('ana')
@@ -145,16 +184,16 @@ describe('FriendsScreen', () => {
     await setup()
     await screen.findByText('Ana')
     await press('Mensagem Ana')
-    expect(await screen.findByText('Não foi possível abrir a conversa.')).toBeOnTheScreen()
+    await waitFor(() => expect(useToastStore.getState().current?.text).toBe('Não foi possível abrir a conversa.'))
   })
 
   it('falha de ação: aviso e a lista continua', async () => {
     m.removeFriend.mockRejectedValue(new Error('x'))
     await setup()
     await screen.findByText('Ana')
-    await press('Remover amigo Ana')
+    await choose('Ana', 'Remover amigo')
     await press('Confirmar')
-    expect(await screen.findByText('Não foi possível concluir a ação.')).toBeOnTheScreen()
+    await waitFor(() => expect(useToastStore.getState().current?.text).toBe('Não foi possível concluir a ação.'))
     expect(screen.getByText('Ana')).toBeOnTheScreen()
   })
 
@@ -223,10 +262,10 @@ describe('FriendsScreen', () => {
 
   it('a área da pessoa tem pelo menos 44 dp de altura e o leitor de tela ouve também o subtítulo', async () => {
     await render(<FriendsScreen onBack={onBack} onOpenConversation={onOpenConversation} onOpenProfile={jest.fn()} />)
-    expect(await screen.findByRole('button', { name: 'Ana' })).toHaveStyle({ minHeight: 44 })
-    await tab('Pendentes')
-    expect(await screen.findByRole('button', { name: 'Caio, Pedido recebido' })).toBeOnTheScreen()
-    expect(screen.getByRole('button', { name: 'Duda, Pedido enviado' })).toBeOnTheScreen()
+    expect(await screen.findByRole('button', { name: 'Ana, Online' })).toHaveStyle({ minHeight: 44 })
+    await tab('Pendente, 1 pedido de amizade')
+    expect(await screen.findByRole('button', { name: 'Caio, Pedido de amizade recebido' })).toBeOnTheScreen()
+    expect(screen.getByRole('button', { name: 'Duda, Pedido de amizade enviado' })).toBeOnTheScreen()
   })
 
   it('tocar numa pessoa abre o perfil dela (amigos, pendentes e bloqueados)', async () => {
@@ -234,10 +273,10 @@ describe('FriendsScreen', () => {
     await render(<FriendsScreen onBack={onBack} onOpenConversation={onOpenConversation} onOpenProfile={onOpenProfile} />)
     await fireEvent.press(await screen.findByText('Ana'))
     expect(onOpenProfile).toHaveBeenLastCalledWith('ana')
-    await tab('Pendentes')
+    await tab('Pendente, 1 pedido de amizade')
     await fireEvent.press(await screen.findByText('Caio'))
     expect(onOpenProfile).toHaveBeenLastCalledWith('caio')
-    await tab('Bloqueados')
+    await tab('Bloqueado')
     await fireEvent.press(await screen.findByText('Edu'))
     expect(onOpenProfile).toHaveBeenLastCalledWith('edu')
   })

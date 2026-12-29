@@ -1,10 +1,8 @@
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { showToast } from '../../../../shared/store/toastStore'
 import { colors, fontSize, radius, spacing, veil } from '../../../../shared/theme/tokens'
 import { Button } from '../../../../shared/ui/Button'
-import { syncChannelWithCategory } from '../../api/categories'
-import { actionErrorMessage } from '../../lib/permissionErrors'
+import { syncWithCategory } from '../../lib/channelActions'
 import { useServersStore } from '../../store/serversStore'
 
 /** Se o canal segue a categoria dele e, se não segue, o botão para voltar a seguir (o CategorySyncNotice do desktop). */
@@ -16,15 +14,8 @@ export function SyncNotice({ serverId, channelId, canSync }: { serverId: string;
   if (!placement || !category) return null
   const sync = async (): Promise<void> => {
     setBusy(true)
-    try {
-      await syncChannelWithCategory(serverId, channelId)
-      await useServersStore.getState().loadChannels(serverId)
-      showToast('Canal sincronizado com a categoria.')
-    } catch (err) {
-      showToast(actionErrorMessage(err, 'Não foi possível sincronizar o canal.'), 'error')
-    } finally {
-      setBusy(false)
-    }
+    await syncWithCategory(serverId, channelId)
+    setBusy(false)
   }
   if (placement.synced ?? true) {
     return (

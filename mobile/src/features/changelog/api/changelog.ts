@@ -5,6 +5,8 @@ export type ChangelogKind = 'feature' | 'fix'
 export interface ChangelogEntry {
   kind: ChangelogKind
   text: string
+  /** Aparece na janela de novidades depois de atualizar. */
+  highlight?: boolean
 }
 
 /** Uma versão do app e o que ela trouxe (backend: internal/changelog). */

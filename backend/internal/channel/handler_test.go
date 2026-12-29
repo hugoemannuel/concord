@@ -87,11 +87,12 @@ type fakePublisher struct {
 	reorders []ReorderEvent
 }
 
-func (p *fakePublisher) PublishChannelCreate(CreateEvent)     {}
-func (p *fakePublisher) PublishChannelUpdate(CreateEvent)     {}
-func (p *fakePublisher) PublishChannelDelete(DeleteEvent)     {}
-func (p *fakePublisher) PublishChannelReorder(e ReorderEvent) { p.reorders = append(p.reorders, e) }
-func (p *fakePublisher) PublishPermissionsChanged(string)     {}
+func (p *fakePublisher) PublishChannelCreate(CreateEvent)                {}
+func (p *fakePublisher) PublishChannelUpdate(CreateEvent)                {}
+func (p *fakePublisher) PublishChannelDelete(DeleteEvent)                {}
+func (p *fakePublisher) PublishChannelReorder(e ReorderEvent)            { p.reorders = append(p.reorders, e) }
+func (p *fakePublisher) PublishPermissionsChanged(string)                {}
+func (p *fakePublisher) ChannelViewers(string, string) func(string) bool { return nil }
 
 func reorderRequest(t *testing.T, store *fakeStore, pub *fakePublisher, userID, serverID, body string) *httptest.ResponseRecorder {
 	t.Helper()

@@ -28,6 +28,11 @@ const (
 	imagePath = "/api/avisos/imagens/"
 
 	appTarget = "app:"
+
+	// Destinatários possíveis de um aviso.
+	TargetAll    = "todos"
+	TargetUser   = "usuario"
+	TargetServer = "servidor"
 )
 
 // screens: telas do app que o botão pode abrir ("app:<tela>"). O app traduz
@@ -35,9 +40,10 @@ const (
 var screens = []string{"apoio", "melhorias", "novidades", "propostas", "ranking", "servidores"}
 
 var (
-	ErrInvalid   = errors.New("aviso inválido")
-	ErrNotFound  = errors.New("aviso não encontrado")
-	ErrForbidden = errors.New("só o time tech")
+	ErrInvalid        = errors.New("aviso inválido")
+	ErrNotFound       = errors.New("aviso não encontrado")
+	ErrTargetNotFound = errors.New("destinatário não encontrado")
+	ErrForbidden      = errors.New("só o time tech")
 )
 
 // Announcement é o aviso como o app recebe.
@@ -49,6 +55,9 @@ type Announcement struct {
 	ImageURL     string    `json:"image_url"`
 	ButtonLabel  string    `json:"button_label"`
 	ButtonTarget string    `json:"button_target"`
+	TargetType   string    `json:"target_type"`
+	TargetID     string    `json:"target_id,omitempty"`
+	TargetLabel  string    `json:"target_label,omitempty"`
 	CreatedAt    time.Time `json:"created_at"`
 	ExpiresAt    time.Time `json:"expires_at"`
 	// EndedAt: tirado do ar antes da hora (só no histórico).
@@ -61,6 +70,10 @@ type Input struct {
 	Text         string `json:"text"`
 	ButtonLabel  string `json:"button_label"`
 	ButtonTarget string `json:"button_target"`
+	// TargetType: "todos" (padrão quando vazio), "usuario" ou "servidor".
+	TargetType string `json:"target_type"`
+	// TargetID: uuid do usuário ou do servidor (vazio para "todos").
+	TargetID string `json:"target_id"`
 	// Days: por quantos dias ele fica no ar.
 	Days int `json:"days"`
 	// ImageID: preenchido pelo handler com a imagem já salva ("" = sem).
@@ -85,7 +98,30 @@ func (in Input) normalized() (Input, error) {
 	if !validButton(in.ButtonLabel, in.ButtonTarget) {
 		return in, ErrInvalid
 	}
+	tt, tid, err := normalizeTarget(in.TargetType, in.TargetID)
+	if err != nil {
+		return in, err
+	}
+	in.TargetType, in.TargetID = tt, tid
 	return in, nil
+}
+
+func normalizeTarget(targetType, targetID string) (string, string, error) {
+	tt := strings.TrimSpace(targetType)
+	tid := strings.TrimSpace(targetID)
+	if tt == "" {
+		tt = TargetAll
+	}
+	if tt == TargetAll {
+		if tid != "" {
+			return "", "", ErrInvalid
+		}
+		return tt, "", nil
+	}
+	if (tt != TargetUser && tt != TargetServer) || uuid.Validate(tid) != nil {
+		return "", "", ErrInvalid
+	}
+	return tt, strings.ToLower(tid), nil
 }
 
 func textWithin(s string, limit int) bool {
@@ -110,9 +146,14 @@ func validTarget(target string) bool {
 }
 
 func (in Input) announcement(now time.Time) Announcement {
+	tt := in.TargetType
+	if tt == "" {
+		tt = TargetAll
+	}
 	return Announcement{
 		ID: uuid.NewString(), Title: in.Title, Text: in.Text, ImageURL: imageURL(in.ImageID),
 		ButtonLabel: in.ButtonLabel, ButtonTarget: in.ButtonTarget,
+		TargetType: tt, TargetID: in.TargetID,
 		CreatedAt: now, ExpiresAt: now.AddDate(0, 0, in.Days),
 	}
 }

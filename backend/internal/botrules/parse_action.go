@@ -17,6 +17,8 @@ var actionFields = map[string][]string{
 	DoRemoveRole:    {"type", "role_id"},
 	DoToggleRole:    {"type", "role_id"},
 	DoDeleteMessage: {"type"},
+	DoOpenTicket:    {"type", "role_ids", "content", "embeds", "components"},
+	DoCloseTicket:   {"type"},
 }
 
 var (
@@ -35,6 +37,7 @@ var actionTriggers = map[string][]string{
 	DoReply: withPlace, DoRandomReply: withPlace,
 	DoDM: withPerson, DoAddRole: withPerson, DoRemoveRole: withPerson, DoToggleRole: withPerson,
 	DoReact: withMessage, DoDeleteMessage: {OnMessage, OnMention},
+	DoOpenTicket: private, DoCloseTicket: private,
 }
 
 func readActions(n richmessage.Node, trigger Trigger) []Action {
@@ -80,6 +83,9 @@ func readAction(n richmessage.Node, trigger Trigger) Action {
 		a.Emoji = readEmoji(n.Get("emoji"))
 	case DoAddRole, DoRemoveRole, DoToggleRole:
 		a.RoleID = requiredID(n.Get("role_id"), "um cargo")
+	case DoOpenTicket:
+		a.RoleIDs = readIDs(n.Get("role_ids"), "um cargo")
+		readBody(n, &a, trigger)
 	}
 	return a
 }

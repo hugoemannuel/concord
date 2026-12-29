@@ -14,6 +14,11 @@ export const webhookUrlHidden = (webhook: Webhook, origin: string): string =>
   // design-allow: máscara do segredo, não é ícone
   webhookUrl(webhook, origin).replace(webhook.token, '••••••••')
 
+/** Uma chamada pronta para o terminal. */
+export function curlExample(url: string): string {
+  return `curl -H "Content-Type: application/json" -d "{\\"content\\": \\"Oi, turma!\\"}" "${url}"`
+}
+
 // O Hermes do Android não tem Intl.RelativeTimeFormat.
 const STEPS: [one: string, many: string, ms: number][] = [
   ['dia', 'dias', 86_400_000],

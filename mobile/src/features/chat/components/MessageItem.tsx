@@ -1,8 +1,11 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { colors, fontSize, spacing, veil } from '../../../shared/theme/tokens'
+import { useState } from 'react'
+import { Pressable, StyleSheet, View } from 'react-native'
+import { colors, spacing, veil } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { useMessageTextInfo } from './markdown/messageTextContext'
-import { dayLabelText } from '../lib/dayLabel'
+import { useFriendsStore } from '../../friends/store/friendsStore'
+import { SALINHAS_POST_KIND } from '../../salinhasEmJogo/components/SalinhasPost'
+import type { Message } from '../api/messages'
 import type { GroupedMessage } from '../lib/messageGroups'
 import { isMaestroMessageKind } from '../../music/lib/music'
 import { MusicMessage } from '../../music/components/MusicMessage'
@@ -12,9 +15,11 @@ import { useAuthorName } from '../hooks/useAuthorName'
 import { useMessageRow } from './messageRowContext'
 import { InteractionLine } from '../../botMessages/components/InteractionLine'
 import { MessageContent } from './MessageContent'
-import { MessageHeader, personIdOf } from './MessageHeader'
+import { MessageHeader, personIdOf, PinnedBadge } from './MessageHeader'
+import { BlockedMessageNotice, DayDivider } from './MessageNotices'
 import { ReactionChips } from './ReactionChips'
 import { ReplyReference } from './ReplyReference'
+import { SystemMessage } from './SystemMessage'
 import { DisappearingNotice } from '../../disappearing/components/DisappearingNotice'
 import { ExpiryMark } from '../../disappearing/components/ExpiryMark'
 import { TopicCard } from '../../topics/components/TopicCard'
@@ -26,29 +31,45 @@ interface MessageItemProps {
   onOpenProfile?: (userId: string) => void
 }
 
+/** Uma mensagem do chat, com o separador quando ela abre um dia novo. */
 export function MessageItem({ item, timeZone, onOpenProfile }: MessageItemProps) {
-  const { message, dayLabel } = item
-  const name = useAuthorName(message)
-  if (isMaestroMessageKind(message.system_kind)) {
-    return <MusicMessage content={message.content} createdAt={message.created_at} timeZone={timeZone} />
-  }
   return (
     <View>
-      {dayLabel ? (
-        <View style={styles.day}>
-          <View style={styles.line} />
-          <Text style={styles.dayText}>{dayLabelText(dayLabel)}</Text>
-          <View style={styles.line} />
-        </View>
-      ) : null}
-      {message.system_kind === 'disappearing' ? <DisappearingNotice message={message} /> : <MessageRow item={item} name={name} timeZone={timeZone} onOpenProfile={onOpenProfile} />}
+      {item.dayLabel ? <DayDivider day={item.dayLabel} /> : null}
+      <MessageBody item={item} timeZone={timeZone} onOpenProfile={onOpenProfile} />
     </View>
   )
 }
 
+/** De sistema (Maestro, temporárias, o próprio servidor) ou de uma pessoa. */
+function MessageBody({ item, timeZone, onOpenProfile }: MessageItemProps) {
+  const { message } = item
+  const kind = message.system_kind
+  if (isMaestroMessageKind(kind)) return <MusicMessage content={message.content} createdAt={message.created_at} timeZone={timeZone} />
+  if (kind === 'disappearing') return <DisappearingNotice message={message} />
+  if (kind && kind !== SALINHAS_POST_KIND) return <SystemMessage message={message} timeZone={timeZone} />
+  return <PersonMessage item={item} timeZone={timeZone} onOpenProfile={onOpenProfile} />
+}
+
+/** Mensagem de alguém; de quem bloqueei, só depois do "Mostrar" (e aí com o nome, mesmo no meio de um bloco). */
+function PersonMessage({ item, timeZone, onOpenProfile }: MessageItemProps) {
+  const [revealed, setRevealed] = useState(false)
+  const name = useAuthorName(item.message)
+  const blocked = useFriendsStore((s) => s.blocked.some((u) => u.id === item.message.author_id))
+  if (blocked && !revealed) return <BlockedMessageNotice onReveal={() => setRevealed(true)} />
+  return <MessageRow message={item.message} showHeader={item.showHeader || blocked} name={name} timeZone={timeZone} onOpenProfile={onOpenProfile} />
+}
+
+interface MessageRowProps {
+  message: Message
+  showHeader: boolean
+  name: string
+  timeZone?: string
+  onOpenProfile?: (userId: string) => void
+}
+
 /** A linha da mensagem: segurar o dedo abre o menu (como na web no celular); em cima a citação, embaixo as reações. */
-function MessageRow({ item, name, timeZone, onOpenProfile }: { item: GroupedMessage; name: string; timeZone?: string; onOpenProfile?: (userId: string) => void }) {
-  const { message, showHeader } = item
+function MessageRow({ message, showHeader, name, timeZone, onOpenProfile }: MessageRowProps) {
   const row = useMessageRow()
   const text = useMessageTextInfo()
   const highlighted = row?.highlightedId === message.id
@@ -74,7 +95,7 @@ function MessageRow({ item, name, timeZone, onOpenProfile }: { item: GroupedMess
           )}
         </View>
         <View style={styles.body}>
-          {showHeader ? <MessageHeader message={message} name={name} timeZone={timeZone} onOpenProfile={onOpenProfile} /> : null}
+          {showHeader ? <MessageHeader message={message} name={name} timeZone={timeZone} onOpenProfile={onOpenProfile} /> : <PinnedBadge message={message} />}
           <MessageContent message={message} />
           {message.topic ? <TopicCard topic={message.topic} /> : null}
           {row && message.reactions?.length ? (
@@ -85,6 +106,7 @@ function MessageRow({ item, name, timeZone, onOpenProfile }: { item: GroupedMess
               canReact={row.canReact}
               onToggle={(emoji) => row.toggleReaction(message, emoji)}
               onAdd={() => row.addReaction(message)}
+              onOpenProfile={onOpenProfile}
             />
           ) : null}
         </View>
@@ -101,8 +123,5 @@ const styles = StyleSheet.create({
   // Mencionou você (@nick, resposta, @all, cargo): a faixa amarela do desktop.
   mentioned: { borderLeftWidth: 2, borderLeftColor: colors.yellow, backgroundColor: 'rgba(240,178,50,0.1)' },
   gutter: { width: 40, marginRight: spacing.md, alignItems: 'center', paddingTop: 4 },
-  body: { flex: 1 },
-  day: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, marginTop: spacing.lg },
-  line: { flex: 1, height: 1, backgroundColor: colors.borderSubtle },
-  dayText: { color: colors.textMuted, fontSize: fontSize.xs, fontWeight: '600' }
+  body: { flex: 1 }
 })

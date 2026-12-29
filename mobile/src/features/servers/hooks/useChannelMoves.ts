@@ -2,6 +2,7 @@ import type { Channel, ChannelCategory } from '../api/channels'
 import { groupChannelsByCategory } from '../lib/categoryGroups'
 import { categoryMenuMove, channelsWithPlacement } from '../lib/categoryLayout'
 import { applyTreeToLayout, buildLayoutTree, categoryStepBefore, moveCategoryInTree, moveChannelInTree, type LayoutTree } from '../lib/channelLayoutTree'
+import { reorderRows, type ReorderRow, type RowDrop } from '../lib/reorderRows'
 import { saveChannelLayout } from '../lib/saveChannelLayout'
 import { useServersStore } from '../store/serversStore'
 
@@ -11,11 +12,17 @@ export interface ChannelMoves {
   categories: ChannelCategory[]
   /** A categoria do canal (null = solto). */
   categoryOf: (channelId: string) => string | null
+  /** Está numa categoria, mas com permissões próprias. */
+  isUnsynced: (channelId: string) => boolean
   canMoveChannel: (channelId: string, direction: MoveDirection) => boolean
   moveChannel: (channelId: string, direction: MoveDirection) => void
   setCategory: (channelId: string, categoryId: string | null) => void
   canMoveCategory: (categoryId: string, direction: MoveDirection) => boolean
   moveCategory: (categoryId: string, direction: MoveDirection) => void
+  /** A lista toda numa coluna, para arrastar. */
+  rows: ReorderRow[]
+  /** Grava onde a linha arrastada foi solta. */
+  drop: (landed: RowDrop) => void
 }
 
 const NONE: Channel[] = []
@@ -39,6 +46,7 @@ export function useChannelMoves(serverId: string): ChannelMoves | null {
   return {
     categories: layout.categories,
     categoryOf: (channelId) => groups.find((g) => g.channels.some((c) => c.id === channelId))?.category.id ?? null,
+    isUnsynced: (channelId) => groups.some((g) => g.channels.some((c) => c.id === channelId && !c.synced)),
     canMoveChannel: (channelId, direction) => step(channelId, direction) !== null,
     moveChannel: (channelId, direction) => {
       const move = step(channelId, direction)
@@ -49,6 +57,8 @@ export function useChannelMoves(serverId: string): ChannelMoves | null {
     moveCategory: (categoryId, direction) => {
       const target = categoryStepBefore(tree, categoryId, direction)
       if (target.ok) save(moveCategoryInTree(tree, categoryId, target.before))
-    }
+    },
+    rows: reorderRows(layout.categories, placed),
+    drop: (landed) => save(landed.kind === 'category' ? moveCategoryInTree(tree, landed.id, landed.before) : moveChannelInTree(tree, landed.id, landed.category, landed.before))
   }
 }

@@ -15,6 +15,11 @@ function mentionRoute(d: Record<string, unknown>): NotificationRoute | null {
   return { pathname: '/canal/[channelId]', params: { channelId: id, name: text(d.name) ?? '', serverId: text(d.server_id) ?? '' } }
 }
 
+function proposalRoute(d: Record<string, unknown>): NotificationRoute {
+  const id = text(d.proposal_id)
+  return id ? { pathname: '/propostas/[proposalId]', params: { proposalId: id } } : { pathname: '/propostas' }
+}
+
 /** Traduz o `data` do push (ver backend/internal/push/notifier.go) na tela que a notificação abre. */
 export function routeForNotification(data: Record<string, unknown> | undefined): NotificationRoute | null {
   if (!data) return null
@@ -30,6 +35,8 @@ export function routeForNotification(data: Record<string, unknown> | undefined):
       return { pathname: '/agenda', params: { aba: 'agendadas' } }
     case 'friend_request':
       return { pathname: '/amigos', params: { aba: 'pendentes' } }
+    case 'proposal_mention':
+      return proposalRoute(data)
     default:
       return null
   }

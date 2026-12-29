@@ -1,14 +1,16 @@
 import { useState } from 'react'
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native'
-import { colors, spacing } from '../../../shared/theme/tokens'
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native'
+import { colors, MAX_CONTENT_WIDTH, spacing } from '../../../shared/theme/tokens'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { IconButton } from '../../../shared/ui/IconButton'
+import { KeyboardScreen } from '../../../shared/ui/KeyboardScreen'
 import { useAuthStore } from '../../auth/store/authStore'
 import { BotCardExtras } from '../../bots/components/card/BotCardExtras'
 import { CardProfileNotice } from '../../memberProfiles/components/CardProfileNotice'
 import { useCardServerProfile } from '../../memberProfiles/hooks/useCardServerProfile'
 import { PersonalNotes } from '../../personalNotes/components/PersonalNotes'
+import { useCardLive } from '../hooks/useCardLive'
 import { useCardPresence } from '../hooks/useCardPresence'
 import { useMutuals } from '../hooks/useMutuals'
 import { useProfileCard } from '../hooks/useProfileCard'
@@ -16,6 +18,7 @@ import { isCommunityBot } from '../lib/profileKind'
 import { noteScopeFromCard } from '../lib/noteEditor'
 import { profileTabs, resolveProfileTab, type ProfileTab } from '../lib/profileTabs'
 import { ProfileCard } from './card/ProfileCard'
+import { LivePreview } from './live/LivePreview'
 import { ProfileActions, type ProfileNavigation } from './ProfileActions'
 import { MutualFriendsList, MutualServersList, ProfileTabStrip } from './ProfileMutualTabs'
 
@@ -38,7 +41,8 @@ export function ProfileScreen({
   onOpenServer,
   serverId,
   onOpenConversation,
-  onCalling
+  onCalling,
+  onEditProfile
 }: ProfileScreenProps) {
   const meId = useAuthStore((s) => s.user?.id)
   const isMe = Boolean(meId && meId === userId)
@@ -46,6 +50,7 @@ export function ProfileScreen({
   const presence = useCardPresence(userId)
   const mutuals = useMutuals(userId)
   const card = useCardServerProfile(userId, serverId)
+  const live = useCardLive(userId, serverId)
   const [requestedTab, setRequestedTab] = useState<ProfileTab>('about')
   const tabs = profileTabs({
     isMe,
@@ -56,7 +61,7 @@ export function ProfileScreen({
   const activeTab = resolveProfileTab(requestedTab, tabs)
 
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+    <KeyboardScreen style={styles.screen}>
       <View style={styles.header}>
         <IconButton icon="arrow-back" label="Voltar" onPress={onBack} />
       </View>
@@ -68,6 +73,10 @@ export function ProfileScreen({
             status={presence}
             onOpenLink={onOpenLink}
             serverId={card.cardServerId}
+            voice={live.voice}
+            live={
+              live.stream ? <LivePreview key={live.stream.callId} userId={userId} name={profile.display_name} target={live.stream} channel={{ name: live.channelName, serverId: serverId ?? '' }} onOpenCall={onCalling} /> : undefined
+            }
             noteScope={isMe ? noteScopeFromCard({ serverId, own: card.own, showingGlobal: card.showingGlobal }) : undefined}
           />
           <ProfileTabStrip tabs={tabs} active={activeTab} onSelect={setRequestedTab} />
@@ -78,7 +87,9 @@ export function ProfileScreen({
               <ProfileActions
                 profile={profile}
                 serverId={serverId}
-                shownServerId={card.shownServerId}
+                shownServerId={isMe ? card.cardServerId : card.shownServerId}
+                ownProfileServerId={card.own ? card.shownServerId : undefined}
+                onEditProfile={onEditProfile}
                 onOpenConversation={onOpenConversation}
                 onCalling={onCalling}
               />
@@ -99,13 +110,13 @@ export function ProfileScreen({
           <ActivityIndicator testID="profile-loading" color={colors.brand} />
         </View>
       )}
-    </KeyboardAvoidingView>
+    </KeyboardScreen>
   )
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bgPrimary },
   header: { paddingHorizontal: spacing.sm },
-  scroll: { padding: spacing.lg, gap: spacing.lg },
+  scroll: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', padding: spacing.lg, gap: spacing.lg },
   center: { flex: 1, justifyContent: 'center', gap: spacing.lg, padding: spacing.xl }
 })

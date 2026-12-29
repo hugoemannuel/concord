@@ -1,4 +1,5 @@
 // Cópia do desktop (frontend/src/renderer/src/features/chat/lib/markdown): mantenha os dois iguais.
+// Só aqui, por enquanto: bloco de código dentro do item da lista (`MdListItem.code`), que o desktop ainda não trata.
 import { parseBlocks } from './parseBlocks'
 import type { MdBlock, MdInline, MdList } from './types'
 
@@ -20,7 +21,8 @@ function inlineText(nodes: MdInline[]): string {
 
 function listText(list: MdList): string[] {
   return list.items.flatMap((item) => [
-    inlineText(item.children),
+    ...(item.children.length ? [inlineText(item.children)] : []),
+    ...(item.code ?? []).map((code) => code.text),
     ...(item.nested ? listText(item.nested) : [])
   ])
 }

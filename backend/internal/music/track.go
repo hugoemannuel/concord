@@ -36,6 +36,8 @@ type Item struct {
 	// Arquivos no cache, preenchidos quando baixados.
 	AudioPath string `json:"-"`
 	VideoPath string `json:"-"`
+	// Embed: sem áudio no servidor, toca no player oficial de cada app (embed.go).
+	Embed bool `json:"-"`
 	// ResumeAt: de onde a faixa começa (retomada depois de reiniciar o servidor).
 	ResumeAt time.Duration `json:"-"`
 }

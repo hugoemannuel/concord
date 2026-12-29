@@ -78,6 +78,27 @@ func (r *Repository) OnlyMentions(ctx context.Context, serverID, userID string) 
 	return nil
 }
 
+// IsOwner: userID é o admin, a conta dona do servidor oficial.
+func (r *Repository) IsOwner(ctx context.Context, userID string) (bool, error) {
+	var is bool
+	if err := r.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM servers WHERE official AND owner_id = $1)`, userID).Scan(&is); err != nil {
+		return false, fmt.Errorf("dono do servidor oficial: %w", err)
+	}
+	return is, nil
+}
+
+// WroteToOwner: userID já mandou mensagem direta para ownerID.
+func (r *Repository) WroteToOwner(ctx context.Context, ownerID, userID string) (bool, error) {
+	var wrote bool
+	err := r.db.QueryRow(ctx, `
+		SELECT EXISTS (SELECT 1 FROM conversations c JOIN messages m ON m.conversation_id = c.id AND m.author_id = $2::uuid
+		WHERE c.user_a_id = LEAST($1::uuid, $2::uuid) AND c.user_b_id = GREATEST($1::uuid, $2::uuid))`, ownerID, userID).Scan(&wrote)
+	if err != nil {
+		return false, fmt.Errorf("conversa com o dono do servidor oficial: %w", err)
+	}
+	return wrote, nil
+}
+
 func ignoreMissing(err error, what string) error {
 	if err == nil || errors.Is(err, pgx.ErrNoRows) {
 		return nil

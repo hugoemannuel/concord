@@ -14,6 +14,7 @@ func review(rules []Rule, readsMessages bool) []richmessage.Problem {
 			handled[r.Trigger.CustomID] = true
 		}
 	}
+	warnUnclosable(rules, warn)
 	for i, r := range rules {
 		if r.Trigger.Type == OnMessage && !readsMessages {
 			warn(i, "trigger", "o bot não lê as mensagens: a regra só vale quando falam com ele. Ligue Ler todas as mensagens, em Acesso, e aceite no servidor")
@@ -27,6 +28,24 @@ func review(rules []Rule, readsMessages bool) []richmessage.Problem {
 		}
 	}
 	return warnings
+}
+
+// warnUnclosable: abre ticket e nenhuma regra ligada fecha.
+func warnUnclosable(rules []Rule, warn func(rule int, field, text string)) {
+	opens, at := -1, 0
+	for i, r := range rules {
+		for j, a := range r.Actions {
+			switch {
+			case a.Type == DoCloseTicket && r.Enabled:
+				return
+			case a.Type == DoOpenTicket && opens < 0:
+				opens, at = i, j
+			}
+		}
+	}
+	if opens >= 0 {
+		warn(opens, "actions["+itoa(at)+"].type", "nenhuma regra ligada tem a ação close_ticket: o ticket só some se alguém apagar o canal")
+	}
 }
 
 // counterNames: os contadores que os textos das regras usam.

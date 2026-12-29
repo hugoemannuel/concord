@@ -1,7 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
 import { memo, useCallback, useMemo, useState } from 'react'
-import { FlatList, Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native'
 import { mediaSrc } from '../../../../../shared/lib/mediaUrl'
 import { colors, fontSize, radius, spacing } from '../../../../../shared/theme/tokens'
 import { Avatar } from '../../../../../shared/ui/Avatar'
@@ -9,6 +8,7 @@ import { Button } from '../../../../../shared/ui/Button'
 import { IconButton } from '../../../../../shared/ui/IconButton'
 import { Input } from '../../../../../shared/ui/Input'
 import { SelectField } from '../../../../../shared/ui/SelectField'
+import { FullSheet } from '../../../../../shared/ui/sheet/FullSheet'
 import { DECORATION_CATEGORIES, DECORATION_NONE_ID, decorationStillUrl, decorationUrl, filterDecorations, surpriseDecoration, type DecorationFilter } from '../../../../profile/lib/decorationCatalog'
 
 const COLUMNS = 3
@@ -58,7 +58,6 @@ interface DecorationSheetProps {
 
 /** O catálogo de molduras em tela cheia: busca, categoria, prévia que se mexe, "Surpreenda-me" e "Aplicar". */
 export function DecorationSheet({ name, avatarUrl, current, inherit, busy, onApply, onClose }: DecorationSheetProps) {
-  const insets = useSafeAreaInsets()
   const [selected, setSelected] = useState(current)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<DecorationFilter>('all')
@@ -77,8 +76,8 @@ export function DecorationSheet({ name, avatarUrl, current, inherit, busy, onApp
     if (!failure) onClose()
   }
   return (
-    <Modal visible animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom + spacing.sm }]}>
+    <FullSheet onClose={onClose}>
+      <View style={styles.screen}>
         <View style={styles.header}>
           <IconButton icon="close" label="Fechar" onPress={onClose} />
           <Text accessibilityRole="header" style={styles.title}>
@@ -118,7 +117,7 @@ export function DecorationSheet({ name, avatarUrl, current, inherit, busy, onApp
           <Button title="Aplicar" variant="contrast" loading={busy} disabled={selected === current} onPress={() => void apply()} />
         </View>
       </View>
-    </Modal>
+    </FullSheet>
   )
 }
 
@@ -137,6 +136,6 @@ const styles = StyleSheet.create({
   face: { width: 51, height: 51, borderRadius: 26, backgroundColor: colors.bgAccent, borderWidth: 1, borderColor: colors.borderSubtle },
   cellText: { color: colors.textNormal, fontSize: fontSize.xs, textAlign: 'center' },
   empty: { color: colors.textMuted, fontSize: fontSize.sm, textAlign: 'center', paddingVertical: spacing.xl },
-  footer: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
+  footer: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
   error: { color: colors.textDanger, fontSize: fontSize.sm }
 })

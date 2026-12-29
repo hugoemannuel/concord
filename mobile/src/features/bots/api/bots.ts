@@ -37,6 +37,10 @@ export interface Bot extends PublicBot {
   listing: BotListing
   listing_note: string | null
   interactions_url: string | null
+  /** O endereço falhou demais e foi desligado; salvar de novo religa. */
+  interactions_disabled_at?: string | null
+  /** A última falha do endereço, em português. */
+  interactions_error?: string | null
   public_key: string
   suspended: boolean
   updated_at: string
@@ -46,9 +50,13 @@ export interface BotPatch {
   name?: string
   description?: string
   bio?: string
+  /** '' tira a cor. */
+  accent_color?: string
   visibility?: BotVisibility
   reads_messages?: boolean
   default_permissions?: number
+  /** '' tira o endereço. */
+  interactions_url?: string
 }
 
 /** Um servidor em que a pessoa pode instalar o bot; `permissions` são as dela. */
@@ -105,12 +113,23 @@ export function newBotToken(botId: string): Promise<{ token: string }> {
   return request(`${botPath(botId)}/token`, { method: 'POST' })
 }
 
-export function uploadBotAvatar(botId: string, file: UploadFile): Promise<Bot> {
-  return uploadFile<Bot>(`${botPath(botId)}/avatar`, file)
+export type BotImage = 'avatar' | 'banner'
+
+export function uploadBotImage(botId: string, kind: BotImage, file: UploadFile): Promise<Bot> {
+  return uploadFile<Bot>(`${botPath(botId)}/${kind}`, file)
 }
 
-export function deleteBotAvatar(botId: string): Promise<Bot> {
-  return request<Bot>(`${botPath(botId)}/avatar`, { method: 'DELETE' })
+export function deleteBotImage(botId: string, kind: BotImage): Promise<Bot> {
+  return request<Bot>(`${botPath(botId)}/${kind}`, { method: 'DELETE' })
+}
+
+/** Entrar na fila da vitrine: o time confere antes. */
+export function requestListing(botId: string): Promise<Bot> {
+  return request<Bot>(`${botPath(botId)}/listing`, { method: 'POST' })
+}
+
+export function withdrawListing(botId: string): Promise<Bot> {
+  return request<Bot>(`${botPath(botId)}/listing`, { method: 'DELETE' })
 }
 
 export async function listDirectory(query: string): Promise<PublicBot[]> {

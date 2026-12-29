@@ -3,7 +3,7 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import { showToast } from '../../../shared/store/toastStore'
 import { pickImageFiles } from '../../proposals/lib/proposals'
 import { endAviso, fetchAvisoHistory, sendAviso, type Aviso } from '../api/avisos'
-import { destinationTarget, draftProblem, EMPTY_DRAFT, type AvisoDraft } from '../lib/avisos'
+import { avisoInputFromDraft, draftProblem, EMPTY_DRAFT, type AvisoDraft } from '../lib/avisos'
 
 interface AvisosAdmin {
   draft: AvisoDraft
@@ -44,11 +44,7 @@ export function useAvisosAdmin(): AvisosAdmin {
   const send = async (): Promise<void> => {
     setSending(true)
     try {
-      const button_target = destinationTarget(draft)
-      await sendAviso(
-        { title: draft.title, text: draft.text, days: draft.days, button_target, button_label: button_target && draft.buttonLabel },
-        image
-      )
+      await sendAviso(avisoInputFromDraft(draft), image)
       setDraft(EMPTY_DRAFT)
       setImage(null)
       showToast.success('Aviso enviado.')

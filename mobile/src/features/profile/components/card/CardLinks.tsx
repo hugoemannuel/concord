@@ -1,13 +1,9 @@
 import { Ionicons } from '@expo/vector-icons'
-import { Linking, Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import { radius, spacing } from '../../../../shared/theme/tokens'
+import { openLink } from '../../../bots/lib/openLink'
 import type { CardLook } from '../../lib/cardLook'
 import { detectProvider, linkError, linkLabel } from '../../lib/profileLinks'
-
-/** Abre o endereço no navegador; falhar em abrir não pode derrubar a tela. */
-export const openExternal = (url: string): void => {
-  void Linking.openURL(url).catch(() => {})
-}
 
 type IconName = keyof typeof Ionicons.glyphMap
 
@@ -35,7 +31,7 @@ interface CardLinksProps {
 }
 
 /** Os links do perfil (Steam, Twitch...), um ícone por serviço, como no desktop. Só http(s) entra. */
-export function CardLinks({ links, look, onOpen = openExternal }: CardLinksProps) {
+export function CardLinks({ links, look, onOpen = openLink }: CardLinksProps) {
   const valid = links.filter(({ url }) => !linkError(url))
   if (valid.length === 0) return null
   return (

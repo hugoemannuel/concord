@@ -26,7 +26,7 @@ func (p *Player) ensureVideosLocked() {
 		return
 	}
 	for _, it := range []*Item{p.now, p.queue.Head()} {
-		if it == nil || !it.Track.HasVideo || it.VideoPath != "" || p.videoJobs[it.ID] {
+		if it == nil || it.Embed || !it.Track.HasVideo || it.VideoPath != "" || p.videoJobs[it.ID] {
 			continue
 		}
 		p.videoJobs[it.ID] = true

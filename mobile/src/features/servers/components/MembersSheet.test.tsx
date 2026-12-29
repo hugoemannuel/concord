@@ -47,8 +47,18 @@ describe('MembersSheet (membros do servidor, como no Discord)', () => {
     await render(<MembersSheet serverId="s1" onClose={jest.fn()} onOpenProfile={onOpenProfile} />)
     expect(await screen.findByText('Aninha')).toBeOnTheScreen()
     expect(screen.getByLabelText('Dono do servidor')).toBeOnTheScreen()
-    await fireEvent.press(screen.getByRole('button', { name: 'Aninha, @ana' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Aninha, @ana, Ausente' }))
     expect(onOpenProfile).toHaveBeenCalledWith('u-ana')
+  })
+
+  // Regressão: a folha desenhava todos os membros de uma vez e travava em servidor grande.
+  it('servidor grande: só desenha o que aparece', async () => {
+    const many = Array.from({ length: 300 }, (_, i) => ({ user_id: `m${i}`, username: `m${i}`, display_name: `Pessoa ${i}` }))
+    jest.mocked(getServerDetail).mockResolvedValue({ ...detail, members: many })
+    jest.mocked(fetchPresence).mockResolvedValue({})
+    await render(<MembersSheet serverId="s1" onClose={jest.fn()} onOpenProfile={jest.fn()} />)
+    expect(await screen.findByText('Offline — 300')).toBeOnTheScreen()
+    expect(screen.getAllByRole('button', { name: /^Pessoa/ }).length).toBeLessThan(60)
   })
 
   it('falha ao carregar: aviso e tentar de novo', async () => {

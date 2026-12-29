@@ -5,6 +5,7 @@ import type { WsEvent } from '../../../shared/api/ws'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useActiveRoomStore } from '../../chat/store/activeRoomStore'
 import { presentInApp } from '../lib/expoPush'
+import { useNotificationPrefsStore } from '../store/notificationPrefsStore'
 import { useNotifySettingsStore } from '../store/notifySettingsStore'
 import { useInAppNotifications } from './useInAppNotifications'
 import { useMyRolesStore } from '../../servers/store/myRolesStore'
@@ -35,6 +36,20 @@ describe('useInAppNotifications', () => {
     await renderHook(() => useInAppNotifications())
     await emit('message:create', { message: dm })
     expect(presentInApp).toHaveBeenCalledWith(expect.objectContaining({ title: 'Ana', body: 'oi' }))
+  })
+
+  // Regressão: quem escolhia "Não perturbe" continuava recebendo aviso e som com o app aberto.
+  it('em "Não perturbe", ou com os avisos desligados neste aparelho, não avisa', async () => {
+    useAuthStore.setState({ status: 'signedIn', user: { ...ME, status: 'dnd' } })
+    await renderHook(() => useInAppNotifications())
+    await emit('message:create', { message: dm })
+    useAuthStore.setState({ user: { ...ME, status: 'online' } })
+    useNotificationPrefsStore.setState({ enabled: false })
+    await emit('message:create', { message: dm })
+    expect(presentInApp).not.toHaveBeenCalled()
+    useNotificationPrefsStore.setState({ enabled: true })
+    await emit('message:create', { message: dm })
+    expect(presentInApp).toHaveBeenCalledTimes(1)
   })
 
   it('com a DM aberta, ou outro evento, não avisa', async () => {

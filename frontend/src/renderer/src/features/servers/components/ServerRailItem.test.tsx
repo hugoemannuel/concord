@@ -6,7 +6,10 @@ import type { ServerRailView } from '../lib/serverRailView'
 const quiet: ServerRailView = { dimmed: false, badge: 0, voice: null, requests: 0 }
 const noop = (): void => {}
 
-function render(view: ServerRailView, extra: { iconUrl?: string | null; isActive?: boolean } = {}) {
+function render(
+  view: ServerRailView,
+  extra: { iconUrl?: string | null; isActive?: boolean; suspended?: boolean } = {}
+) {
   return renderToStaticMarkup(
     <ServerRailItem
       name="Brothers"
@@ -42,6 +45,14 @@ describe('ServerRailItem', () => {
   it('selo de voz diferencia a minha call da call alheia', () => {
     expect(render({ ...quiet, voice: 'mine' })).toContain('aria-label="Em chamada"')
     expect(render({ ...quiet, voice: 'active' })).toContain('aria-label="Chamada em andamento"')
+  })
+
+  it('servidor suspenso mostra indicador visual e rótulo acessível com "(suspenso)"', () => {
+    const html = render(quiet, { suspended: true })
+    expect(html).toContain('aria-label="Brothers (suspenso)"')
+    expect(html).toContain('aria-label="Servidor suspenso"')
+    expect(html).toContain('bg-danger text-white')
+    expect(html).toContain('<svg')
   })
 
   it('aplica deslocamento vertical suave via translateY e destaque de agrupamento sem scale', () => {

@@ -3,6 +3,8 @@ import { ApiError } from '../../../../shared/api/client'
 import { changeEmail, changePassword, changeUsername, deleteAccount, logoutAll } from '../../../auth/api/account'
 import { leaveDevice } from '../../lib/leaveDevice'
 import { useAuthStore } from '../../../auth/store/authStore'
+import { getServerDetail } from '../../../servers/api/members'
+import { transferOwnership } from '../../../servers/api/ownership'
 import { getBirthday, setBirthday } from '../../../profile/api/birthdays'
 import { updateProfile } from '../../../profile/api/users'
 import { MyAccountSection } from './MyAccountSection'
@@ -11,6 +13,10 @@ import { SettingsSectionScreen } from '../SettingsSectionScreen'
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 jest.mock('../../../auth/api/account', () => ({ changeUsername: jest.fn(), changeEmail: jest.fn(), changePassword: jest.fn(), deleteAccount: jest.fn(), logoutAll: jest.fn() }))
 jest.mock('../../lib/leaveDevice', () => ({ leaveDevice: jest.fn() }))
+const mockPush = jest.fn()
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
+jest.mock('../../../servers/api/members', () => ({ getServerDetail: jest.fn() }))
+jest.mock('../../../servers/api/ownership', () => ({ transferOwnership: jest.fn() }))
 jest.mock('../../../profile/api/birthdays', () => ({ getBirthday: jest.fn(), setBirthday: jest.fn() }))
 jest.mock('../../../profile/api/users', () => ({ updateProfile: jest.fn(), getProfile: jest.fn() }))
 jest.mock('../../../levels/api/levels', () => ({ fetchLevels: jest.fn().mockResolvedValue({}), fetchMyLevel: jest.fn() }))
@@ -182,6 +188,30 @@ describe('SettingsSectionScreen', () => {
     await submit()
     await waitFor(() => expect(leaveDevice).toHaveBeenCalled())
     expect(deleteAccount).toHaveBeenLastCalledWith('segredo')
+    expect(useAuthStore.getState().notice).toBe('Conta excluída.')
+  })
+
+  it('excluir conta: passa o servidor para outra pessoa sem sair dali', async () => {
+    jest.mocked(deleteAccount).mockRejectedValueOnce(new ApiError(409, 'x', 'owns_servers', { servers: [{ id: 's1', name: 'Amigos' }] }))
+    const members = [
+      { user_id: 'u1', username: 'ana' },
+      { user_id: 'bia', username: 'bia', nickname: 'Bia' },
+      { user_id: 'bot', username: 'robo', is_bot: true }
+    ]
+    jest.mocked(getServerDetail).mockRejectedValueOnce(new Error('sem rede')).mockResolvedValueOnce({ server: { id: 's1', name: 'Amigos', owner_id: 'u1' }, members })
+    jest.mocked(transferOwnership).mockResolvedValue({ id: 's1', name: 'Amigos', owner_id: 'bia' })
+    await render(<MyAccountSection />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Excluir conta' }))
+    await fireEvent.changeText(screen.getByLabelText('Senha atual'), 'segredo')
+    await fireEvent(screen.getByLabelText('Entendo que a exclusão é definitiva.'), 'valueChange', true)
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Excluir conta' }).at(-1)!)
+    await fireEvent.press(await screen.findByRole('button', { name: 'Transferir posse de Amigos' }))
+    await fireEvent.press(await screen.findByRole('button', { name: 'Tentar de novo' }))
+    await fireEvent.press(await screen.findByRole('button', { name: 'Transferir posse para Bia' }))
+    expect(screen.queryByRole('button', { name: 'Transferir posse para robo' })).toBeNull()
+    await fireEvent.press(screen.getByRole('button', { name: 'Transferir' }))
+    await waitFor(() => expect(transferOwnership).toHaveBeenCalledWith('s1', 'bia'))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Transferir posse de Amigos' })).toBeNull())
   })
 
   it('sair de todos os dispositivos: confirma, avisa o servidor e sai deste aparelho', async () => {
@@ -191,5 +221,16 @@ describe('SettingsSectionScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Sair de todos' }))
     await waitFor(() => expect(leaveDevice).toHaveBeenCalled())
     expect(logoutAll).toHaveBeenCalled()
+    expect(useAuthStore.getState().notice).toBe('Você saiu de todos os dispositivos.')
+  })
+
+  it('sair de todos os dispositivos: se o servidor não encerrou, diz e não finge que deu certo', async () => {
+    jest.mocked(logoutAll).mockRejectedValueOnce(new Error('sem rede'))
+    jest.mocked(leaveDevice).mockClear()
+    await render(<MyAccountSection />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Sair de todos os dispositivos' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Sair de todos' }))
+    expect(await screen.findByText('Não foi possível encerrar as sessões. Tente de novo.')).toBeOnTheScreen()
+    expect(leaveDevice).not.toHaveBeenCalled()
   })
 })

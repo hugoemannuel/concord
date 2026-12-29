@@ -7,6 +7,8 @@ import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { IconButton } from '../../../shared/ui/IconButton'
 import { ModalSheet } from '../../../shared/ui/ModalSheet'
+import { FavoritesPanel } from '../../messageFavorites/components/FavoritesPanel'
+import { asReminder } from '../../messageFavorites/lib/favoriteList'
 import { seeReminders, seeScheduled, type MessageReminder, type ScheduledMessage } from '../api/agenda'
 import { useReminderActions, useScheduledActions } from '../hooks/useAgendaActions'
 import { unseenFailures, unseenReminders } from '../lib/agendaAlerts'
@@ -127,22 +129,30 @@ function Scheduled() {
   )
 }
 
-export type AgendaTab = 'lembretes' | 'agendadas'
+export type AgendaTab = 'favoritas' | 'lembretes' | 'agendadas'
 
 const TABS: { id: AgendaTab; label: string }[] = [
+  { id: 'favoritas', label: 'Favoritas' },
   { id: 'lembretes', label: 'Lembretes' },
   { id: 'agendadas', label: 'Agendadas' }
 ]
 
-/** "Lembretes e agendadas": o que a pessoa deixou marcado para depois. Abrir a aba já conta como ver os avisos dela. */
-export function AgendaScreen({ initialTab, onBack, onOpenReminder }: { initialTab: AgendaTab; onBack: () => void; onOpenReminder: (reminder: MessageReminder) => void }) {
+interface AgendaScreenProps {
+  initialTab: AgendaTab
+  onBack: () => void
+  /** Vai até a mensagem de um lembrete ou de uma favorita. */
+  onOpenReminder: (reminder: MessageReminder) => void
+}
+
+/** O que a pessoa guardou para depois: favoritas, lembretes e agendadas. Abrir a aba já conta como ver os avisos dela. */
+export function AgendaScreen({ initialTab, onBack, onOpenReminder }: AgendaScreenProps) {
   const [tab, setTab] = useState<AgendaTab>(initialTab)
   return (
     <View style={styles.screen}>
       <View style={styles.header}>
         <IconButton icon="arrow-back" label="Voltar" onPress={onBack} />
         <Text accessibilityRole="header" style={styles.title}>
-          Lembretes e agendadas
+          Favoritas
         </Text>
       </View>
       <View accessibilityRole="tablist" style={styles.tabs}>
@@ -152,7 +162,11 @@ export function AgendaScreen({ initialTab, onBack, onOpenReminder }: { initialTa
           </Pressable>
         ))}
       </View>
-      <ScrollView contentContainerStyle={styles.body}>{tab === 'lembretes' ? <Reminders onOpen={onOpenReminder} /> : <Scheduled />}</ScrollView>
+      {tab === 'favoritas' ? (
+        <FavoritesPanel onOpen={(favorite) => onOpenReminder(asReminder(favorite))} />
+      ) : (
+        <ScrollView contentContainerStyle={styles.body}>{tab === 'lembretes' ? <Reminders onOpen={onOpenReminder} /> : <Scheduled />}</ScrollView>
+      )}
     </View>
   )
 }

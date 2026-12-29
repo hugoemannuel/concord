@@ -11,6 +11,10 @@ export interface Server {
   primary_channel_id?: string | null
   /** O servidor oficial da Salinha, em que toda conta nasce (ADR 0144). */
   official?: boolean
+  /** Quando a equipe da Salinha suspendeu (null ou ausente = ativo, ADR 0154). */
+  suspended_at?: string | null
+  /** O motivo, que os membros veem. */
+  suspended_reason?: string
 }
 
 export function listServers(): Promise<Server[]> {
@@ -49,6 +53,11 @@ export function leaveServer(serverId: string): Promise<void> {
 /** Só o nome: sem icon_url o backend mantém o ícone atual. */
 export function updateServer(serverId: string, input: { name: string }): Promise<Server> {
   return request<Server>(`/servers/${serverId}`, { method: 'PUT', body: JSON.stringify(input) })
+}
+
+/** Dono ou quem gerencia o servidor: o canal que recebe os avisos. */
+export function setPrimaryChannel(serverId: string, channelId: string): Promise<Server> {
+  return request<Server>(`/servers/${serverId}/primary-channel`, { method: 'PUT', body: JSON.stringify({ channel_id: channelId }) })
 }
 
 const ICON_ERRORS: Record<number, string> = {

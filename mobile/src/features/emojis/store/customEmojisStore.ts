@@ -1,20 +1,8 @@
-import { create } from 'zustand'
 import { fetchMyEmojis } from '../api/emojis'
-import type { EmojiGroup } from '../lib/customEmojiSections'
+import type { PickerEmoji } from '../lib/customEmoji'
+import { createExpressionStore } from './expressionStore'
 
-interface CustomEmojisState {
-  groups: EmojiGroup[]
-  /** Relê ao abrir o seletor; sem rede, fica o que já tinha. */
-  load: () => Promise<void>
-}
-
-export const useCustomEmojisStore = create<CustomEmojisState>()((set) => ({
-  groups: [],
-  load: async () => {
-    try {
-      set({ groups: await fetchMyEmojis() })
-    } catch {
-      // mantém a lista anterior
-    }
-  }
-}))
+/** Os emojis personalizados de todos os meus servidores. */
+export const useCustomEmojisStore = createExpressionStore<PickerEmoji>('emoji', async () =>
+  (await fetchMyEmojis()).map((g) => ({ server: { id: g.server_id, name: g.server_name, icon_url: g.server_icon_url }, items: g.emojis }))
+)

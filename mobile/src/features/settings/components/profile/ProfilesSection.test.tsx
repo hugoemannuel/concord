@@ -1,13 +1,16 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
 import * as ImagePicker from 'expo-image-picker'
+import { StyleSheet } from 'react-native'
 import { useAuthStore } from '../../../auth/store/authStore'
 import { deleteProfileImage, uploadProfileImage } from '../../../profile/api/profileImages'
 import { updateProfile } from '../../../profile/api/users'
 import { setDecoration } from '../../../profile/api/cosmetics'
+import { useCropStore } from '../../../profile/store/cropStore'
 import { DECORATION_PRESETS } from '../../../profile/lib/decorationCatalog'
 import { ProfilesSection } from './ProfilesSection'
 
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
+jest.mock('expo-font', () => ({ isLoaded: () => false, loadAsync: () => Promise.resolve() }))
 jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }))
 jest.mock('../../../profile/api/cosmetics', () => ({ setDecoration: jest.fn(), setNameplateMode: jest.fn() }))
 jest.mock('../../../profile/api/users', () => ({ updateProfile: jest.fn(), getProfile: jest.fn() }))
@@ -18,6 +21,11 @@ jest.mock('../../../levels/api/badges', () => ({ fetchBadges: jest.fn().mockReso
 
 const user = { id: 'u1', username: 'ana', display_name: 'Ana', email: 'a@b.co', bio: 'Oi', avatar_url: '/api/profile-media/a', banner_url: '/api/profile-media/b' }
 const tile = (label: string) => fireEvent.press(screen.getByRole('button', { name: label }))
+/** O que a pessoa escolheu passa pelo "Editar imagem" (aberto em ImageCropHost); aqui ela só aplica. */
+const crop = async () => {
+  await waitFor(() => expect(useCropStore.getState().request).not.toBeNull())
+  await act(async () => useCropStore.getState().finish(useCropStore.getState().request!.file))
+}
 const apply = () => fireEvent.press(screen.getByRole('button', { name: 'Aplicar' }))
 
 describe('ProfilesSection', () => {
@@ -123,6 +131,43 @@ describe('ProfilesSection', () => {
     await waitFor(() => expect(updateProfile).toHaveBeenCalledWith(expect.objectContaining({ profile_theme: expect.objectContaining({ effect: 'fire', border: 'neon' }) })))
   })
 
+  it('textura, borda e ajustes do efeito mudam a prévia antes de aplicar', async () => {
+    await render(<ProfilesSection />)
+    await tile('Mudar o tema do perfil')
+    const preview = within(screen.getByLabelText('Prévia'))
+    await fireEvent(preview.getByTestId('profile-card'), 'layout', { nativeEvent: { layout: { width: 300, height: 400 } } })
+    const HIDDEN = { includeHiddenElements: true }
+    await fireEvent.press(screen.getByRole('radio', { name: 'Pontos' }))
+    expect(preview.getByTestId('skia-Path', HIDDEN)).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('radio', { name: 'Neon' }))
+    expect(preview.getByTestId('card-glow', HIDDEN)).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('radio', { name: 'Chuva' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Mais opções' }))
+    await fireEvent.press(screen.getByRole('radio', { name: 'Só o banner' }))
+    expect(preview.getByTestId('card-effect', HIDDEN)).toHaveStyle({ bottom: 400 - 108 })
+  })
+
+  it('o efeito e a fonte do nome aparecem na prévia antes de aplicar', async () => {
+    await render(<ProfilesSection />)
+    await tile('Editar nome de exibição e estilo')
+    const preview = within(screen.getByLabelText('Prévia'))
+    expect(preview.queryByText('A')).toBeNull()
+    await fireEvent.press(screen.getByRole('radio', { name: 'Degradê' }))
+    expect(StyleSheet.flatten(preview.getByText('A').props.style).color).toBe('#5865f2')
+    await fireEvent.press(screen.getByRole('radio', { name: 'Sakura' }))
+    await waitFor(() => expect(StyleSheet.flatten(preview.getByText('Ana').props.style).fontFamily).toBe('nome-sakura'))
+  })
+
+  it('o código da cor acompanha a predefinição escolhida', async () => {
+    await render(<ProfilesSection />)
+    await tile('Mudar o tema do perfil')
+    await fireEvent.press(screen.getByRole('radio', { name: 'Neon' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Cor do neon' }))
+    const neon = screen.getByLabelText('Cor do neon (código)').props.value
+    await fireEvent.press(screen.getByRole('radio', { name: 'Brasa' }))
+    expect(screen.getByLabelText('Cor do neon (código)').props.value).not.toBe(neon)
+  })
+
   it('avatar: escolhe no seletor, sobe e atualiza a conta; cancelar não faz nada', async () => {
     jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValueOnce({ canceled: true, assets: null } as never)
     await render(<ProfilesSection />)
@@ -131,6 +176,7 @@ describe('ProfilesSection', () => {
     jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValueOnce({ canceled: false, assets: [{ uri: 'file:///a.jpg', fileName: 'a.jpg', mimeType: 'image/jpeg', fileSize: 1000 }] } as never)
     jest.mocked(uploadProfileImage).mockResolvedValue({ ...user, avatar_url: '/api/profile-media/novo' })
     await tile('Alterar avatar')
+    await crop()
     await waitFor(() => expect(useAuthStore.getState().user?.avatar_url).toBe('/api/profile-media/novo'))
   })
 
@@ -142,11 +188,19 @@ describe('ProfilesSection', () => {
     expect(uploadProfileImage).not.toHaveBeenCalled()
   })
 
+  it('seletor de imagem que não abre mostra o aviso', async () => {
+    jest.mocked(ImagePicker.launchImageLibraryAsync).mockRejectedValueOnce(new Error('No Activity found'))
+    await render(<ProfilesSection />)
+    await tile('Alterar avatar')
+    expect(await screen.findByText('Não foi possível abrir essa imagem.')).toBeOnTheScreen()
+  })
+
   it('falha no upload mostra o motivo', async () => {
     jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValueOnce({ canceled: false, assets: [{ uri: 'file:///a.png', mimeType: 'image/png', fileSize: 10 }] } as never)
     jest.mocked(uploadProfileImage).mockRejectedValue(new Error('A imagem pode ter até 10 MB.'))
     await render(<ProfilesSection />)
     await tile('Alterar avatar')
+    await crop()
     expect(await screen.findByText('A imagem pode ter até 10 MB.')).toBeOnTheScreen()
   })
 

@@ -4,7 +4,7 @@ Personalize o perfil, a tag e o fundo do seu servidor, gerencie emojis, figurinh
 
 ## Como abrir as configurações do servidor
 
-Para configurar um servidor, clique no nome do servidor no topo da barra lateral esquerda e escolha **Configurações do servidor**. A tela abre em página cheia, parecida com as configurações da sua conta.
+Para configurar um servidor, clique no nome do servidor no topo da barra lateral esquerda e escolha **Configurações do servidor**. A tela abre em página cheia, parecida com as configurações da sua conta. No celular, toque no nome do servidor, no topo da lista de canais, para chegar ao mesmo lugar.
 
 Nem todo membro vê todas as abas. Cada seção aparece apenas para quem tem pelo menos uma das permissões ligadas a ela:
 
@@ -32,13 +32,17 @@ Além do perfil básico, quem tem **Gerenciar servidor** pode deixar o visual do
 - **Tag do servidor**: define uma etiqueta curta que representa a comunidade e pode ser exibida junto ao nome dos membros que a ativarem.
 - **Fundo**: permite escolher uma faixa e um tema de fundo próprios para dar uma identidade visual única ao servidor.
 
+No celular, em **Configurações do servidor → Fundo**, comece por um **Ponto de partida do fundo** ou envie uma imagem e ajuste opacidade, desfoque e posição. Em **Personalizar as cores**, mude o fundo (liso ou degradê), a borda e o texto. A prévia mostra o resultado, e **Restaurar padrão** desfaz tudo.
+
+> Cada membro decide se quer ver o fundo dos servidores, em **Aparência** → **Mostrar o fundo dos servidores**.
+
 ## Expressões: Emojis, Figurinhas e Sons
 
 As expressões personalizadas ficam divididas em três seções dedicadas nas configurações do servidor:
 
 | Seção | Para que serve | Quem pode enviar | Quem pode editar ou apagar |
 |---|---|---|---|
-| **Emojis** | Emojis personalizados para usar no chat e em reações (até 50 por servidor) | Quem tem **Adicionar emojis** | Quem enviou (os próprios) ou quem tem **Gerenciar expressões** (todos) |
+| **Emojis** | Emojis personalizados para usar no chat e em reações (até 250 por servidor) | Quem tem **Adicionar emojis** | Quem enviou (os próprios) ou quem tem **Gerenciar expressões** (todos) |
 | **Figurinhas** | Figurinhas exclusivas do servidor para enviar nas conversas | Quem tem **Adicionar figurinhas** | Quem enviou (as próprias) ou quem tem **Gerenciar expressões** (todas) |
 | **Sons** | Áudios curtos para tocar na mesa de áudio durante chamadas de voz | Quem tem **Adicionar sons** | Quem enviou (os próprios) ou quem tem **Gerenciar expressões** (todos) |
 
@@ -56,7 +60,7 @@ As figurinhas dos pacotes oficiais do app não pertencem a nenhum servidor e con
 
 Na parte final do menu de configurações ficam as seções de acompanhamento e participação da comunidade:
 
-- **Estatísticas**: mostra totais agregados de atividade do servidor por período, sem expor dados individuais de quem enviou cada mensagem ou entrou em cada call.
+- **Estatísticas**: mostra totais agregados de atividade do servidor por período, sem expor dados individuais de quem enviou cada mensagem ou entrou em cada call. Os gráficos também podem ser vistos em tabela, no computador e no celular.
 - **Nível**: tela somente leitura que detalha o nível atual do servidor e o progresso da comunidade.
 - **Rank global**: controla se o nome e o ícone do servidor aparecem ou ficam ocultos no ranking global de servidores.
 - **Salinhas em Jogo**: permite ativar ou desativar a participação do servidor nas vagas e duelos entre servidores.

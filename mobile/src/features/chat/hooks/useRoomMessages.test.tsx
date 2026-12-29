@@ -3,21 +3,13 @@ import { ApiError } from '../../../shared/api/client'
 import { realtime } from '../../../shared/api/realtime'
 import type { WsEvent } from '../../../shared/api/ws'
 import { markConversationRead } from '../api/conversations'
-import {
-  listChannelMessages,
-  listConversationMessages,
-  sendChannelMessage,
-  sendConversationMessage,
-  type Message
-} from '../api/messages'
+import { listRoomMessages, sendRoomMessage, type Message } from '../api/messages'
 import { useRoomMessages } from './useRoomMessages'
 
 jest.mock('../api/messages', () => ({
   ...jest.requireActual('../api/messages'),
-  listChannelMessages: jest.fn(),
-  sendChannelMessage: jest.fn(),
-  listConversationMessages: jest.fn(),
-  sendConversationMessage: jest.fn()
+  listRoomMessages: jest.fn(),
+  sendRoomMessage: jest.fn()
 }))
 jest.mock('../api/conversations', () => ({ markConversationRead: jest.fn().mockResolvedValue(undefined) }))
 jest.mock('../../../shared/api/realtime', () => {
@@ -33,8 +25,8 @@ jest.mock('../../../shared/api/ws', () => ({
   onWsEvent: jest.fn((l: (e: WsEvent) => void) => ((wsHandler = l), () => {}))
 }))
 
-const list = jest.mocked(listChannelMessages)
-const send = jest.mocked(sendChannelMessage)
+const list = jest.mocked(listRoomMessages)
+const send = jest.mocked(sendRoomMessage)
 const { __reconnect } = jest.requireMock('../../../shared/api/realtime') as { __reconnect: () => void }
 
 const msg = (id: string, minute: number, channel = 'c1'): Message => ({
@@ -44,6 +36,8 @@ const msg = (id: string, minute: number, channel = 'c1'): Message => ({
   content: id,
   created_at: `2026-10-28T10:${String(minute).padStart(2, '0')}:00Z`
 })
+const C1 = { kind: 'channel', id: 'c1' }
+const D1 = { kind: 'conversation', id: 'd1' }
 const ids = (messages: Message[]) => messages.map((m) => m.id)
 const emit = (type: string, payload: unknown) => act(async () => wsHandler({ type, payload }))
 
@@ -57,7 +51,7 @@ describe('useRoomMessages', () => {
     const { result } = await renderHook(() => useRoomMessages({ kind: 'channel', id: 'c1' }))
     await waitFor(() => expect(result.current.status).toBe('ready'))
     expect(ids(result.current.messages)).toEqual(['b', 'a'])
-    expect(list).toHaveBeenCalledWith('c1')
+    expect(list).toHaveBeenCalledWith(C1, undefined)
     expect(realtime.subscribe).toHaveBeenCalledWith('channel:c1')
   })
 
@@ -102,7 +96,7 @@ describe('useRoomMessages', () => {
     expect(result.current.hasMore).toBe(true)
     list.mockResolvedValueOnce([{ ...msg('old', 0), created_at: '2026-10-27T09:00:00Z' }])
     await act(async () => result.current.loadMore())
-    expect(list).toHaveBeenLastCalledWith('c1', 'm00')
+    expect(list).toHaveBeenLastCalledWith(C1, { before: 'm00' })
     expect(result.current.hasMore).toBe(false)
     expect(result.current.messages).toHaveLength(51)
   })
@@ -128,7 +122,7 @@ describe('useRoomMessages', () => {
     expect(outcome).toBe('empty')
     await act(async () => void (outcome = await result.current.send('', { stickerId: 's1' })))
     expect(outcome).toBe('ok')
-    expect(send).toHaveBeenCalledWith('c1', '', { stickerId: 's1' })
+    expect(send).toHaveBeenCalledWith(C1, '', { stickerId: 's1' })
   })
 
   it('enviar: a resposta entra na lista e o evento do WS não duplica', async () => {
@@ -137,7 +131,7 @@ describe('useRoomMessages', () => {
     await waitFor(() => expect(result.current.status).toBe('ready'))
     let outcome: unknown = ''
     await act(async () => void (outcome = await result.current.send('  oi  ')))
-    expect(send).toHaveBeenCalledWith('c1', 'oi', undefined)
+    expect(send).toHaveBeenCalledWith(C1, 'oi', undefined)
     expect(outcome).toBe('ok')
     await emit('message:create', { message: msg('n', 5) })
     expect(ids(result.current.messages)).toEqual(['n', 'b', 'a'])
@@ -161,7 +155,7 @@ describe('useRoomMessages', () => {
     expect(outcome).toBe('forbidden')
     send.mockRejectedValueOnce(new ApiError(0, 'rede'))
     await act(async () => void (outcome = await result.current.send('oi')))
-    expect(outcome).toBe('error')
+    expect(outcome).toBe('no-answer')
   })
 
   it('429 do modo lento traz a espera', async () => {
@@ -195,9 +189,62 @@ describe('useRoomMessages', () => {
   })
 })
 
+describe('useRoomMessages: trecho antigo', () => {
+  const page = (from: number, n = 50) => Array.from({ length: n }, (_, i) => ({ ...msg(`p${from + i}`, 0), created_at: new Date(Date.UTC(2026, 0, 1, 0, from + i)).toISOString() })).reverse()
+  const open = async () => {
+    list.mockResolvedValueOnce(page(1000))
+    const view = await renderHook(() => useRoomMessages({ kind: 'channel', id: 'c1' }))
+    await waitFor(() => expect(view.result.current.status).toBe('ready'))
+    return view.result
+  }
+
+  it('pular para uma não carregada busca o trecho em volta; descer busca as mais novas até o presente', async () => {
+    const result = await open()
+    list.mockResolvedValueOnce(page(1))
+    let found: boolean | undefined
+    await act(async () => void (found = await result.current.showAround('p20')))
+    expect(found).toBe(true)
+    expect(list).toHaveBeenLastCalledWith(C1, { around: 'p20' })
+    expect(result.current).toMatchObject({ detached: true, hasMore: true })
+    list.mockResolvedValueOnce(page(51, 10))
+    await act(async () => result.current.loadNewer())
+    expect(list).toHaveBeenLastCalledWith(C1, { after: 'p50' })
+    expect(result.current.detached).toBe(false)
+    expect(result.current.messages).toHaveLength(60)
+  })
+
+  it('a mensagem não existe mais: diz que não achou e a lista fica como estava', async () => {
+    const result = await open()
+    const before = result.current.messages
+    list.mockResolvedValueOnce([])
+    let found: boolean | undefined
+    await act(async () => void (found = await result.current.showAround('sumiu')))
+    expect(found).toBe(false)
+    expect(result.current.messages).toBe(before)
+  })
+
+  it('enviar lendo o passado volta ao presente', async () => {
+    const result = await open()
+    list.mockResolvedValueOnce(page(1))
+    await act(async () => void (await result.current.showAround('p20')))
+    send.mockResolvedValue(msg('minha', 59))
+    list.mockResolvedValueOnce([msg('minha', 59), ...page(1000, 49)])
+    await act(async () => void (await result.current.send('oi')))
+    await waitFor(() => expect(result.current.detached).toBe(false))
+    expect(result.current.messages[0].id).toBe('minha')
+  })
+
+  // Duas chamadas seguidas do fim da lista pediam a mesma página duas vezes.
+  it('uma página por vez', async () => {
+    const result = await open()
+    list.mockClear()
+    list.mockResolvedValueOnce(page(900))
+    await act(async () => void (await Promise.all([result.current.loadMore(), result.current.loadMore()])))
+    expect(list).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('useRoomMessages: conversa (DM)', () => {
-  const listDm = jest.mocked(listConversationMessages)
-  const sendDm = jest.mocked(sendConversationMessage)
   const dmMsg = (id: string, minute: number, conversation = 'd1'): Message => ({
     id,
     author_id: 'u2',
@@ -208,15 +255,14 @@ describe('useRoomMessages: conversa (DM)', () => {
   const open = () => renderHook(() => useRoomMessages({ kind: 'conversation', id: 'd1' }))
 
   beforeEach(() => {
-    listDm.mockResolvedValue([dmMsg('b', 2), dmMsg('a', 1)])
+    list.mockResolvedValue([dmMsg('b', 2), dmMsg('a', 1)])
     jest.mocked(markConversationRead).mockClear()
   })
 
   it('carrega pelo endpoint da conversa e assina a sala conversation:<id>', async () => {
     const { result } = await open()
     await waitFor(() => expect(result.current.status).toBe('ready'))
-    expect(listDm).toHaveBeenCalledWith('d1')
-    expect(list).not.toHaveBeenCalled()
+    expect(list).toHaveBeenCalledWith(D1, undefined)
     expect(ids(result.current.messages)).toEqual(['b', 'a'])
     expect(realtime.subscribe).toHaveBeenCalledWith('conversation:d1')
   })
@@ -246,12 +292,11 @@ describe('useRoomMessages: conversa (DM)', () => {
   })
 
   it('enviar usa o endpoint da conversa', async () => {
-    sendDm.mockResolvedValue(dmMsg('n', 5))
+    send.mockResolvedValue(dmMsg('n', 5))
     const { result } = await open()
     await waitFor(() => expect(result.current.status).toBe('ready'))
     await act(async () => void (await result.current.send('oi')))
-    expect(sendDm).toHaveBeenCalledWith('d1', 'oi', undefined)
-    expect(send).not.toHaveBeenCalled()
+    expect(send).toHaveBeenCalledWith(D1, 'oi', undefined)
     expect(ids(result.current.messages)[0]).toBe('n')
   })
 
@@ -259,5 +304,25 @@ describe('useRoomMessages: conversa (DM)', () => {
     const { result } = await renderHook(() => useRoomMessages({ kind: 'channel', id: 'c1' }))
     await waitFor(() => expect(result.current.status).toBe('ready'))
     expect(markConversationRead).not.toHaveBeenCalled()
+  })
+
+  // Regressão: com o perfil ou a chamada por cima, a mensagem era marcada como lida sem ninguém ver.
+  it('fora da vista não marca como lida; ao voltar, marca', async () => {
+    const view = await renderHook(({ seen }: { seen: boolean }) => useRoomMessages({ kind: 'conversation', id: 'd1' }, seen), { initialProps: { seen: false } })
+    await waitFor(() => expect(view.result.current.status).toBe('ready'))
+    await emit('message:create', { message: dmMsg('c', 3) })
+    expect(markConversationRead).not.toHaveBeenCalled()
+    await view.rerender({ seen: true })
+    expect(markConversationRead).toHaveBeenCalledWith('d1')
+  })
+
+  // Regressão: o que chegou com a conexão caída aparecia na conversa aberta, mas o selo de não lida ficava.
+  it('mensagem que veio na reconexão também é marcada como lida', async () => {
+    const { result } = await open()
+    await waitFor(() => expect(result.current.status).toBe('ready'))
+    jest.mocked(markConversationRead).mockClear()
+    list.mockResolvedValueOnce([dmMsg('perdida', 9), dmMsg('b', 2), dmMsg('a', 1)])
+    await act(async () => __reconnect())
+    await waitFor(() => expect(markConversationRead).toHaveBeenCalledTimes(1))
   })
 })

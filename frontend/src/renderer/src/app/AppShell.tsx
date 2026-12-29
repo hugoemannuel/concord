@@ -12,6 +12,7 @@ import EmailVerifyBanner from '../features/auth/components/EmailVerifyBanner'
 import XpEventBanner from '../features/xpEvents/components/XpEventBanner'
 import ConnectionBanner from '../shared/ui/ConnectionBanner'
 import ScreenMiniPlayer from '../features/call/components/ScreenMiniPlayer'
+import YouTubeMusicHost from '../features/music/components/YouTubeMusicHost'
 import ActivityPanel from '../features/call/components/ActivityPanel'
 import ScreenSharePrompt from '../features/call/components/ScreenSharePrompt'
 import VideoBackgroundModal from '../features/call/components/VideoBackgroundModal'
@@ -29,13 +30,14 @@ import BadgeUnlockToast from '../features/levels/components/BadgeUnlockToast'
 import ForwardMessageModal from '../features/chat/components/forward/ForwardMessageModal'
 import BotsHost from '../features/botMessages/components/BotsHost'
 import AddBotHost from '../features/bots/components/add/AddBotHost'
+import NotifyUserModal from '../features/announcements/components/NotifyUserModal'
 import ReportModal from '../features/reports/components/ReportModal'
 import QuickSwitcherModal from '../features/friends/components/QuickSwitcherModal'
 import ShortcutsModal from '../features/settings/components/ShortcutsModal'
 import { useGlobalShortcuts } from '../features/settings/hooks/useGlobalShortcuts'
 import { useInviteLinkClicks } from '../features/servers/hooks/useInviteLinkClicks'
 import { useGuestLinkClicks } from '../features/guests/hooks/useGuestLinkClicks'
-import { usePluginLinkClicks } from '../features/plugins/hooks/usePluginLinkClicks'
+import { useAppLinkClicks } from '../features/links/hooks/useAppLinkClicks'
 import { useGuestVisitsSync } from '../features/guests/hooks/useGuestVisitsSync'
 import GuestVisitSidebar from '../features/guests/components/GuestVisitSidebar'
 import GuestVisitConfirmModal from '../features/guests/components/GuestVisitConfirmModal'
@@ -65,7 +67,7 @@ function AppShell(): React.JSX.Element {
   useGlobalShortcuts()
   useInviteLinkClicks()
   useGuestLinkClicks()
-  usePluginLinkClicks()
+  useAppLinkClicks()
   const quickSwitcherOpen = useUIStore((s) => s.quickSwitcherOpen)
   const setQuickSwitcherOpen = useUIStore((s) => s.setQuickSwitcherOpen)
   const location = useLocation()
@@ -106,6 +108,7 @@ function AppShell(): React.JSX.Element {
       </RenderProfiler>
       <BirthdayModal />
       <ScreenMiniPlayer />
+      <YouTubeMusicHost />
       <ActivityPanel />
       <ScreenSharePrompt />
       <VideoBackgroundModal />
@@ -113,6 +116,7 @@ function AppShell(): React.JSX.Element {
       <InviteConfirmModal />
       <ForwardMessageModal />
       <AgendaHost />
+      <NotifyUserModal />
       <ReportModal />
       <BotsHost />
       <AddBotHost />

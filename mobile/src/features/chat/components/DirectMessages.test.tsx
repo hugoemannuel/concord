@@ -96,8 +96,7 @@ describe('DirectMessages', () => {
   it('pedidos de amizade à espera aparecem no atalho Amigos', async () => {
     useFriendsStore.setState({ pending: [{ direction: 'incoming' }, { direction: 'outgoing' }] as never })
     await setup()
-    expect(await screen.findByLabelText('1 mensagem não lida')).toBeOnTheScreen()
-
+    expect(await screen.findByRole('button', { name: 'Amigos, 1 pedido de amizade' })).toBeOnTheScreen()
   })
 
   it('mostra as conversas: DM pelo nome do outro e grupo com "N membros"', async () => {
@@ -111,8 +110,9 @@ describe('DirectMessages', () => {
   it('conversa com não lidas mostra o selo com o número', async () => {
     list.mockResolvedValue([{ ...dm('d1', person('u1', 'Paulo Kogos'), T1), unread_count: 3 }, group('g1', 'DEVS do SALINHA', T2)])
     await setup()
-    expect(await screen.findByLabelText('3 mensagens não lidas')).toBeOnTheScreen()
-    expect(screen.getAllByLabelText(/não lidas?$/)).toHaveLength(1)
+    // Regressão: o leitor de tela dizia só o nome da conversa.
+    expect(await screen.findByRole('button', { name: 'Paulo Kogos, 3 mensagens não lidas' })).toBeOnTheScreen()
+    expect(screen.getByRole('button', { name: 'DEVS do SALINHA' })).toBeOnTheScreen()
   })
 
   it('a DM 1 a 1 mostra a presença; o grupo não', async () => {
@@ -122,11 +122,26 @@ describe('DirectMessages', () => {
     expect(screen.getAllByLabelText(/Online|Offline|Ausente|Não perturbe/)).toHaveLength(1)
   })
 
-  it('presence:update do WebSocket troca a bolinha', async () => {
+  it('o status mudou: troca a bolinha da pessoa', async () => {
     await setup()
     await waitFor(() => expect(screen.getByLabelText('Online')).toBeOnTheScreen())
-    await act(async () => wsHandler({ type: 'presence:update', payload: { user_id: 'u1', status: 'dnd' } }))
+    await act(async () => usePresenceStore.getState().apply({ user_id: 'u1', status: 'dnd' }))
     expect(screen.getByLabelText('Não perturbe')).toBeOnTheScreen()
+  })
+
+  // Regressão: a lista vazia de antes da resposta parecia "não tenho conversas".
+  it('ainda carregando: diz que está carregando, sem o vazio', async () => {
+    list.mockReturnValue(new Promise(() => {}))
+    await setup()
+    expect(screen.getByLabelText('Carregando')).toBeOnTheScreen()
+    expect(screen.queryByText('Você ainda não tem conversas.')).toBeNull()
+  })
+
+  it('já carregadas ao entrar na conta: abrir as DMs não busca de novo', async () => {
+    useConversationsStore.setState({ status: 'ready', conversations: [dm('d1', person('u1', 'Paulo Kogos'), T1)] })
+    await setup()
+    expect(screen.getByRole('button', { name: 'Paulo Kogos' })).toBeOnTheScreen()
+    expect(list).not.toHaveBeenCalled()
   })
 
   it('o botão Amigos abre a tela de amigos', async () => {

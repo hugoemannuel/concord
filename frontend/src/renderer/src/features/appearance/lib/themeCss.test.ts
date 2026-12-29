@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { parseThemeCss, THEME_TOKENS } from '../../settings/lib/themes'
 import { PRESET_SEEDS } from './presetSeeds'
 import { customThemesCss } from './themeCss'
+import type { ThemeInput } from './themeInput'
 
 /** Só os blocos principais: os @media e as Configurações opacas trocam valores em casos especiais. */
 const mainBlocks = (css: string): string =>
@@ -77,7 +78,7 @@ describe('customThemesCss', () => {
     expect(css).toContain("@media (pointer: fine) { [data-theme='custom-deg'] { --spacing: 0.225rem; } }")
   })
 
-  it('imagem de fundo: véu por cima da imagem do servidor, desfoque e nada com menos transparência', () => {
+  it('imagem de fundo: véu por cima da imagem do servidor e desfoque', () => {
     const image = '/api/app-theme-images/0f8fad5b-d9cb-469f-a165-70867728950e'
     const out = customThemesCss(
       [{ key: 'custom-img', input: { ...PRESET_SEEDS['escuro'], image, imageDim: 50, imageBlur: 8 } }],
@@ -88,7 +89,25 @@ describe('customThemesCss', () => {
       `linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), url("https://s.exemplo${image}")`
     )
     expect(img['app-image-filter']).toBe('blur(8px)')
-    expect(out).toMatch(/prefers-reduced-transparency[^}]*--app-image: none;/)
+  })
+
+  // O Windows com "Efeitos de transparência" desligado pede menos transparência.
+  it('menos transparência: a imagem de fundo continua, só sem o vidro fosco', () => {
+    const image = '/api/server-profile-images/0f8fad5b-d9cb-469f-a165-70867728950e'
+    const reduced = (input: Partial<ThemeInput>): string =>
+      /@media \(prefers-reduced-transparency: reduce\) \{[^{]*\{([^}]*)\}/.exec(
+        customThemesCss([{ key: 'custom-img', input: { ...PRESET_SEEDS['escuro'], glass: 50, ...input } }])
+      )?.[1] ?? ''
+    expect(reduced({ image }).trim()).toBe('--panel-backdrop: none;')
+    // Sem imagem (ou com uma que não é do app), os painéis ficam opacos.
+    expect(reduced({})).toMatch(/--bg-primary: #[0-9a-f]{6};.*--app-image: none;/)
+    expect(reduced({ image: 'https://fora.exemplo/x.png' })).toContain('--app-image: none;')
+  })
+
+  it('com imagem, as Configurações continuam opacas', () => {
+    const image = '/api/server-profile-images/0f8fad5b-d9cb-469f-a165-70867728950e'
+    const out = customThemesCss([{ key: 'custom-img', input: { ...PRESET_SEEDS['escuro'], image } }])
+    expect(out).toMatch(/\.settings-shell \{ [^}]*--bg-primary: #[0-9a-f]{6};[^}]*--app-image: none;/)
   })
 
   it('sem imagem: sem desfoque da janela', () => {

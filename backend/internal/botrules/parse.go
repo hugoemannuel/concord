@@ -180,21 +180,30 @@ func readConditions(n richmessage.Node, trigger string) Conditions {
 	if n.Missing() || !n.Object() {
 		return c
 	}
-	only(n, "conditions", "channel_ids", "role_ids", "cooldown_seconds")
+	only(n, "conditions", "channel_ids", "role_ids", "managers_only", "cooldown_seconds")
 	c.ChannelIDs = readIDs(n.Get("channel_ids"), "um canal")
 	c.RoleIDs = readIDs(n.Get("role_ids"), "um cargo")
+	c.ManagersOnly = n.Get("managers_only").Boolean()
 	if slices.Contains(withoutPlace, trigger) {
-		if len(c.ChannelIDs) > 0 {
-			n.Get("channel_ids").Fail("não vale em %s, que não acontece num canal; onde o bot escreve vai em channel_id da ação", trigger)
-		}
-		if len(c.RoleIDs) > 0 {
-			n.Get("role_ids").Fail("não vale em %s, que não tem cargo para conferir", trigger)
-		}
+		c.rejectPlace(n, trigger)
 	}
 	if seconds := n.Get("cooldown_seconds").Integer(0, MaxCooldown); seconds != nil {
 		c.CooldownSeconds = *seconds
 	}
 	return c
+}
+
+// rejectPlace acusa o que só vale para quem usa a regra num canal.
+func (c Conditions) rejectPlace(n richmessage.Node, trigger string) {
+	if len(c.ChannelIDs) > 0 {
+		n.Get("channel_ids").Fail("não vale em %s, que não acontece num canal; onde o bot escreve vai em channel_id da ação", trigger)
+	}
+	if len(c.RoleIDs) > 0 {
+		n.Get("role_ids").Fail("não vale em %s, que não tem cargo para conferir", trigger)
+	}
+	if c.ManagersOnly {
+		n.Get("managers_only").Fail("não vale em %s, que ninguém usa", trigger)
+	}
 }
 
 func readIDs(n richmessage.Node, what string) []string {
