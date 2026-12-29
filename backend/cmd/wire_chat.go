@@ -12,6 +12,7 @@ import (
 	"gin-quickstart/backend/internal/channel"
 	"gin-quickstart/backend/internal/conversation"
 	"gin-quickstart/backend/internal/gifs"
+	"gin-quickstart/backend/internal/level"
 	"gin-quickstart/backend/internal/message"
 	"gin-quickstart/backend/internal/platform/media"
 	"gin-quickstart/backend/internal/push"
@@ -31,7 +32,8 @@ func (a *app) wireChat() {
 	uploads := mustStore(a.uploadsDir, "uploads dir")
 
 	messageRepository := message.MessageRepository(a.db)
-	messageEvents := a.trackTopics(push.WrapMessages(a.hub, a.pushTap))
+	a.chatXPTap = level.NewChatTap(a.ctx)
+	messageEvents := level.WrapMessages(a.trackTopics(push.WrapMessages(a.hub, a.pushTap)), a.chatXPTap)
 	a.messageService = message.MessageService(messageRepository, messageEvents, a.cachedChannels(), a.conversationRepository, uploads, a.permissionService)
 	a.messageService.SetAudit(a.audit)
 	a.messageService.SetRoleSource(a.permissionService)

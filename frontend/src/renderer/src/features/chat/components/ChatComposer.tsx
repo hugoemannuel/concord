@@ -22,6 +22,7 @@ import ScheduleButton from '../../agenda/components/ScheduleButton'
 import CommandGate from '../../botMessages/components/CommandGate'
 import CommandMenu from '../../botMessages/components/CommandMenu'
 import DisappearingBanner from '../../disappearing/components/DisappearingBanner'
+import ChatXpPulse from '../../levels/components/ChatXpPulse'
 import { useViewOnceDraft } from '../../viewOnce/hooks/useViewOnceDraft'
 import { useRoomDisappearing } from '../../disappearing/hooks/useDisappearing'
 import { viewOnceAllowedIn } from '../../viewOnce/lib/viewOnce'
@@ -143,6 +144,7 @@ function ChatComposer(p: ChatComposerProps): React.JSX.Element {
         <DisappearingBanner seconds={disappearing} />
         <CommandGate room={room} serverId={p.serverId} inputRef={inputRef}>
           <div className="relative">
+            <ChatXpPulse room={room} />
             <MediaPicker
               open={mediaPickerOpen}
               serverId={p.serverId}
