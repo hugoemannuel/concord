@@ -40,6 +40,27 @@ describe('cropGif', () => {
     ])
   })
 
+  it('GIF com repetição finita continua animado usando reset antes da segunda passada', async () => {
+    const frames = [frame(50, RED, RED, RED, RED), frame(80, BLUE, BLUE, BLUE, RED)]
+    let at = 0
+    const finite: FrameSource = {
+      count: frames.length,
+      pixels: () => frames[at].pixels,
+      durationMs: () => frames[at].delay,
+      // Como o SkAnimatedImage de um GIF que toca 1 vez: depois do último quadro, trava nele.
+      next: () => {
+        if (at < frames.length - 1) at++
+      },
+      reset: () => {
+        at = 0
+      }
+    }
+    const gif = decodeGif(await cropGif(finite, out))
+    expect(gif.frames.map((f) => f.delay)).toEqual([50, 80])
+    expect([...gif.frames[0].rgba.slice(0, 4)]).toEqual(RED)
+    expect([...gif.frames[1].rgba.slice(0, 4)]).toEqual(BLUE)
+  })
+
   it('recusa GIF com quadros demais ou sem quadros', async () => {
     const many = source(Array.from({ length: MAX_GIF_FRAMES + 1 }, () => frame(20, RED, RED, RED, RED)))
     await expect(cropGif(many, out)).rejects.toThrow('Esse GIF tem quadros demais (o máximo é 300).')
