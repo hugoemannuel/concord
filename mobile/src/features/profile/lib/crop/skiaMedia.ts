@@ -37,8 +37,13 @@ function rgba(image: SkImage, { width, height }: Size): Uint8Array {
 
 /** Os quadros do GIF, um de cada vez, já no pedaço escolhido. */
 export async function openGifFrames(uri: string, rect: SourceRect): Promise<FrameSource> {
-  const gif = Skia.AnimatedImage.MakeAnimatedImageFromEncoded(await Skia.Data.fromURI(uri))
-  if (!gif) throw new Error('Não foi possível ler os quadros desse GIF.')
+  const data = await Skia.Data.fromURI(uri)
+  const open = () => {
+    const image = Skia.AnimatedImage.MakeAnimatedImageFromEncoded(data)
+    if (!image) throw new Error('Não foi possível ler os quadros desse GIF.')
+    return image
+  }
+  let gif = open()
   return {
     count: gif.getFrameCount(),
     pixels: (size) => {
@@ -47,6 +52,10 @@ export async function openGifFrames(uri: string, rect: SourceRect): Promise<Fram
       return rgba(drawn(frame, rect, size), size)
     },
     durationMs: () => gif.currentFrameDuration(),
-    next: () => void gif.decodeNextFrame()
+    next: () => void gif.decodeNextFrame(),
+    // SkAnimatedImage no react-native-skia não expõe reset(): recria a partir do mesmo buffer em memória.
+    reset: () => {
+      gif = open()
+    }
   }
 }
