@@ -230,6 +230,31 @@ func (s *Service) List(ctx context.Context, serverID, viewerID string) ([]Castig
 	return s.active.ofServer(serverID, s.now()), nil
 }
 
+// ClearAll remove todos os castigos ativos de userID em todos os servidores
+// (usado pelo painel do time). Devolve true se algum castigo ativo foi removido.
+func (s *Service) ClearAll(ctx context.Context, userID string) (bool, error) {
+	serverIDs := s.active.serverIDsOf(userID)
+	if len(serverIDs) == 0 {
+		return false, nil
+	}
+	now := s.now()
+	var removed []string
+	for _, serverID := range serverIDs {
+		c, ok := s.active.get(serverID, userID)
+		wasActive := ok && c.active(now)
+		if err := s.remove(ctx, serverID, userID); err != nil {
+			return len(removed) > 0, err
+		}
+		if wasActive {
+			removed = append(removed, serverID)
+		}
+	}
+	for _, serverID := range removed {
+		s.changed(ctx, Castigo{ServerID: serverID, UserID: userID})
+	}
+	return len(removed) > 0, nil
+}
+
 // remove apaga o castigo do banco e da memória (sob s.mu).
 func (s *Service) remove(ctx context.Context, serverID, userID string) error {
 	s.mu.Lock()

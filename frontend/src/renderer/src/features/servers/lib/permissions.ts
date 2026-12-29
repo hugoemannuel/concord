@@ -53,7 +53,9 @@ export const Perm = {
   /** Usar emojis e figurinhas de outros servidores (ADR 0054). `1 << 31` daria negativo. */
   USE_EXTERNAL_EMOJIS: 2 ** 31,
   /** Trancar/destrancar a sala de voz e aceitar/recusar pedidos para entrar (ADR 0142). */
-  LOCK_VOICE_CHANNEL: 2 ** 32
+  LOCK_VOICE_CHANNEL: 2 ** 32,
+  /** Iniciar votação de castigo contra um membro na call (fora do @everyone). */
+  START_CASTIGO: 2 ** 33
 } as const
 
 export type PermName = keyof typeof Perm

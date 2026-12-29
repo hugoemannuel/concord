@@ -42,6 +42,7 @@ const target = {
   userId: 'ana',
   name: 'Ana',
   callId: 'c',
+  canStartVote: true,
   canMute: false,
   canDeafen: false,
   canDisconnect: false

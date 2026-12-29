@@ -35,7 +35,7 @@ export function useCastigoForm(target: CastigoTarget, onDone: () => void) {
     busy,
     showDirect: hasAnyPower(target),
     canDirect: canApplyDirect(effects, target),
-    canVote: Boolean(callId),
+    canVote: Boolean(callId && target.canStartVote),
     applyNow: () => run(async () => useCastigoStore.getState().upsert(await applyCastigo(target.serverId, input())), CASTIGO_COPY.applied(target.name), CASTIGO_COPY.failed),
     startVote: () => (callId ? run(async () => useCastigoStore.getState().setVote(await startCastigoVote(callId, input())), CASTIGO_COPY.voteStarted, CASTIGO_COPY.voteFailedToStart) : Promise.resolve())
   }

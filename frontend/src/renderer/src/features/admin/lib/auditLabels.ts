@@ -14,6 +14,7 @@ const ACTIONS: Record<string, string> = {
   'usuario.alterar_email': 'alterou o e-mail',
   'usuario.limpar_perfil': 'limpou itens do perfil',
   'usuario.limpar_digitando': 'limpou a frase do digitando',
+  'usuario.remover_castigo': 'removeu o castigo',
   'usuario.suspender': 'suspendeu',
   'usuario.reativar': 'reativou',
   'usuario.fundador_dar': 'deu o Fundador',

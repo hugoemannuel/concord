@@ -81,8 +81,11 @@ func TestHTTPVotacao(t *testing.T) {
 	w, router := httpWorld(t)
 	w.inCall("mod", "bia", "caio", "chefe")
 
-	if rec := do(router, "POST", "/api/calls/c1/castigo-votes", "bia", `{"user_id":"caio","effects":{"listen":true},"duration":60}`); rec.Code != http.StatusForbidden || code(t, rec) != "role_hierarchy" {
-		t.Errorf("mesmo cargo não abre votação: %d %s", rec.Code, rec.Body.String())
+	if rec := do(router, "POST", "/api/calls/c1/castigo-votes", "bia", `{"user_id":"caio","effects":{"listen":true},"duration":60}`); rec.Code != http.StatusForbidden || code(t, rec) != "missing_permission" {
+		t.Errorf("sem permissão não abre votação: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := do(router, "POST", "/api/calls/c1/castigo-votes", "mod", `{"user_id":"chefe","effects":{"listen":true},"duration":60}`); rec.Code != http.StatusForbidden || code(t, rec) != "role_hierarchy" {
+		t.Errorf("cargo acima não abre votação: %d %s", rec.Code, rec.Body.String())
 	}
 	rec := do(router, "POST", "/api/calls/c1/castigo-votes", "mod", `{"user_id":"caio","effects":{"listen":true},"duration":60}`)
 	if rec.Code != http.StatusCreated {

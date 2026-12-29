@@ -14,6 +14,7 @@ import (
 	"gin-quickstart/backend/internal/botgateway"
 	"gin-quickstart/backend/internal/botrules"
 	"gin-quickstart/backend/internal/call"
+	"gin-quickstart/backend/internal/castigo"
 	"gin-quickstart/backend/internal/channel"
 	"gin-quickstart/backend/internal/conversation"
 	"gin-quickstart/backend/internal/externalimage"
@@ -96,6 +97,7 @@ type app struct {
 	profileHandler *user.ProfileHandler
 
 	permissionService *permission.Service
+	castigoService    *castigo.Service
 	roleRepository    *role.Repository
 	roleService       *role.Service
 
