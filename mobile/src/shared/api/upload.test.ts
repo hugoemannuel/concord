@@ -1,6 +1,6 @@
 import { ApiError, refreshSession } from './client'
 import { bindSession } from './session'
-import { uploadFile } from './upload'
+import { uploadFile, uploadParts } from './upload'
 
 jest.mock('./client', () => ({ ...jest.requireActual('./client'), refreshSession: jest.fn() }))
 
@@ -69,6 +69,12 @@ describe('uploadFile', () => {
     expect(append.mock.calls.at(-1)?.[1]).toMatchObject({ type: 'application/octet-stream' })
   })
 
+  it('o quadro parado do GIF vai junto, em "static"', async () => {
+    const append = jest.spyOn(FormData.prototype, 'append')
+    await uploadFile('/x', { ...file, still: { uri: 'file:///q.webp', name: 'q.webp', mimeType: 'image/webp' } })
+    expect(append.mock.calls.at(-1)).toEqual(['static', { uri: 'file:///q.webp', name: 'q.webp', type: 'image/webp' }])
+  })
+
   it('erro do servidor: usa a mensagem do status ou a do corpo', async () => {
     FakeXhr.replies = [{ status: 413, body: '{"error":"muito grande"}' }]
     await expect(uploadFile('/x', file, {}, {}, { 413: 'A imagem pode ter até 10 MB.' })).rejects.toMatchObject({ status: 413, message: 'A imagem pode ter até 10 MB.' })
@@ -76,6 +82,17 @@ describe('uploadFile', () => {
     await expect(uploadFile('/x', file)).rejects.toMatchObject({ status: 500, message: 'quebrou' })
     FakeXhr.replies = [{ status: 500, body: 'oops' }]
     await expect(uploadFile('/x', file)).rejects.toMatchObject({ message: 'Upload failed' })
+  })
+
+  it('o código do erro do servidor chega a quem chamou (as mensagens por código dependem dele)', async () => {
+    FakeXhr.replies = [{ status: 400, body: '{"error":"x","code":"no_proof"}' }]
+    await expect(uploadFile('/x', file)).rejects.toMatchObject({ status: 400, code: 'no_proof' })
+  })
+
+  it('vários arquivos vão cada um no seu campo, depois dos dados', async () => {
+    const append = jest.spyOn(FormData.prototype, 'append')
+    await uploadParts('/x', [{ field: 'proof', file }, { field: 'proof', file: { ...file, name: 'b.png' } }], { data: '{}' })
+    expect(append.mock.calls.slice(-3).map(([name]) => name)).toEqual(['data', 'proof', 'proof'])
   })
 
   it('401: renova a sessão e tenta de novo com o token novo', async () => {

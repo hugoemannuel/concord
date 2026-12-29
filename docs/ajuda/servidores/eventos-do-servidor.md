@@ -4,7 +4,7 @@ Marque eventos com horário, repetição, jogo e lembretes; confirme presença p
 
 ## Onde abrir
 
-Clique no nome do servidor no topo da barra lateral e escolha **Eventos**. O painel abre em uma janela (modal) com a lista de eventos do servidor.
+Clique no nome do servidor no topo da barra lateral e escolha **Eventos**. O painel abre em uma janela (modal) com a lista de eventos do servidor. No celular, você também pode tocar no calendário no topo da lista de canais.
 
 Todos os membros veem a lista, abrem o detalhe de um evento e respondem **Vou** ou **Não vou**. Quem pode criar, editar e cancelar eventos é definido pelo dono em **Configurações do servidor → Eventos** (veja [Permissões de eventos](#permissoes-de-eventos)).
 

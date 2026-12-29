@@ -1,5 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { ApiError } from '../../../shared/api/client'
+import { onWsEvent } from '../../../shared/api/ws'
+import { useAuthStore } from '../../auth/store/authStore'
+import { useServersStore } from '../../servers/store/serversStore'
 import { countPurge, getPurgeProgress, getPurgeTargets, startPurge } from '../api/messagePurge'
 import { PurgeMessagesSheet } from './PurgeMessagesSheet'
 
@@ -78,5 +81,24 @@ describe('PurgeMessagesSheet', () => {
     await fireEvent.press(confirm())
     expect(await screen.findByText(/0 de 312/)).toBeTruthy()
     expect(startPurge).toHaveBeenCalledWith({ where: 'all', since: 'all' }, 'segredo')
+  })
+
+  it('ao começar, avisa o chat aberto do que saiu', async () => {
+    useAuthStore.setState({ user: { id: 'eu' } as never })
+    useServersStore.setState({ channelsByServer: { s1: [{ id: 'c1', server_id: 's1', name: 'geral', type: 'text', created_by: 'x', created_at: '', updated_at: '' }] } })
+    mocked(startPurge).mockResolvedValue(312)
+    const heard = jest.fn()
+    const off = onWsEvent(heard)
+    await render(<PurgeMessagesSheet onClose={jest.fn()} />)
+    await fireEvent.press(await screen.findByRole('button', { name: 'Um servidor' }))
+    await fireEvent.press(await screen.findByRole('button', { name: 'Salinha' }))
+    await fillAll()
+    await fireEvent.press(confirm())
+    await screen.findByText(/0 de 312/)
+    off()
+    expect(heard).toHaveBeenCalledWith({
+      type: 'local:messages:purged',
+      payload: { purge: expect.objectContaining({ me: 'eu', channelIds: ['c1'], scope: { where: 'server', targetId: 's1', since: 'all' } }) }
+    })
   })
 })

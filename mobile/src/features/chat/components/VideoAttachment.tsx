@@ -27,7 +27,7 @@ function InlineVideo({ src, label, onError }: { src: string; label: string; onEr
  */
 export function VideoAttachment({ attachment }: { attachment: Attachment }) {
   const [playing, setPlaying] = useState(false)
-  const { src, onError, failed } = useMediaSrc(attachment.id, playing)
+  const { src, onError, failed } = useMediaSrc(attachment.id, playing, attachment.url)
   const box = fitMedia(attachment.width, attachment.height, PHONE_MAX)
   if (playing && src && !failed) {
     return (

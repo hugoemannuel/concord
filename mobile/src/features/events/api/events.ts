@@ -80,8 +80,6 @@ export interface EventGoing {
   display_name: string
 }
 
-export const MAX_BANNER_BYTES = 10 * 1024 * 1024
-
 const base = (serverId: string): string => `/servers/${encodeURIComponent(serverId)}/events`
 
 export function fetchEvents(serverId: string): Promise<ServerEvent[]> {

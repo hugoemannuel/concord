@@ -1,6 +1,7 @@
 // Avisos enviados pelo time tech (ADR 0093): qual mostrar, para onde o botão
 // leva e o rascunho de quem escreve. Puro.
 
+import { appPathFromUrl } from '../../links/lib/appRouteLink'
 import { CHANGELOG_PATH, HUB_PATH, PROPOSALS_PATH, RANKING_PATH } from '../../improvements/lib/hub'
 import { SERVER_RANKING_PATH } from '../../ranking/lib/serverRanking'
 import type { Aviso, AvisoInput } from '../api/avisos'
@@ -50,10 +51,13 @@ function isHttpsUrl(raw: string): boolean {
 }
 
 /** O que o botão faz; null = sem botão (inclusive tela que esta versão do app não conhece). */
-export function resolveTarget(target: string): AvisoAction | null {
+/** `origins`: os endereços deste servidor; o link de uma tela nossa abre no app, não no navegador. */
+export function resolveTarget(target: string, origins: readonly (string | undefined)[] = []): AvisoAction | null {
   const screen = SCREENS.find((s) => s.target === target)
   if (screen) return screen.action
-  return isHttpsUrl(target) ? { kind: 'url', url: target } : null
+  if (!isHttpsUrl(target)) return null
+  const path = appPathFromUrl(target, origins)
+  return path ? { kind: 'route', path } : { kind: 'url', url: target }
 }
 
 export type AvisoTarget =

@@ -1,11 +1,13 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { useToastStore } from '../../../shared/store/toastStore'
-import { createServer, joinServerByCode, listServers } from '../api/servers'
+import { pickProfileImage } from '../../profile/lib/pickProfileImage'
+import { createServer, joinServerByCode, listServers, uploadServerIcon } from '../api/servers'
 import { useServersStore } from '../store/serversStore'
 import { CreateServerSheet } from './CreateServerSheet'
 
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
-jest.mock('../api/servers', () => ({ createServer: jest.fn(), joinServerByCode: jest.fn(), listServers: jest.fn() }))
+jest.mock('../../profile/lib/pickProfileImage', () => ({ pickProfileImage: jest.fn() }))
+jest.mock('../api/servers', () => ({ uploadServerIcon: jest.fn(), createServer: jest.fn(), joinServerByCode: jest.fn(), listServers: jest.fn() }))
 
 beforeEach(() => {
   jest.clearAllMocks()
@@ -27,6 +29,23 @@ describe('CreateServerSheet', () => {
     expect(onClose).toHaveBeenCalled()
     expect(useServersStore.getState().servers[0].id).toBe('s9')
     expect(useToastStore.getState().current?.text).toBe('Servidor "Brothers" criado com sucesso!')
+  })
+
+  it('com ícone: mostra o escolhido, deixa tirar e envia depois de criar', async () => {
+    const file = { uri: 'file:///a.png', name: 'a.png', mimeType: 'image/png' }
+    jest.mocked(pickProfileImage).mockResolvedValue({ file })
+    jest.mocked(createServer).mockResolvedValue({ id: 's9', name: 'Brothers', owner_id: 'eu' })
+    jest.mocked(uploadServerIcon).mockResolvedValue({ id: 's9', name: 'Brothers', owner_id: 'eu', icon_url: '/icons/a.png' })
+    await render(<CreateServerSheet onClose={jest.fn()} onDone={jest.fn()} />)
+    await fireEvent.changeText(screen.getByLabelText('Nome do servidor'), 'Brothers')
+    await fireEvent.press(screen.getByRole('button', { name: 'Alterar ícone' }))
+    await fireEvent.press(await screen.findByRole('button', { name: 'Remover ícone' }))
+    expect(screen.queryByRole('button', { name: 'Remover ícone' })).toBeNull()
+    await fireEvent.press(screen.getByRole('button', { name: 'Alterar ícone' }))
+    await screen.findByRole('button', { name: 'Remover ícone' })
+    await fireEvent.press(screen.getByRole('button', { name: 'Criar servidor' }))
+    await waitFor(() => expect(uploadServerIcon).toHaveBeenCalledWith('s9', file))
+    await waitFor(() => expect(useServersStore.getState().servers[0].icon_url).toBe('/icons/a.png'))
   })
 
   it('entrar com o link colado: entra, recarrega a lista e abre', async () => {

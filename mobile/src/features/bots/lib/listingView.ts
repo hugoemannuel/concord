@@ -1,7 +1,7 @@
-// Cópia adaptada do desktop (frontend/src/renderer/src/features/bots/lib/listingView.ts), sem o pedido de vitrine.
+// Cópia adaptada do desktop (frontend/src/renderer/src/features/bots/lib/listingView.ts).
 import type { Bot, BotListing, PublicBot } from '../api/bots'
 
-// O estado do bot em palavras (etiqueta da lista).
+// O estado do bot em palavras (etiqueta da lista e bloco da vitrine).
 
 export interface BotStatus {
   label: string
@@ -17,6 +17,13 @@ const BY_LISTING: Partial<Record<BotListing, BotStatus>> = {
 export function botStatus(bot: Bot): BotStatus {
   if (bot.suspended) return { label: 'Parado', tone: 'danger' }
   return BY_LISTING[bot.listing] ?? { label: bot.visibility === 'public' ? 'Público' : 'Privado', tone: 'neutral' }
+}
+
+/** O que falta para pedir a vitrine; null = pode pedir. */
+export function listingBlock(bot: Bot): string | null {
+  if (bot.visibility !== 'public') return 'Deixe o bot público para poder pedir.'
+  if (!bot.description.trim()) return 'Escreva uma descrição na aba Perfil para poder pedir.'
+  return null
 }
 
 export function serverCountText(count: number): string {

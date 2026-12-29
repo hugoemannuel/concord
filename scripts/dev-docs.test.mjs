@@ -14,7 +14,8 @@ import { forAi, search, snippet } from '../site/dev/dev.js'
 
 const DEV = path.join(ROOT, 'site/dev')
 const read = (file) => readFileSync(path.join(DEV, file), 'utf8')
-const full = read('llms-full.txt')
+// Sem o CR do checkout no Windows: ele não vai para o site e estouraria a conta de letras.
+const full = read('llms-full.txt').replaceAll('\r\n', '\n')
 
 test('site/dev está em dia com docs/dev e com o código', { skip: !existsSync(path.join(ROOT, 'frontend/node_modules/esbuild')) && 'rode yarn em frontend/' }, async () => {
   assert.deepEqual((await stale()).map(([file]) => file), [], 'rode node scripts/dev-docs.mjs')

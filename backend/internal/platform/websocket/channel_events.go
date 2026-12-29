@@ -37,8 +37,26 @@ func (h *Hub) BroadcastToServerListing(serverID, channelID string, event []byte)
 	})
 }
 
+// ChannelViewers: quem vê o canal na lista neste momento (nil = não deu para saber).
+func (h *Hub) ChannelViewers(serverID, channelID string) func(userID string) bool {
+	snap := h.snapshot(serverID)
+	if snap == nil {
+		return nil
+	}
+	seen := map[string]bool{}
+	for userID := range snap.MemberRoles {
+		seen[userID] = snap.CanList(channelID, userID)
+	}
+	return func(userID string) bool { return seen[userID] }
+}
+
 func (h *Hub) PublishChannelDelete(event channel.DeleteEvent) {
-	h.BroadcastToRoom("server:"+event.ServerID, wsevent.Marshal("channel:delete", event))
+	room, payload := "server:"+event.ServerID, wsevent.Marshal("channel:delete", event)
+	if event.Viewers == nil {
+		h.BroadcastToRoom(room, payload)
+		return
+	}
+	h.BroadcastToRoomFiltered(room, payload, event.Viewers)
 }
 
 // PublishChannelReorder manda a cada um só os ids que ele vê: a ordem dos canais não

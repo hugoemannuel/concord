@@ -1,9 +1,9 @@
 import { ApiError } from '../../../shared/api/client'
-import { MAX_SUGGESTION_LENGTH, normalizeSuggestion, suggestionErrorText, suggestionWhen } from './gameSuggestion'
+import { MAX_SUGGESTION_LENGTH, normalizeSuggestion, suggestionDate, suggestionErrorText } from './gameSuggestion'
 
 describe('normalizeSuggestion', () => {
-  it('apara os espaços', () => {
-    expect(normalizeSuggestion('  Valheim  ')).toBe('Valheim')
+  it('apara e junta os espaços', () => {
+    expect(normalizeSuggestion('  Project   Zomboid \n')).toBe('Project Zomboid')
   })
   it('vazio ou só espaços não envia', () => {
     expect(normalizeSuggestion('')).toBeNull()
@@ -26,10 +26,8 @@ describe('suggestionErrorText', () => {
   })
 })
 
-describe('suggestionWhen', () => {
-  it('data e hora curtas em pt-BR', () => {
-    const iso = '2026-12-10T15:04:00Z'
-    const expected = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso))
-    expect(suggestionWhen(iso)).toBe(expected)
+describe('suggestionDate', () => {
+  it('dia, mês e hora, no formato do Brasil', () => {
+    expect(suggestionDate('2026-12-11T13:05:00Z')).toMatch(/^\d{2}\/12(\/2026)?,? \d{2}:05$/)
   })
 })

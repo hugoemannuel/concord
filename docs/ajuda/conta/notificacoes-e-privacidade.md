@@ -16,6 +16,9 @@ Acesse **Configurações do aplicativo** → **Notificações** para escolher co
   - Clique em **Permitir notificações** para autorizar os avisos do navegador.
   - **Mostrar no título da aba:** exibe o contador de mensagens não lidas na aba, por exemplo `(3) Salinha`.
   - **Notificações do navegador** e **Som de notificação** funcionam da mesma forma que no desktop.
+- **No celular:**
+  - **Receber avisos neste aparelho:** avisa sobre mensagens, menções e chamadas, com o app aberto ou fechado.
+  - Se o Android estiver bloqueando os avisos, a tela mostra um alerta. Toque em **Abrir ajustes do Android** para liberar.
 
 ### Sons personalizados
 
@@ -23,6 +26,8 @@ Na área **Sons**, você personaliza os áudios que o app toca para você (ningu
 
 - Escolha um **pacote de sons** pronto e ajuste o **volume**.
 - Em **Ajustar por evento**, você pode trocar o som de um evento específico, deixá-lo sem som ou enviar um áudio próprio nos formatos `MP3`, `OGG`, `WAV` ou `M4A` (até 1 MB e 5 segundos).
+
+No celular, mensagens e chamadas recebidas usam o som de aviso do próprio Android. Os outros sons do app seguem o que você escolher aqui.
 
 Logo abaixo, você também encontra a lista de canais e servidores silenciados para gerenciar suas exceções em um só lugar.
 
@@ -45,7 +50,7 @@ Escolha uma das quatro opções:
 
 ### Mensagens diretas
 
-A opção **Permitir DMs de membros de servidores** define se pessoas que não são suas amigas, mas dividem um servidor com você, podem iniciar uma mensagem direta. O servidor oficial da Salinha não conta: por ele, só dá para pedir amizade. Seus amigos sempre podem te enviar mensagens.
+A opção **Permitir DMs de membros de servidores** define se pessoas que não são suas amigas, mas dividem um servidor com você, podem iniciar uma mensagem direta. O servidor oficial da Salinha não conta: por ele, só dá para pedir amizade, e a única conta que recebe mensagem de todo mundo é a do admin, dono dele. Seus amigos sempre podem te enviar mensagens.
 
 ### Ranks, canais 18+ e histórico
 
@@ -69,5 +74,7 @@ No aplicativo desktop, acesse **Configurações de usuário** → **Atividade** 
 - **Quando a Salinha reconhecer um jogo ou app novo:** escolha entre **Mostrar na hora** ou **Deixar escondido até eu ligar**.
 
 > **Privacidade:** somente jogos e aplicativos conhecidos são detectados, e tudo o que você esconde nessa tela nem sai do seu computador.
+
+Quem reconhece jogos, apps e músicas é o app do computador. No celular, a seção **Atividade** mostra apenas como os outros veem você.
 
 Para pedir músicas na chamada e usar o player da Salinha, veja [Música na call com o Maestro](/ajuda/diversao/musica-na-call/).

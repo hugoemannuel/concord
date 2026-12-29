@@ -1,15 +1,20 @@
 import { useState } from 'react'
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
+import { usePullToRefresh } from '../../../shared/hooks/usePullToRefresh'
+import { showToast } from '../../../shared/store/toastStore'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { Button } from '../../../shared/ui/Button'
 import { IconButton } from '../../../shared/ui/IconButton'
+import { LoadFailed } from '../../../shared/ui/LoadFailed'
 import { useServersStore } from '../../servers/store/serversStore'
 import type { MatchTab, MatchView } from '../api/salinhas'
 import { useMatchActions } from '../hooks/useMatchActions'
 import { useSalinhasList } from '../hooks/useSalinhasList'
 import { useViewer } from '../hooks/useViewer'
+import { useSalinhasStore } from '../store/salinhasStore'
 import { MatchCard } from './MatchCard'
-import { usePublishMatchStore } from '../store/publishMatchStore'
+import { PUBLISHED_TEXT } from './PublishMatchHost'
+import { PublishSheet } from './PublishSheet'
 
 const TABS: { id: MatchTab; label: string }[] = [
   { id: 'vagas', label: 'Vagas' },
@@ -38,18 +43,32 @@ function Tabs({ tab, onChange }: { tab: MatchTab; onChange: (tab: MatchTab) => v
   )
 }
 
-function emptyText(failed: boolean, list: MatchView[] | null, tab: MatchTab): string {
-  if (failed) return 'Não deu para carregar as partidas.'
-  return list ? EMPTY[tab] : 'Carregando…'
+/** O texto do topo e, se a carga falhou, o aviso; a lista que já tinha chegado continua embaixo. */
+function Intro({ failed, onRetry }: { failed: boolean; onRetry: () => void }) {
+  return (
+    <View style={styles.introBox}>
+      <Text style={styles.intro}>Complete o time com gente de outros servidores ou desafie uma salinha inteira.</Text>
+      {failed ? <LoadFailed text="Não deu para carregar as partidas." onRetry={onRetry} /> : null}
+    </View>
+  )
 }
 
 /** Painel do Salinhas em Jogo (canvas, tela 5: celular). */
 export function SalinhasScreen({ onBack, onOpenMatch }: { onBack: () => void; onOpenMatch: (id: string) => void }) {
   const [tab, setTab] = useState<MatchTab>('vagas')
-  const { list, failed } = useSalinhasList(tab)
+  const [publishing, setPublishing] = useState(false)
+  const { list, failed, refresh } = useSalinhasList(tab)
+  const refreshControl = usePullToRefresh(refresh)
   const viewer = useViewer()
   const actions = useMatchActions()
   const servers = useServersStore((s) => s.servers)
+  // A partida nova aparece na aba dela.
+  const published = (match: MatchView): void => {
+    setPublishing(false)
+    setTab(match.kind)
+    void useSalinhasStore.getState().load(match.kind).catch(() => {})
+    showToast(PUBLISHED_TEXT)
+  }
   return (
     <View style={styles.screen}>
       <View style={styles.header}>
@@ -60,18 +79,20 @@ export function SalinhasScreen({ onBack, onOpenMatch }: { onBack: () => void; on
       </View>
       <Tabs tab={tab} onChange={setTab} />
       <FlatList
-        data={failed ? [] : (list ?? [])}
+        data={list ?? []}
         keyExtractor={(m) => m.id}
         contentContainerStyle={styles.list}
-        ListHeaderComponent={<Text style={styles.intro}>Complete o time com gente de outros servidores ou desafie uma salinha inteira.</Text>}
-        ListEmptyComponent={<Text style={styles.empty}>{emptyText(failed, list, tab)}</Text>}
+        refreshControl={refreshControl}
+        ListHeaderComponent={<Intro failed={failed} onRetry={() => void refresh()} />}
+        ListEmptyComponent={failed ? undefined : <Text style={styles.empty}>{list ? EMPTY[tab] : 'Carregando…'}</Text>}
         renderItem={({ item }) => <MatchCard match={item} viewer={viewer} actions={actions} onOpen={() => onOpenMatch(item.id)} />}
       />
       {servers.length > 0 ? (
         <View style={styles.footer}>
-          <Button title="Publicar partida" variant="contrast" onPress={() => usePublishMatchStore.getState().open()} />
+          <Button title="Publicar partida" variant="contrast" onPress={() => setPublishing(true)} />
         </View>
       ) : null}
+      {publishing ? <PublishSheet servers={servers} onClose={() => setPublishing(false)} onPublished={published} /> : null}
     </View>
   )
 }
@@ -86,6 +107,7 @@ const styles = StyleSheet.create({
   tabText: { color: colors.textMuted, fontSize: fontSize.sm, fontWeight: '600' },
   tabTextOn: { color: colors.textStrong },
   list: { gap: spacing.md, padding: spacing.lg },
+  introBox: { gap: spacing.md },
   intro: { color: colors.textMuted, fontSize: fontSize.sm },
   empty: { padding: spacing.xl, textAlign: 'center', color: colors.textMuted, fontSize: fontSize.sm },
   footer: { padding: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderSubtle }

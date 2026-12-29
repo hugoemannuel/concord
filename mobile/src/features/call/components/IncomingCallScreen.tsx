@@ -1,10 +1,9 @@
 import { StyleSheet, Text, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { Button } from '../../../shared/ui/Button'
-import { useFriendNickname } from '../../personalNotes/store/friendNicknameStore'
-import { useIncomingCallStore } from '../store/incomingCallStore'
+import { StyledName } from '../../profile/components/name/StyledName'
+import { useIncomingCaller } from '../hooks/useIncomingCaller'
 
 interface IncomingCallScreenProps {
   onAccept: () => void
@@ -13,20 +12,15 @@ interface IncomingCallScreenProps {
 
 /** Chamada tocando: a pessoa (ou o grupo e quem ligou) e os botões de atender e recusar. */
 export function IncomingCallScreen({ onAccept, onDecline }: IncomingCallScreenProps) {
-  const call = useIncomingCallStore((s) => s.call)
-  const nickname = useFriendNickname(call?.initiator.id)
-  if (!call) return null
-  const { initiator, group } = call
-  const caller = nickname || initiator.display_name
-  const name = group?.name ?? caller
+  const caller = useIncomingCaller()
+  if (!caller) return null
+  const { name, nameLook, picture, decorationUrl, hint } = caller
   return (
-    <SafeAreaView style={styles.screen}>
+    <View style={styles.screen}>
       <View style={styles.who}>
-        <Avatar name={name} uri={group ? group.iconUrl : initiator.avatar_url} size={112} animated decorationUrl={group ? undefined : initiator.avatar_decoration_url} />
-        <Text style={styles.name} numberOfLines={2}>
-          {name}
-        </Text>
-        <Text style={styles.hint}>{group ? `${caller} está ligando para o grupo` : 'Está te ligando'}</Text>
+        <Avatar name={name} uri={picture} size={112} animated decorationUrl={decorationUrl} />
+        <StyledName name={name} {...nameLook} numberOfLines={2} style={styles.name} />
+        <Text style={styles.hint}>{hint}</Text>
       </View>
       <View style={styles.actions}>
         <View style={styles.action}>
@@ -36,7 +30,7 @@ export function IncomingCallScreen({ onAccept, onDecline }: IncomingCallScreenPr
           <Button title="Atender" onPress={onAccept} />
         </View>
       </View>
-    </SafeAreaView>
+    </View>
   )
 }
 

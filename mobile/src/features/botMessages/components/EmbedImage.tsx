@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Image, Pressable, StyleSheet, type ImageStyle, type StyleProp } from 'react-native'
 import { colors, radius } from '../../../shared/theme/tokens'
 import { MediaLightbox } from '../../chat/components/MediaLightbox'
+import { remoteImage } from '../../chat/lib/chatFiles'
 import type { EmbedImageView } from '../lib/embedView'
 
 const MAX_HEIGHT = 300
@@ -43,7 +44,7 @@ export function EmbedImage({ image, label, thumbnail = false }: EmbedImageProps)
           style={shape}
         />
       </Pressable>
-      {open ? <MediaLightbox src={image.src} label={label} width={size?.width} height={size?.height} onClose={() => setOpen(false)} /> : null}
+      {open ? <MediaLightbox images={[{ file: remoteImage(image.src, label), width: size?.width, height: size?.height }]} onClose={() => setOpen(false)} /> : null}
     </>
   )
 }

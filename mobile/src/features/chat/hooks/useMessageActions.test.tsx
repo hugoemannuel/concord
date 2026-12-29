@@ -4,6 +4,7 @@ import { ApiError } from '../../../shared/api/client'
 import { useToastStore } from '../../../shared/store/toastStore'
 import { addReaction, deleteMessage, editMessage, pinMessage, removeReaction } from '../api/messageActions'
 import type { Message } from '../api/messages'
+import { replyDrafts } from '../store/drafts'
 import { useSuperBurstStore } from '../store/superBurstStore'
 import { useMessageActions } from './useMessageActions'
 
@@ -37,6 +38,7 @@ async function setup(room = { kind: 'channel' as const, id: 'c1' }) {
 
 beforeEach(() => {
   jest.clearAllMocks()
+  replyDrafts.store.getState().clear()
   useToastStore.setState({ current: null })
 })
 
@@ -118,27 +120,49 @@ describe('useMessageActions', () => {
     jest.mocked(editMessage).mockResolvedValue(msg({ content: 'oi editado', edited_at: '2026-12-01T10:05:00Z' }))
     const { hook, current } = await setup()
     await act(async () => hook.result.current.runAction(msg(), 'edit'))
-    let outcome = ''
+    let failure: string | null = 'nada'
     await act(async () => {
-      outcome = await hook.result.current.submitEdit('  oi editado ')
+      failure = await hook.result.current.submitEdit('  oi editado ')
     })
-    expect(outcome).toBe('ok')
+    expect(failure).toBeNull()
     expect(editMessage).toHaveBeenCalledWith({ kind: 'channel', id: 'c1' }, 'm1', 'oi editado')
     expect(current().edited_at).toBe('2026-12-01T10:05:00Z')
     expect(hook.result.current.editing).toBeNull()
   })
 
-  it('edição vazia não salva; falha mantém o modo de edição', async () => {
-    jest.mocked(editMessage).mockRejectedValue(new Error('x'))
+  it('edição vazia não salva; falha diz o motivo e mantém o modo de edição', async () => {
+    jest.mocked(editMessage).mockRejectedValue(new ApiError(404, 'x'))
     const { hook } = await setup()
     await act(async () => hook.result.current.runAction(msg(), 'edit'))
-    expect(await hook.result.current.submitEdit('   ')).toBe('empty')
-    let outcome = ''
+    expect(await hook.result.current.submitEdit('   ')).toBe('A mensagem não pode ficar vazia.')
+    let failure: string | null = null
     await act(async () => {
-      outcome = await hook.result.current.submitEdit('outro texto')
+      failure = await hook.result.current.submitEdit('outro texto')
     })
-    expect(outcome).toBe('failed')
+    expect(failure).toBe('Essa mensagem não existe mais.')
     expect(hook.result.current.editing?.id).toBe('m1')
+  })
+
+  it('mensagem com foto: dá para apagar a legenda', async () => {
+    jest.mocked(editMessage).mockResolvedValue(msg({ content: '' }))
+    const { hook } = await setup()
+    const photo = msg({ attachments: [{ id: 'a1', kind: 'image', content_type: 'image/png', filename: 'a.png', size_bytes: 1 }] })
+    await act(async () => hook.result.current.runAction(photo, 'edit'))
+    await act(async () => void (await hook.result.current.submitEdit('')))
+    expect(editMessage).toHaveBeenCalledWith({ kind: 'channel', id: 'c1' }, 'm1', '')
+    expect(hook.result.current.editing).toBeNull()
+  })
+
+  it('a resposta em andamento é da sala: sair e voltar não perde; apagar a mensagem respondida cancela', async () => {
+    jest.mocked(deleteMessage).mockResolvedValue(undefined)
+    const { hook } = await setup()
+    await act(async () => hook.result.current.runAction(msg(), 'reply'))
+    await hook.unmount()
+    const { hook: again } = await setup()
+    expect(again.result.current.replyTo?.id).toBe('m1')
+    await act(async () => again.result.current.runAction(msg(), 'delete'))
+    await act(async () => again.result.current.confirmDelete())
+    expect(again.result.current.replyTo).toBeNull()
   })
 
   it('excluir pede confirmação e tira da lista depois do servidor', async () => {

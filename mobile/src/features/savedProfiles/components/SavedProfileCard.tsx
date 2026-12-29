@@ -3,6 +3,7 @@ import { mediaSrc } from '../../../shared/lib/mediaUrl'
 import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { IconButton } from '../../../shared/ui/IconButton'
+import { StyledName } from '../../profile/components/name/StyledName'
 import type { SavedProfile } from '../lib/savedProfiles'
 
 interface SavedProfileCardProps {
@@ -28,9 +29,7 @@ export function SavedProfileCard({ item, current, busy, onApply, onRename, onUpd
           <Text numberOfLines={1} style={styles.name}>
             {item.name}
           </Text>
-          <Text numberOfLines={1} style={styles.shown}>
-            {item.fields.display_name}
-          </Text>
+          <StyledName name={item.fields.display_name} nameStyle={item.fields.name_style} style={styles.shown} />
         </View>
         {current ? <Text style={styles.chip}>Em uso</Text> : null}
       </Pressable>

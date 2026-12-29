@@ -6,6 +6,7 @@ import {
   destinationsForTarget,
   isSensitiveCategory,
   REPORT_MAX_DETAILS,
+  reportBadge,
   reportErrorMessage,
   reportTitle,
   type ReportModalTarget,
@@ -75,5 +76,12 @@ describe('reportMeta', () => {
     expect(reportErrorMessage(new ApiError(429, 'slow'))).toContain('Muitas denúncias')
     expect(reportErrorMessage(new ApiError(400, 'x', 'own_server'))).toBe('Você não pode denunciar o seu próprio servidor.')
     expect(reportErrorMessage(new Error('network'))).toBe('Não foi possível enviar a denúncia.')
+  })
+
+  it('selo: a punição valendo vem antes do aviso em andamento, que vem antes do status', () => {
+    expect(reportBadge({ status: 'open' })).toEqual({ label: 'Em aberto', tone: 'warning' })
+    expect(reportBadge({ status: 'open', notice_state: 'replied' }).label).toBe('Explicação recebida')
+    expect(reportBadge({ status: 'resolved', notice_state: 'waiting' }).label).toBe('Resolvida')
+    expect(reportBadge({ status: 'resolved', notice_state: 'waiting', punishment: 'banimento' }).label).toBe('Conta banida')
   })
 })

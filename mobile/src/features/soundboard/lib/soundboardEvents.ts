@@ -28,6 +28,12 @@ function playClip(soundId: string, volume: number, onEnded: () => void, maxMs: n
     .catch(onEnded)
 }
 
+/** Toca só para mim, na mesma altura da mesa; um por vez. */
+export function previewSound({ id, duration_ms }: { id: string; duration_ms: number }): void {
+  clipPlayer.stopAll()
+  playClip(id, board().volume, () => {}, duration_ms + STUCK_SLACK_MS)
+}
+
 /** Alguém tocou um som na minha chamada: selo no quadro dela e, se eu estiver ouvindo, o áudio. */
 function onPlayed({ call_id, sound, user }: PlayedPayload): void {
   const session = useCallSessionStore.getState()

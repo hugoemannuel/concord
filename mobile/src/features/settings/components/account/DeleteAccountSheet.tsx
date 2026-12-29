@@ -1,16 +1,21 @@
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
+import { openWeb } from '../../../../shared/lib/openWeb'
 import { colors, fontSize, radius, spacing } from '../../../../shared/theme/tokens'
 import { Button } from '../../../../shared/ui/Button'
 import { Input } from '../../../../shared/ui/Input'
 import { ModalSheet } from '../../../../shared/ui/ModalSheet'
 import { SwitchRow } from '../../../../shared/ui/SwitchRow'
+import { TextLink } from '../../../../shared/ui/TextLink'
 import { deleteAccount } from '../../../auth/api/account'
-import { submitAccountDeletion, type DeletionFailure } from '../../../auth/lib/accountDeletion'
+import { submitAccountDeletion, withoutServer, type DeletionFailure, type OwnedServer } from '../../../auth/lib/accountDeletion'
+import { useAuthStore } from '../../../auth/store/authStore'
+import { ACCOUNT_DELETION_URL } from '../../../legal/lib/legalLinks'
 import { leaveDevice } from '../../lib/leaveDevice'
+import { NewOwnerSheet } from './NewOwnerSheet'
 
-/** O que deu errado: a mensagem ou os servidores que impedem. */
-function DeletionError({ failure }: { failure: DeletionFailure }) {
+/** O que deu errado: a mensagem ou os servidores que impedem, cada um com o atalho de passar para outra pessoa. */
+function DeletionError({ failure, onTransfer }: { failure: DeletionFailure; onTransfer: (server: OwnedServer) => void }) {
   if (failure.kind === 'message') {
     return (
       <Text accessibilityRole="alert" style={styles.error}>
@@ -21,13 +26,15 @@ function DeletionError({ failure }: { failure: DeletionFailure }) {
   return (
     <View accessibilityRole="alert" style={styles.servers}>
       <Text style={styles.text}>
-        Você é dono de servidores que têm outros membros. Transfira a posse (pelo app no computador ou no navegador)
-        ou apague cada um antes de excluir a conta:
+        Você é dono de servidores que têm outros membros. Transfira a posse ou apague cada um antes de excluir a conta:
       </Text>
       {failure.servers.map((s) => (
-        <Text key={s.id} style={styles.text}>
-          {`• ${s.name}`}
-        </Text>
+        <View key={s.id} style={styles.server}>
+          <Text style={styles.serverName} numberOfLines={2}>
+            {s.name}
+          </Text>
+          <Button title="Transferir posse" label={`Transferir posse de ${s.name}`} variant="secondary" onPress={() => onTransfer(s)} />
+        </View>
       ))}
     </View>
   )
@@ -39,6 +46,7 @@ export function DeleteAccountSheet({ onClose }: { onClose: () => void }) {
   const [confirmed, setConfirmed] = useState(false)
   const [failure, setFailure] = useState<DeletionFailure | null>(null)
   const [busy, setBusy] = useState(false)
+  const [transferring, setTransferring] = useState<OwnedServer | null>(null)
 
   async function submit(): Promise<void> {
     setBusy(true)
@@ -49,6 +57,12 @@ export function DeleteAccountSheet({ onClose }: { onClose: () => void }) {
       return
     }
     await leaveDevice()
+    useAuthStore.setState({ notice: 'Conta excluída.' })
+  }
+
+  function transferred(server: OwnedServer): void {
+    setTransferring(null)
+    setFailure((f) => withoutServer(f, server.id))
   }
 
   return (
@@ -61,13 +75,15 @@ export function DeleteAccountSheet({ onClose }: { onClose: () => void }) {
         As mensagens que você mandou em servidores e grupos ficam, como de “Usuário removido”. Se quiser que elas sumam,
         apague-as antes.
       </Text>
+      <TextLink title="Ver tudo o que acontece" onPress={() => openWeb(ACCOUNT_DELETION_URL)} />
       <Input label="Senha atual" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" />
       <SwitchRow title="Entendo que a exclusão é definitiva." value={confirmed} onChange={setConfirmed} />
-      {failure ? <DeletionError failure={failure} /> : null}
+      {failure ? <DeletionError failure={failure} onTransfer={setTransferring} /> : null}
       <View style={styles.actions}>
         <Button title="Cancelar" variant="secondary" onPress={onClose} disabled={busy} />
         <Button title="Excluir conta" variant="danger" onPress={() => void submit()} loading={busy} />
       </View>
+      {transferring ? <NewOwnerSheet server={transferring} onClose={() => setTransferring(null)} onDone={() => transferred(transferring)} /> : null}
     </ModalSheet>
   )
 }
@@ -75,6 +91,8 @@ export function DeleteAccountSheet({ onClose }: { onClose: () => void }) {
 const styles = StyleSheet.create({
   text: { color: colors.textNormal, fontSize: fontSize.sm },
   error: { color: colors.textDanger, fontSize: fontSize.sm },
-  servers: { gap: spacing.xs, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.bgInput },
+  servers: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.bgInput },
+  server: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  serverName: { flex: 1, color: colors.textStrong, fontSize: fontSize.sm, fontWeight: '600' },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm }
 })

@@ -10,10 +10,10 @@ Você pode usar a Salinha no computador, no celular ou direto pelo navegador, ma
 |---|---|
 | **Windows** | Baixe o instalador em `salinha.bhrx.com.br`. O app se atualiza sozinho. |
 | **Linux** | Baixe o `AppImage` x64 ou use o comando de instalação rápida no site. |
-| **Android** | Baixe o APK oficial no site (Android 8 ou mais novo). |
+| **Android** | Baixe o APK oficial no site (Android 8 ou mais novo). O app avisa quando sai uma versão nova. |
 | **Navegador** | Acesse `app-salinha.bhrx.com.br` sem precisar instalar nada. |
 
-> Se você pretende compartilhar tela com áudio de janela ou usar atalhos globais de microfone, prefira o aplicativo de desktop no Windows ou Linux.
+> O app Android faz quase tudo o que o app do computador faz. Alguns recursos continuam só no computador, como o overlay nos jogos e os atalhos que funcionam com o app em segundo plano. Veja a lista em [Aplicativo no desktop](/ajuda/conta/aplicativo-desktop/).
 
 ## Criar conta e entrar
 
@@ -38,6 +38,15 @@ A tela principal da Salinha é dividida em quatro áreas:
 
 ![Visão geral da interface da Salinha com servidores, canais, chat e membros](/ajuda/imagens/interface-geral.webp)
 
+### No celular
+
+- **Barra da esquerda**: de cima para baixo, ficam as mensagens diretas, o diamante **Melhorias**, os seus servidores e pastas e o botão **`+`**. Segure o dedo num servidor e arraste para mudar a ordem, ou use **Mover para…** nas opções dele para criar e organizar pastas. A ordem e as pastas são as mesmas no computador.
+- **Painel de baixo**: toque na sua foto para abrir o seu perfil. Ao lado ficam o microfone, o fone e a engrenagem das **Configurações**.
+- **Nome do servidor**: toque nele, no topo da lista de canais, para abrir o menu do servidor.
+- **Segurar o dedo**: num servidor, canal, categoria, conversa ou mensagem, abre as opções daquele item.
+
+As **Configurações** são uma lista com busca, e cada item abre a sua própria tela.
+
 ## Entrar ou criar um servidor
 
 No final da barra lateral de servidores, clique no botão **`+`** para escolher o que deseja fazer:
@@ -51,8 +60,26 @@ Você também pode ver como funcionam os diferentes tipos de convite no artigo [
 
 ## Ajustes rápidos recomendados
 
-Antes da sua primeira chamada, vale conferir dois itens em **Configurações**:
+Antes da sua primeira chamada, vale conferir três itens em **Configurações**:
 
-- **Voz e vídeo**: selecione o microfone, o dispositivo de saída (fone ou caixa de som) e teste o áudio.
+- **Voz e áudio**: faça o teste do microfone e ajuste o volume. No computador, escolha também qual microfone e qual saída (fone ou caixa de som) usar.
 - **Perfis**: personalize sua foto de perfil (avatar), banner, bio e escolha se prefere aparecer como **Online**, **Ausente**, **Não perturbe** ou **Invisível**.
 - **Aparência**: escolha o tema e o estilo visual que forem mais confortáveis para você.
+
+## Melhorias, propostas e novidades
+
+O diamante **Melhorias**, na barra de servidores, reúne o que está por vir e o que já mudou na Salinha, no computador e no celular.
+
+### Propostas de melhorias
+
+Sugira ideias e vote no que o time deve construir:
+
+1. Abra **Melhorias** → **Propostas de melhorias** e use **Nova proposta** para sugerir algo. Dê um título e, se quiser, uma descrição e imagens.
+2. Todo mundo vota **Sim** ou **Não** por 7 dias. Se tiver mais sim do que não, a ideia vai para o time.
+3. Abra uma proposta para comentar, responder e reagir aos comentários.
+
+A aba **Arquivadas** guarda as propostas antigas.
+
+### Novidades
+
+Em **Melhorias** → **Novidades**, veja o que mudou em cada versão. Depois de uma atualização, a janela **Novidades da Salinha** mostra o resumo na primeira vez que você abre o app.

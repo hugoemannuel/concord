@@ -5,6 +5,7 @@ import type { Server } from '../../api/servers'
 import { applyRailMove, railMoveEntries, type RailMoveEntry } from '../../lib/railMoveMenu'
 import { moveTopLevelItem, ungroupFolder, type RailLayoutItem } from '../../lib/serverRailLayout'
 import { useServerLayoutStore } from '../../store/serverLayoutStore'
+import { ServerMenuSheet } from '../menu/ServerMenuSheet'
 import { FolderSheet } from './FolderSheet'
 
 export interface RailTarget {
@@ -64,14 +65,19 @@ function FolderItems({ target, items, onClose, onRename }: Omit<RailMenuProps, '
   )
 }
 
-/** Segurar um servidor ou uma pasta do trilho: mover, criar pasta, editar e desfazer. */
+/** Segurar um servidor (o menu completo dele) ou uma pasta do trilho (mover, editar e desfazer). */
 export function RailMenu({ target, items, servers, onClose }: RailMenuProps) {
   const [editing, setEditing] = useState(false)
   if (editing) return <FolderSheet target={target} items={items} servers={servers} onClose={onClose} />
+  const server = target.kind === 'server' ? servers.find((s) => s.id === target.id) : undefined
+  if (server) {
+    return <ServerMenuSheet server={server} moveItems={<ServerItems target={target} items={items} onClose={onClose} onNewFolder={() => setEditing(true)} />} onClose={onClose} />
+  }
+  if (target.kind === 'server') return null
   return (
     <ModalSheet title={target.name} onClose={onClose}>
       <MenuList>
-        {target.kind === 'server' ? <ServerItems target={target} items={items} onClose={onClose} onNewFolder={() => setEditing(true)} /> : <FolderItems target={target} items={items} onClose={onClose} onRename={() => setEditing(true)} />}
+        <FolderItems target={target} items={items} onClose={onClose} onRename={() => setEditing(true)} />
       </MenuList>
     </ModalSheet>
   )

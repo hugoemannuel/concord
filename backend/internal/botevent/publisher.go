@@ -121,7 +121,7 @@ func (p *Publisher) PublishChannelUpdate(ev channel.CreateEvent) {
 
 func (p *Publisher) PublishChannelDelete(ev channel.DeleteEvent) {
 	p.Hub.PublishChannelDelete(ev)
-	p.toServer(ev.ServerID, ChannelDelete, ChannelDeleteData(ev))
+	p.toServer(ev.ServerID, ChannelDelete, ChannelDeleteData{ServerID: ev.ServerID, ChannelID: ev.ChannelID})
 }
 
 func (p *Publisher) PublishRoleCreate(ev role.RoleEvent) {

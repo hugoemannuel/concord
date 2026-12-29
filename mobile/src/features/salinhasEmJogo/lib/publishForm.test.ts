@@ -29,6 +29,10 @@ describe('publishForm', () => {
     expect(draftError({ ...ok, postChannelId: '' }, now)).toBe('Escolha o canal para avisar o time.')
     expect(draftError({ ...ok, game: '  ' }, now)).toBe('Diga o jogo (até 64 caracteres).')
     expect(draftError({ ...ok, time: '15:22' }, now)).toMatch(/5 minutos/)
+    // Digitando o horário, ele passa por textos incompletos.
+    expect(draftError({ ...ok, time: '2' }, now)).toMatch(/5 minutos/)
+    expect(draftError({ ...ok, time: '20:3' }, now)).toMatch(/5 minutos/)
+    expect(draftError({ ...ok, time: '29:99' }, now)).toMatch(/5 minutos/)
     expect(draftError({ ...ok, date: '2026-12-26' }, now)).toMatch(/7 dias/)
   })
 

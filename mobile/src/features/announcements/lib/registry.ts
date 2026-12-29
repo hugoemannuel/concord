@@ -1,9 +1,11 @@
+import { ApoioAnnouncement } from '../../apoio/components/ApoioAnnouncement'
 import { CobbleverseAnnouncement } from '../../gameservers/components/CobbleverseAnnouncement'
 import { GameServersAnnouncement } from '../../gameservers/components/GameServersAnnouncement'
 import { MCP_ANNOUNCEMENT_ID, McpAnnouncement } from '../../mcp/components/McpAnnouncement'
 import { ServerRankingAnnouncement } from '../../ranking/components/ServerRankingAnnouncement'
 import { RetrospectivaAnnouncement } from '../../retrospectiva/components/RetrospectivaAnnouncement'
 import { SALINHAS_ANNOUNCEMENT_ID, SalinhasEmJogoAnnouncement } from '../../salinhasEmJogo/components/SalinhasEmJogoAnnouncement'
+import { NATAL_ANNOUNCEMENT_ID, NatalAnnouncement } from '../../seasonal/components/NatalAnnouncement'
 import type { Announcement } from './types'
 
 /**
@@ -15,9 +17,12 @@ import type { Announcement } from './types'
  * `news` o que toda conta nova também precisa ver ao chegar.
  */
 export const ANNOUNCEMENTS: readonly Announcement[] = [
-  // Primeiro: só fica aberta por alguns dias. Cada ano usa um id novo.
+  // Primeiro: o tema já chega ligado, e quem já usava o app precisa saber disso e poder desabilitar (ADR 0101).
+  { id: NATAL_ANNOUNCEMENT_ID, Content: NatalAnnouncement, available: (ctx) => ctx.natalOn, news: '2026-12-15' },
+  // Logo depois: só fica aberta por alguns dias. Cada ano usa um id novo.
   { id: 'retrospectiva-2026', Content: RetrospectivaAnnouncement, available: (ctx) => ctx.retrospectivaOpen, news: '2026-12-27' },
   { id: 'rank-global-servidores', Content: ServerRankingAnnouncement, news: '2026-12-10' },
+  { id: 'campanha-apoio-coracao', Content: ApoioAnnouncement, available: (ctx) => ctx.apoioOpen },
   { id: 'servidores-de-jogos', Content: GameServersAnnouncement },
   { id: 'cobbleverse-da-salinha', Content: CobbleverseAnnouncement, news: '2026-12-13' },
   { id: SALINHAS_ANNOUNCEMENT_ID, Content: SalinhasEmJogoAnnouncement },

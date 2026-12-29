@@ -31,6 +31,8 @@ func TestAvatarRoutesServeEmbeddedImages(t *testing.T) {
 		{MaestroAvatarURL + "/static", "image/png"},
 		{SalinhaBotAvatarURL, "image/png"},
 		{SalinhaBotAvatarURL + "/static", "image/png"},
+		{TicketAvatarURL, "image/png"},
+		{TicketAvatarURL + "/static", "image/png"},
 	}
 	for _, c := range cases {
 		rec := get(r, c.path)

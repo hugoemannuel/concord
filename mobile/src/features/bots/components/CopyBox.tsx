@@ -1,15 +1,7 @@
-import * as Clipboard from 'expo-clipboard'
 import { StyleSheet, Text, View } from 'react-native'
-import { showToast } from '../../../shared/store/toastStore'
+import { copyText } from '../../../shared/lib/copyText'
 import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
 import { Button } from '../../../shared/ui/Button'
-
-/** Copia e avisa. */
-export function copyText(value: string): void {
-  Clipboard.setStringAsync(value)
-    .then(() => showToast('Copiado.'))
-    .catch(() => showToast('Não foi possível copiar.', 'error'))
-}
 
 interface CopyBoxProps {
   /** Nome para o leitor de tela. */
@@ -27,7 +19,7 @@ export function CopyBox({ label, value, shown = value, copyLabel }: CopyBoxProps
       <Text accessibilityLabel={label} style={styles.value}>
         {shown}
       </Text>
-      <Button title={copyLabel} variant="secondary" onPress={() => copyText(value)} />
+      <Button title={copyLabel} variant="secondary" onPress={() => void copyText(value, 'Copiado.')} />
     </View>
   )
 }

@@ -10,12 +10,12 @@ Quem confirma um lugar recebe uma DM do **Salinha Bot** com o link da call da pa
 
 ## Onde encontrar
 
-- No trilho esquerdo, clique no diamante **Melhorias** → cartão **Salinhas em Jogo** (endereço `/melhorias/salinhas-em-jogo`).
-- No **Início**, há uma seção **Salinhas em Jogo** na coluna da direita.
-- Na lista de canais do servidor aparece uma seção com as partidas que importam para ele.
+- No **Início** do computador, há uma seção **Salinhas em Jogo** na coluna da direita. Use **Ver todas as partidas** para abrir o painel.
+- No celular, **Salinhas em Jogo** fica acima das suas conversas.
+- Na lista de canais do servidor aparece uma seção com as partidas que importam para ele, também com **Ver todas as partidas**.
 - No menu do servidor há a opção **Publicar partida**.
 
-O painel tem as abas **Vagas abertas**, **Duelos** e **Minhas partidas**, além do botão **Publicar partida**.
+O painel tem as abas **Vagas abertas**, **Duelos** e **Minhas partidas** (no celular, **Vagas**, **Duelos** e **Minhas**), além do botão **Publicar partida**.
 
 ![Painel Salinhas em Jogo com abas Vagas abertas, Duelos e Minhas partidas e cartões de partidas](/ajuda/imagens/salinhas-em-jogo.webp)
 

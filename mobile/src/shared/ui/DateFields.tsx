@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet, useWindowDimensions, View } from 'react-native'
 import { dateTextOf, isoDateOf, isTime, maskDate, maskTime } from '../lib/dateText'
 import { spacing } from '../theme/tokens'
 import { Input } from './Input'
@@ -23,10 +23,11 @@ export function DateField({ label, value, onChange, disabled = false }: FieldPro
   return <Input label={label} value={text} onChangeText={type} editable={!disabled} placeholder="DD/MM/AAAA" keyboardType="number-pad" maxLength={10} />
 }
 
-/** Dia e hora lado a lado; só devolve um valor quando os dois estão certos. */
+/** Dia e hora lado a lado (um embaixo do outro com letra grande); só devolve um valor quando os dois estão certos. */
 export function DateTimeField({ label, value, onChange, disabled = false }: FieldProps) {
   const [day, setDay] = useState(value.slice(0, 10))
   const [time, setTime] = useState(value.slice(11, 16))
+  const { fontScale } = useWindowDimensions()
   const emit = (nextDay: string, nextTime: string): void => {
     setDay(nextDay)
     setTime(nextTime)
@@ -34,10 +35,10 @@ export function DateTimeField({ label, value, onChange, disabled = false }: Fiel
   }
   return (
     <View style={styles.row}>
-      <View style={styles.day}>
+      <View style={[styles.day, { flexBasis: 140 * fontScale }]}>
         <DateField label={label} value={day} onChange={(next) => emit(next, time)} disabled={disabled} />
       </View>
-      <View style={styles.time}>
+      <View style={[styles.time, { flexBasis: 90 * fontScale }]}>
         <Input label="Hora" value={time} onChangeText={(typed) => emit(day, maskTime(typed))} editable={!disabled} placeholder="HH:MM" keyboardType="number-pad" maxLength={5} />
       </View>
     </View>
@@ -45,7 +46,7 @@ export function DateTimeField({ label, value, onChange, disabled = false }: Fiel
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: spacing.md },
-  day: { flex: 3, minWidth: 0 },
-  time: { flex: 2, minWidth: 0 }
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
+  day: { flexGrow: 3, minWidth: 0 },
+  time: { flexGrow: 2, minWidth: 0 }
 })

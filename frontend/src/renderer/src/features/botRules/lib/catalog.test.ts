@@ -14,6 +14,8 @@ describe('o que cabe em cada gatilho', () => {
     expect(types('command', ['reply'])).not.toContain('random_reply')
     expect(types('command', Array(5).fill('dm'))).toEqual([])
     expect(types('button')).not.toContain('delete_message')
+    expect(types('button')).toEqual(expect.arrayContaining(['open_ticket', 'close_ticket']))
+    expect(types('message')).not.toContain('open_ticket')
   })
   it('todo gatilho tem ao menos uma ação, e tudo tem nome', () => {
     for (const t of TRIGGERS) expect(actionsFor(t.type).length).toBeGreaterThan(0)

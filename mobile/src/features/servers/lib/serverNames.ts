@@ -22,6 +22,16 @@ export function serverDisplayName(member: NicknameSource | null | undefined, use
   return filled(member?.nickname) ?? filled(user?.display_name) ?? filled(user?.username) ?? fallback
 }
 
+/** Quem tem apelido no servidor, por pessoa. */
+export function nicknamesOf(members: { user_id: string; nickname?: string | null }[] | undefined): Record<string, string> {
+  const nicknames: Record<string, string> = {}
+  for (const m of members ?? []) {
+    const nickname = filled(m.nickname)
+    if (nickname) nicknames[m.user_id] = nickname
+  }
+  return nicknames
+}
+
 // Regras do apelido: cópia de frontend/.../servers/lib/serverNames.ts.
 
 /** Mesmo limite do nome de exibição (backend: server.MaxNickname). */
