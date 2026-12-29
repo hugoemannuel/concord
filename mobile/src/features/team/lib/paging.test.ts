@@ -2,6 +2,7 @@ import {
   pageFailed,
   pageLoaded,
   patchHeld,
+  removeHeld,
   startMore,
   startSearch,
   updateHeld,
@@ -99,5 +100,12 @@ describe('proteções contra corrida', () => {
     expect(next?.list.items).toEqual(rows('a', 'b2'))
     expect(next?.key).toBe('0:')
     expect(patchHeld(null, (r: Row) => r)).toBeNull()
+  })
+  it('removeHeld tira uma linha apagada sem recarregar a busca', () => {
+    const h = held('0:', '', 'a', 'b')
+    const next = removeHeld(h, 'a')
+    expect(next?.list.items).toEqual(rows('b'))
+    expect(next?.key).toBe('0:')
+    expect(removeHeld(null, 'a')).toBeNull()
   })
 })

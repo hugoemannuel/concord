@@ -82,3 +82,13 @@ export function updateHeld<T>(
 export function patchHeld<T>(held: Held<T> | null, fix: (item: T) => T): Held<T> | null {
   return held === null ? null : { ...held, list: { ...held.list, items: held.list.items.map(fix) } }
 }
+
+/** Remove um item da lista guardada (ex.: servidor apagado pelo painel). */
+export function removeHeld<T extends { id: string | number }>(
+  held: Held<T> | null,
+  id: T['id']
+): Held<T> | null {
+  return held === null
+    ? null
+    : { ...held, list: { ...held.list, items: held.list.items.filter((i) => i.id !== id) } }
+}

@@ -2,6 +2,7 @@
 // Porte do desktop (frontend/src/renderer/src/features/announcements/lib/avisos.ts).
 import type { Aviso } from '../api/avisos'
 import type { AvisoInput } from '../api/avisosAdmin'
+import { EMPTY_TARGET, targetProblem, type AvisoTarget } from './avisoTarget'
 
 /** Limites do servidor (internal/aviso/model.go). */
 export const MAX_TITLE = 80
@@ -32,9 +33,10 @@ export interface AvisoDraft {
   link: string
   buttonLabel: string
   days: number
+  target: AvisoTarget
 }
 
-export const EMPTY_DRAFT: AvisoDraft = { title: '', text: '', destination: '', link: '', buttonLabel: '', days: 7 }
+export const EMPTY_DRAFT: AvisoDraft = { title: '', text: '', destination: '', link: '', buttonLabel: '', days: 7, target: EMPTY_TARGET }
 
 const isHttpsUrl = (raw: string): boolean => /^https:\/\/[^\s/?#]+/i.test(raw)
 
@@ -49,13 +51,21 @@ function buttonProblem(d: AvisoDraft): string | null {
 export function draftProblem(d: AvisoDraft): string | null {
   if (!d.title.trim()) return 'Escreva o título.'
   if (!d.text.trim()) return 'Escreva o texto.'
-  return buttonProblem(d)
+  return buttonProblem(d) ?? targetProblem(d.target)
 }
 
 /** O pedido: sem destino, o texto do botão não vai. */
 export function avisoInput(d: AvisoDraft): AvisoInput {
   const target = d.destination === LINK_DESTINATION ? d.link.trim() : d.destination
-  return { title: d.title, text: d.text, days: d.days, button_target: target, button_label: target && d.buttonLabel }
+  return {
+    title: d.title,
+    text: d.text,
+    days: d.days,
+    button_target: target,
+    button_label: target && d.buttonLabel,
+    target_type: d.target.type,
+    target_id: d.target.type === 'todos' ? '' : d.target.id
+  }
 }
 
 export type AvisoStatus = 'live' | 'expired' | 'ended'

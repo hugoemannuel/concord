@@ -184,6 +184,15 @@ describe('AnnouncementHost com aviso do time', () => {
     expect(mockMark).not.toHaveBeenCalled()
   })
 
+  it('aviso para um servidor diz para quem é; o de todos, não', async () => {
+    mockFetchAvisos.mockResolvedValue({ announcements: [{ ...aviso, target_type: 'servidor', target_label: 'Clube' }, { ...aviso, id: 'a2' }], can_manage: false })
+    await render(<AnnouncementHost />)
+    expect(await screen.findByText('Aviso para Clube')).toBeOnTheScreen()
+    await act(async () => fireEvent.press(screen.getByText('Entendi')))
+    expect(screen.getByText('Manutenção hoje')).toBeOnTheScreen()
+    expect(screen.queryByText('Aviso para Clube')).toBeNull()
+  })
+
   it('link abre no navegador; tela que o celular não tem fica só com o Entendi', async () => {
     const openURL = jest.mocked(openBrowserAsync)
     mockFetchAvisos.mockResolvedValue({

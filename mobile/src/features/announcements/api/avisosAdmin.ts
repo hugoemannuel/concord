@@ -1,6 +1,6 @@
 import { request } from '../../../shared/api/client'
 import { uploadFile, type UploadFile } from '../../../shared/api/upload'
-import type { Aviso } from './avisos'
+import type { Aviso, AvisoTargetType } from './avisos'
 
 // O lado de quem envia avisos (backend: internal/aviso, ADR 0093; só o time tech).
 // Porte do desktop (frontend/src/renderer/src/features/announcements/api/avisos.ts).
@@ -11,6 +11,9 @@ export interface AvisoInput {
   button_label: string
   button_target: string
   days: number
+  target_type: AvisoTargetType
+  /** Vazio para todos. */
+  target_id: string
 }
 
 const PATH = '/avisos'

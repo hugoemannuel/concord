@@ -1,9 +1,8 @@
 import { useState } from 'react'
-import { StyleSheet, Text } from 'react-native'
-import type { UploadFile } from '../../../../shared/api/upload'
+import { StyleSheet, Text, View } from 'react-native'
 import { useNow } from '../../../../shared/hooks/useNow'
 import { showToast } from '../../../../shared/store/toastStore'
-import { colors, fontSize } from '../../../../shared/theme/tokens'
+import { colors, fontSize, spacing } from '../../../../shared/theme/tokens'
 import { Button } from '../../../../shared/ui/Button'
 import { ConfirmSheet } from '../../../../shared/ui/ConfirmSheet'
 import { dateTimeLabel } from '../../../admin/lib/format'
@@ -12,10 +11,13 @@ import { ListPane } from '../../../team/components/kit/ListPane'
 import { LoadPane, Notice } from '../../../team/components/kit/LoadPane'
 import { useLoad } from '../../../team/hooks/useLoad'
 import type { Aviso } from '../../api/avisos'
-import { endAviso, fetchAvisoHistory, sendAviso } from '../../api/avisosAdmin'
-import { avisoInput, avisoStatus, EMPTY_DRAFT, type AvisoDraft, type AvisoStatus } from '../../lib/avisoDraft'
+import { endAviso, fetchAvisoHistory } from '../../api/avisosAdmin'
+import { useAvisoForm } from '../../hooks/useAvisoForm'
+import { avisoStatus, EMPTY_DRAFT, type AvisoDraft, type AvisoStatus } from '../../lib/avisoDraft'
+import { avisoConfirmCopy, avisoTargetSummary } from '../../lib/avisoTarget'
 import { AvisoForm } from './AvisoForm'
 import { AvisoPreview } from './AvisoPreview'
+import { AvisoTargetPicker } from './AvisoTargetPicker'
 
 const STATUS: Record<AvisoStatus, { label: string; tone: Tone }> = {
   live: { label: 'No ar', tone: 'good' },
@@ -29,7 +31,10 @@ function SentAviso({ aviso, now, onEnd }: { aviso: Aviso; now: number; onEnd: ()
   return (
     <Card>
       <Text style={styles.title}>{aviso.title}</Text>
-      <Tag {...STATUS[status]} />
+      <View style={styles.tags}>
+        <Tag {...STATUS[status]} />
+        <Tag label={avisoTargetSummary(aviso)} />
+      </View>
       <Text style={styles.when}>Enviado em {dateTimeLabel(aviso.created_at)}</Text>
       {live ? <Text style={styles.when}>Sai em {dateTimeLabel(aviso.expires_at)}</Text> : null}
       {live ? <Button title="Encerrar" label={`Encerrar o aviso ${aviso.title}`} variant="secondary" onPress={onEnd} /> : null}
@@ -41,18 +46,19 @@ type Pending = { kind: 'send' } | { kind: 'end'; aviso: Aviso }
 
 interface ConfirmProps {
   pending: Pending
-  title: string
+  draft: AvisoDraft
   onSend: () => void
   onEnd: (aviso: Aviso) => void
   onClose: () => void
 }
 
 /** Fecha antes de agir: o aviso enviado abre na tela de quem enviou também, e as duas folhas brigariam. */
-function Confirm({ pending, title, onSend, onEnd, onClose }: ConfirmProps) {
+function Confirm({ pending, draft, onSend, onEnd, onClose }: ConfirmProps) {
   if (pending.kind === 'send') {
+    const copy = avisoConfirmCopy(draft.target)
     return (
-      <ConfirmSheet title="Enviar para todo mundo?" confirmLabel="Enviar agora" tone="primary" onConfirm={async () => onSend()} onClose={onClose}>
-        O aviso “{title}” aparece agora para quem está online e, para o resto, ao abrir o app. Não dá para editar depois de enviado.
+      <ConfirmSheet title={copy.heading} confirmLabel="Enviar agora" tone="primary" onConfirm={async () => onSend()} onClose={onClose}>
+        O aviso “{draft.title.trim()}” {copy.reach}
       </ConfirmSheet>
     )
   }
@@ -63,27 +69,15 @@ function Confirm({ pending, title, onSend, onEnd, onClose }: ConfirmProps) {
   )
 }
 
-/** Aba Avisos do painel do time: escrever, ver a prévia, enviar para todo mundo e encerrar (ADR 0093). */
+/** Aba Avisos do painel do time: escrever, ver a prévia, enviar (para todos, uma pessoa ou um servidor) e encerrar (ADR 0093). */
 export function AvisosTab() {
   const now = useNow(60_000)
   const { state, busy, reload } = useLoad(fetchAvisoHistory, 'avisos')
-  const [draft, setDraft] = useState<AvisoDraft>(EMPTY_DRAFT)
-  const [image, setImage] = useState<UploadFile | null>(null)
-  const [sending, setSending] = useState(false)
+  const { draft, image, send, ...form } = useAvisoForm(EMPTY_DRAFT)
   const [pending, setPending] = useState<Pending | null>(null)
 
-  /** Enviou: o formulário volta vazio; falhou: fica como estava. */
-  const send = async (): Promise<void> => {
-    setSending(true)
-    try {
-      await sendAviso(avisoInput(draft), image)
-      setDraft(EMPTY_DRAFT)
-      setImage(null)
-      showToast('Aviso enviado.')
-    } catch {
-      showToast('Não foi possível enviar o aviso.', 'error')
-    }
-    setSending(false)
+  const sendAndReload = async (): Promise<void> => {
+    await send('Aviso enviado.')
     reload()
   }
   const end = async (aviso: Aviso): Promise<void> => {
@@ -100,7 +94,13 @@ export function AvisosTab() {
         header={
           <>
             <Section title="Novo aviso">
-              <AvisoForm draft={draft} onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))} image={image} onImage={setImage} sending={sending} onSubmit={() => setPending({ kind: 'send' })} />
+              <AvisoForm
+                draft={draft}
+                image={image}
+                {...form}
+                target={<AvisoTargetPicker target={draft.target} onChange={(target) => form.onChange({ target })} />}
+                onSubmit={() => setPending({ kind: 'send' })}
+              />
             </Section>
             <Section title="Prévia">
               <AvisoPreview draft={draft} imageUri={image?.uri ?? null} />
@@ -116,12 +116,13 @@ export function AvisosTab() {
         busy={busy}
         onReload={reload}
       />
-      {pending ? <Confirm pending={pending} title={draft.title.trim()} onSend={() => void send()} onEnd={(a) => void end(a)} onClose={() => setPending(null)} /> : null}
+      {pending ? <Confirm pending={pending} draft={draft} onSend={() => void sendAndReload()} onEnd={(a) => void end(a)} onClose={() => setPending(null)} /> : null}
     </>
   )
 }
 
 const styles = StyleSheet.create({
   title: { color: colors.textStrong, fontSize: fontSize.md, fontWeight: '600' },
-  when: { color: colors.textMuted, fontSize: fontSize.xs }
+  when: { color: colors.textMuted, fontSize: fontSize.xs },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }
 })

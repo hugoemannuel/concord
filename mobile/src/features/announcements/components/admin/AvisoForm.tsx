@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import type { UploadFile } from '../../../../shared/api/upload'
 import { showToast } from '../../../../shared/store/toastStore'
@@ -18,6 +19,11 @@ interface AvisoFormProps {
   onImage: (image: UploadFile | null) => void
   sending: boolean
   onSubmit: () => void
+  /** Antes dos campos: para quem vai. */
+  target?: ReactNode
+  titleLabel?: string
+  textLabel?: string
+  onCancel?: () => void
 }
 
 /** Para onde o botão do aviso leva e o que está escrito nele. */
@@ -49,17 +55,19 @@ function ImageField({ image, onImage }: Pick<AvisoFormProps, 'image' | 'onImage'
 }
 
 /** Os campos do aviso novo e o que ainda falta para enviar. */
-export function AvisoForm({ draft, onChange, image, onImage, sending, onSubmit }: AvisoFormProps) {
+export function AvisoForm({ draft, onChange, image, onImage, sending, onSubmit, target, titleLabel = 'Título', textLabel = 'Texto', onCancel }: AvisoFormProps) {
   const problem = draftProblem(draft)
   return (
     <>
-      <Input label="Título" value={draft.title} maxLength={MAX_TITLE} onChangeText={(title) => onChange({ title })} />
-      <TextAreaField label="Texto" value={draft.text} max={MAX_TEXT} onChange={(text) => onChange({ text })} />
+      {target}
+      <Input label={titleLabel} value={draft.title} maxLength={MAX_TITLE} onChangeText={(title) => onChange({ title })} />
+      <TextAreaField label={textLabel} value={draft.text} max={MAX_TEXT} onChange={(text) => onChange({ text })} />
       <ButtonFields draft={draft} onChange={onChange} />
       <SelectField label="Fica no ar por" value={String(draft.days)} options={DAYS} onChange={(days) => onChange({ days: Number(days) })} />
       <ImageField image={image} onImage={onImage} />
       {problem ? <Text style={styles.problem}>{problem}</Text> : null}
       <Button title="Enviar aviso" disabled={problem !== null} loading={sending} onPress={onSubmit} />
+      {onCancel ? <Button title="Cancelar" variant="secondary" disabled={sending} onPress={onCancel} /> : null}
     </>
   )
 }
