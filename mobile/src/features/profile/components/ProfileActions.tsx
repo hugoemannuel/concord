@@ -14,7 +14,7 @@ import { friendName } from '../../personalNotes/lib/friendNames'
 import { friendNicknames } from '../../personalNotes/store/friendNicknameStore'
 import { ReportSheet } from '../../reports/components/ReportSheet'
 import type { ProfileData } from '../lib/profileTypes'
-import { canCall, canMessage, friendButtonOf, isStranger, relationOf } from '../lib/relationship'
+import { canCall, canMessage, friendButtonOf, isStranger, relationOf, type FriendRelation } from '../lib/relationship'
 import { CopyProfileButton } from './CopyProfileButton'
 import { MyProfileActions } from './MyProfileActions'
 import { PersonSheet } from './PersonSheet'
@@ -38,16 +38,26 @@ interface ProfileActionsProps extends ProfileNavigation {
   ownProfileServerId?: string
 }
 
+const isPendingRelation = (relation: FriendRelation): boolean => relation === 'incoming' || relation === 'outgoing'
+
+function resolvedOtherProfile(profile: ProfileData, pending: boolean, pendingUsername?: string): ProfileData {
+  return pending && !profile.username && pendingUsername ? { ...profile, username: pendingUsername } : profile
+}
+
 /** Embaixo do cartão: o meu status no meu perfil; mensagem, amizade, "Mais" e copiar no dos outros (CardFooter do desktop). */
 export function ProfileActions({ shownServerId, ownProfileServerId, ...props }: ProfileActionsProps) {
   const { profile } = props
   const isMe = useAuthStore((s) => s.user?.id === profile.id)
+  const relation = useFriendsStore((s) => relationOf(profile.id, s))
+  const pendingUsername = useFriendsStore((s) => s.pending.find((p) => p.user_id === profile.id)?.username)
   if (isMe) return <MyProfileActions meId={profile.id} serverId={shownServerId} onEditProfile={props.onEditProfile && (() => props.onEditProfile?.(ownProfileServerId))} />
   // Maestro e Salinha Bot: ninguém fala com eles nem os denuncia.
   if (isSystemBot(profile.id)) return null
+  const pending = isPendingRelation(relation)
+  const otherProfile = resolvedOtherProfile(profile, pending, pendingUsername)
   return (
     <>
-      {isStranger(profile.relationship) ? <StrangerActions profile={profile} serverId={props.serverId} /> : <OtherActions {...props} />}
+      {isStranger(profile.relationship) && !pending ? <StrangerActions profile={profile} serverId={props.serverId} /> : <OtherActions {...props} profile={otherProfile} />}
       {profile.is_bot ? null : <CopyProfileButton profile={profile} serverId={shownServerId} />}
     </>
   )
