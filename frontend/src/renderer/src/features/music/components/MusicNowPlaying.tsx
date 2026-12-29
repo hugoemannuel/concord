@@ -6,6 +6,7 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import { showToast } from '../../../shared/store/toastStore'
 import { useElapsed } from '../../call/lib/callUtils'
 import MusicVideo from './MusicVideo'
+import YouTubeResumeButton from './YouTubeResumeButton'
 
 interface MusicNowPlayingProps {
   serverId: string
@@ -76,6 +77,7 @@ function MusicNowPlaying({
     <div className="flex flex-col gap-2">
       {panelOpen && <MusicVideo serverId={serverId} item={now.item} startedAt={now.started_at} />}
       {now.item.has_video && <VideoButtons />}
+      <YouTubeResumeButton item={now.item} />
       <div className="min-w-0">
         <p data-testid="music-now-title" className="truncate font-semibold text-strong">
           {now.item.title}

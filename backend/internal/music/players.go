@@ -77,7 +77,7 @@ func (m *Manager) startLocked(ctx context.Context, loc Location) (*Player, error
 		return nil, errTooManyPlayers
 	}
 	p := NewPlayer(loc.CallID, loc.ChannelID, loc.ServerID, m.deps.ChannelName(ctx, loc.ChannelID), PlayerDeps{
-		Source: m.deps.Source, Prepare: m.deps.Prepare, NewOutput: m.deps.NewOutput,
+		Source: m.deps.Source, Prepare: m.deps.Prepare, Embeddable: m.deps.Embeddable, NewOutput: m.deps.NewOutput,
 		Notify: (*notifier)(m), Now: time.Now,
 		CacheDir: filepath.Join(m.cfg.CacheDir, loc.ChannelID),
 		QueueMax: m.cfg.QueueMax, IdleTimeout: m.cfg.IdleTimeout,

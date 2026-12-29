@@ -35,7 +35,7 @@ function openOutside(url: string): void {
 }
 
 /**
- * A página de um plugin, isolada (docs/adr/0156): um iframe com sandbox dentro de uma página nossa, numa WebView
+ * A página de um plugin, isolada (docs/adr/0159): um iframe com sandbox dentro de uma página nossa, numa WebView
  * sem cookies, sem arquivos do aparelho e que não sai do lugar. As opções valem do começo ao fim: para trocar de
  * plugin, de canal ou de permissões, remonte com outra `key`.
  */

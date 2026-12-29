@@ -75,7 +75,7 @@ entrega um `MessagePort`.
 - Limites: 10 plugins por conta, 512 KB por página, 10 versões; armazenamento de 64 KB por chave, 1 MB por
   servidor, 128 KB por pessoa e 50 MB somados nos servidores de um mesmo dono.
 - Plugin por URL segue como antes (cadastro pela API, aprovação obrigatória), agora com revisão pela tela.
-- O app Android continua sem plugins (mudou no [0156](0156-plugins-no-app-android.md)).
+- O app Android continua sem plugins (mudou no [0159](0159-plugins-no-app-android.md)).
 
 ## Fontes
 

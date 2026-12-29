@@ -12,6 +12,7 @@ import EmailVerifyBanner from '../features/auth/components/EmailVerifyBanner'
 import XpEventBanner from '../features/xpEvents/components/XpEventBanner'
 import ConnectionBanner from '../shared/ui/ConnectionBanner'
 import ScreenMiniPlayer from '../features/call/components/ScreenMiniPlayer'
+import YouTubeMusicHost from '../features/music/components/YouTubeMusicHost'
 import ActivityPanel from '../features/call/components/ActivityPanel'
 import ScreenSharePrompt from '../features/call/components/ScreenSharePrompt'
 import VideoBackgroundModal from '../features/call/components/VideoBackgroundModal'
@@ -107,6 +108,7 @@ function AppShell(): React.JSX.Element {
       </RenderProfiler>
       <BirthdayModal />
       <ScreenMiniPlayer />
+      <YouTubeMusicHost />
       <ActivityPanel />
       <ScreenSharePrompt />
       <VideoBackgroundModal />

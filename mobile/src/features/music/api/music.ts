@@ -19,6 +19,8 @@ export interface MusicItem {
   requested_by: MusicUser
   has_video: boolean
   video_ready: boolean
+  /** O som sai do player oficial do YouTube, aqui no app (o servidor não tem o áudio). */
+  embed?: boolean
 }
 
 export interface MusicState {

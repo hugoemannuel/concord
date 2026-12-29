@@ -1,7 +1,7 @@
 import type { PluginFrameSpec } from '../pluginFrame'
 import type { StartMessage } from './protocol'
 
-// A página nossa que fica na WebView e guarda o iframe do plugin (docs/adr/0156). Ela faz o papel da janela
+// A página nossa que fica na WebView e guarda o iframe do plugin (docs/adr/0159). Ela faz o papel da janela
 // do app no desktop: confere quem falou, entrega a porta e repassa os pedidos. Quem decide é o app (bridge.ts).
 
 /** Origem da página hospedeira: outra que não a do servidor, e uma das que ele aceita em volta (backend/internal/plugin/page.go). */

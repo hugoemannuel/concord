@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../shared/theme/tokens'
-import { skipMusic, type MusicState } from '../api/music'
-import { formatDuration, T17 } from '../lib/music'
+import { skipMusic, type MusicItem, type MusicState } from '../api/music'
+import { formatDuration, T17, T21 } from '../lib/music'
 import { musicFailed } from '../lib/musicFailed'
 import { useMusicStore } from '../store/musicStore'
+import { useYouTubeMusicStore } from '../store/youtubeMusicStore'
 import { MusicVideo } from './MusicVideo'
 
 /** Segundos desde o início da faixa (relógio local), atualizados a cada segundo. */
@@ -16,6 +17,18 @@ function useElapsedMs(startedAt: number | null): number {
     return () => clearInterval(timer)
   }, [startedAt])
   return startedAt === null ? 0 : Math.max(0, now - startedAt)
+}
+
+/** Volta a ouvir a música do YouTube que parei só para mim. */
+function ResumeButton({ item }: { item: MusicItem }) {
+  const stopped = useYouTubeMusicStore((s) => s.stoppedId === item.id)
+  const resume = useYouTubeMusicStore((s) => s.resume)
+  if (!item.embed || !stopped) return null
+  return (
+    <Pressable accessibilityRole="button" onPress={resume} style={styles.button}>
+      <Text style={styles.buttonText}>{T21.resume}</Text>
+    </Pressable>
+  )
 }
 
 /** "Tocando agora": capa ou vídeo, título, progresso e o pular ou votar. */
@@ -42,6 +55,7 @@ export function MusicNowPlaying({ state, serverId, meId }: { state: MusicState; 
         <Text style={styles.time}>{formatDuration(elapsed)}</Text>
         <Text style={styles.time}>{formatDuration(now.item.duration_ms)}</Text>
       </View>
+      <ResumeButton item={now.item} />
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ disabled: !mine && voted }}
