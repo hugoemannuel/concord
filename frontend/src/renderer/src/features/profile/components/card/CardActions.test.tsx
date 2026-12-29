@@ -53,4 +53,15 @@ describe('CardActions', () => {
     const html = render({ relationship: 'none' })
     expect(html).toBe('')
   })
+
+  it('sem vínculo, mas com pedido recebido: aceita e mostra Mais, sem DM', () => {
+    Object.assign(useFriendStore.getInitialState(), {
+      pending: [{ user_id: 'u1', username: 'ana_1', display_name: 'Ana', direction: 'incoming', created_at: '' }]
+    })
+    const html = render({ relationship: 'none', username: undefined })
+    Object.assign(useFriendStore.getInitialState(), { pending: [] })
+    expect(html).toContain('Aceitar pedido')
+    expect(html).toContain('aria-label="Mais"')
+    expect(html).not.toContain('Enviar mensagem')
+  })
 })

@@ -26,13 +26,17 @@ const ROWS: Record<FriendItemKind, { subtitle?: string; actions: (person: Listed
   incoming: {
     subtitle: 'Pedido de amizade recebido',
     actions: (p, on) => [
+      ...(on.open ? [{ label: 'Ver perfil', icon: 'person' as const, onPress: () => on.open?.(p) }] : []),
       { label: 'Aceitar', icon: 'checkmark', tone: 'accept', onPress: () => on.accept(p) },
       { label: 'Recusar', icon: 'close', tone: 'danger', onPress: () => on.decline(p) }
     ]
   },
   outgoing: {
     subtitle: 'Pedido de amizade enviado',
-    actions: (p, on) => [{ label: 'Cancelar pedido', icon: 'close', tone: 'danger', onPress: () => on.cancel(p) }]
+    actions: (p, on) => [
+      ...(on.open ? [{ label: 'Ver perfil', icon: 'person' as const, onPress: () => on.open?.(p) }] : []),
+      { label: 'Cancelar pedido', icon: 'close', tone: 'danger', onPress: () => on.cancel(p) }
+    ]
   },
   blocked: {
     subtitle: 'Bloqueado',
