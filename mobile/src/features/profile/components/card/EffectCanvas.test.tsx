@@ -4,6 +4,7 @@ import { EffectCanvas } from './EffectCanvas'
 import { EffectsFocusProvider } from '../EffectsFocus'
 import { useAppActive, useReduceMotion } from '../../hooks/pauseSignals'
 import { useEffectPicture } from '../../hooks/useEffectPicture'
+import type { EffectFx } from '../../lib/cardLook'
 
 // As camadas do cartão ficam ocultas do leitor de tela de propósito: os testes as procuram assim mesmo.
 const HIDDEN = { includeHiddenElements: true } as const
@@ -12,7 +13,11 @@ jest.mock('expo-router', () => ({ useIsFocused: jest.fn() }))
 jest.mock('../../hooks/pauseSignals', () => ({ useAppActive: jest.fn(), useReduceMotion: jest.fn() }))
 jest.mock('../../hooks/useEffectPicture', () => ({ useEffectPicture: jest.fn() }))
 
-const PARAMS = { density: 1, speed: 1, color: '#ff7a1a' }
+const FX: EffectFx = {
+  id: 'fire',
+  params: { density: 1, speed: 1, color: '#ff7a1a' },
+  look: { size: 1, flow: null, direction: 'default', opacity: 1, palette: 'single', color2: '#ffff00', area: 'full', glow: 0 }
+}
 const picture = { value: {} }
 
 function setSignals({ focused = true, active = true, reduce = false } = {}): void {
@@ -24,10 +29,10 @@ function setSignals({ focused = true, active = true, reduce = false } = {}): voi
 const mount = () =>
   render(
     <EffectsFocusProvider>
-      <EffectCanvas effect="fire" params={PARAMS} width={300} height={200} />
+      <EffectCanvas fx={FX} width={300} height={200} bannerHeight={108} />
     </EffectsFocusProvider>
   )
-const modeOf = (): unknown => jest.mocked(useEffectPicture).mock.calls.at(-1)?.[4]
+const modeOf = (): unknown => jest.mocked(useEffectPicture).mock.calls.at(-1)?.[3]
 
 describe('EffectCanvas', () => {
   beforeEach(() => {
@@ -39,7 +44,7 @@ describe('EffectCanvas', () => {
   it('anima quando a tela está em foco, o app em primeiro plano e o sistema não pede menos movimento', async () => {
     await mount()
     expect(modeOf()).toBe('run')
-    expect(jest.mocked(useEffectPicture)).toHaveBeenCalledWith('fire', PARAMS, 300, 200, 'run')
+    expect(jest.mocked(useEffectPicture)).toHaveBeenCalledWith(FX, 300, 200, 'run')
     expect(screen.getByTestId('card-effect', HIDDEN)).toBeOnTheScreen()
   })
 
@@ -50,7 +55,7 @@ describe('EffectCanvas', () => {
     setSignals({ focused: false })
     await rerender(
       <EffectsFocusProvider>
-        <EffectCanvas effect="fire" params={PARAMS} width={300} height={200} />
+        <EffectCanvas fx={FX} width={300} height={200} bannerHeight={108} />
       </EffectsFocusProvider>
     )
     expect(modeOf()).toBe('pause')
@@ -89,7 +94,7 @@ describe('EffectCanvas', () => {
     await act(async () => {
       await rerender(
         <EffectsFocusProvider>
-          <EffectCanvas effect="fire" params={PARAMS} width={300} height={200} />
+          <EffectCanvas fx={FX} width={300} height={200} bannerHeight={108} />
         </EffectsFocusProvider>
       )
     })

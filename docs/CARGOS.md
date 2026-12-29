@@ -82,6 +82,7 @@ Aba **Exibição** do cargo ([ADR 0112](adr/0112-cor-em-degrade-e-icone-do-cargo
 - **Ícone**: uma imagem (PNG, JPEG ou WEBP, até 256 KB, quadrada, até 256 px de lado; o app corta e reduz para 64 px) ou um emoji comum. Imagem animada é recusada. Aparece ao lado do nome no chat e na lista de membros. Vale o do cargo mais alto que tem ícone, que pode não ser o da cor.
 - Trocar, tirar ou apagar o cargo apaga a imagem. Com o servidor apagado, a faxina das imagens a apaga depois.
 - No Android o nome aparece na primeira cor, sem o degradê.
+- **Atribuir automaticamente a novos membros** (`auto_assign`): quando ligado na aba **Exibição**, todo novo membro humano recebe o cargo na mesma transação em que entra no servidor (não é retroativo; sair e voltar atribui novamente). Vários cargos podem ficar marcados ao mesmo tempo, e bots não recebem esses cargos. Apenas o **dono** ou quem tem **Administrador** (respeitando a hierarquia) pode ligar ou desligar a opção. Cargos com a permissão **Administrador**, `@everyone`, `Bots` e cargos próprios de bot não podem ser automáticos (o bloqueio vale nos dois sentidos e também via `CHECK` no banco).
 
 ## Hierarquia
 
@@ -176,7 +177,7 @@ Convite de visitante para uma call ([ADR 0017](adr/0017-visitante-na-call.md)).
 
 | Rota | Permissão |
 |---|---|
-| `GET/POST /servers/:id/roles`, `PATCH/DELETE …/roles/:roleId` (com `mentionable`), `PUT …/roles/order` | membro / Gerenciar cargos |
+| `GET/POST /servers/:id/roles`, `PATCH/DELETE …/roles/:roleId` (com `mentionable` e `auto_assign`), `PUT …/roles/order` | membro / Gerenciar cargos (`auto_assign`: dono ou Administrador) |
 | `PATCH …/roles/:roleId` com `color_style` (`solid`, `gradient`, `holographic`) e `color_secondary`; só `color` = cor lisa | Gerenciar cargos |
 | `POST …/roles/:roleId/icon` (multipart, `file`), `PUT` (`{"emoji"}`) e `DELETE` | Gerenciar cargos (cargo abaixo do seu) |
 | `GET /role-icons/:id` | pública (UUID novo a cada troca, cache imutável) |

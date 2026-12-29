@@ -69,7 +69,7 @@ describe('MessageActionsLayer', () => {
     expect(actions.runAction).not.toHaveBeenCalled()
     const topic = { id: 't1', name: 'Raid', message_count: 1, last_activity_at: '', archived: false, locked: false }
     await screen.rerender(<MessageActionsLayer actions={base({ menuFor: { ...source, topic } })} meId="eu" permissions={permissions} />)
-    await fireEvent.press(screen.getByText('Abrir tópico'))
+    await fireEvent.press(screen.getByText('Ver tópico'))
     expect(mockPush.mock.calls[0][0].params.topicId).toBe('t1')
   })
 })

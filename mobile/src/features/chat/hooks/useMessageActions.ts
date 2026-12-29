@@ -4,7 +4,9 @@ import { showToast } from '../../../shared/store/toastStore'
 import { useMessageFavoritesStore } from '../../messageFavorites/store/messageFavoritesStore'
 import { deleteMessage, editMessage, pinMessage, unpinMessage, type RoomRef } from '../api/messageActions'
 import type { Message } from '../api/messages'
+import { editErrorMessage, editPlan, EMPTY_EDIT } from '../lib/messageEdit'
 import type { MessageMenuAction } from '../lib/messageMenu'
+import { replyDrafts } from '../store/drafts'
 import { useReactionToggle } from './useReactionToggle'
 
 export interface MessageActionsDeps {
@@ -16,9 +18,6 @@ export interface MessageActionsDeps {
   dropMessage: (messageId: string) => void
 }
 
-/** O resultado de salvar uma edição: o campo só limpa quando deu certo. */
-export type EditOutcome = 'ok' | 'empty' | 'failed'
-
 /**
  * As ações da mensagem no chat do celular: o menu (segurar o dedo), reagir (na hora; o evento do servidor só
  * confirma), responder, editar no campo de envio, excluir com confirmação, fixar, favoritar e copiar o texto.
@@ -26,7 +25,10 @@ export type EditOutcome = 'ok' | 'empty' | 'failed'
 export function useMessageActions({ room, meId, patchMessage, dropMessage }: MessageActionsDeps) {
   const [menuFor, setMenuFor] = useState<Message | null>(null)
   const [picker, setPicker] = useState<{ message: Message; isSuper: boolean } | null>(null)
-  const [replyTo, setReplyTo] = useState<Message | null>(null)
+  // A resposta em andamento é da sala, como o rascunho: sair e voltar não a perde.
+  const roomKey = `${room.kind}:${room.id}`
+  const replyTo = replyDrafts.use(roomKey)
+  const setReplyTo = useCallback((message: Message | null) => replyDrafts.update(roomKey, message), [roomKey])
   const [editing, setEditing] = useState<Message | null>(null)
   const [deleting, setDeleting] = useState<Message | null>(null)
   const [reporting, setReporting] = useState<Message | null>(null)
@@ -86,7 +88,7 @@ export function useMessageActions({ room, meId, patchMessage, dropMessage }: Mes
           return setReporting(message)
       }
     },
-    [togglePin, openPicker]
+    [togglePin, openPicker, setReplyTo]
   )
 
   /** Exclui depois do "Excluir" da confirmação. */
@@ -95,28 +97,27 @@ export function useMessageActions({ room, meId, patchMessage, dropMessage }: Mes
     try {
       await deleteMessage(room, deleting.id)
       dropMessage(deleting.id)
+      replyDrafts.update(roomKey, (reply) => (reply?.id === deleting.id ? null : reply))
     } catch {
       showToast('Falha ao excluir mensagem.', 'error')
     }
-  }, [room, deleting, dropMessage])
+  }, [room, roomKey, deleting, dropMessage])
 
-  /** Salva a edição do campo de envio. */
+  /** Salva a edição do campo de envio; null = salvou (ou nada mudou), senão o aviso para mostrar. */
   const submitEdit = useCallback(
-    async (text: string): Promise<EditOutcome> => {
-      if (!editing) return 'failed'
-      const content = text.trim()
-      if (!content) return 'empty'
-      if (content === editing.content.trim()) {
-        setEditing(null)
-        return 'ok'
-      }
+    async (text: string): Promise<string | null> => {
+      if (!editing) return null
+      const plan = editPlan(editing, text)
+      if (plan.kind === 'empty') return EMPTY_EDIT
       try {
-        const saved = await editMessage(room, editing.id, content)
-        patchMessage(editing.id, (m) => ({ ...m, ...saved }))
+        if (plan.kind === 'save') {
+          const saved = await editMessage(room, editing.id, plan.content)
+          patchMessage(editing.id, (m) => ({ ...m, ...saved }))
+        }
         setEditing(null)
-        return 'ok'
-      } catch {
-        return 'failed'
+        return null
+      } catch (err) {
+        return editErrorMessage(err)
       }
     },
     [room, editing, patchMessage]

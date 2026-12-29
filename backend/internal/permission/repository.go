@@ -16,10 +16,10 @@ func PermissionRepository(db *pgxpool.Pool) *Repository {
 	return &Repository{db: db}
 }
 
-const roleColumns = `id, server_id, name, color, color_style, color_secondary, icon_url, icon_emoji, position, permissions, hoist, is_default, is_system, bot_id::text, mentionable, created_at, updated_at`
+const roleColumns = `id, server_id, name, color, color_style, color_secondary, icon_url, icon_emoji, position, permissions, hoist, is_default, is_system, bot_id::text, mentionable, auto_assign, created_at, updated_at`
 
 func scanRole(row pgx.Row, r *Role) error {
-	return row.Scan(&r.ID, &r.ServerID, &r.Name, &r.Color, &r.ColorStyle, &r.ColorSecondary, &r.IconURL, &r.IconEmoji, &r.Position, &r.Permissions, &r.Hoist, &r.IsDefault, &r.IsSystem, &r.BotID, &r.Mentionable, &r.CreatedAt, &r.UpdatedAt)
+	return row.Scan(&r.ID, &r.ServerID, &r.Name, &r.Color, &r.ColorStyle, &r.ColorSecondary, &r.IconURL, &r.IconEmoji, &r.Position, &r.Permissions, &r.Hoist, &r.IsDefault, &r.IsSystem, &r.BotID, &r.Mentionable, &r.AutoAssign, &r.CreatedAt, &r.UpdatedAt)
 }
 
 // LoadSnapshot lê tudo que o cálculo de permissões do servidor precisa.
@@ -32,19 +32,20 @@ func (r *Repository) LoadSnapshot(ctx context.Context, serverID string) (*Snapsh
 		Categories:  map[string]CategoryInfo{},
 	}
 
-	if err := r.db.QueryRow(ctx, `SELECT owner_id FROM servers WHERE id = $1`, serverID).Scan(&snap.OwnerID); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, ErrNotMember
-		}
-		return nil, err
-	}
-
-	for _, load := range []func(context.Context, *Snapshot) error{r.loadRoles, r.loadMembers, r.loadCategories, r.loadChannels, r.loadUnaccepted, r.loadAdults} {
+	for _, load := range []func(context.Context, *Snapshot) error{r.loadServerHeader, r.loadRoles, r.loadMembers, r.loadCategories, r.loadChannels, r.loadUnaccepted, r.loadAdults} {
 		if err := load(ctx, snap); err != nil {
 			return nil, err
 		}
 	}
 	return snap, nil
+}
+
+func (r *Repository) loadServerHeader(ctx context.Context, snap *Snapshot) error {
+	err := r.db.QueryRow(ctx, `SELECT owner_id, suspended_at IS NOT NULL FROM servers WHERE id = $1`, snap.ServerID).Scan(&snap.OwnerID, &snap.Suspended)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrNotMember
+	}
+	return err
 }
 
 func (r *Repository) loadRoles(ctx context.Context, snap *Snapshot) error {

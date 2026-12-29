@@ -2,7 +2,10 @@ import { Canvas, LinearGradient, RoundedRect, vec } from '@shopify/react-native-
 import { StyleSheet } from 'react-native'
 import { radius } from '../../../../shared/theme/tokens'
 import { gradientLine, prideStops } from '../../lib/cardGradient'
-import type { CardBackground, CardBorder, CardLook } from '../../lib/cardLook'
+import type { CardBorder } from '../../lib/cardBorder'
+import type { CardBackground, CardLook } from '../../lib/cardLook'
+import { CardRing } from './CardRing'
+import { CardTexture } from './CardTexture'
 import { NonInteractive } from './NonInteractive'
 
 interface Size {
@@ -37,7 +40,14 @@ function Border({ border, width, height }: { border: CardBorder } & Size) {
     height: height - w,
     r: Math.max(0, radius.lg - w / 2)
   } as const
-  if (border.kind === 'gradient' || border.kind === 'rainbow') {
+  if (border.ring) {
+    return (
+      <RoundedRect {...common}>
+        <CardRing ring={border.ring} spinMs={border.spinMs} width={width} height={height} />
+      </RoundedRect>
+    )
+  }
+  if (border.kind === 'gradient') {
     return (
       <RoundedRect {...common}>
         <Fill kind="gradient" colors={border.colors} angle={135} width={width} height={height} />
@@ -54,14 +64,14 @@ interface CardFrameProps extends Size {
 }
 
 /**
- * Uma camada do desenho do tema (fundo em degradê ou pride, ou borda), em um canvas do Skia. Só desenha quando
- * o tema pede (needsFrame) e o cartão já tem tamanho; sem nada a desenhar nessa camada, não monta canvas.
- * O brilho neon e a animação da borda são do PR 2c.
+ * Uma camada do desenho do tema (fundo em degradê ou pride com a textura, ou a borda), em um canvas do Skia. Só
+ * desenha quando o tema pede (needsFrame) e o cartão já tem tamanho; sem nada a desenhar nessa camada, não monta canvas.
  */
 export function CardFrame({ look, layer, width, height }: CardFrameProps) {
   if (width <= 0 || height <= 0) return null
-  const { background, border } = look
-  const showBackground = layer === 'background' && background.kind !== 'solid'
+  const { background, border, texture } = look
+  const filled = background.kind !== 'solid'
+  const showBackground = layer === 'background' && (filled || texture !== 'none')
   const showBorder = layer === 'border' && border.kind !== 'none' && border.width > 0
   if (!showBackground && !showBorder) return null
   return (
@@ -69,7 +79,8 @@ export function CardFrame({ look, layer, width, height }: CardFrameProps) {
       {/* key com o tamanho: no Android a superfície que cresce fica vazia na parte nova até o próximo desenho,
           e esta camada não anima (o efeito sim). Recriar no tamanho novo desenha de novo; muda raramente. */}
       <Canvas key={`${width}x${height}`} style={StyleSheet.absoluteFill}>
-        {showBackground ? <Background background={background} width={width} height={height} /> : null}
+        {showBackground && filled ? <Background background={background} width={width} height={height} /> : null}
+        {showBackground ? <CardTexture texture={texture} ink={look.textColor} width={width} height={height} /> : null}
         {showBorder ? <Border border={border} width={width} height={height} /> : null}
       </Canvas>
     </NonInteractive>

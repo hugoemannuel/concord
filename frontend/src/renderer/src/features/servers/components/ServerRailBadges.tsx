@@ -1,11 +1,28 @@
-import { UserPlusIcon } from '../../../shared/ui/icons'
+import { BanIcon, UserPlusIcon } from '../../../shared/ui/icons'
 import { pendingLabel } from '../../joinrequests/lib/pendingLabel'
 import { badgeText, voiceBadgeLabel } from '../lib/serverRailBadge'
 import type { ServerRailView } from '../lib/serverRailView'
 import RailVoiceBadge from './RailVoiceBadge'
 
-/** Selos de um servidor (ou pasta fechada) na barra: não lidas, voz e pedidos de entrada. */
-function ServerRailBadges({ view }: { view: ServerRailView }): React.JSX.Element {
+/** Selos de um servidor (ou pasta fechada) na barra: não lidas, voz, suspensão e pedidos de entrada. */
+function ServerRailBadges({
+  view,
+  suspended = false
+}: {
+  view: ServerRailView
+  suspended?: boolean
+}): React.JSX.Element {
+  if (suspended) {
+    return (
+      <span
+        role="img"
+        aria-label="Servidor suspenso"
+        className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-danger text-white shadow-md"
+      >
+        <BanIcon size={12} />
+      </span>
+    )
+  }
   return (
     <>
       {view.badge > 0 && (

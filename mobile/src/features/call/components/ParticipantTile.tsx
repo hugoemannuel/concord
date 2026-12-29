@@ -2,13 +2,18 @@ import { Ionicons } from '@expo/vector-icons'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
+import { IconButton } from '../../../shared/ui/IconButton'
 import { MaestroAvatar } from '../../music/components/MaestroAvatar'
+import { T18_TAG } from '../../music/lib/music'
+import { StyledName } from '../../profile/components/name/StyledName'
 import { callAvatarAnimate } from '../lib/callAvatarMotion'
 import { CallAvatar } from './CallAvatar'
 import type { CallUser, VoiceState } from '../lib/callTypes'
 
 interface ParticipantTileProps {
   user: CallUser
+  /** As cores do cargo no servidor da chamada: valem quando o nome não tem cor própria. */
+  nameInk?: readonly string[]
   speaking: boolean
   voice: VoiceState
   /** Está transmitindo a tela: mostra o "Ao vivo" e, se der para assistir, o botão. */
@@ -19,6 +24,8 @@ interface ParticipantTileProps {
   avatarSize?: number
   /** Câmera ligada: o vídeo ocupa o tile no lugar da foto (vem da rota, que fala com o LiveKit). */
   video?: ReactNode
+  /** Com a câmera ligada: abre ela em tela cheia. */
+  onFullscreen?: () => void
   /** Silenciei essa pessoa só para mim. */
   localMuted?: boolean
   /** Toque no tile abre o volume dessa pessoa (não vale para o meu). */
@@ -27,10 +34,13 @@ interface ParticipantTileProps {
   badge?: ReactNode
 }
 
+/** O estado que vale: o que eu impus, o que um moderador impôs (com o motivo) e, por fim, os botões da própria pessoa. */
 function stateOf(speaking: boolean, voice: VoiceState, localMuted: boolean): string {
   if (localMuted) return 'silenciado para você'
-  if (voice.deafened || voice.serverDeafened) return 'ensurdecido'
-  if (voice.muted || voice.serverMuted) return 'mudo'
+  if (voice.serverDeafened) return 'ensurdecido por um moderador'
+  if (voice.serverMuted) return 'silenciado por um moderador'
+  if (voice.deafened) return 'ensurdecido'
+  if (voice.muted) return 'mudo'
   return speaking ? 'falando' : ''
 }
 
@@ -53,7 +63,7 @@ function SpeakingRing({ active }: { active: boolean }) {
 }
 
 /** Uma pessoa na grade da chamada: foto grande (o GIF anima enquanto fala), nome em selo e estado de mudo ou fone. */
-export function ParticipantTile({ user, speaking, voice, live = false, onWatch, height, avatarSize = 64, video, localMuted = false, onOpenAudio, badge }: ParticipantTileProps) {
+export function ParticipantTile({ user, nameInk, speaking, voice, live = false, onWatch, height, avatarSize = 64, video, onFullscreen, localMuted = false, onOpenAudio, badge }: ParticipantTileProps) {
   const state = stateOf(speaking, voice, localMuted)
   const off = state !== '' && state !== 'falando'
   const talking = speaking && !off
@@ -72,17 +82,26 @@ export function ParticipantTile({ user, speaking, voice, live = false, onWatch, 
       {video ? null : user.is_bot ? <MaestroAvatar size={avatarSize} /> : <CallAvatar name={user.display_name} uri={user.avatar_url} size={avatarSize} speaking={callAvatarAnimate({ speaking: talking })} decorationUrl={user.avatar_decoration_url} />}
       <View style={styles.nameBadge}>
         {off ? <Ionicons name={OFF_ICON[state] ?? 'volume-mute'} size={14} color={colors.textDanger} /> : null}
-        <Text style={styles.name} numberOfLines={1}>
-          {user.display_name}
-        </Text>
+        <StyledName name={user.display_name} userId={user.id} nameStyle={user.name_style} roleColors={nameInk} style={styles.name} />
+        {user.is_bot ? <Text style={styles.bot}>{T18_TAG}</Text> : null}
       </View>
       {live ? <LiveBadge name={user.display_name} onWatch={onWatch} /> : null}
+      {onFullscreen ? <FullscreenButton name={user.display_name} onPress={onFullscreen} /> : null}
       {badge}
     </Pressable>
   )
 }
 
-const OFF_ICON: Record<string, keyof typeof Ionicons.glyphMap> = { mudo: 'mic-off', 'silenciado para você': 'volume-off' }
+const OFF_ICON: Record<string, keyof typeof Ionicons.glyphMap> = { mudo: 'mic-off', 'silenciado por um moderador': 'mic-off', 'silenciado para você': 'volume-off' }
+
+/** Abre a câmera em tela cheia. */
+function FullscreenButton({ name, onPress }: { name: string; onPress: () => void }) {
+  return (
+    <View style={styles.full}>
+      <IconButton icon="expand" label={`Câmera de ${name} em tela cheia`} onMedia onPress={onPress} />
+    </View>
+  )
+}
 
 /** "Ao vivo" de quem transmite a tela; com onWatch vira o botão Assistir. */
 function LiveBadge({ name, onWatch }: { name: string; onWatch?: () => void }) {
@@ -101,6 +120,8 @@ const styles = StyleSheet.create({
   ring: { ...StyleSheet.absoluteFill, borderRadius: 16, borderWidth: 3, borderColor: colors.green },
   nameBadge: { position: 'absolute', left: spacing.sm, bottom: spacing.sm, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, maxWidth: '70%', paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.md, backgroundColor: 'rgba(0,0,0,0.55)' },
   name: { color: colors.white, fontSize: fontSize.sm, fontWeight: '600', flexShrink: 1 },
+  bot: { color: colors.white, fontSize: 10, fontWeight: '700', paddingHorizontal: 4, borderRadius: radius.sm, backgroundColor: colors.brand, overflow: 'hidden' },
+  full: { position: 'absolute', right: spacing.xs, bottom: spacing.xs, borderRadius: radius.md, backgroundColor: 'rgba(0,0,0,0.55)' },
   corner: { position: 'absolute', right: spacing.sm, top: spacing.sm },
   live: { color: colors.white, fontSize: fontSize.xs, fontWeight: '700', paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.md, backgroundColor: colors.red, overflow: 'hidden' },
   watch: { minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: colors.red },

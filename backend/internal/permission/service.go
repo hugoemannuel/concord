@@ -100,6 +100,9 @@ func (s *Service) ServerPerms(ctx context.Context, serverID, userID string) (int
 	if err != nil {
 		return 0, err
 	}
+	if snap.Suspended {
+		return 0, ErrServerSuspended
+	}
 	if !snap.IsMember(userID) {
 		return 0, ErrNotMember
 	}
@@ -112,6 +115,9 @@ func (s *Service) ChannelPerms(ctx context.Context, channelID, userID string) (i
 	snap, err := s.ChannelSnapshot(ctx, channelID)
 	if err != nil {
 		return 0, err
+	}
+	if snap.Suspended {
+		return 0, ErrServerSuspended
 	}
 	if !snap.IsMember(userID) {
 		return 0, ErrNotMember
@@ -136,6 +142,9 @@ func (s *Service) RequireChannel(ctx context.Context, channelID, userID string, 
 	snap, err := s.ChannelSnapshot(ctx, channelID)
 	if err != nil {
 		return err
+	}
+	if snap.Suspended {
+		return ErrServerSuspended
 	}
 	if err := snap.AgeError(channelID, userID); err != nil {
 		return err

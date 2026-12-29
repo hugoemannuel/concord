@@ -50,7 +50,8 @@ Opção 3 e (b).
 - **Vidro** (0–100): opacidade dos painéis e desfoque de até 20 px, só nos temas próprios
   (`--panel-backdrop`; sem vidro, `none`, mais leve que o `blur(40px)` dos prontos). Com vidro,
   o degradê do fundo principal vai para a janela atrás dos painéis (cor e imagem translúcidas
-  somadas deixariam o painel opaco). `prefers-reduced-transparency` deixa tudo opaco; com
+  somadas deixariam o painel opaco). `prefers-reduced-transparency` deixa tudo opaco, menos com imagem de fundo (28/12/2026: painel opaco a escondia inteira, e
+  desligar a transparência do Windows é comum para ganhar desempenho), em que só o desfoque sai; com
   `prefers-reduced-motion` as bolhas do fundo param.
 - **Mais opções**: realce (links e item selecionado), texto secundário, bordas (as três com
   "automático"), intensidade do brilho, cantos (escala do raio do Tailwind, 0–200%),

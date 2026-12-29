@@ -1,6 +1,6 @@
 # Aplicativo no desktop
 
-Configure a inicialização automática, o comportamento na bandeja do sistema, a atualização automática e o overlay de voz por cima dos jogos no aplicativo desktop da Salinha.
+Configure a inicialização automática, a bandeja do sistema, a atualização e o overlay de voz por cima dos jogos no aplicativo desktop. Veja também o que só existe no computador e como o app Android se atualiza.
 
 ## Onde configurar
 
@@ -45,10 +45,29 @@ No Windows, a seção **Overlay** permite ver informações da chamada sem preci
 - **Posição e tamanho:** se você moveu ou redimensionou o overlay e quiser voltar ao padrão (à esquerda, no meio da tela, em tamanho normal), clique em **Restaurar posição**.
 - **Opacidade do overlay:** ajuste o controle deslizante para deixar o overlay bem discreto enquanto ninguém fala, mantendo destaque visual mais forte para quem está falando no momento.
 
-## Outros recursos exclusivos do desktop
+## O que só existe no computador
 
-Além da seção **Aplicativo**, usar a Salinha instalada no computador libera recursos integrados em outras áreas das configurações:
+O app Android faz quase tudo o que o app do computador faz. Além de iniciar com o Windows e do overlay nos jogos, estes recursos continuam só no computador:
 
 - **Atalhos em segundo plano:** em **Atalhos**, ative **Funcionar com o app em segundo plano** para mutar ou ensurdecer mesmo jogando ou com o app minimizado.
 - **Detecção de atividade:** em **Atividade**, compartilhe automaticamente o jogo, aplicativo ou música que está aberto no computador, com controle item por item.
-- **Notificações do sistema:** em **Notificações**, ative o alerta na barra de tarefas e os avisos nativos na área de trabalho.
+- **Som só da janela:** no Windows, transmita uma janela enviando apenas o som dela.
+- **Trocar a tela sem encerrar:** passe de uma tela ou janela para outra no meio da transmissão.
+- **Voz modificada e fundo do vídeo:** mude a sua voz na chamada, desfoque o fundo da câmera ou use uma imagem no lugar dele.
+- **Ouvir mensagens de TTS:** escute em voz alta as mensagens enviadas com `/tts`.
+- **Criar e editar plugins:** no celular dá para instalar e usar. Para criar, use o computador ou o navegador.
+- **Ícone do app:** em **Aparência**, troque o ícone da Salinha.
+
+Alguns desses recursos, como criar plugins, também funcionam na versão do navegador.
+
+## Atualizar o app Android
+
+Ao abrir a Salinha, uma versão nova é baixada sozinha e o Android pede para instalar. Se o app já estiver aberto, aparece o aviso **Tem versão nova da Salinha**, com **Atualizar** e **Agora não**.
+
+Para procurar na hora, abra **Configurações** → **Aplicativo** e toque em **Procurar atualização**. A mesma tela mostra a versão instalada.
+
+### Atualização obrigatória
+
+De vez em quando, uma versão é obrigatória. Nesse caso aparece a tela **Atualização obrigatória**, e o app só continua depois que você tocar em **Atualizar agora** e instalar.
+
+Se você estiver numa chamada, ela não é interrompida: a tela espera a chamada acabar.

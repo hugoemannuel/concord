@@ -1,6 +1,6 @@
 import { onRealtimeOpen, onRealtimeReconnect } from './realtime'
 
-// O WsClient avisa onOpen(reconnected); o realtime repassa só as reconexões aos ouvintes.
+// O WsClient avisa onOpen(missed); o realtime repassa aos ouvintes só quando algo pode ter se perdido.
 jest.mock('./ws', () => {
   let onOpen: (reconnected: boolean) => void = () => {}
   return {
@@ -15,7 +15,7 @@ jest.mock('./ws', () => {
 const { __open } = jest.requireMock('./ws') as { __open: (r: boolean) => void }
 
 describe('onRealtimeReconnect', () => {
-  it('avisa só nas reconexões, não na primeira abertura', () => {
+  it('avisa quando o app ficou sem conexão (queda, segundo plano, abriu sem internet), não na abertura normal', () => {
     const listener = jest.fn()
     const off = onRealtimeReconnect(listener)
     __open(false)

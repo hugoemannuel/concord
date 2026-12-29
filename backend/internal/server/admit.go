@@ -51,6 +51,24 @@ type JoinStep func(ctx context.Context, tx pgx.Tx, serverID, userID string) erro
 // SetJoinStep registra o passo da entrada (só no boot).
 func (s *Service) SetJoinStep(step JoinStep) { s.joinStep = step }
 
+// AddJoinStep encadeia mais um passo da entrada (só no boot), na ordem dada.
+func (s *Service) AddJoinStep(step JoinStep) {
+	if step == nil {
+		return
+	}
+	prev := s.joinStep
+	if prev == nil {
+		s.joinStep = step
+		return
+	}
+	s.joinStep = func(ctx context.Context, tx pgx.Tx, serverID, userID string) error {
+		if err := prev(ctx, tx, serverID, userID); err != nil {
+			return err
+		}
+		return step(ctx, tx, serverID, userID)
+	}
+}
+
 // admit: spend (nil = nada a gastar) roda na transação que grava o membro.
 func (s *Service) admit(ctx context.Context, serverID, userID string, spend func(pgx.Tx) error) error {
 	member, err := s.enter(ctx, serverID, userID, spend)
@@ -62,14 +80,34 @@ func (s *Service) admit(ctx context.Context, serverID, userID string, spend func
 	return nil
 }
 
-// canEnter recusa quem já é membro e quem está banido.
+// enterCheckStore: o pedaço do Repository que canEnter e InviteUser conferem.
+type enterCheckStore interface {
+	IsSuspended(ctx context.Context, serverID string) (bool, error)
+	IsMember(ctx context.Context, serverID, userID string) (bool, error)
+	IsBanned(ctx context.Context, serverID, userID string) (bool, error)
+}
+
+func (s *Service) enterStore() enterCheckStore {
+	if s.enterChecks != nil {
+		return s.enterChecks
+	}
+	return s.repository
+}
+
+// canEnter recusa servidor suspenso, quem já é membro e quem está banido.
 func (s *Service) canEnter(ctx context.Context, serverID, userID string) error {
-	if isMember, err := s.repository.IsMember(ctx, serverID, userID); err != nil {
+	store := s.enterStore()
+	if suspended, err := store.IsSuspended(ctx, serverID); err != nil {
+		return err
+	} else if suspended {
+		return ErrServerSuspended
+	}
+	if isMember, err := store.IsMember(ctx, serverID, userID); err != nil {
 		return err
 	} else if isMember {
 		return ErrAlreadyMember
 	}
-	if banned, err := s.repository.IsBanned(ctx, serverID, userID); err != nil {
+	if banned, err := store.IsBanned(ctx, serverID, userID); err != nil {
 		return err
 	} else if banned {
 		return ErrBanned

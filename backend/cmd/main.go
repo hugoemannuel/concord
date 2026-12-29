@@ -57,6 +57,7 @@ func main() {
 	router, streams, readiness := newRouter(db)
 	a := wire(ctx, db)
 	a.registerRoutes(router)
+	go a.ensureReadyBots()
 
 	// HOST=127.0.0.1 quando há um proxy na frente (Caddy na VPS).
 	ln := listen(os.Getenv("HOST") + ":" + envOr("PORT", "8080"))

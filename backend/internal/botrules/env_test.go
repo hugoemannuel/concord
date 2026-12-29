@@ -16,6 +16,7 @@ import (
 	"gin-quickstart/backend/internal/permission"
 	"gin-quickstart/backend/internal/role"
 	"gin-quickstart/backend/internal/server"
+	"gin-quickstart/backend/internal/ticket"
 	"gin-quickstart/backend/internal/user"
 )
 
@@ -51,6 +52,10 @@ type env struct {
 	posts    []message.RichPost
 	answers  []interaction.Callback
 	deleted  map[string]bool
+	// tickets: canal → quem abriu; asked: os pedidos.
+	tickets map[string]string
+	asked   []ticket.Request
+	team    []permission.Role
 	// lookups: consultas por nome e por pessoa.
 	lookups int
 	// fail: erro de cada serviço ("dm", "send:<canal>", "respond", "role", "react", "delete", "store").
@@ -62,7 +67,7 @@ func botID(id string) *string { return &id }
 func newEnv(t *testing.T, rules ...string) *env {
 	t.Helper()
 	everyone := permission.ViewChannel | permission.SendMessages | permission.AddReactions
-	e := &env{t: t, now: time.Date(2026, 12, 24, 13, 0, 0, 0, time.UTC), marks: map[string]string{}, counters: map[string]int64{}, rules: map[string][]Rule{}, online: map[string]int{}, deleted: map[string]bool{}, fail: map[string]error{}}
+	e := &env{t: t, now: time.Date(2026, 12, 24, 13, 0, 0, 0, time.UTC), marks: map[string]string{}, counters: map[string]int64{}, rules: map[string][]Rule{}, online: map[string]int{}, deleted: map[string]bool{}, tickets: map[string]string{}, fail: map[string]error{}}
 	e.snap = permission.NewSnapshot(sala, "dono", everyone).WithRole(vip, 1, 0).WithRole("bot", 5, permission.ManageRoles).WithRole(staff, 9, 0).
 		WithMember("dono").WithMember("ana", vip).WithMember("bia").WithMember(theBot, "bot").
 		WithChannel(general, "text").WithChannel(secret, "text", permission.Overwrite{TargetType: "role", TargetID: "everyone", Deny: permission.ViewChannel}).WithTopic(topic, general, false)
@@ -77,7 +82,7 @@ func newEnv(t *testing.T, rules ...string) *env {
 	other := permission.NewSnapshot("outra", "bia", everyone).WithMember("bia").WithMember(theBot).WithRole(alien, 1, 0).WithChannel(foreign, "text")
 	perms := permission.NewService(&permission.StaticStore{Snapshots: map[string]*permission.Snapshot{sala: e.snap, "outra": other}})
 	e.engine = NewEngine(Deps{
-		Store: fakeStore{e}, Perms: perms, Sender: fakeSender{e}, Messages: fakeMessages{e}, Roles: fakeRoles{e}, DMs: fakeDMs{e},
+		Store: fakeStore{e}, Perms: perms, Sender: fakeSender{e}, Messages: fakeMessages{e}, Roles: fakeRoles{e}, DMs: fakeDMs{e}, Tickets: fakeTickets{e},
 		Members: fakePeople{e}, Users: fakeUsers{e}, Presence: fakePresence{e},
 	})
 	e.engine.now = func() time.Time { return e.now }
@@ -273,6 +278,34 @@ type fakeDMs struct{ *env }
 
 func (d fakeDMs) GetOrCreateWith(_ context.Context, userID, otherUserID string) (*conversation.Conversation, error) {
 	return &conversation.Conversation{ID: "dm-" + otherUserID}, d.fail["dm"]
+}
+
+type fakeTickets struct{ *env }
+
+func (f fakeTickets) Open(_ context.Context, r ticket.Request) (ticket.Opened, error) {
+	f.asked = append(f.asked, r)
+	if err := f.fail["ticket"]; err != nil {
+		return ticket.Opened{}, err
+	}
+	f.tickets["c-"+r.OpenerID] = r.OpenerID
+	f.log = append(f.log, "abre c-"+r.OpenerID)
+	return ticket.Opened{ChannelID: "c-" + r.OpenerID, Name: "ticket-" + r.Username, Team: f.team}, nil
+}
+func (f fakeTickets) Check(_ context.Context, _, channelID string) error {
+	if f.tickets[channelID] == "" {
+		return ticket.ErrNotTicket
+	}
+	return nil
+}
+func (f fakeTickets) Close(_ context.Context, _, channelID string) error {
+	delete(f.tickets, channelID)
+	f.log = append(f.log, "fecha "+channelID)
+	return f.fail["close"]
+}
+func (f fakeTickets) Undo(_ context.Context, _, channelID string) error {
+	delete(f.tickets, channelID)
+	f.log = append(f.log, "desfaz "+channelID)
+	return f.fail["undo"]
 }
 
 type fakePeople struct{ *env }

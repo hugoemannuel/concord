@@ -1,25 +1,10 @@
 import type { Message } from '../api/messages'
 import { DIRECT_CHAT_PERMISSIONS } from './chatPermissions'
-import { canEditMessage, canReportMessage, messageMenuGroups, QUICK_REACTIONS } from './messageMenu'
+import { canReportMessage, messageMenuGroups, QUICK_REACTIONS } from './messageMenu'
 
 const msg = (over: Partial<Message> = {}): Message => ({ id: 'm1', author_id: 'eu', content: 'oi', created_at: '2026-12-01T10:00:00Z', ...over })
 const actions = (groups: ReturnType<typeof messageMenuGroups>) => groups.map((g) => g.map((i) => i.action))
 const base = { meId: 'eu', permissions: DIRECT_CHAT_PERMISSIONS, isFavorite: false }
-
-describe('canEditMessage', () => {
-  it('só a minha mensagem comum', () => {
-    expect(canEditMessage(msg(), 'eu')).toBe(true)
-    expect(canEditMessage(msg({ author_id: 'outro' }), 'eu')).toBe(false)
-    expect(canEditMessage(msg(), undefined)).toBe(false)
-  })
-
-  it('sistema, encaminhada e figurinha sem texto não editam', () => {
-    expect(canEditMessage(msg({ system_kind: 'birthday' }), 'eu')).toBe(false)
-    const forwarded_from = { message_id: 'x', author_id: 'a', author_name: 'A', created_at: '' }
-    expect(canEditMessage(msg({ forwarded_from }), 'eu')).toBe(false)
-    expect(canEditMessage(msg({ content: '', sticker_id: 's1' }), 'eu')).toBe(false)
-  })
-})
 
 describe('messageMenuGroups', () => {
   it('minha mensagem na DM: reagir, editar e responder; favoritar e copiar; excluir em vermelho', () => {
@@ -57,6 +42,12 @@ describe('messageMenuGroups', () => {
     expect(actions(groups)[1]).toEqual(['favorite', 'remind'])
   })
 
+  it('enquete e convite para a call não oferecem editar', () => {
+    const poll = { question: 'x', answers: [], allow_multiselect: false, expires_at: '', total_voters: 0 }
+    expect(actions(messageMenuGroups(msg({ poll }), base))[0]).not.toContain('edit')
+    expect(actions(messageMenuGroups(msg({ call_invite: { call_id: 'c', channel_id: 'v' } }), base))[0]).not.toContain('edit')
+  })
+
   it('com lembrete marcado, oferece mudar', () => {
     const labels = messageMenuGroups(msg({}), { ...base, hasReminder: true }).flat().map((i) => i.label)
     expect(labels).toContain('Mudar lembrete')
@@ -85,7 +76,7 @@ describe('canReportMessage', () => {
     const last = (over: Partial<Message>, p = permissions) => messageMenuGroups(msg(over), { ...base, permissions: p })[0].at(-1)
     expect(last({})).toEqual({ action: 'create-topic', label: 'Criar tópico' })
     const topic = { id: 't1', name: 'Raid', message_count: 1, last_activity_at: '', archived: false, locked: false }
-    expect(last({ topic }, DIRECT_CHAT_PERMISSIONS)).toEqual({ action: 'open-topic', label: 'Abrir tópico' })
+    expect(last({ topic }, DIRECT_CHAT_PERMISSIONS)).toEqual({ action: 'open-topic', label: 'Ver tópico' })
     expect(last({ system_kind: 'birthday' })?.action).toBe('reply')
   })
 })

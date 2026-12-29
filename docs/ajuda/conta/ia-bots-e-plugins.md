@@ -10,6 +10,8 @@ Em **Configurações de usuário**, a barra lateral das configurações tem as s
 - **Bots**: ajudantes que ficam dentro dos servidores.
 - **Plugins**: painéis que abrem dentro dos canais.
 
+No celular, toque na engrenagem: as três seções estão na mesma lista de **Configurações**.
+
 ## IA (MCP)
 
 A Salinha oferece um servidor MCP para a sua IA (Claude, ChatGPT, Cursor etc.) criar e configurar servidores por você, com as mesmas permissões e limites da sua conta.
@@ -35,7 +37,9 @@ Plugins são painéis que abrem dentro de um canal, como enquete, placar, cronô
 
 Em **Configurações de usuário → Plugins** há as abas **Meus plugins** e **Vitrine** (o time da Salinha confere cada plugin enviado para a vitrine).
 
-Para criar um plugin, clique em **Criar plugin** e escolha um caminho:
+### Criar um plugin
+
+Criar e editar plugins é pelo computador ou pelo navegador. Clique em **Criar plugin** e escolha um caminho:
 
 - **Criar com IA**: 1. diga o que o plugin deve fazer; 2. copie o texto pronto usando **Copiar e abrir o Claude**, **Copiar e abrir o ChatGPT** ou **Só copiar** e cole na sua IA; 3. cole a resposta inteira da IA no campo indicado.
 - **Começar de um modelo**: use **Enquete rápida**, **Cronômetro do grupo** ou **Sorteio** como base.
@@ -43,7 +47,14 @@ Para criar um plugin, clique em **Criar plugin** e escolha um caminho:
 
 Depois, salve no editor. Em **Meus plugins**, cada plugin guardado na Salinha pode ser **Editado**, **Testado num canal** ou **Instalado**. Plugins enviados para a vitrine mostram selos de status e recados do time.
 
+### Instalar e usar
+
 No servidor, quem tem **Gerenciar servidor** instala e desinstala plugins em **Configurações do servidor → Plugins**. Depois de instalado, cada membro liga ou desliga os plugins instalados pela engrenagem/ícone de plugins na barra do canal. Ao ligar um plugin que pede permissões, aparece um aviso de consentimento para aceitar. O painel aberto fica dentro do canal.
+
+No celular:
+
+- **Instalar**: em **Configurações do servidor → Plugins**, ou em **Configurações → Plugins**, na aba **Vitrine**, com **Instalar num servidor**. Também dá para abrir o link de um plugin.
+- **Usar**: no canal, toque em **Mais opções** → **Plugins**, ligue o que você quer e toque para abrir. Quando um plugin quer mandar uma mensagem por você, o app pergunta antes.
 
 Documentação técnica: [Guia de plugins](/dev/plugins/).
 
@@ -63,6 +74,14 @@ Clique em **Criar bot**, dê um nome e escolha em **Onde ele vai ficar** um serv
 - **Com IA**: descreva o que você quer, copie o texto para a sua IA e cole a resposta, que vira regras prontas.
 - **Com código**: siga três passos com o SDK em JavaScript e o token do bot.
 
+### Regras do bot
+
+As regras dizem o que o bot faz sozinho. No computador e no celular, você pode:
+
+- criar com **Nova regra** ou começar pelos **Modelos prontos**;
+- pedir a uma IA e usar **Colar da IA**: cole a resposta, confira o que vai mudar e escolha entre juntar às regras que já tem ou trocar todas;
+- usar **Testar agora**, desligar, duplicar ou apagar cada regra.
+
 ### Ficha do bot
 
 Depois de criado, o bot tem uma ficha com as abas **Começar**, **Perfil**, **Acesso** e **Avançado**:
@@ -73,7 +92,7 @@ Depois de criado, o bot tem uma ficha com as abas **Começar**, **Perfil**, **Ac
 
 ### Bots no servidor
 
-No servidor, quem tem **Gerenciar servidor** gerencia os bots em **Configurações do servidor → Bots** (até 25 bots; cargo fixo **Bots**; permissões).
+No servidor, quem tem **Gerenciar servidor** gerencia os bots em **Configurações do servidor → Bots** (até 25 bots; cargo fixo **Bots**; permissões). No celular, o caminho é o mesmo: adicione pelo link ou pela vitrine, ajuste as permissões ou tire o bot.
 
 Documentação técnica: [Guia de bots](/dev/bots/), [Bot sem código](/dev/sem-codigo/) e [Documentação para desenvolvedores](/dev/).
 

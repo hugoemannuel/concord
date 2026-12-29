@@ -54,41 +54,15 @@ describe('transmissões dos outros', () => {
     expect(ana.pub('microphone').setSubscribed).not.toHaveBeenCalled()
   })
 
-  it('a transmissão que eu assistia acabou: a próxima da mesma pessoa não entra (nem toca) sozinha', () => {
+  it('regressão (docs/adr/0150): a imagem some e volta por outra publicação: quem assiste recebe a nova', () => {
     const screens = createRemoteScreens()
-    const ana = participant('ana', 'microphone', VIDEO, SOUND)
-    screens.watch([ana], 'ana', true)
-    screens.unpublished([ana], ana, ana.pub('microphone'))
-    screens.published(ana, ana.pub(SOUND))
-    expect(ana.pub(SOUND).setSubscribed).toHaveBeenLastCalledWith(true)
-    ana.trackPublications.delete(VIDEO)
-    screens.unpublished([ana], ana, ana.pub(VIDEO))
-    const again = participant('ana', VIDEO, SOUND)
+    const helper = participant('ana:screen', VIDEO, SOUND)
+    screens.watch([helper], 'ana', true)
+    const again = participant('ana:screen', VIDEO, SOUND)
     screens.published(again, again.pub(VIDEO))
     screens.published(again, again.pub(SOUND))
-    expect(again.pub(VIDEO).setSubscribed).toHaveBeenLastCalledWith(false)
-    expect(again.pub(SOUND).setSubscribed).toHaveBeenLastCalledWith(false)
-  })
-
-  it('regressão: a imagem nova entrou antes de a antiga sair (troca de codec): continuo assistindo', () => {
-    const screens = createRemoteScreens()
-    const ana = participant('ana', VIDEO, SOUND)
-    screens.watch([ana], 'ana', true)
-    // O SDK já tirou a antiga da lista quando avisa; a nova está nela.
-    const old = publication(VIDEO)
-    screens.unpublished([ana], ana, old)
-    const late = publication(SOUND)
-    screens.published(ana, late)
-    expect(late.setSubscribed).toHaveBeenLastCalledWith(true)
-  })
-
-  it('regressão: a imagem passou para a outra conexão da mesma pessoa: continuo assistindo', () => {
-    const screens = createRemoteScreens()
-    const [helper, ana] = [participant('ana:screen'), participant('ana', VIDEO, SOUND)]
-    screens.watch([helper, ana], 'ana', true)
-    screens.unpublished([helper, ana], helper, publication(VIDEO))
-    screens.published(ana, ana.pub(SOUND))
-    expect(ana.pub(SOUND).setSubscribed).toHaveBeenLastCalledWith(true)
+    expect(again.pub(VIDEO).setSubscribed).toHaveBeenLastCalledWith(true)
+    expect(again.pub(SOUND).setSubscribed).toHaveBeenLastCalledWith(true)
   })
 
   it('ao sair da chamada esquece quem eu assistia', () => {

@@ -66,7 +66,9 @@ const ACTION_TEXT: Record<RuleAction['type'], (a: RuleAction, places: Places | n
   remove_role: (a, p) => `tire ${roleLabel(p, a.role_id)}`,
   toggle_role: (a, p) => `dê ou tire ${roleLabel(p, a.role_id)}`,
   delete_message: () => 'apague a mensagem',
-  random_reply: (a) => `responda com uma de ${plural(a.options?.length ?? 0, 'frase')}`
+  random_reply: (a) => `responda com uma de ${plural(a.options?.length ?? 0, 'frase')}`,
+  open_ticket: () => 'abra um ticket',
+  close_ticket: () => 'feche o ticket'
 }
 
 export const actionPhrase = (action: RuleAction, places: Places | null): string => ACTION_TEXT[action.type](action, places)

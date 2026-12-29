@@ -1,9 +1,10 @@
 // Avisos enviados pelo time tech (ADR 0093): qual mostrar, para onde o botão
 // leva e o rascunho de quem escreve. Puro.
 
+import { appPathFromUrl } from '../../links/lib/appRouteLink'
 import { CHANGELOG_PATH, HUB_PATH, PROPOSALS_PATH, RANKING_PATH } from '../../improvements/lib/hub'
 import { SERVER_RANKING_PATH } from '../../ranking/lib/serverRanking'
-import type { Aviso } from '../api/avisos'
+import type { Aviso, AvisoInput } from '../api/avisos'
 
 /** Limites do servidor (internal/aviso/model.go). */
 export const MAX_TITLE = 80
@@ -50,11 +51,19 @@ function isHttpsUrl(raw: string): boolean {
 }
 
 /** O que o botão faz; null = sem botão (inclusive tela que esta versão do app não conhece). */
-export function resolveTarget(target: string): AvisoAction | null {
+/** `origins`: os endereços deste servidor; o link de uma tela nossa abre no app, não no navegador. */
+export function resolveTarget(target: string, origins: readonly (string | undefined)[] = []): AvisoAction | null {
   const screen = SCREENS.find((s) => s.target === target)
   if (screen) return screen.action
-  return isHttpsUrl(target) ? { kind: 'url', url: target } : null
+  if (!isHttpsUrl(target)) return null
+  const path = appPathFromUrl(target, origins)
+  return path ? { kind: 'route', path } : { kind: 'url', url: target }
 }
+
+export type AvisoTarget =
+  | { type: 'todos' }
+  | { type: 'usuario'; id: string; label: string }
+  | { type: 'servidor'; id: string; label: string }
 
 export interface AvisoDraft {
   title: string
@@ -64,11 +73,22 @@ export interface AvisoDraft {
   link: string
   buttonLabel: string
   days: number
+  target: AvisoTarget
 }
 
 export const LINK_DESTINATION = 'link'
 
-export const EMPTY_DRAFT: AvisoDraft = { title: '', text: '', destination: '', link: '', buttonLabel: '', days: 7 }
+export const EMPTY_TARGET: AvisoTarget = { type: 'todos' }
+
+export const EMPTY_DRAFT: AvisoDraft = {
+  title: '',
+  text: '',
+  destination: '',
+  link: '',
+  buttonLabel: '',
+  days: 7,
+  target: EMPTY_TARGET
+}
 
 export function destinationTarget(d: AvisoDraft): string {
   return d.destination === LINK_DESTINATION ? d.link.trim() : d.destination
@@ -80,11 +100,69 @@ function buttonProblem(d: AvisoDraft): string | null {
   return resolveTarget(destinationTarget(d)) ? null : 'O link precisa começar com https://.'
 }
 
+function targetProblem(target: AvisoTarget): string | null {
+  if (target.type === 'usuario' && !target.id) return 'Escolha um usuário.'
+  if (target.type === 'servidor' && !target.id) return 'Escolha um servidor.'
+  return null
+}
+
 /** Por que ainda não dá para enviar; null = pode. */
 export function draftProblem(d: AvisoDraft): string | null {
   if (!d.title.trim()) return 'Escreva o título.'
   if (!d.text.trim()) return 'Escreva o texto.'
-  return buttonProblem(d)
+  return buttonProblem(d) ?? targetProblem(d.target)
+}
+
+/** Monta o payload aceito por POST /api/avisos a partir do rascunho. */
+export function avisoInputFromDraft(d: AvisoDraft): AvisoInput {
+  const button_target = destinationTarget(d)
+  return {
+    title: d.title,
+    text: d.text,
+    days: d.days,
+    button_target,
+    button_label: button_target ? d.buttonLabel : '',
+    target_type: d.target.type,
+    target_id: d.target.type === 'todos' ? '' : d.target.id
+  }
+}
+
+/** Selo discreto no topo do cartão do aviso (null para avisos globais). */
+export function avisoBadgeLabel(a: Pick<Aviso, 'target_type' | 'target_label'>): string | null {
+  if (a.target_type === 'usuario') return 'Aviso da equipe'
+  if (a.target_type === 'servidor') {
+    return a.target_label ? `Aviso para ${a.target_label}` : 'Aviso para o servidor'
+  }
+  return null
+}
+
+/** Resumo curto do destinatário no histórico do painel. */
+export function avisoTargetSummary(a: Pick<Aviso, 'target_type' | 'target_label'>): string {
+  if (a.target_type === 'usuario') return a.target_label || 'Usuário'
+  if (a.target_type === 'servidor') return a.target_label ? `Servidor: ${a.target_label}` : 'Servidor'
+  return 'Todos'
+}
+
+/** Título e texto da confirmação de envio conforme o destinatário. */
+export function avisoConfirmCopy(target: AvisoTarget): { heading: string; reach: string } {
+  if (target.type === 'usuario') {
+    const who = target.label || 'este usuário'
+    return {
+      heading: `Enviar aviso para ${who}?`,
+      reach: `aparece agora para ${who} (ou ao abrir o app). Não dá para editar depois de enviado.`
+    }
+  }
+  if (target.type === 'servidor') {
+    const server = target.label || 'este servidor'
+    return {
+      heading: `Enviar aviso para ${server}?`,
+      reach: `aparece agora para quem está online em ${server} e, para o resto do servidor, ao abrir o app. Não dá para editar depois de enviado.`
+    }
+  }
+  return {
+    heading: 'Enviar para todo mundo?',
+    reach: 'aparece agora para quem está online e, para o resto, ao abrir o app. Não dá para editar depois de enviado.'
+  }
 }
 
 export type AvisoStatus = 'live' | 'expired' | 'ended'

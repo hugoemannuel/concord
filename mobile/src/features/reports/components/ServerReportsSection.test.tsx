@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { openReportedMessage } from '../lib/openReportedMessage'
 import { useServerReportsStore } from '../store/serverReportsStore'
 import { ServerReportsSection } from './ServerReportsSection'
 
@@ -6,6 +7,8 @@ const mockLoad = jest.fn()
 const mockResolve = jest.fn()
 
 jest.mock('../api/reports', () => ({}))
+jest.mock('expo-router', () => ({ router: { push: jest.fn() } }))
+jest.mock('../lib/openReportedMessage', () => ({ openReportedMessage: jest.fn().mockResolvedValue(undefined) }))
 jest.mock('../../chat/api/messageActions', () => ({ deleteMessage: jest.fn() }))
 jest.mock('../../../shared/store/toastStore', () => ({ showToast: jest.fn() }))
 
@@ -46,6 +49,14 @@ describe('ServerReportsSection', () => {
       load: mockLoad,
       resolve: mockResolve
     })
+  })
+
+  it('abre a mensagem denunciada; denúncia de perfil não tem esse botão', async () => {
+    await render(<ServerReportsSection serverId="s1" />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Ir para mensagem' }))
+    expect(openReportedMessage).toHaveBeenCalledWith(openReport, 's1', expect.any(Function))
+    await act(async () => useServerReportsStore.setState({ byServer: { s1: [{ ...openReport, channel_id: undefined }] } }))
+    expect(screen.queryByRole('button', { name: 'Ir para mensagem' })).toBeNull()
   })
 
   it('carrega denúncias em aberto, permite filtrar e exibe estado vazio', async () => {

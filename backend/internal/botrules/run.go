@@ -8,16 +8,19 @@ import (
 	"math"
 	"slices"
 	"time"
+
+	"gin-quickstart/backend/internal/permission"
 )
 
 // Por que uma regra não rodou, para dizer a quem usou um comando ou um botão. Em
 // mensagem, reação e entrada, ninguém fica sabendo.
 var (
-	errNotHere   = &hiccup{"Isto não funciona neste canal."}
-	errNotForYou = &hiccup{"Você não tem o cargo que pode usar isto."}
-	errElsewhere = &hiccup{"Isto é de outro servidor."}
-	errTooFast   = &fault{fmt.Sprintf("Passou de %d ações por minuto neste servidor, e o resto ficou de fora. Ponha uma espera entre usos.", ActionsPerMinute)}
-	errNotPerson = &hiccup{"Só pessoas usam isto."}
+	errNotHere    = &hiccup{"Isto não funciona neste canal."}
+	errNotForYou  = &hiccup{"Você não tem o cargo que pode usar isto."}
+	errNotManager = &hiccup{"Só quem gerencia o servidor pode usar isto."}
+	errElsewhere  = &hiccup{"Isto é de outro servidor."}
+	errTooFast    = &fault{fmt.Sprintf("Passou de %d ações por minuto neste servidor, e o resto ficou de fora. Ponha uma espera entre usos.", ActionsPerMinute)}
+	errNotPerson  = &hiccup{"Só pessoas usam isto."}
 )
 
 // run roda uma regra que o barramento ou a agenda disparou.
@@ -35,12 +38,8 @@ func (e *Engine) admit(ctx context.Context, rule *liveRule, occ *occurrence) err
 	if !e.inChannels(ctx, rule.Conditions.ChannelIDs, occ) {
 		return errNotHere
 	}
-	ok, err := e.hasRole(ctx, rule.Conditions.RoleIDs, occ)
-	if err != nil {
+	if err := e.allowed(ctx, rule.Conditions, occ); err != nil {
 		return err
-	}
-	if !ok {
-		return errNotForYou
 	}
 	if err := e.belongs(ctx, rule.Actions, occ); err != nil {
 		return err
@@ -83,18 +82,26 @@ func (e *Engine) inChannels(ctx context.Context, ids []string, occ *occurrence) 
 	return slices.Contains(ids, occ.channelID) || slices.Contains(ids, e.Perms.ParentChannel(ctx, occ.channelID))
 }
 
-func (e *Engine) hasRole(ctx context.Context, ids []string, occ *occurrence) (bool, error) {
-	if len(ids) == 0 {
-		return true, nil
+// allowed: as condições de quem usa. No privado ninguém tem cargo nem gerencia nada.
+func (e *Engine) allowed(ctx context.Context, c Conditions, occ *occurrence) error {
+	if len(c.RoleIDs) == 0 && !c.ManagersOnly {
+		return nil
 	}
-	if occ.serverID == "" {
-		return false, nil
+	snap := &permission.Snapshot{}
+	if occ.serverID != "" {
+		var err error
+		if snap, err = e.Perms.Snapshot(ctx, occ.serverID); err != nil {
+			return err
+		}
 	}
-	snap, err := e.Perms.Snapshot(ctx, occ.serverID)
-	if err != nil {
-		return false, err
+	if c.ManagersOnly && !(snap.IsMember(occ.userID) && permission.Has(snap.Server(occ.userID), permission.ManageServer)) {
+		return errNotManager
 	}
-	return slices.ContainsFunc(snap.MemberRoles[occ.userID], func(id string) bool { return slices.Contains(ids, id) }), nil
+	wanted := func(id string) bool { return slices.Contains(c.RoleIDs, id) }
+	if len(c.RoleIDs) > 0 && !slices.ContainsFunc(snap.MemberRoles[occ.userID], wanted) {
+		return errNotForYou
+	}
+	return nil
 }
 
 // belongs: os canais e cargos da regra são deste servidor. Um bot em vários não

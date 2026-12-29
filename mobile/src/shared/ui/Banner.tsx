@@ -9,7 +9,7 @@ interface BannerProps {
 /** Aviso em bloco (erro de envio, "sessão expirou"). */
 export function Banner({ message, tone = 'error' }: BannerProps) {
   return (
-    <View accessibilityRole="alert" style={[styles.box, tone === 'error' ? styles.error : styles.info]}>
+    <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.box, tone === 'error' ? styles.error : styles.info]}>
       <Text style={[styles.text, tone === 'error' ? styles.errorText : styles.infoText]}>{message}</Text>
     </View>
   )

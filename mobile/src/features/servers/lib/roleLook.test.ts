@@ -28,11 +28,11 @@ describe('memberLook', () => {
   const roles = [role('arte', 1, { icon_url: '/api/role-icons/x', color: 0xff }), role('vip', 2, { icon_emoji: '\u{1F48E}' }), role('mod', 3, { color: 0xff00 }), { ...role('everyone', 0, { color: 1 }), is_default: true }]
 
   it('a cor do mais alto com cor e o ícone do mais alto com ícone', () => {
-    expect(memberLook(roles, ['arte', 'vip', 'mod'])).toEqual({ color: '#00ff00', iconRole: roles[1] })
-    expect(memberLook(roles, ['arte'])).toEqual({ color: '#0000ff', iconRole: roles[0] })
+    expect(memberLook(roles, ['arte', 'vip', 'mod'])).toEqual({ color: '#00ff00', colorRole: roles[2], iconRole: roles[1] })
+    expect(memberLook(roles, ['arte'])).toEqual({ color: '#0000ff', colorRole: roles[0], iconRole: roles[0] })
   })
 
   it('sem cargo, nada', () => {
-    expect(memberLook(roles, undefined)).toEqual({ color: undefined, iconRole: undefined })
+    expect(memberLook(roles, undefined)).toEqual({ color: undefined, colorRole: undefined, iconRole: undefined })
   })
 })

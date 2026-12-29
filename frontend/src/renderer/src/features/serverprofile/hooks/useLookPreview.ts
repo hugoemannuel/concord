@@ -8,6 +8,7 @@ import { writeStyleSheet } from '../../appearance/lib/themeStyleSheet'
 import { useCustomThemesStore } from '../../appearance/store/customThemesStore'
 import { useThemeStore } from '../../settings/store/themeStore'
 import type { ServerTheme } from '../api/serverProfile'
+import { withOwnShape } from '../lib/ownShape'
 import { serverThemeInput } from '../lib/serverThemeInput'
 
 const PREVIEW_STYLE = 'salinha-server-theme-preview'
@@ -30,14 +31,18 @@ export interface LookPreviewTheme {
 export function useLookPreview(theme: ServerTheme): LookPreviewTheme {
   const applied = useThemeStore((s) => s.theme)
   const themes = useCustomThemesStore((s) => s.themes)
-  const input = useMemo(() => serverThemeInput(theme), [theme])
+  const own = activeTheme(null, applied, themes)
+  const input = useMemo(() => {
+    const raw = serverThemeInput(theme)
+    return raw ? withOwnShape(raw, own) : null
+  }, [theme, own])
 
   useEffect(() => {
     writeStyleSheet(PREVIEW_STYLE, input ? customThemesCss([{ key: PREVIEW_KEY, input }], IMAGE_ORIGIN) : '')
   }, [input])
   useEffect(() => () => writeStyleSheet(PREVIEW_STYLE, ''), [])
 
-  const shown = input ?? activeTheme(null, applied, themes)
+  const shown = input ?? own
   return {
     themeKey: input ? PREVIEW_KEY : applied,
     scheme: shown ? schemeOf(shown.background) : undefined,

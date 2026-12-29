@@ -1,16 +1,18 @@
 import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { showToast } from '../../../../shared/store/toastStore'
 import { colors, fontSize, radius, spacing, veil } from '../../../../shared/theme/tokens'
 import { Button } from '../../../../shared/ui/Button'
 import { ConfirmSheet } from '../../../../shared/ui/ConfirmSheet'
 import { IconButton } from '../../../../shared/ui/IconButton'
+import { KeyboardScreen } from '../../../../shared/ui/KeyboardScreen'
+import { UnsavedGuard, useUnsavedMark } from '../../../../shared/ui/UnsavedGuard'
 import { useRoleEdits } from '../../hooks/useRoleEdits'
 import { useServerSettingsAccess } from '../../hooks/useServerSettingsAccess'
 import { actionErrorMessage } from '../../lib/permissionErrors'
 import { canGrant, Perm, type Role } from '../../lib/permissions'
 import { deleteServerRole } from '../../lib/roleActions'
+import { adminPermBlockedReason } from '../../lib/roleAutoAssign'
 import { isManagedRole } from '../../lib/roleList'
 import type { ServerAccess } from '../../lib/serverAccess'
 import { useServerRolesStore } from '../../store/serverRolesStore'
@@ -58,9 +60,9 @@ function Notices({ role, manageable }: { role: Role; manageable: boolean }) {
 }
 
 function UnsavedBar({ saving, canSave, onSave, onReset }: { saving: boolean; canSave: boolean; onSave: () => void; onReset: () => void }) {
-  const insets = useSafeAreaInsets()
+  useUnsavedMark()
   return (
-    <View style={[styles.unsaved, { paddingBottom: spacing.md + insets.bottom }]}>
+    <View style={styles.unsaved}>
       <Text style={styles.unsavedText}>Cuidado: você tem alterações não salvas.</Text>
       <View style={styles.unsavedActions}>
         <Button title="Redefinir" variant="secondary" onPress={onReset} disabled={saving} />
@@ -94,12 +96,13 @@ interface TabBodyProps {
 }
 
 function TabBody({ tab, serverId, role, access, manageable, edits }: TabBodyProps) {
-  if (tab === 'display') return <RoleDisplayTab serverId={serverId} role={role} draft={edits.draft} onChange={edits.change} disabled={!manageable} />
-  if (tab === 'permissions') return <PermissionList value={edits.draft.permissions} onChange={(v) => edits.change('permissions', v)} canToggle={(bit) => manageable && canGrant(access.perms, bit)} />
+  const canAdmin = access.isOwner || access.can(Perm.ADMINISTRATOR)
+  if (tab === 'display') return <RoleDisplayTab serverId={serverId} role={role} draft={edits.draft} onChange={edits.change} disabled={!manageable} canAdmin={canAdmin} />
+  if (tab === 'permissions') return <PermissionList value={edits.draft.permissions} onChange={(v) => edits.change('permissions', v)} canToggle={(bit) => manageable && canGrant(access.perms, bit)} adminBlockedReason={adminPermBlockedReason(edits.draft.autoAssign)} />
   return <RoleMembers serverId={serverId} role={role} manageable={manageable} access={access} />
 }
 
-function Editor({ serverId, role, access, onBack }: { serverId: string; role: Role; access: ServerAccess; onBack: () => void }) {
+function Editor({ serverId, role, access, onBack, onDeleted }: { serverId: string; role: Role; access: ServerAccess; onBack: () => void; onDeleted: () => void }) {
   const [tab, setTab] = useState<Tab>('display')
   const [confirmDelete, setConfirmDelete] = useState(false)
   const edits = useRoleEdits(serverId, role)
@@ -109,7 +112,7 @@ function Editor({ serverId, role, access, onBack }: { serverId: string; role: Ro
     try {
       await deleteServerRole(serverId, role.id)
       showToast('Cargo apagado.')
-      onBack()
+      onDeleted()
     } catch (err) {
       showToast(actionErrorMessage(err, 'Não foi possível apagar o cargo.'), 'error')
     }
@@ -138,9 +141,9 @@ export function RoleEditorScreen({ serverId, roleId, onBack }: { serverId: strin
   const role = useServerRolesStore((s) => s.byServer[serverId]?.find((r) => r.id === roleId))
   const allowed = access.isOwner || access.can(Perm.MANAGE_ROLES)
   return (
-    <View style={styles.screen}>
+    <KeyboardScreen style={styles.screen}>
       {role && allowed ? (
-        <Editor key={role.id} serverId={serverId} role={role} access={access} onBack={onBack} />
+        <UnsavedGuard key={role.id} onBack={onBack}>{(back) => <Editor serverId={serverId} role={role} access={access} onBack={back} onDeleted={onBack} />}</UnsavedGuard>
       ) : (
         <>
           <View style={styles.header}>
@@ -152,7 +155,7 @@ export function RoleEditorScreen({ serverId, roleId, onBack }: { serverId: strin
           <Text style={styles.empty}>{allowed ? 'Este cargo não existe mais.' : 'Você não tem acesso a esta seção.'}</Text>
         </>
       )}
-    </View>
+    </KeyboardScreen>
   )
 }
 
@@ -169,7 +172,7 @@ const styles = StyleSheet.create({
   tabOn: { borderBottomColor: colors.brand },
   tabText: { color: colors.textMuted, fontSize: fontSize.sm, fontWeight: '600' },
   tabTextOn: { color: colors.textStrong },
-  unsaved: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderSubtle, backgroundColor: colors.bgFloating },
+  unsaved: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderSubtle, backgroundColor: colors.bgFloating },
   unsavedText: { color: colors.textSecondary, fontSize: fontSize.sm },
   unsavedActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm },
   empty: { color: colors.textMuted, fontSize: fontSize.md, padding: spacing.lg }

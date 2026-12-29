@@ -2,20 +2,9 @@ import { fireEvent, render, screen } from '@testing-library/react-native'
 import { useActiveRoomStore } from '../store/activeRoomStore'
 import { useConversationsStore } from '../store/conversationsStore'
 import { useUnreadStore } from '../store/unreadStore'
+import { hideKeyboard, placeViews, showKeyboard } from '../../../../tests/mocks/keyboard'
 import { ChatScreen } from './ChatScreen'
 
-const mockKeyboardAvoidingView = jest.fn()
-jest.mock('react-native/Libraries/Components/Keyboard/KeyboardAvoidingView', () => {
-  const { createElement } = require('react')
-  const { View } = require('react-native')
-  return {
-    __esModule: true,
-    default: (props: { children: unknown }) => {
-      mockKeyboardAvoidingView(props)
-      return createElement(View, null, props.children)
-    }
-  }
-})
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 48, bottom: 24, left: 0, right: 0 })
 }))
@@ -59,11 +48,14 @@ describe('ChatScreen', () => {
     expect(useConversationsStore.getState().conversations[0].unread_count).toBe(0)
   })
 
-  // Regressão: o chat fica abaixo do paddingTop (área segura) do layout; o KeyboardAvoidingView mede
-  // a posição relativa ao pai e subestimava o deslocamento: o campo de envio ficava atrás do teclado.
-  it('compensa a área segura do topo no deslocamento do teclado', async () => {
+  // Regressão: o chat fica embaixo da área segura e das faixas do layout (sem internet, e-mail, atualização), e o
+  // campo de envio ficava atrás do teclado pela altura delas.
+  it('com o teclado aberto, a tela termina em cima dele', async () => {
+    placeViews(88, 688)
     await render(<ChatScreen variant="channel" id="c1" title="geral" onBack={() => {}} />)
-    expect(mockKeyboardAvoidingView).toHaveBeenCalledWith(expect.objectContaining({ keyboardVerticalOffset: 48 }))
+    await showKeyboard(500)
+    expect(screen.root).toHaveStyle({ paddingBottom: 276 })
+    await hideKeyboard()
   })
 
   it('canal: histórico do canal, # no topo e campo "Mensagem para #nome"', async () => {
@@ -115,7 +107,7 @@ describe('ChatScreen', () => {
     const onOpenProfile = jest.fn()
     await render(<ChatScreen variant="channel" id="c1" serverId="s1" title="geral" onOpenProfile={onOpenProfile} onBack={() => {}} />)
     await fireEvent.press(screen.getByRole('button', { name: 'Membros' }))
-    await fireEvent.press(await screen.findByRole('button', { name: 'Ana, @ana' }))
+    await fireEvent.press(await screen.findByRole('button', { name: 'Ana, @ana, Online' }))
     expect(onOpenProfile).toHaveBeenCalledWith('u1')
   })
 

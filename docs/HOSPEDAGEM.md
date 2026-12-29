@@ -2013,8 +2013,11 @@ Todas opcionais; os padrões e comentários estão no `backend/.env.example`.
 
 O YouTube às vezes recusa o endereço de uma VPS ("Sign in to confirm you're not a bot" no
 log). Aí o Maestro procura a mesma música no SoundCloud e só toca se artista, nome, versão e
-duração baterem; sem uma gravação igual, avisa que não deu. Não precisa configurar nada. Para
-medir quantas ele acha: `TestMedeSegundaFonte` ([ADR 0153](adr/0153-maestro-segunda-fonte.md)).
+duração baterem. Sem uma gravação igual, a música toca no player oficial do YouTube, no app de
+cada pessoa ([ADR 0156](adr/0156-maestro-player-oficial.md)); só se o vídeo não puder ser
+incorporado o Maestro avisa que não deu. Não precisa configurar nada, mas o servidor tem de
+responder por um **domínio**: com IP, o YouTube recusa os clipes das grandes gravadoras. Para
+medir quantas o SoundCloud acha: `TestMedeSegundaFonte` ([ADR 0153](adr/0153-maestro-segunda-fonte.md)).
 
 ### Cookies do YouTube Premium (opcional, 256 kbps)
 

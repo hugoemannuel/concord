@@ -8,7 +8,10 @@ import { Perm } from '../../servers/lib/permissions'
 import { useMyRolesStore } from '../../servers/store/myRolesStore'
 import { useServerRolesStore } from '../../servers/store/serverRolesStore'
 import { useServersStore } from '../../servers/store/serversStore'
-import { getForumSettings, listPosts, type ForumSettings } from '../api/forum'
+import { ApiError } from '../../../shared/api/client'
+import { useServerMembersStore } from '../../servers/store/serverMembersStore'
+import { getForumSettings, listPosts, saveForumSettings, type ForumSettings } from '../api/forum'
+import { useForumLayoutStore } from '../store/forumLayoutStore'
 import { postFixture as post } from '../lib/postFixture'
 import { ForumScreen } from './ForumScreen'
 
@@ -23,7 +26,9 @@ jest.mock('../../../shared/api/realtime', () => ({ realtime: { subscribe: jest.f
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 jest.mock('../../chat/store/mediaToken', () => ({ ensureMediaToken: jest.fn().mockResolvedValue('tk'), invalidateMediaToken: jest.fn() }))
 jest.mock('../../servers/api/roles', () => ({ listServerRoles: jest.fn(() => new Promise(() => {})) }))
-jest.mock('../api/forum', () => ({ getForumSettings: jest.fn(), listPosts: jest.fn() }))
+jest.mock('../../servers/api/members', () => ({ getServerDetail: jest.fn(() => new Promise(() => {})) }))
+jest.mock('../api/forum', () => ({ getForumSettings: jest.fn(), listPosts: jest.fn(), saveForumSettings: jest.fn() }))
+jest.mock('expo-secure-store', () => ({ getItem: () => null, setItemAsync: jest.fn(() => Promise.resolve()), deleteItemAsync: jest.fn(() => Promise.resolve()) }))
 
 const emit = (type: string, payload: object) => act(async () => mockListeners.forEach((l) => l({ type, payload })))
 const settings: ForumSettings = { channel_id: 'f1', guidelines: 'Um assunto por post.', default_sort: 'created', require_tag: false, tags: [{ id: 'g1', name: 'Bug', emoji: '🐛' }, { id: 'g2', name: 'Ideia', emoji: '' }] }
@@ -37,6 +42,8 @@ beforeEach(() => {
   useAuthStore.setState({ user: { id: 'bia' } as never })
   useMyRolesStore.setState({ userId: 'bia', byServer: { s1: [] } })
   useUnreadStore.getState().reset()
+  useServerMembersStore.getState().reset()
+  useForumLayoutStore.setState({ layout: 'list' })
   useServersStore.setState({ servers: [{ id: 's1', name: 'Sala', owner_id: 'dono' }], channelsByServer: { s1: [{ id: 'f1', server_id: 's1', name: 'ideias', type: 'forum', overwrites: [] }] } } as never)
   allow(Perm.VIEW_CHANNEL | Perm.SEND_MESSAGES)
   jest.mocked(getForumSettings).mockResolvedValue(settings)
@@ -50,8 +57,8 @@ describe('ForumScreen', () => {
     expect(rows.map((r) => r.props.accessibilityLabel)).toEqual(['Post fixado Leia antes, de Ana', 'Post Áudio falhando, de Ana'])
     expect(listPosts).toHaveBeenCalledTimes(1)
     expect(listPosts).toHaveBeenCalledWith('f1', { sort: 'created', tag: undefined, q: '' })
-    expect(screen.getAllByText('começou hoje cedo')).toHaveLength(2)
-    expect(screen.getByText(/^3 respostas · /)).toBeOnTheScreen()
+    expect(screen.getAllByText('Ana: começou hoje cedo')).toHaveLength(2)
+    expect(screen.getByText(/^3 respostas · criado /)).toBeOnTheScreen()
     expect(await screen.findByTestId('post-imagem')).toBeOnTheScreen()
     await fireEvent.press(rows[1])
     expect(base.onOpenPost).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1' }))
@@ -65,9 +72,9 @@ describe('ForumScreen', () => {
     await fireEvent.press(screen.getByRole('radio', { name: 'Atividade recente' }))
     await waitFor(() => expect(listPosts).toHaveBeenLastCalledWith('f1', { sort: 'activity', tag: undefined, q: '' }))
     jest.mocked(listPosts).mockResolvedValue({ posts: [] })
-    await fireEvent.changeText(screen.getByLabelText('Buscar posts pelo título'), 'som ')
+    await fireEvent.changeText(screen.getByLabelText('Buscar posts por título'), 'som ')
     await waitFor(() => expect(listPosts).toHaveBeenLastCalledWith('f1', { sort: 'activity', tag: undefined, q: 'som' }))
-    expect(await screen.findByText('Nenhum post encontrado')).toBeOnTheScreen()
+    expect(await screen.findByText('Nenhum post encontrado.')).toBeOnTheScreen()
   })
 
   it('post novo entra ao vivo; etiqueta criada no desktop aparece', async () => {
@@ -90,8 +97,8 @@ describe('ForumScreen', () => {
     const { rerender } = await render(<ForumScreen {...base} />)
     await fireEvent.press(screen.getByRole('button', { name: 'Novo post' }))
     expect(base.onNewPost).toHaveBeenCalled()
-    await fireEvent.press(await screen.findByRole('button', { name: 'Diretrizes do fórum' }))
-    expect(screen.getByText('Um assunto por post.')).toBeOnTheScreen()
+    expect(await screen.findByText('Um assunto por post.')).toBeOnTheScreen()
+    expect(screen.queryByRole('button', { name: 'Ajustes do fórum' })).toBeNull()
     await fireEvent.press(screen.getByRole('button', { name: 'Notificações' }))
     expect(useNotifySettingsStore.getState().modal).toEqual({ serverId: 's1', channelId: 'f1', name: 'ideias', kind: 'forum' })
     await act(async () => allow(Perm.VIEW_CHANNEL))
@@ -103,7 +110,7 @@ describe('ForumScreen', () => {
     jest.mocked(listPosts).mockRejectedValueOnce(new Error('rede')).mockResolvedValueOnce({ posts: [] })
     await render(<ForumScreen {...base} />)
     await fireEvent.press(await screen.findByRole('button', { name: 'Tentar de novo' }))
-    expect(await screen.findByText('Nenhum post ainda')).toBeOnTheScreen()
+    expect(await screen.findByText('Nenhum post ainda.')).toBeOnTheScreen()
   })
 
   it('a etiqueta do filtro foi apagada no desktop: o filtro cai', async () => {
@@ -121,5 +128,66 @@ describe('ForumScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Atividade nova: atualizar a lista' }))
     await waitFor(() => expect(screen.queryByText('Atividade nova')).toBeNull())
     expect(listPosts).toHaveBeenCalledTimes(2)
+  })
+
+  it('o post mostra quantas mensagens não li e o apelido do autor no servidor', async () => {
+    useServerMembersStore.setState({ byServer: { s1: [{ user_id: 'ana', username: 'ana', nickname: 'Capitã' }] } } as never)
+    useUnreadStore.getState().add('p1', 's1')
+    useUnreadStore.getState().add('p1', 's1')
+    await render(<ForumScreen {...base} />)
+    expect(await screen.findByRole('button', { name: 'Post Áudio falhando, de Capitã' })).toBeOnTheScreen()
+    expect(screen.getByText('2 novas')).toBeOnTheScreen()
+  })
+
+  it('troca entre lista e galeria sem perder a busca, e a escolha fica no aparelho', async () => {
+    await render(<ForumScreen {...base} />)
+    await fireEvent.changeText(await screen.findByLabelText('Buscar posts por título'), 'som')
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver em galeria' }))
+    expect(screen.getByRole('button', { name: 'Ver em lista' })).toBeOnTheScreen()
+    expect(screen.getByLabelText('Buscar posts por título').props.value).toBe('som')
+    expect(jest.requireMock('expo-secure-store').setItemAsync).toHaveBeenCalledWith('salinha.forum-layout', 'gallery')
+  })
+
+  describe('ajustes do fórum', () => {
+    const openSettings = async () => {
+      allow(Perm.VIEW_CHANNEL | Perm.SEND_MESSAGES | Perm.MANAGE_CHANNELS)
+      await render(<ForumScreen {...base} />)
+      await fireEvent.press(await screen.findByRole('button', { name: 'Ajustes do fórum' }))
+      await screen.findByLabelText('Diretrizes')
+    }
+
+    it('quem gerencia o canal muda diretrizes, ordem e etiquetas', async () => {
+      jest.mocked(saveForumSettings).mockResolvedValue(settings)
+      await openSettings()
+      await fireEvent.changeText(screen.getByLabelText('Diretrizes'), 'Seja claro.')
+      await fireEvent.press(screen.getByRole('button', { name: 'Remover Bug' }))
+      await fireEvent.press(screen.getByRole('button', { name: 'Adicionar etiqueta' }))
+      await fireEvent.changeText(screen.getAllByLabelText('Nome da etiqueta')[1], 'ideia')
+      await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }))
+      expect(screen.getByText('Há duas etiquetas com o nome "ideia".')).toBeOnTheScreen()
+      await fireEvent.changeText(screen.getAllByLabelText('Nome da etiqueta')[1], 'Dúvida')
+      await fireEvent(screen.getByLabelText('Etiqueta obrigatória'), 'valueChange', true)
+      await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }))
+      expect(saveForumSettings).toHaveBeenCalledWith('f1', { guidelines: 'Seja claro.', default_sort: 'created', require_tag: true, tags: [{ id: 'g2', name: 'Ideia', emoji: '' }, { name: 'Dúvida', emoji: '' }] })
+      await waitFor(() => expect(screen.queryByLabelText('Diretrizes')).toBeNull())
+    })
+
+    it('outra pessoa salvou no meio: só salva depois de carregar os novos', async () => {
+      await openSettings()
+      await emit('forum:update', { server_id: 's1', settings: { ...settings, guidelines: 'Regras novas.' } })
+      expect(screen.getByRole('button', { name: 'Salvar' })).toBeDisabled()
+      await fireEvent.press(screen.getByRole('button', { name: 'Carregar os novos' }))
+      expect(screen.getByLabelText('Diretrizes').props.value).toBe('Regras novas.')
+      expect(screen.getByRole('button', { name: 'Salvar' })).toBeEnabled()
+    })
+
+    it('recusado: diz o motivo e o que foi escrito fica', async () => {
+      jest.mocked(saveForumSettings).mockRejectedValue(new ApiError(400, 'x', 'invalid_forum_settings'))
+      await openSettings()
+      await fireEvent.changeText(screen.getByLabelText('Diretrizes'), 'Seja claro.')
+      await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }))
+      expect(await screen.findByText(/^Confira os ajustes: até 20 etiquetas/)).toBeOnTheScreen()
+      expect(screen.getByLabelText('Diretrizes').props.value).toBe('Seja claro.')
+    })
   })
 })

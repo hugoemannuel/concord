@@ -163,12 +163,14 @@ describe('linkify: tempo linear (mensagem maliciosa não trava o app)', () => {
   for (const [name, payload] of Object.entries(WORST)) {
     it(`${name} (${payload.length} caracteres) em menos de 20 ms`, () => {
       expect(payload.length).toBeLessThanOrEqual(4000)
-      messageParts(payload, null) // aquece o JIT
-      const start = performance.now()
-      const parts = messageParts(payload, null)
-      const elapsed = performance.now() - start
-      expect(parts.map((p) => p.text).join('')).toBe(payload)
-      expect(elapsed).toBeLessThan(20)
+      expect(messageParts(payload, null).map((p) => p.text).join('')).toBe(payload) // e aquece o JIT
+      // A melhor de 5: com a máquina ocupada uma medida sai alta, mas código lento é lento em todas.
+      const times = Array.from({ length: 5 }, () => {
+        const start = performance.now()
+        messageParts(payload, null)
+        return performance.now() - start
+      })
+      expect(Math.min(...times)).toBeLessThan(20)
     })
   }
 

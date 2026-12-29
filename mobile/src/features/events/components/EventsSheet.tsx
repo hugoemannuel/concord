@@ -75,7 +75,7 @@ export function EventsSheet({ serverId, onClose, roomNameOf, onJoinRoom }: Event
   }
   if (open) {
     return (
-      <ModalSheet title="Evento" onClose={onClose}>
+      <ModalSheet title="Evento" onClose={onClose} onBack={() => setOpenId(null)}>
         <Button title="Voltar à lista" variant="secondary" onPress={() => setOpenId(null)} />
         <EventDetail event={open} roomName={open.voice_channel_id ? roomNameOf(open.voice_channel_id) : null} onJoinRoom={onJoinRoom} />
         <EventAdminActions event={open} access={access} onEdit={() => setEditing(open)} />

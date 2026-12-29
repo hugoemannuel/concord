@@ -1,29 +1,30 @@
-import { ApiError } from '../../../shared/api/client'
-import { showToast } from '../../../shared/store/toastStore'
+import { useState } from 'react'
 import { IconButton } from '../../../shared/ui/IconButton'
+import { ModalSheet } from '../../../shared/ui/ModalSheet'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useConversationsStore } from '../../chat/store/conversationsStore'
-import { ringGroupCall } from '../api/calls'
 import { useGroupCall } from '../hooks/useGroupCalls'
 import { missingFromCall } from '../lib/groupCalls'
 import { useCallSessionStore } from '../store/callSessionStore'
+import { GroupRingList } from './GroupRingList'
 
-async function callAgain(callId: string): Promise<void> {
-  try {
-    const { ringing } = await ringGroupCall(callId)
-    showToast(ringing.length > 0 ? 'Chamando quem não entrou…' : 'Não dá para chamar agora.')
-  } catch (err) {
-    showToast(err instanceof ApiError && err.status === 429 ? err.message : 'Não foi possível chamar.', 'error')
-  }
-}
-
-/** Na chamada de grupo: toca de novo para quem ainda não entrou. Com todos dentro (ou já tocando), some. */
+/** Na chamada de grupo: escolher quem chamar de novo entre quem ainda não entrou. Com todos dentro, some. */
 export function GroupRingButton() {
+  const [open, setOpen] = useState(false)
   const conversationId = useCallSessionStore((s) => (s.kind === 'group' ? s.conversationId : null))
   const call = useGroupCall(conversationId)
   const members = useConversationsStore((s) => s.conversations.find((c) => c.id === conversationId)?.members)
   const meId = useAuthStore((s) => s.user?.id)
-  const idle = missingFromCall(members ?? [], call, meId).filter((m) => !call?.ringing.includes(m.id))
-  if (!call || idle.length === 0) return null
-  return <IconButton icon="person-add" label="Chamar quem não entrou" onPress={() => void callAgain(call.callId)} />
+  const missing = missingFromCall(members ?? [], call, meId)
+  if (!call || (missing.length === 0 && !open)) return null
+  return (
+    <>
+      <IconButton icon="person-add" label="Chamar quem não entrou" onPress={() => setOpen(true)} />
+      {open ? (
+        <ModalSheet title="Chamar para a chamada" onClose={() => setOpen(false)}>
+          <GroupRingList people={missing} call={call} />
+        </ModalSheet>
+      ) : null}
+    </>
+  )
 }

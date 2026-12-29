@@ -1,7 +1,7 @@
 import { request } from '../../../shared/api/client'
 import { API_BASE_URL } from '../../../shared/lib/config'
 
-// Rotas da mesa de sons (backend/internal/soundboard). No app só se escuta e toca: enviar e apagar ficam no desktop.
+// Rotas da mesa de sons (backend/internal/soundboard). Enviar e apagar são os das expressões do servidor (features/expressions).
 
 export interface SoundboardSound {
   id: string
@@ -9,6 +9,8 @@ export interface SoundboardSound {
   name: string
   emoji?: string | null
   duration_ms: number
+  uploader_id?: string
+  uploader_name?: string
 }
 
 /** Favorito: pode ser de outro servidor (server_name diz de qual). */

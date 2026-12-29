@@ -47,3 +47,48 @@ func TestPerfilBanidoSomeParaOsOutros(t *testing.T) {
 		t.Fatalf("normal = %d", rec.Code)
 	}
 }
+
+func TestSetDisplayName(t *testing.T) {
+	ctx := context.Background()
+	tests := []struct {
+		name        string
+		userID      string
+		raw         string
+		want        string
+		wantBefore  string
+		wantChanged bool
+		wantErr     error
+	}{
+		{"troca e tira espaços", otherID, "  Baal Novo  ", "Baal Novo", "Baal", true, nil},
+		{"sem mudança quando igual", otherID, "Baal", "Baal", "Baal", false, nil},
+		{"vazio", otherID, "   ", "", "", false, ErrNameEmpty},
+		{"longo demais", otherID, "123456789012345678901234567890123", "", "", false, ErrNameTooLong},
+		{"caractere invisível", otherID, "a\u200bb", "", "", false, ErrNameInvalidChars},
+		{"conta inexistente", "sumiu", "Novo", "", "", false, ErrUserNotFound},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			env := newProfileEnv(t)
+			u, before, changed, err := env.h.service.SetDisplayName(ctx, tt.userID, tt.raw)
+			if !errors.Is(err, tt.wantErr) {
+				t.Fatalf("erro = %v, quer %v", err, tt.wantErr)
+			}
+			if tt.wantErr != nil {
+				if len(env.events.published) != 0 {
+					t.Error("não pode publicar quando falha")
+				}
+				return
+			}
+			if u.DisplayName != tt.want || before != tt.wantBefore || changed != tt.wantChanged {
+				t.Fatalf("got (%q, before=%q, changed=%v), quer (%q, %q, %v)", u.DisplayName, before, changed, tt.want, tt.wantBefore, tt.wantChanged)
+			}
+			if tt.wantChanged {
+				if len(env.events.published) != 1 || env.events.published[0].DisplayName != tt.want {
+					t.Fatalf("eventos = %+v", env.events.published)
+				}
+			} else if len(env.events.published) != 0 {
+				t.Fatalf("sem mudança não pode publicar: %+v", env.events.published)
+			}
+		})
+	}
+}

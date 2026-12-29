@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
+import { Text } from 'react-native'
 import { ChannelHeader } from './ChannelHeader'
 
 describe('ChannelHeader', () => {
@@ -13,6 +14,13 @@ describe('ChannelHeader', () => {
     await rerender(<ChannelHeader name="DEVS" prefix="" onBack={() => {}} />)
     expect(screen.queryByText('#')).toBeNull()
     expect(screen.queryByText('@')).toBeNull()
+  })
+
+  it('na conversa a foto fica no lugar do prefixo, com o @ e o status embaixo do nome', async () => {
+    await render(<ChannelHeader name="Paulo" prefix="@" avatar={<Text>foto</Text>} subtitle="@paulo · Online" onBack={() => {}} onPressName={() => {}} />)
+    expect(screen.getByText('foto')).toBeOnTheScreen()
+    expect(screen.queryByText('@')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Paulo, @paulo · Online' })).toBeOnTheScreen()
   })
 
   it('voltar chama onBack', async () => {

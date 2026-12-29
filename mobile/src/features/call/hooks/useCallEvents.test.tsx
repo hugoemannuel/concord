@@ -16,7 +16,7 @@ jest.mock('../../../shared/api/ws', () => ({
 }))
 const mockSubscribe = jest.fn()
 jest.mock('../../../shared/api/realtime', () => ({
-  realtime: { subscribe: (room: string) => mockSubscribe(room) },
+  realtime: { subscribe: (room: string) => mockSubscribe(room), sendEvent: jest.fn() },
   onRealtimeReconnect: (l: () => void) => {
     mockReconnect = l
     return jest.fn()
@@ -24,7 +24,8 @@ jest.mock('../../../shared/api/realtime', () => ({
 }))
 const mockGetState = jest.fn()
 const mockAccept = jest.fn()
-jest.mock('../api/calls', () => ({ getCallState: (id: string) => mockGetState(id), rejoinCall: (id: string) => mockAccept(id) }))
+const mockStart = jest.fn()
+jest.mock('../api/calls', () => ({ getCallState: (id: string) => mockGetState(id), rejoinCall: (id: string) => mockAccept(id), startCall: (input: object) => mockStart(input) }))
 
 import { useCallEvents } from './useCallEvents'
 
@@ -92,6 +93,27 @@ describe('useCallEvents', () => {
       await act(async () => mockReconnect?.())
       expect(useCallSessionStore.getState().phase).toBe('idle')
     }
+  })
+
+  // Regressão: a internet oscilava e eu seguia no canal como fantasma, fora da lista de todo mundo.
+  it('canal: o servidor me tirou pela queda, volto a me registrar; se foi um moderador, a chamada já fechou', async () => {
+    jest.useFakeTimers()
+    const inChannel = () => useCallSessionStore.getState().begin({ callId: 'c1', kind: 'channel', phase: 'active', channelId: 'ch1', serverId: 's1', name: 'Geral' })
+    const removed = () => act(() => mockWsListener?.({ type: 'call:left', payload: { call_id: 'c1', user: { id: 'me' } } }))
+    mockGetState.mockResolvedValue({ call: { id: 'c1', status: 'active' }, participants: [] })
+    mockStart.mockResolvedValue({ id: 'c1' })
+    inChannel()
+    await renderHook(() => useCallEvents())
+    await removed()
+    await act(async () => void (await jest.advanceTimersByTimeAsync(2000)))
+    expect(mockStart).toHaveBeenCalledWith({ type: 'channel', channel_id: 'ch1' })
+    expect(mockSubscribe).toHaveBeenCalledWith('call:c1')
+
+    await removed()
+    useCallSessionStore.getState().reset()
+    await act(async () => void (await jest.advanceTimersByTimeAsync(2000)))
+    expect(mockStart).toHaveBeenCalledTimes(1)
+    jest.useRealTimers()
   })
 
   it('desinscreve ao desmontar', async () => {

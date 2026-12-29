@@ -7,6 +7,7 @@ import (
 	"gin-quickstart/backend/internal/badge"
 	"gin-quickstart/backend/internal/call"
 	"gin-quickstart/backend/internal/platform/websocket"
+	"gin-quickstart/backend/internal/server"
 
 	"github.com/gin-gonic/gin"
 )
@@ -19,20 +20,35 @@ func (a *app) wireAdmin() {
 	team := admin.NewTeam(envList("TECH_TEAM_USER_IDS"))
 	live := adminLive{hub: a.hub.Hub, calls: a.callService}
 	users := admin.NewUsersRepository(a.db)
+	serversRepo := admin.NewServersRepository(a.db)
+	auditLog := admin.NewAuditLog(a.db)
 	owners := admin.ActionOwners{
-		Emails:      a.userService,
-		Sessions:    a.authService,
-		Suspensions: a.authService,
-		Founders:    badge.NewFounderGrants(a.db),
-		Passwords:   auth.NewPasswords(a.userService, a.authService),
-
-		TypingPhrases: a.typingService,
+		Emails:          a.userService,
+		Sessions:        a.authService,
+		Suspensions:     a.authService,
+		Founders:        badge.NewFounderGrants(a.db),
+		Passwords:       auth.NewPasswords(a.userService, a.authService),
+		TypingPhrases:   a.typingService,
+		AccountEdits:    a.accountService,
+		DisplayNames:    a.profileService,
+		ProfileCleaners: a.profileHandler,
+	}
+	if a.emailService != nil {
+		owners.EmailVerifier = a.emailService
+	}
+	serverOwners := admin.ServerActionOwners{
+		Servers:     a.serverService,
+		Ownership:   server.NewOwnershipService(a.serverRepository, a.hub),
+		Profiles:    a.serverProfileService,
+		InviteLinks: a.inviteLinkService,
+		Media:       a.profileHandler,
 	}
 	handler := admin.NewHandler(
 		admin.NewDashboard(admin.NewOverviewRepository(a.db), live, alert.BuildVersion()),
 		admin.NewAccounts(users, live, team, badge.TierLabel),
-		admin.NewActions(users, owners, admin.NewAuditLog(a.db), team),
-		admin.NewServersRepository(a.db),
+		admin.NewActions(users, owners, auditLog, team),
+		admin.NewServerActions(serversRepo, serverOwners, auditLog),
+		serversRepo,
 		admin.NewAuditRepository(a.db),
 	)
 	a.route(func(_ *gin.Engine, api *gin.RouterGroup) {

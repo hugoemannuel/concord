@@ -1,8 +1,11 @@
 import { useEffect } from 'react'
-import { Pressable, StyleSheet, Text } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated'
-import { useToastStore, type ToastAction } from '../store/toastStore'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useKeyboardOverlap } from '../hooks/useKeyboardOverlap'
+import { useToastStore, type Toast, type ToastAction } from '../store/toastStore'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../theme/tokens'
+import { Touchable } from './Touchable'
 
 /** Quanto o aviso fica na tela. */
 export const TOAST_MS = 2500
@@ -15,13 +18,31 @@ function ToastButton({ toastId, action }: { toastId: number; action: ToastAction
     action.run()
   }
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={action.label} onPress={press} style={styles.button}>
+    <Touchable accessibilityLabel={action.label} onPress={press} style={styles.button}>
       <Text style={styles.buttonText}>{action.label}</Text>
-    </Pressable>
+    </Touchable>
   )
 }
 
-/** Mostra o aviso do toastStore no rodapé, por cima de tudo; tocar fecha. */
+/** Longe do rodapé: não cobre o campo de mensagem nem o painel de baixo. */
+const ABOVE_FOOTER = 96
+
+function ToastCard({ toast, onDismiss }: { toast: Toast; onDismiss: () => void }) {
+  const { bottom } = useSafeAreaInsets()
+  const { ref, overlap, onLayout } = useKeyboardOverlap()
+  return (
+    <View ref={ref} testID="aviso" onLayout={onLayout} pointerEvents="box-none" style={[styles.area, { paddingBottom: overlap > 0 ? overlap + spacing.md : bottom + ABOVE_FOOTER }]}>
+      <Animated.View entering={FadeInDown.duration(160)} exiting={FadeOutDown.duration(160)} pointerEvents="box-none">
+        <Pressable accessibilityRole="alert" accessibilityLiveRegion="polite" onPress={onDismiss} style={[styles.toast, toast.tone === 'error' && styles.error]}>
+          <Text style={[styles.text, toast.action && styles.withAction]}>{toast.text}</Text>
+          {toast.action ? <ToastButton toastId={toast.id} action={toast.action} /> : null}
+        </Pressable>
+      </Animated.View>
+    </View>
+  )
+}
+
+/** Mostra o aviso do toastStore no rodapé (ou em cima do teclado), por cima de tudo; tocar fecha. */
 export function ToastHost() {
   const toast = useToastStore((s) => s.current)
   const dismiss = useToastStore((s) => s.dismiss)
@@ -32,19 +53,11 @@ export function ToastHost() {
     return () => clearTimeout(timer)
   }, [toast, dismiss])
 
-  if (!toast) return null
-  return (
-    <Animated.View key={toast.id} entering={FadeInDown.duration(160)} exiting={FadeOutDown.duration(160)} style={styles.wrap} pointerEvents="box-none">
-      <Pressable accessibilityRole="alert" onPress={() => dismiss(toast.id)} style={[styles.toast, toast.tone === 'error' && styles.error]}>
-        <Text style={[styles.text, toast.action && styles.withAction]}>{toast.text}</Text>
-        {toast.action ? <ToastButton toastId={toast.id} action={toast.action} /> : null}
-      </Pressable>
-    </Animated.View>
-  )
+  return toast ? <ToastCard key={toast.id} toast={toast} onDismiss={() => dismiss(toast.id)} /> : null
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', left: spacing.lg, right: spacing.lg, bottom: 96, alignItems: 'center' },
+  area: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'flex-end', paddingHorizontal: spacing.lg },
   toast: {
     maxWidth: 480,
     flexDirection: 'row',

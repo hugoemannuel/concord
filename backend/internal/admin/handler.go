@@ -23,15 +23,16 @@ type auditReader interface {
 
 // Handler: as rotas /api/admin (o RequireTeam já barrou quem não é do time).
 type Handler struct {
-	dashboard *Dashboard
-	accounts  *Accounts
-	actions   *Actions
-	servers   serversReader
-	audit     auditReader
+	dashboard     *Dashboard
+	accounts      *Accounts
+	actions       *Actions
+	serverActions *ServerActions
+	servers       serversReader
+	audit         auditReader
 }
 
-func NewHandler(dashboard *Dashboard, accounts *Accounts, actions *Actions, servers serversReader, audit auditReader) *Handler {
-	return &Handler{dashboard: dashboard, accounts: accounts, actions: actions, servers: servers, audit: audit}
+func NewHandler(dashboard *Dashboard, accounts *Accounts, actions *Actions, serverActions *ServerActions, servers serversReader, audit auditReader) *Handler {
+	return &Handler{dashboard: dashboard, accounts: accounts, actions: actions, serverActions: serverActions, servers: servers, audit: audit}
 }
 
 var errorStatus = []struct {
@@ -40,17 +41,25 @@ var errorStatus = []struct {
 }{
 	{ErrNotFound, http.StatusNotFound},
 	{ErrInvalid, http.StatusBadRequest},
+	{ErrConflict, http.StatusConflict},
 	{ErrBot, http.StatusForbidden},
 	{ErrRemoved, http.StatusForbidden},
 	{ErrSelf, http.StatusForbidden},
 	{ErrTeamTarget, http.StatusForbidden},
+	{ErrTeamEmailTarget, http.StatusForbidden},
+	{ErrOfficialServer, http.StatusForbidden},
 }
 
 // fail traduz o erro do domínio; o resto é 500 (e vai para o log).
 func fail(c *gin.Context, err error) {
+	var ce *clientError
 	for _, e := range errorStatus {
 		if errors.Is(err, e.err) {
-			c.JSON(e.status, gin.H{"error": e.err.Error()})
+			msg := e.err.Error()
+			if errors.As(err, &ce) {
+				msg = ce.Error()
+			}
+			c.JSON(e.status, gin.H{"error": msg})
 			return
 		}
 	}

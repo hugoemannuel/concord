@@ -1,16 +1,18 @@
 import { Ionicons } from '@expo/vector-icons'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, radius, spacing, veil } from '../../../shared/theme/tokens'
+import { authorNameOf } from '../../chat/hooks/useAuthorName'
 import { messagePreview } from '../../chat/lib/messagePreview'
+import type { Nicknames } from '../../personalNotes/lib/friendNames'
 import type { PinnedMessage } from '../api/pins'
 import { morePinsLabel } from '../lib/pins'
 
 /** Barra com a última fixada no topo do canal: tocar pula até ela; "+N fixadas" abre a lista. */
-export function PinnedMessageBar({ pins, onJump, onOpenList }: { pins: PinnedMessage[]; onJump: (messageId: string) => void; onOpenList: () => void }) {
+export function PinnedMessageBar({ pins, nicknames, onJump, onOpenList }: { pins: PinnedMessage[]; nicknames?: Nicknames; onJump: (messageId: string) => void; onOpenList: () => void }) {
   const latest = pins[0]
   if (!latest) return null
   const more = morePinsLabel(pins.length)
-  const author = latest.author?.display_name ?? 'Usuário'
+  const author = authorNameOf(latest, nicknames)
   const preview = messagePreview(latest) || 'Mensagem fixada'
   return (
     <View style={styles.bar}>

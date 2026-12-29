@@ -1,10 +1,14 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { sendAviso } from '../../announcements/api/avisosAdmin'
+import { useAvisosStore } from '../../announcements/store/avisosStore'
+import { useToastStore } from '../../../shared/store/toastStore'
 import { blockUser, removeFriend, unblockUser } from '../../friends/api/friends'
 import type { ProfileData } from '../lib/profileTypes'
 import { PersonSheet } from './PersonSheet'
 
 jest.mock('react-native-safe-area-context', () => ({ ...jest.requireActual('react-native-safe-area-context'), useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 jest.mock('expo-secure-store')
+jest.mock('../../announcements/api/avisosAdmin')
 jest.mock('../../friends/api/friends', () => ({
   listFriends: jest.fn().mockResolvedValue([]),
   listPending: jest.fn().mockResolvedValue([]),
@@ -17,7 +21,10 @@ jest.mock('../../friends/api/friends', () => ({
 const bia = { id: 'u2', username: 'bia', display_name: 'Bia' } as ProfileData
 
 describe('PersonSheet', () => {
-  beforeEach(() => jest.clearAllMocks())
+  beforeEach(() => {
+    jest.clearAllMocks()
+    useAvisosStore.setState({ canManage: false })
+  })
 
   it('ligar fecha a folha e começa a ligação', async () => {
     const onCall = jest.fn()
@@ -63,5 +70,35 @@ describe('PersonSheet', () => {
     // Bot da comunidade: dá para denunciar, mas não para ligar.
     expect(screen.getByRole('menuitem', { name: 'Denunciar perfil' })).toBeOnTheScreen()
     expect(screen.queryByRole('menuitem', { name: 'Ligar' })).toBeNull()
+  })
+
+  it('Notificar: só o time vê, e nunca em bots', async () => {
+    const view = await render(<PersonSheet profile={bia} relation="none" onClose={jest.fn()} />)
+    expect(screen.queryByRole('menuitem', { name: 'Notificar' })).toBeNull()
+    await act(async () => useAvisosStore.setState({ canManage: true }))
+    expect(screen.getByRole('menuitem', { name: 'Notificar' })).toBeOnTheScreen()
+    await view.rerender(<PersonSheet profile={{ ...bia, is_bot: true }} relation="none" onClose={jest.fn()} />)
+    expect(screen.queryByRole('menuitem', { name: 'Notificar' })).toBeNull()
+  })
+
+  it('Notificar manda o aviso só para a pessoa; falhou, o que foi escrito fica', async () => {
+    useAvisosStore.setState({ canManage: true })
+    jest.mocked(sendAviso).mockRejectedValueOnce(new Error('rede')).mockResolvedValueOnce({} as never)
+    const onClose = jest.fn()
+    await render(<PersonSheet profile={bia} relation="none" onClose={onClose} />)
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Notificar' }))
+    expect(screen.getByText('Notificar Bia')).toBeOnTheScreen()
+    expect(screen.getByRole('button', { name: 'Enviar aviso' })).toBeDisabled()
+    await fireEvent.changeText(screen.getByLabelText('Assunto'), 'Sua foto')
+    await fireEvent.changeText(screen.getByLabelText('Corpo'), 'Troque, por favor.')
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar aviso' }))
+    await waitFor(() => expect(useToastStore.getState().current?.text).toBe('Não foi possível enviar o aviso.'))
+    expect(onClose).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Assunto')).toHaveDisplayValue('Sua foto')
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar aviso' }))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(sendAviso).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Sua foto', target_type: 'usuario', target_id: 'u2' }), null)
+    expect(useToastStore.getState().current?.text).toBe('Aviso enviado para Bia.')
   })
 })

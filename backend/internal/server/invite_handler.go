@@ -51,6 +51,15 @@ func respondBanned(c *gin.Context, err error, msg string) bool {
 	return true
 }
 
+// respondSuspended responde 403 quando o servidor está suspenso (true se respondeu).
+func respondSuspended(c *gin.Context, err error) bool {
+	if !errors.Is(err, ErrServerSuspended) {
+		return false
+	}
+	c.JSON(http.StatusForbidden, gin.H{"error": permission.ErrServerSuspended.Error(), "code": "server_suspended"})
+	return true
+}
+
 func (h *Handler) InviteMember(c *gin.Context) {
 	var input struct {
 		UserID string `json:"user_id"`
@@ -74,7 +83,7 @@ func (h *Handler) InviteMember(c *gin.Context) {
 		return
 	}
 	if err := h.invites.InviteUser(ctx, serverID, userID, input.UserID); err != nil {
-		if !respondBanned(c, err, "esse usuário está banido do servidor") {
+		if !respondBanned(c, err, "esse usuário está banido do servidor") && !respondSuspended(c, err) {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to invite user"})
 		}
 		return
@@ -138,7 +147,7 @@ func (h *Handler) AcceptInvite(c *gin.Context) {
 		return
 	}
 	if err := h.invites.AcceptInvite(c.Request.Context(), c.Param("id"), userID); err != nil {
-		if !respondBanned(c, err, err.Error()) {
+		if !respondBanned(c, err, err.Error()) && !respondSuspended(c, err) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		}
 		return
@@ -201,6 +210,7 @@ func (h *Handler) JoinByCode(c *gin.Context) {
 
 func respondJoinByCode(c *gin.Context, err error) {
 	switch {
+	case respondSuspended(c, err):
 	case respondBanned(c, err, err.Error()):
 	case errors.Is(err, ErrInvalidCode):
 		c.JSON(http.StatusNotFound, invalidInviteBody(err, err.Error()))

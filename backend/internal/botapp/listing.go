@@ -72,6 +72,18 @@ func (l *Listings) Withdraw(ctx context.Context, bot Bot) (Bot, error) {
 	return l.set(ctx, bot, ListingNone, nil, nil)
 }
 
+// Publish põe o bot direto na vitrine, sem a fila do time: só para os bots prontos da
+// própria Salinha (readybot).
+func (l *Listings) Publish(ctx context.Context, bot Bot) (Bot, error) {
+	if bot.Listing == ListingApproved {
+		return bot, nil
+	}
+	if bot.Visibility != VisibilityPublic {
+		return Bot{}, ErrListingPrivate
+	}
+	return l.set(ctx, bot, ListingApproved, nil, nil)
+}
+
 var reviews = map[string][]string{
 	ListingPending:  {ListingApproved, ListingRejected},
 	ListingApproved: {ListingRejected},

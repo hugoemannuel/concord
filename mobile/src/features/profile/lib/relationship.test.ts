@@ -1,4 +1,4 @@
-import { canMessage, friendButtonOf, isStranger, relationOf } from './relationship'
+import { canCall, canMessage, friendButtonOf, isStranger, relationOf } from './relationship'
 
 const lists = {
   friends: [{ id: 'f1', username: 'bia', display_name: 'Bia' }],
@@ -40,5 +40,13 @@ describe('relationship', () => {
     expect(canMessage('official_server', 'friend')).toBe(true)
     expect(canMessage('shared_server', 'none')).toBe(true)
     expect(canMessage(undefined, 'none')).toBe(true)
+  })
+
+  it('o dono do servidor oficial recebe mensagem de qualquer pessoa, mas ligação só de amigos', () => {
+    expect(canMessage('official_owner', 'none')).toBe(true)
+    expect(canCall('official_owner', 'none')).toBe(false)
+    expect(canCall('official_owner', 'friend')).toBe(true)
+    expect(canCall('shared_server', 'none')).toBe(true)
+    expect(canCall('official_server', 'none')).toBe(false)
   })
 })

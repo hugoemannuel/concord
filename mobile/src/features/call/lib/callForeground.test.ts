@@ -9,7 +9,7 @@ describe('createCallForeground', () => {
     const p = port()
     const fg = createCallForeground(p)
     fg.sync({ phase: 'connecting', name: 'voz' })
-    expect(p.start).toHaveBeenCalledWith({ title: 'voz' })
+    expect(p.start).toHaveBeenCalledWith({ title: 'voz', uses: ['microphone'] })
     fg.sync({ phase: 'active', name: 'voz' })
     expect(p.start).toHaveBeenCalledTimes(1)
     fg.sync({ phase: 'idle', name: '' })
@@ -42,10 +42,23 @@ describe('createCallForeground', () => {
     expect(p.start).toHaveBeenCalledTimes(1)
   })
 
-  // Regressão: o serviço é do tipo microfone; subir sem a permissão derruba o app no Android 14.
-  it('sem permissão de microfone não liga o serviço', () => {
+  // Regressão: subir como microfone sem a permissão derruba o app no Android 14, e não subir nada deixava a
+  // chamada de quem só ouve cair em segundo plano.
+  it('sem permissão de microfone o serviço sobe só para ouvir', () => {
     const p = port()
     createCallForeground(p).sync({ phase: 'active', name: 'voz', micDenied: true })
-    expect(p.start).not.toHaveBeenCalled()
+    expect(p.start).toHaveBeenCalledWith({ title: 'voz', uses: ['playback'] })
+  })
+
+  // Regressão: a câmera congelava para os outros ao trocar de app, porque o serviço só declarava o microfone.
+  it('ligar e desligar a câmera no meio da chamada muda o que o serviço declara', () => {
+    const p = port()
+    const fg = createCallForeground(p)
+    fg.sync({ phase: 'active', name: 'voz' })
+    fg.sync({ phase: 'active', name: 'voz', cameraOn: true })
+    expect(p.start).toHaveBeenLastCalledWith({ title: 'voz', uses: ['microphone', 'camera'] })
+    fg.sync({ phase: 'active', name: 'voz' })
+    expect(p.start).toHaveBeenLastCalledWith({ title: 'voz', uses: ['microphone'] })
+    expect(p.stop).not.toHaveBeenCalled()
   })
 })

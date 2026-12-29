@@ -1,8 +1,10 @@
 import * as Clipboard from 'expo-clipboard'
 import { StyleSheet, Text, View } from 'react-native'
 import { showToast } from '../../../shared/store/toastStore'
-import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
+import { colors, fontSize, radius, spacing, veil } from '../../../shared/theme/tokens'
 import { Button } from '../../../shared/ui/Button'
+import { GAMEPAD_PATHS } from '../../../shared/ui/icons/hubIcons'
+import { PathIcon } from '../../../shared/ui/PathIcon'
 import type { GameServer } from '../lib/gameServers'
 import { openInstaller } from '../lib/openInstaller'
 
@@ -36,14 +38,21 @@ function InstallerAction({ url }: { url: string }) {
 export function GameServerCard({ server }: { server: GameServer }) {
   return (
     <View style={styles.card}>
-      <Text accessibilityRole="header" style={styles.name}>
-        {server.name}
-      </Text>
-      <Field label="Versão" value={server.version} />
+      <View style={styles.head}>
+        <View style={styles.icon}>
+          <PathIcon paths={GAMEPAD_PATHS} color={colors.brand} size={20} />
+        </View>
+        <View style={styles.titles}>
+          <Text accessibilityRole="header" style={styles.name}>
+            {server.name}
+          </Text>
+          <Text style={styles.hint}>Versão {server.version}</Text>
+        </View>
+      </View>
       <Field label="Endereço" value={server.address} mono />
       {server.port ? <Field label="Porta" value={String(server.port)} mono /> : null}
       {server.note ? <Text style={styles.hint}>{server.note}</Text> : null}
-      <Button title="Copiar" onPress={() => copyAddress(server.address)} />
+      <Button title="Copiar" label={`Copiar endereço do ${server.name}`} onPress={() => copyAddress(server.address)} />
       {server.installerUrl ? <InstallerAction url={server.installerUrl} /> : null}
     </View>
   )
@@ -51,6 +60,9 @@ export function GameServerCard({ server }: { server: GameServer }) {
 
 const styles = StyleSheet.create({
   card: { gap: spacing.md, padding: spacing.xl, borderRadius: 16, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: colors.bgSurface },
+  head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  icon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: veil(0.05) },
+  titles: { flex: 1, minWidth: 0 },
   name: { color: colors.textStrong, fontSize: fontSize.lg, fontWeight: '700' },
   field: { gap: spacing.xs },
   label: { color: colors.textMuted, fontSize: fontSize.xs, fontWeight: '700', textTransform: 'uppercase' },

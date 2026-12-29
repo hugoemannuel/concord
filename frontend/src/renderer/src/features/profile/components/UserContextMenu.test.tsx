@@ -65,7 +65,13 @@ const mockState = vi.hoisted(() => ({
     want: number
   ) => boolean,
   channels: [] as Array<{ id: string; name: string; type: string }>,
-  roles: [] as unknown[]
+  roles: [] as unknown[],
+  canManageAvisos: false
+}))
+
+vi.mock('../../announcements/store/avisosStore', () => ({
+  useAvisosStore: (selector: (s: { canManage: boolean }) => unknown) =>
+    selector({ canManage: mockState.canManageAvisos })
 }))
 
 vi.mock('../../call/store/userAudioStore', () => ({
@@ -364,6 +370,16 @@ describe('UserContextMenu', () => {
     mockState.target = { userId: 'u1', name: 'Alvo', x: 10, y: 10 }
     const html = renderToStaticMarkup(<UserContextMenu />)
     expect(html).toContain('Denunciar perfil')
+    expect(html).not.toContain('Notificar')
+  })
+
+  it('time tech vê Notificar no menu de outro usuário comum', () => {
+    mockState.target = { userId: 'u1', name: 'Alvo', x: 10, y: 10 }
+    mockState.member = { user_id: 'u1', username: 'alvo', role_ids: [] }
+    mockState.canManageAvisos = true
+    const html = renderToStaticMarkup(<UserContextMenu />)
+    expect(html).toContain('Notificar')
+    mockState.canManageAvisos = false
   })
 
   describe('no servidor oficial', () => {
@@ -390,6 +406,7 @@ describe('UserContextMenu', () => {
     it('com amizade, outro servidor em comum, conversa aberta ou bot, a mensagem fica', () => {
       expect(menu({ relationship: 'friend' })).toContain('Mensagem')
       expect(menu({ link: 'shared_server' })).toContain('Mensagem')
+      expect(menu({ link: 'official_owner' })).toContain('Mensagem')
       expect(
         menu({ target: { userId: 'u1', name: 'Alvo', x: 10, y: 10, conversationId: 'c1' } })
       ).toContain('Mensagem')

@@ -1,4 +1,4 @@
-import { useId, useRef } from 'react'
+import { useId, useRef, type ReactNode } from 'react'
 import Button from '../../../shared/ui/Button'
 import Input from '../../../shared/ui/Input'
 import { ImageAddIcon } from '../../../shared/ui/icons'
@@ -8,6 +8,9 @@ import { DAYS_OPTIONS, LINK_DESTINATION, MAX_BUTTON, MAX_TEXT, MAX_TITLE, SCREEN
 interface FieldsProps {
   draft: AvisoDraft
   onChange(patch: Partial<AvisoDraft>): void
+  titleLabel?: string
+  textLabel?: string
+  targetSlot?: ReactNode
 }
 
 const LABEL = 'text-ds-sm font-medium text-secondary'
@@ -59,20 +62,27 @@ function ButtonFields({ draft, onChange }: FieldsProps): React.JSX.Element {
 }
 
 /** Os campos do aviso, sem a imagem e sem o envio. */
-export function AvisoFields({ draft, onChange }: FieldsProps): React.JSX.Element {
+export function AvisoFields({
+  draft,
+  onChange,
+  titleLabel = 'Título',
+  textLabel = 'Texto',
+  targetSlot
+}: FieldsProps): React.JSX.Element {
   const textId = useId()
   const daysId = useId()
   return (
     <>
+      {targetSlot}
       <Input
-        label="Título"
+        label={titleLabel}
         value={draft.title}
         maxLength={MAX_TITLE}
         onChange={(e) => onChange({ title: e.target.value })}
       />
       <div className="flex flex-col gap-1.5">
         <label htmlFor={textId} className={LABEL}>
-          Texto
+          {textLabel}
         </label>
         <textarea
           id={textId}
@@ -141,10 +151,21 @@ interface FormProps extends FieldsProps {
   /** Por que ainda não dá para enviar; null = pode. */
   problem: string | null
   sending: boolean
+  submitLabel?: string
+  onCancel?: () => void
   onSubmit(): void
 }
 
-function AvisoForm({ image, onPickImage, problem, sending, onSubmit, ...fields }: FormProps): React.JSX.Element {
+function AvisoForm({
+  image,
+  onPickImage,
+  problem,
+  sending,
+  submitLabel = 'Enviar aviso',
+  onCancel,
+  onSubmit,
+  ...fields
+}: FormProps): React.JSX.Element {
   return (
     <form
       className="flex flex-col gap-4"
@@ -157,8 +178,13 @@ function AvisoForm({ image, onPickImage, problem, sending, onSubmit, ...fields }
       <ImageField image={image} onPick={onPickImage} />
       <div className="flex flex-wrap items-center justify-end gap-3">
         {problem && <p className="text-ds-sm text-muted">{problem}</p>}
+        {onCancel && (
+          <Button type="button" variant="ghost" onClick={onCancel} disabled={sending}>
+            Cancelar
+          </Button>
+        )}
         <Button type="submit" disabled={problem !== null} loading={sending}>
-          Enviar aviso
+          {submitLabel}
         </Button>
       </div>
     </form>

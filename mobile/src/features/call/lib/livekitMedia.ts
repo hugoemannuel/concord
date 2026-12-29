@@ -1,34 +1,41 @@
 import { AudioSession } from '@livekit/react-native'
 import { ConnectionState, DisconnectReason, Room, RoomEvent, Track, type LocalAudioTrack, type LocalVideoTrack, type VideoTrack } from 'livekit-client'
+import { isMaestroIdentity } from '../../music/lib/music'
 import { asCallQuality, type CallQuality } from './connectionQuality'
 import type { CallMedia, MediaConnection } from './callMedia'
 import type { MicProcessing } from './micProcessing'
 import { clearCameraTracks, setCameraTrack } from './livekitCamera'
+import { useCameraPrefsStore } from '../store/cameraPrefsStore'
+import { useLiveAspectStore } from '../store/liveAspectStore'
 import { createNativeTracks, releaseNativeTrack } from './releaseNativeTrack'
 import { clearActiveCallStats, setActiveCallStats, type CallStatsReader } from './callStatsSource'
 import { openScreenAudio } from './livekitScreenAudio'
 import { createLiveKitStats } from './livekitStats'
+import { publishAllowed, type PublishAllowed } from './publishPermissions'
 import { createRemoteScreens } from './remoteScreens'
 import { CALL_ROOM_OPTIONS } from './roomOptions'
 import { createScreenAudioShare } from './screenAudioShare'
 import { mediaOwner } from './screenIdentity'
+import { DEFAULT_SCREEN_QUALITY, tuneScreenTrack } from './screenQuality'
 import { createScreenTracks } from './screenTracks'
 import { disableVideoStartBitrate } from './startBitrate'
+import { peerVolumes, type RemoteVolumes } from './userVolume'
 
 // Os arquivos do app que falam com o SDK do LiveKit (ADR 0023): este, livekitScreen.tsx (que só desenha a
 // transmissão) e livekitScreenAudio.ts (o som da minha tela). Este fica fora da cobertura do Jest (módulo nativo): a
 // lógica toda está no callController e em remoteScreens.ts,
 // testado com uma CallMedia falsa. Provado no aparelho (PR B); a transmissão de tela ainda não (ADR 0027).
 
-// Volume de cada pessoa escolhido por mim (0 a 1); quem não está aqui fica em 1.
-const userVolumes = new Map<string, number>()
+// O que eu escolhi para cada voz e cada transmissão (até 200%); quem não está aqui fica em 100%.
+let volumes: RemoteVolumes = { master: 1, music: 1, voice: {}, stream: {} }
 
 /** Volume 0 silencia quem chega (voz e transmissão) sem sair da sala: é o "fone" do painel do usuário. Com fone, vale o de cada pessoa. */
 const setRemoteVolume = (room: Room, listening: boolean): void => {
   room.remoteParticipants.forEach((p) => {
-    const volume = listening ? (userVolumes.get(mediaOwner(p.identity)) ?? 1) : 0
-    p.setVolume(volume)
-    p.setVolume(volume, Track.Source.ScreenShareAudio)
+    const id = mediaOwner(p.identity)
+    const { voice, stream } = peerVolumes(volumes, { id, maestro: isMaestroIdentity(id) }, listening)
+    p.setVolume(voice)
+    p.setVolume(stream, Track.Source.ScreenShareAudio)
   })
 }
 
@@ -67,15 +74,28 @@ async function closeRoom(current: Room | null): Promise<void> {
   if (current.state !== ConnectionState.Disconnected) await current.disconnect()
 }
 
+/** Antes de publicar vídeo: sem isso a segunda faixa de vídeo derruba a transmissão (startBitrate.ts). */
+function dropStartBitrate(current: Room): void {
+  if (!disableVideoStartBitrate(current as never)) console.warn('[call] livekit-client mudou: start bitrate não desligado')
+}
+
 /** Saída pedida pelo servidor ou por mim, não queda de rede (a telemetria não conta como "caiu", ADR 0070). */
 const expectedDisconnect = (reason: DisconnectReason | undefined): boolean =>
   reason === DisconnectReason.PARTICIPANT_REMOVED || reason === DisconnectReason.ROOM_DELETED || reason === DisconnectReason.CLIENT_INITIATED
+
+/** Como a sala caiu, para a pessoa saber o motivo. */
+function droppedAs(reason: DisconnectReason | undefined): MediaConnection {
+  if (reason === DisconnectReason.DUPLICATE_IDENTITY) return 'replaced'
+  return reason === DisconnectReason.PARTICIPANT_REMOVED ? 'removed' : 'disconnected'
+}
 
 /** Faixas que capturam no aparelho (tela e câmera): liberadas no nativo ao sair, senão a captura fica presa. */
 const isNativeSource = (source: Track.Source): boolean => source === Track.Source.ScreenShare || source === Track.Source.Camera
 
 export function createLiveKitMedia(): CallMedia {
   let room: Room | null = null
+  /** Muda a cada conectar e desconectar: uma entrada que ficou para trás não abre (nem deixa aberta) a sala dela. */
+  let session = 0
   let listening = true
   const speakerListeners = new Set<(ids: string[]) => void>()
   const connectionListeners = new Set<(state: MediaConnection, info?: { expected: boolean }) => void>()
@@ -83,9 +103,10 @@ export function createLiveKitMedia(): CallMedia {
   const peerListeners = new Set<(peers: Record<string, string>) => void>()
   const qualityListeners = new Set<(userId: string, quality: CallQuality) => void>()
   const cameraListeners = new Set<(ids: string[]) => void>()
-  let facing: 'user' | 'environment' = 'user'
+  const permissionListeners = new Set<(allowed: PublishAllowed) => void>()
   // Configurações > Voz e áudio (voiceProcessingSync manda logo ao abrir o app); sem nada, o padrão do SDK.
   let micProcessing: MicProcessing | undefined
+  let screenQuality = DEFAULT_SCREEN_QUALITY
   const native = createNativeTracks()
   const screens = createRemoteScreens()
   // A telemetria lê o getStats() desta sala (docs/adr/0070).
@@ -119,21 +140,49 @@ export function createLiveKitMedia(): CallMedia {
     peerListeners.forEach((l) => l(peers))
   }
 
+  /** O que o servidor me deixa publicar (muda com o cargo ou com o silêncio de um moderador). */
+  const emitPermissions = (current: Room): void => permissionListeners.forEach((l) => l(publishAllowed(current.localParticipant.permissions)))
+
+  /** Sem conseguir ajustar, a transmissão segue na qualidade em que está. */
+  function tuneScreen(current: Room): void {
+    const track = current.localParticipant.getTrackPublication(Track.Source.ScreenShare)?.track as LocalVideoTrack | undefined
+    void tuneScreenTrack(track, screenQuality).catch(() => {})
+  }
+
+  /** Publiquei a tela (também quando a reconexão publica de novo): ajusta a qualidade. A câmera entra no desenho. */
+  function localPublished(current: Room, source: Track.Source, track: VideoTrack | undefined): void {
+    if (source === Track.Source.ScreenShare) tuneScreen(current)
+    if (source === Track.Source.Camera) cameraChanged(current, current.localParticipant.identity, track)
+  }
+
+  /** O retrato da sala logo depois de entrar, com quem já transmitia antes de mim. */
+  function emitAll(current: Room): void {
+    current.remoteParticipants.forEach((p) => p.trackPublications.forEach((pub) => screens.published(p, pub)))
+    emitScreens(current)
+    emitPeers(current)
+    emitCameras(current)
+    emitPermissions(current)
+  }
+
   function watch(next: Room): void {
+    /** A sala que está fechando ainda avisa, e isso não pode valer para a chamada seguinte. */
+    const stale = (): boolean => room !== next
     next.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
+      if (stale()) return
       const ids = speakers.map((s) => s.identity)
       speakerListeners.forEach((l) => l(ids))
     })
     next.on(RoomEvent.ConnectionQualityChanged, (quality, participant) => {
-      if (participant?.identity) qualityListeners.forEach((l) => l(participant.identity, asCallQuality(quality)))
+      if (participant?.identity && !stale()) qualityListeners.forEach((l) => l(participant.identity, asCallQuality(quality)))
     })
     next.on(RoomEvent.Reconnecting, () => emitConnection('reconnecting'))
     next.on(RoomEvent.Reconnected, () => emitConnection('connected'))
     next.on(RoomEvent.Disconnected, (reason) => {
+      if (stale()) return
       // Derrubado pelo servidor ou por outro aparelho: as publicações já sumiram, então libera pelo registro.
       void screenAudio.stop().catch(() => {})
       native.releaseAll()
-      emitConnection(reason === DisconnectReason.DUPLICATE_IDENTITY ? 'replaced' : 'disconnected', { expected: expectedDisconnect(reason) })
+      emitConnection(droppedAs(reason), { expected: expectedDisconnect(reason) })
     })
     next.on(RoomEvent.ParticipantConnected, () => {
       setRemoteVolume(next, listening)
@@ -145,17 +194,19 @@ export function createLiveKitMedia(): CallMedia {
       screens.published(participant, pub)
       if (pub.source === Track.Source.ScreenShare) emitScreens(next)
     })
-    next.on(RoomEvent.TrackUnpublished, (pub, participant) => {
-      screens.unpublished(next.remoteParticipants.values(), participant, pub)
+    next.on(RoomEvent.TrackUnpublished, () => {
       emitScreens(next)
       emitCameras(next)
+    })
+    next.on(RoomEvent.ParticipantPermissionsChanged, (_before, participant) => {
+      if (participant === next.localParticipant && !stale()) emitPermissions(next)
     })
     next.on(RoomEvent.TrackMuted, () => emitCameras(next))
     next.on(RoomEvent.TrackUnmuted, () => emitCameras(next))
     next.on(RoomEvent.LocalTrackPublished, (pub) => {
       emitScreens(next)
       if (isNativeSource(pub.source)) native.keep(pub.track?.mediaStreamTrack)
-      if (pub.source === Track.Source.Camera) cameraChanged(next, next.localParticipant.identity, pub.track as VideoTrack)
+      localPublished(next, pub.source, pub.track as VideoTrack | undefined)
     })
     next.on(RoomEvent.LocalTrackUnpublished, (pub) => {
       emitScreens(next)
@@ -164,9 +215,10 @@ export function createLiveKitMedia(): CallMedia {
       native.release(pub.track?.mediaStreamTrack)
       if (pub.source === Track.Source.Camera) cameraChanged(next, next.localParticipant.identity, undefined)
     })
-    next.on(RoomEvent.TrackSubscribed, (track, _pub, participant) => {
+    next.on(RoomEvent.TrackSubscribed, (track, pub, participant) => {
       if (track.source === Track.Source.Camera) return cameraChanged(next, participant.identity, track as VideoTrack)
       if (track.source !== Track.Source.ScreenShare) return
+      useLiveAspectStore.getState().set(mediaOwner(participant.identity), pub.dimensions)
       screenTracks.arrived(mediaOwner(participant.identity), track as VideoTrack)
     })
     next.on(RoomEvent.TrackUnsubscribed, (track, _pub, participant) => {
@@ -178,23 +230,22 @@ export function createLiveKitMedia(): CallMedia {
 
   return {
     async connect(url, token) {
+      const mine = ++session
       await AudioSession.startAudioSession()
+      if (mine !== session) return
       const next = new Room(CALL_ROOM_OPTIONS)
       watch(next)
       room = next
       await next.connect(url, token)
-      // Antes de publicar vídeo: sem isso a segunda faixa de vídeo derruba a transmissão (startBitrate.ts).
-      if (!disableVideoStartBitrate(next as never)) console.warn('[call] livekit-client mudou: start bitrate não desligado')
+      if (mine !== session) return void (await next.disconnect())
+      dropStartBitrate(next)
       setRemoteVolume(next, listening)
-      // Quem já transmitia antes de eu entrar.
-      next.remoteParticipants.forEach((p) => p.trackPublications.forEach((pub) => screens.published(p, pub)))
-      emitScreens(next)
-      emitPeers(next)
-      emitCameras(next)
+      emitAll(next)
       setActiveCallStats((stats = createLiveKitStats(next)))
     },
     async disconnect() {
       const current = room
+      const mine = ++session
       room = null
       if (stats) clearActiveCallStats(stats)
       screenTracks.clear()
@@ -202,7 +253,7 @@ export function createLiveKitMedia(): CallMedia {
       clearCameraTracks()
       await closeRoom(current)
       native.releaseAll()
-      await AudioSession.stopAudioSession()
+      if (mine === session) await AudioSession.stopAudioSession()
     },
     async setMicEnabled(on) {
       await room?.localParticipant.setMicrophoneEnabled(on, micProcessing)
@@ -213,9 +264,15 @@ export function createLiveKitMedia(): CallMedia {
       const mic = room?.localParticipant.getTrackPublication(Track.Source.Microphone)?.track as LocalAudioTrack | undefined
       await mic?.restartTrack(options)
     },
+    audioOutputs: () => AudioSession.getAudioOutputs(),
+    selectAudioOutput: (output) => AudioSession.selectAudioOutput(output),
     async setScreenShareEnabled(on) {
       if (!on && room) await stopScreenShare(room)
       else await room?.localParticipant.setScreenShareEnabled(on)
+    },
+    setScreenQuality(next) {
+      screenQuality = next
+      if (room) tuneScreen(room)
     },
     async shareScreenAudio(url, token) {
       const video = room?.localParticipant.getTrackPublication(Track.Source.ScreenShare)?.track?.mediaStreamTrack
@@ -224,13 +281,12 @@ export function createLiveKitMedia(): CallMedia {
     async setCameraEnabled(on) {
       if (!room) return
       if (!on) return stopCamera(room)
-      await room.localParticipant.setCameraEnabled(true, { facingMode: facing })
+      await room.localParticipant.setCameraEnabled(true, { facingMode: useCameraPrefsStore.getState().facing })
     },
     async flipCamera() {
       const track = room?.localParticipant.getTrackPublication(Track.Source.Camera)?.track as LocalVideoTrack | undefined
       if (!track) return
-      facing = facing === 'user' ? 'environment' : 'user'
-      await track.restartTrack({ facingMode: facing })
+      await track.restartTrack({ facingMode: useCameraPrefsStore.getState().flip() })
     },
     onCameras(listener) {
       cameraListeners.add(listener)
@@ -243,8 +299,8 @@ export function createLiveKitMedia(): CallMedia {
       listening = on
       if (room) setRemoteVolume(room, on)
     },
-    setUserVolume(userId, volume) {
-      userVolumes.set(userId, volume)
+    setVolumes(next) {
+      volumes = next
       if (room) setRemoteVolume(room, listening)
     },
     onSpeakers(listener) {
@@ -262,6 +318,10 @@ export function createLiveKitMedia(): CallMedia {
     onScreens(listener) {
       screenListeners.add(listener)
       return () => screenListeners.delete(listener)
+    },
+    onPermissions(listener) {
+      permissionListeners.add(listener)
+      return () => permissionListeners.delete(listener)
     },
     onConnection(listener) {
       connectionListeners.add(listener)

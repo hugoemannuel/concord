@@ -20,8 +20,12 @@ const ev = (over: Partial<XpEvent> = {}): XpEvent => ({
 })
 
 describe('xpEvents', () => {
-  it('nome de cada tipo; feriado leva o nome do dia', () => {
+  it('nome de cada tipo; título customizado prevalece e feriado leva o nome do dia', () => {
     expect(xpEventName(ev())).toBe('Happy Hour')
+    expect(xpEventName(ev({ title: '  Lançamento do Salinha Oficial  ' }))).toBe(
+      'Lançamento do Salinha Oficial'
+    )
+    expect(xpEventName(ev({ title: '   ' }))).toBe('Happy Hour')
     expect(xpEventName(ev({ kind: 'weekend' }))).toBe('Weekend XP')
     expect(xpEventName(ev({ kind: 'madrugada' }))).toBe('Madrugada Premiada')
     expect(xpEventName(ev({ kind: 'surpresa' }))).toBe('Evento Surpresa')
@@ -69,15 +73,20 @@ describe('xpEvents', () => {
 
   it('texto do aviso de início', () => {
     expect(startToastText(ev())).toBe('Happy Hour começou: 2x XP nas salas de voz')
+    expect(startToastText(ev({ title: 'Lançamento do Salinha Oficial', percent: 300 }))).toBe(
+      'Lançamento do Salinha Oficial começou: 3x XP nas salas de voz'
+    )
   })
 
   it('lê o corpo do servidor e descarta o inválido', () => {
     const none = { active: null, next: null }
-    expect(parseXpEventView({ active: ev(), next: null })).toEqual({ active: ev(), next: null })
+    const custom = ev({ title: 'Lançamento', percent: 300 })
+    expect(parseXpEventView({ active: custom, next: null })).toEqual({ active: custom, next: null })
     expect(parseXpEventView({ active: null, next: ev() })).toEqual({ active: null, next: ev() })
     expect(parseXpEventView({ active: null })).toEqual(none)
     expect(parseXpEventView({ active: { kind: 'x' } })).toEqual(none)
     expect(parseXpEventView({ active: { ...ev(), kind: 'desconhecido' } })).toEqual(none)
+    expect(parseXpEventView({ active: { ...ev(), title: 123 as unknown as string } })).toEqual(none)
     expect(parseXpEventView({ next: { ...ev(), kind: 'toString' } })).toEqual(none)
     expect(parseXpEventView(null)).toEqual(none)
   })

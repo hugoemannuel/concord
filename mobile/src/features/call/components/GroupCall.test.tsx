@@ -7,7 +7,8 @@ import { useCallSessionStore } from '../store/callSessionStore'
 import { useGroupCallStore } from '../store/groupCallStore'
 
 const mockRing = jest.fn()
-jest.mock('../api/calls', () => ({ ringGroupCall: (id: string) => mockRing(id), listGroupCalls: jest.fn() }))
+jest.mock('react-native-safe-area-context', () => ({ ...jest.requireActual('react-native-safe-area-context'), useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
+jest.mock('../api/calls', () => ({ ringGroupCall: (...args: unknown[]) => mockRing(...args), listGroupCalls: jest.fn() }))
 
 import { GroupCallBanner } from './GroupCallBanner'
 import { GroupRingButton } from './GroupRingButton'
@@ -59,26 +60,46 @@ describe('GroupRingButton', () => {
   const button = () => screen.queryByRole('button', { name: 'Chamar quem não entrou' })
   const toast = () => useToastStore.getState().current?.text
 
-  it('só com alguém de fora que não esteja tocando', async () => {
+  const open = async () => {
+    await render(<GroupRingButton />)
+    await fireEvent.press(button()!)
+  }
+
+  it('só com alguém de fora da chamada', async () => {
     inCall()
     running({ participants: ['me', 'u1'] })
     await render(<GroupRingButton />)
     expect(button()).toBeOnTheScreen()
-    await act(async () => running({ participants: ['me', 'u1'], ringing: ['u2'] }))
-    expect(button()).toBeNull()
     await act(async () => running({ participants: ['me', 'u1', 'u2'] }))
     expect(button()).toBeNull()
   })
 
-  it('chama e diz o que aconteceu', async () => {
+  it('chama só quem eu escolho e mostra para quem já está tocando', async () => {
+    inCall()
+    running({ participants: ['me'] })
+    mockRing.mockResolvedValueOnce({ ringing: ['u2'] })
+    await open()
+    await fireEvent.press(screen.getAllByRole('button', { name: /^Chamar (?!quem|todos)/ })[1]!)
+    expect(mockRing).toHaveBeenCalledWith('c1', ['u2'])
+    await act(async () => running({ participants: ['me'], ringing: ['u2'] }))
+    expect(screen.getByText('Chamando…')).toBeOnTheScreen()
+    expect(screen.queryByRole('button', { name: 'Chamar todos' })).toBeNull()
+  })
+
+  it('chama todos de uma vez', async () => {
+    inCall()
+    running({ participants: ['me'] })
+    mockRing.mockResolvedValueOnce({ ringing: ['u1', 'u2'] })
+    await open()
+    await fireEvent.press(screen.getByRole('button', { name: 'Chamar todos' }))
+    expect(mockRing).toHaveBeenCalledWith('c1', ['u1', 'u2'])
+  })
+
+  it('diz quando não deu', async () => {
     inCall()
     running({ participants: ['me', 'u1'] })
-    await render(<GroupRingButton />)
-    const press = () => fireEvent.press(button()!)
-    mockRing.mockResolvedValueOnce({ ringing: ['u2'] })
-    await press()
-    expect(mockRing).toHaveBeenCalledWith('c1')
-    expect(toast()).toBe('Chamando quem não entrou…')
+    await open()
+    const press = () => fireEvent.press(screen.getByRole('button', { name: /^Chamar (?!quem)/ }))
     mockRing.mockResolvedValueOnce({ ringing: [] })
     await press()
     expect(toast()).toBe('Não dá para chamar agora.')

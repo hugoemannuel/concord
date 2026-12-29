@@ -17,9 +17,13 @@ type Server struct {
 	// escolhido não existe mais, é o primeiro canal de texto.
 	PrimaryChannelID *string `json:"primary_channel_id,omitempty"`
 	// Official: o servidor oficial da Salinha, em que toda conta nasce (ADR 0144).
-	Official  bool      `json:"official,omitempty"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	Official bool `json:"official,omitempty"`
+	// SuspendedAt / SuspendedReason: suspensão reversível pelo painel do time (ADR 0154).
+	// Sem omitempty: na reativação, server:update manda null e "" explicitamente.
+	SuspendedAt     *time.Time `json:"suspended_at"`
+	SuspendedReason string     `json:"suspended_reason"`
+	CreatedAt       time.Time  `json:"created_at"`
+	UpdatedAt       time.Time  `json:"updated_at"`
 }
 
 type ServerMember struct {

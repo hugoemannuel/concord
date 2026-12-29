@@ -2,14 +2,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ChatState } from '../chatStore'
 import type { ChatWsContext } from './context'
 
-const servers = vi.hoisted(() => ({ fetchChannels: vi.fn(), receiveChannelOrder: vi.fn() }))
+const servers = vi.hoisted(() => ({ fetchChannels: vi.fn(), receiveChannelOrder: vi.fn(), channels: [] as { id: string }[] }))
 const names = vi.hoisted(() => ({ invalidate: vi.fn() }))
 const nav = vi.hoisted(() => ({
   navigate: vi.fn(),
   state: { location: { pathname: '/friends' } }
 }))
 vi.mock('../../../servers/store/serverStore', () => ({
-  useServerStore: { getState: () => servers }
+  useServerStore: {
+    getState: () => servers,
+    setState: (next: (s: typeof servers) => Partial<typeof servers>) => Object.assign(servers, next(servers))
+  }
 }))
 vi.mock('../../../servers/store/channelNameStore', () => ({
   useChannelNameStore: { getState: () => names }
@@ -18,13 +21,15 @@ vi.mock('../../../../app/router', () => ({ router: nav }))
 
 const { useTopicStore } = await import('../../../topics/store/topicStore')
 const { topicFixture } = await import('../../../topics/lib/topicFixture')
-const { CHANNEL_HANDLERS, channelReorderOf, withoutChannelRoom } = await import('./channels')
+const { CHANNEL_HANDLERS, channelReorderOf } = await import('./channels')
 
 function fakeCtx(initial: Partial<ChatState>): { ctx: ChatWsContext; state: () => ChatState } {
   let state = {
     messagesByRoom: {},
     unreadByRoom: {},
     unreadByServer: {},
+    mentionsByRoom: {},
+    mentionsByServer: {},
     activeRoom: null,
     fetchChannelsForServers: vi.fn(),
     ...initial
@@ -92,16 +97,32 @@ describe('eventos de canal', () => {
       activeRoom: 'channel:c1',
       messagesByRoom: { 'channel:c1': [], 'channel:c2': [] },
       unreadByRoom: { 'channel:c1': 2 },
-      unreadByServer: { s1: 2 }
+      unreadByServer: { s1: 5, s2: 1 },
+      mentionsByRoom: { 'channel:c1': 1 },
+      mentionsByServer: { s1: 1 }
     })
     send('channel:delete', { server_id: 's1', channel_id: 'c1' }, ctx)
     expect(state().messagesByRoom).toEqual({ 'channel:c2': [] })
     expect(state().unreadByRoom).toEqual({})
-    expect(state().unreadByServer).toEqual({})
+    // Do total do servidor sai só o que era do canal: as não lidas dos outros continuam.
+    expect(state().unreadByServer).toEqual({ s1: 3, s2: 1 })
+    expect(state().mentionsByServer).toEqual({ s1: 0 })
     expect(state().activeRoom).toBeNull()
     expect(ctx.dropRoom).toHaveBeenCalledWith('channel:c1')
     expect(servers.fetchChannels).toHaveBeenCalledWith('s1')
     expect(nav.navigate).toHaveBeenCalledWith('/servers/s1')
+  })
+
+  // A lista nova demora: com o canal ainda nela, abrir o servidor voltava para ele, já apagado.
+  it('channel:delete tira o canal da lista antes de voltar ao servidor', () => {
+    nav.state.location.pathname = '/servers/s1/channels/c1'
+    servers.channels = [{ id: 'c1' }, { id: 'c2' }]
+    let listed: string[] = []
+    nav.navigate.mockImplementationOnce(() => {
+      listed = servers.channels.map((c) => c.id)
+    })
+    send('channel:delete', { server_id: 's1', channel_id: 'c1' }, fakeCtx({}).ctx)
+    expect(listed).toEqual(['c2'])
   })
 
   it('channel:delete leva os tópicos dele, mesmo com um aberto em tela cheia', () => {
@@ -133,17 +154,5 @@ describe('eventos de canal', () => {
     send('channel:delete', { server_id: 's1' }, ctx)
     expect(names.invalidate).toHaveBeenCalledWith('s1')
     expect(ctx.dropRoom).not.toHaveBeenCalled()
-  })
-})
-
-describe('withoutChannelRoom', () => {
-  it('mantém a sala ativa quando é outra', () => {
-    const state = {
-      messagesByRoom: {},
-      unreadByRoom: {},
-      unreadByServer: {},
-      activeRoom: 'x'
-    } as unknown as ChatState
-    expect(withoutChannelRoom(state, 'channel:c1', 's1').activeRoom).toBe('x')
   })
 })
