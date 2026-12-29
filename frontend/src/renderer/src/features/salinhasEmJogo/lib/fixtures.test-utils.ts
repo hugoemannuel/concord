@@ -1,8 +1,19 @@
 import type { MatchView, SeatView } from '../api/salinhas'
 import type { MatchActions } from '../hooks/useMatchActions'
 
-export function seat(side: 'a' | 'b', position: number, user: string | null = null, placeholder = false): SeatView {
-  return { side, position, user_id: user, display_name: user ? user.toUpperCase() : undefined, placeholder }
+export function seat(
+  side: 'a' | 'b',
+  position: number,
+  user: string | null = null,
+  placeholder = false
+): SeatView {
+  return {
+    side,
+    position,
+    user_id: user,
+    display_name: user ? user.toUpperCase() : undefined,
+    placeholder
+  }
 }
 
 /** Vagas da Toca: Ana publicou, um "já temos" e duas livres. */
@@ -10,6 +21,7 @@ export function vagas(over: Partial<MatchView> = {}): MatchView {
   return {
     id: 'm1',
     kind: 'vagas',
+    audience: 'network',
     server: { id: 'toca', name: 'Toca', icon_url: null },
     challenger: null,
     channel_id: 'c1',
@@ -38,5 +50,14 @@ export function duelo(cla = false, over: Partial<MatchView> = {}): MatchView {
 
 export function noActions(busy: string | null = null): MatchActions {
   const noop = (): void => {}
-  return { busy, claim: noop, accept: noop, release: noop, undo: noop, cancel: noop, kick: noop, joinCall: noop }
+  return {
+    busy,
+    claim: noop,
+    accept: noop,
+    release: noop,
+    undo: noop,
+    cancel: noop,
+    kick: noop,
+    joinCall: noop
+  }
 }

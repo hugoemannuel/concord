@@ -2,6 +2,7 @@ import { request } from '../../../shared/api/client'
 
 /** Salinhas em Jogo (backend: internal/salinhasemjogo, #829). */
 export type MatchKind = 'vagas' | 'duelo'
+export type MatchAudience = 'network' | 'server'
 export type Side = 'a' | 'b'
 /** Abas do painel: "mine" são as partidas em que tenho lugar. */
 export type MatchTab = MatchKind | 'mine'
@@ -25,6 +26,7 @@ export interface SeatView {
 export interface MatchView {
   id: string
   kind: MatchKind
+  audience: MatchAudience
   server: ServerRef
   /** Duelo: o servidor que aceitou (nulo até alguém aceitar). */
   challenger: ServerRef | null
@@ -41,6 +43,7 @@ export interface MatchView {
 
 export interface PublishInput {
   kind: MatchKind
+  audience: MatchAudience
   server_id: string
   channel_id: string
   game: string
@@ -56,6 +59,10 @@ export function listMatches(tab: MatchTab): Promise<MatchView[]> {
   return request<MatchView[]>(`/salinhas?kind=${tab}`)
 }
 
+export function listServerMatches(serverId: string): Promise<MatchView[]> {
+  return request<MatchView[]>(`/servers/${serverId}/salinhas-internas`)
+}
+
 export function getMatch(id: string): Promise<MatchView> {
   return request<MatchView>(`/salinhas/${id}`)
 }
@@ -69,7 +76,10 @@ export function cancelMatch(id: string): Promise<void> {
 }
 
 export function claimSeat(id: string, side?: Side): Promise<MatchView> {
-  return request<MatchView>(`/salinhas/${id}/seats`, { method: 'POST', body: JSON.stringify(side ? { side } : {}) })
+  return request<MatchView>(`/salinhas/${id}/seats`, {
+    method: 'POST',
+    body: JSON.stringify(side ? { side } : {})
+  })
 }
 
 export function releaseSeat(id: string): Promise<void> {
@@ -77,7 +87,10 @@ export function releaseSeat(id: string): Promise<void> {
 }
 
 export function acceptChallenge(id: string, serverId: string): Promise<MatchView> {
-  return request<MatchView>(`/salinhas/${id}/challenge`, { method: 'POST', body: JSON.stringify({ server_id: serverId }) })
+  return request<MatchView>(`/salinhas/${id}/challenge`, {
+    method: 'POST',
+    body: JSON.stringify({ server_id: serverId })
+  })
 }
 
 export function undoChallenge(id: string): Promise<void> {

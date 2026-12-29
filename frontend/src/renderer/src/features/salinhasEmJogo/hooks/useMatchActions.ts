@@ -51,13 +51,23 @@ export function useMatchActions(): MatchActions {
 
   return {
     busy,
-    claim: (match, side) => run(match, () => claimSeat(match.id, side), 'Vaga sua. O link chegou na sua DM.'),
+    claim: (match, side) =>
+      run(
+        match,
+        () => claimSeat(match.id, side),
+        match.audience === 'server' ? 'Você entrou no time.' : 'Vaga sua. O link chegou na sua DM.'
+      ),
     accept: (match, serverId) =>
-      run(match, () => acceptChallenge(match.id, serverId), 'Desafio aceito. O link chegou na sua DM.'),
+      run(
+        match,
+        () => acceptChallenge(match.id, serverId),
+        'Desafio aceito. O link chegou na sua DM.'
+      ),
     release: (match) => run(match, () => releaseSeat(match.id), 'Você saiu do time.'),
     undo: (match) => run(match, () => undoChallenge(match.id), 'Aceite desfeito.'),
     cancel: (match) => run(match, () => cancelMatch(match.id), 'Partida cancelada.'),
-    kick: (match, userId) => run(match, () => kickFromTeam(match.id, userId), 'Pronto, a vaga voltou a ficar aberta.'),
+    kick: (match, userId) =>
+      run(match, () => kickFromTeam(match.id, userId), 'Pronto, a vaga voltou a ficar aberta.'),
     joinCall: (match) => join({ serverId: match.server.id, channelId: match.channel_id })
   }
 }

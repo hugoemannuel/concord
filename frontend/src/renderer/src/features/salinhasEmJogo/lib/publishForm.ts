@@ -1,9 +1,10 @@
 import { errorText } from './errorText'
-import type { MatchKind, PublishInput } from '../api/salinhas'
+import type { MatchAudience, MatchKind, PublishInput } from '../api/salinhas'
 
 /** O formulário de publicar como a tela edita (data e hora locais separadas). */
 export interface PublishDraft {
   kind: MatchKind
+  audience: MatchAudience
   serverId: string
   channelId: string
   game: string
@@ -37,6 +38,7 @@ export function defaultDraft(now: Date, serverId: string): PublishDraft {
   at.setHours(at.getHours() + 2, 0, 0, 0)
   return {
     kind: 'vagas',
+    audience: 'network',
     serverId,
     channelId: '',
     game: '',
@@ -61,8 +63,14 @@ export function maxFilled(draft: PublishDraft): number {
 
 /** Troca o tipo e acerta tamanho e "já temos" para caber nos limites. */
 export function withKind(draft: PublishDraft, kind: MatchKind): PublishDraft {
-  const next = { ...draft, kind, teamSize: clampSize(kind, draft.teamSize) }
+  const audience: MatchAudience = kind === 'duelo' ? 'network' : draft.audience
+  const next = { ...draft, kind, audience, teamSize: clampSize(kind, draft.teamSize) }
   return { ...next, filled: Math.min(next.filled, maxFilled(next)) }
+}
+
+export function withAudience(draft: PublishDraft, audience: MatchAudience): PublishDraft {
+  const next = { ...draft, audience }
+  return audience === 'server' ? withKind(next, 'vagas') : next
 }
 
 export function withSize(draft: PublishDraft, teamSize: number): PublishDraft {
@@ -92,6 +100,7 @@ export function draftError(draft: PublishDraft, now: Date): string | null {
 export function toInput(draft: PublishDraft): PublishInput {
   return {
     kind: draft.kind,
+    audience: draft.audience,
     server_id: draft.serverId,
     channel_id: draft.channelId,
     game: draft.game.trim(),
@@ -142,6 +151,8 @@ export function withChannels(draft: PublishDraft, channels: NamedChannel[]): Pub
   return {
     ...draft,
     channelId: voice.some((c) => c.id === draft.channelId) ? draft.channelId : (voice[0]?.id ?? ''),
-    postChannelId: channels.some((c) => c.id === draft.postChannelId) ? draft.postChannelId : defaultPostChannel(channels)
+    postChannelId: channels.some((c) => c.id === draft.postChannelId)
+      ? draft.postChannelId
+      : defaultPostChannel(channels)
   }
 }

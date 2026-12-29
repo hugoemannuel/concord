@@ -1,8 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import type { MatchView, SeatView } from '../api/salinhas'
-import { cardAction, filledCount, freeLabel, freeSeats, isCaptain, matchPath, startsLabel } from './matches'
+import {
+  cardAction,
+  filledCount,
+  freeLabel,
+  freeSeats,
+  isCaptain,
+  matchPath,
+  startsLabel
+} from './matches'
 
-function seat(side: 'a' | 'b', position: number, user: string | null = null, placeholder = false): SeatView {
+function seat(
+  side: 'a' | 'b',
+  position: number,
+  user: string | null = null,
+  placeholder = false
+): SeatView {
   return { side, position, user_id: user, placeholder }
 }
 
@@ -10,6 +23,7 @@ function match(over: Partial<MatchView> = {}): MatchView {
   return {
     id: 'm1',
     kind: 'vagas',
+    audience: 'network',
     server: { id: 'toca', name: 'Toca', icon_url: null },
     challenger: null,
     channel_id: 'c1',
@@ -60,19 +74,35 @@ describe('duelo', () => {
       kind: 'duelo',
       team_size: 2,
       challenger,
-      seats: [seat('a', 0, 'ana'), seat('a', 1), seat('b', 0, challenger ? 'bia' : null), seat('b', 1)]
+      seats: [
+        seat('a', 0, 'ana'),
+        seat('a', 1),
+        seat('b', 0, challenger ? 'bia' : null),
+        seat('b', 1)
+      ]
     })
 
   it('quem gerencia outro servidor aceita o desafio em nome dele', () => {
-    expect(cardAction(duel(), { userId: 'bia', serverIds: ['cla'], manages: ['cla'] })).toEqual({ kind: 'accept', serverId: 'cla' })
-    expect(cardAction(duel(), { userId: 'lia', serverIds: ['cla'] })).toEqual({ kind: 'needsManager' })
+    expect(cardAction(duel(), { userId: 'bia', serverIds: ['cla'], manages: ['cla'] })).toEqual({
+      kind: 'accept',
+      serverId: 'cla'
+    })
+    expect(cardAction(duel(), { userId: 'lia', serverIds: ['cla'] })).toEqual({
+      kind: 'needsManager'
+    })
     expect(cardAction(duel(), { userId: 'zeca', serverIds: [] })).toEqual({ kind: 'none' })
   })
 
   it('cada um pega lugar no lado do próprio servidor', () => {
-    expect(cardAction(duel(), { userId: 'caio', serverIds: ['toca'] })).toEqual({ kind: 'claim', side: 'a' })
+    expect(cardAction(duel(), { userId: 'caio', serverIds: ['toca'] })).toEqual({
+      kind: 'claim',
+      side: 'a'
+    })
     const accepted = duel({ id: 'cla', name: 'Clã', icon_url: null })
-    expect(cardAction(accepted, { userId: 'duda', serverIds: ['cla'] })).toEqual({ kind: 'claim', side: 'b' })
+    expect(cardAction(accepted, { userId: 'duda', serverIds: ['cla'] })).toEqual({
+      kind: 'claim',
+      side: 'b'
+    })
     expect(cardAction(accepted, { userId: 'edu', serverIds: ['outro'] })).toEqual({ kind: 'none' })
   })
 })

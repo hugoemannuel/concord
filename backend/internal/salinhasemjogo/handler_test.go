@@ -1,6 +1,7 @@
 package salinhasemjogo
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -66,10 +67,31 @@ func TestHandlerPublishAndSeats(t *testing.T) {
 	wantStatus(t, call(t, w, "bia", http.MethodPost, "/salinhas/"+v.ID+"/seats", ""), http.StatusGone, "gone")
 }
 
+func TestHandlerListsServerOnlyMatchesForMembers(t *testing.T) {
+	w := newWorld()
+	serverID := "6f1c1b7e-8a5e-4a51-9f2a-111111111111"
+	w.members.members[serverID+"|ana"] = true
+	w.store.names[serverID] = "Toca"
+	w.store.optIn[serverID] = false
+	_, err := w.svc.Publish(context.Background(), "ana", PublishInput{
+		Kind: KindVagas, Audience: AudienceServer, ServerID: serverID, ChannelID: serverID + ":voz",
+		PostChannelID: serverID + ":texto", Game: "CS2", StartsAt: w.now.Add(time.Hour), TeamSize: 2,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	wantStatus(t, call(t, w, "ana", http.MethodGet, "/servers/"+serverID+"/salinhas-internas", ""), http.StatusOK, "")
+	wantStatus(t, call(t, w, "bia", http.MethodGet, "/servers/"+serverID+"/salinhas-internas", ""), http.StatusForbidden, "not_member")
+}
+
 func TestHandlerErrors(t *testing.T) {
 	w := newWorld()
 	v := w.publish(KindDuelo, 2, 0)
 	wantStatus(t, call(t, w, "ana", http.MethodPost, "/salinhas", `{`), http.StatusBadRequest, "invalid")
+	wantStatus(t, call(t, w, "ana", http.MethodPost, "/salinhas",
+		`{"kind":"duelo","audience":"server","server_id":"toca","channel_id":"toca:voz","game":"CS2","starts_at":"`+w.now.Add(time.Hour).Format(time.RFC3339)+`","team_size":2}`),
+		http.StatusBadRequest, "invalid_audience")
 	wantStatus(t, call(t, w, "ana", http.MethodGet, "/salinhas/nao-e-uuid", ""), http.StatusBadRequest, "invalid")
 	wantStatus(t, call(t, w, "mau", http.MethodGet, "/salinhas/"+v.ID, ""), http.StatusNotFound, "not_found")
 	wantStatus(t, call(t, w, "bia", http.MethodPost, "/salinhas/"+v.ID+"/seats", `{"side":"b"}`), http.StatusConflict, "no_challenger")
