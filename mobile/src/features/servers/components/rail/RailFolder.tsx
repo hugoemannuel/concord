@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons'
-import { useMemo } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { colors, radius, spacing } from '../../../../shared/theme/tokens'
 import { Avatar } from '../../../../shared/ui/Avatar'
@@ -34,9 +33,8 @@ interface FolderButtonProps extends Pick<RailIconProps, 'selectedId' | 'now' | '
 /** O botão da pasta: recolhida junta os selos de todos os servidores dela. */
 function FolderButton({ folder, collapsed, look, selectedId, now, onMenu }: FolderButtonProps) {
   const toggle = useServerLayoutStore((s) => s.toggleFolder)
-  const ids = useMemo(() => folder.servers.map((s) => s.id), [folder.servers])
-  const hasSelected = selectedId !== null && ids.includes(selectedId)
-  const view = folderRailView(useRailViews(ids, selectedId, now), hasSelected)
+  const hasSelected = folder.servers.some((s) => s.id === selectedId)
+  const view = folderRailView(useRailViews(folder.servers, selectedId, now), hasSelected)
   const label = `Pasta ${folder.name}`
   return (
     <RailSlot selected={collapsed && hasSelected} unread={collapsed && view.badge > 0} look={look === 'inside' ? 'inside' : null}>

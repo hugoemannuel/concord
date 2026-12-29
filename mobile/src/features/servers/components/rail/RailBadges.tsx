@@ -12,8 +12,15 @@ export function railItemLabel(name: string, view: ServerRailView): string {
   return [name, view.badge > 0 ? unreadLabel(view.badge) : null, voice, view.requests > 0 ? pendingLabel(view.requests) : null].filter(Boolean).join(', ')
 }
 
-/** Os selos do ícone (o ServerRailBadges do desktop): não lidas embaixo, voz em cima, pedidos de entrada do outro lado. */
-export function RailBadges({ view }: { view: ServerRailView }) {
+/** Os selos do ícone (o ServerRailBadges do desktop): não lidas embaixo, voz em cima, pedidos de entrada do outro lado. Suspenso, só a marca dele. */
+export function RailBadges({ view, suspended = false }: { view: ServerRailView; suspended?: boolean }) {
+  if (suspended) {
+    return (
+      <View testID="rail-suspenso" style={[styles.round, styles.suspended]}>
+        <Ionicons name="ban" size={12} color={colors.white} />
+      </View>
+    )
+  }
   return (
     <>
       {view.badge > 0 ? (
@@ -40,5 +47,6 @@ const styles = StyleSheet.create({
   round: { position: 'absolute', width: 22, height: 22, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.bgTertiary },
   voice: { right: -6, top: -6, backgroundColor: colors.bgAccent },
   mine: { backgroundColor: colors.greenStrong },
-  requests: { left: -6, bottom: -6, backgroundColor: colors.redStrong }
+  requests: { left: -6, bottom: -6, backgroundColor: colors.redStrong },
+  suspended: { right: -6, bottom: -6, backgroundColor: colors.redStrong }
 })

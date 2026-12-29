@@ -110,6 +110,20 @@ describe('HomeScreen', () => {
     expect(channels).not.toHaveBeenCalledWith('s1')
   })
 
+  it('servidor suspenso: no lugar dos canais, o aviso com o motivo; suspender e reativar mudam na hora', async () => {
+    const suspended = { ...srv('s1', 'BH RX'), suspended_at: '2026-12-28T15:00:00Z', suspended_reason: 'Spam em massa' }
+    servers.mockResolvedValue([suspended, srv('s2', 'Stations')])
+    await setup()
+    expect(await screen.findByText('Este servidor foi suspenso')).toBeOnTheScreen()
+    expect(screen.getByText('Spam em massa')).toBeOnTheScreen()
+    expect(channels).not.toHaveBeenCalled()
+    await act(async () => useServersStore.getState().replaceServer({ ...suspended, suspended_at: null, suspended_reason: '' }))
+    expect(await screen.findByRole('button', { name: 'geral' })).toBeOnTheScreen()
+    await act(async () => useServersStore.getState().replaceServer(suspended))
+    expect(screen.getByText('Este servidor foi suspenso')).toBeOnTheScreen()
+    expect(screen.queryByRole('button', { name: 'geral' })).toBeNull()
+  })
+
   it('tocar em outro servidor carrega os canais dele', async () => {
     await setup()
     await screen.findByRole('button', { name: 'geral' })

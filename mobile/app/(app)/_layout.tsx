@@ -84,7 +84,7 @@ export default function AppLayout() {
       </QuietWhileAuthorizing>
       {/* Pedidos de entrada em servidor do rank: lista da administração e aviso de aceito (#783). */}
       <JoinRequestsSync />
-      {/* Canal apagado com ele na tela. */}
+      {/* Servidor suspenso pela equipe (ADR 0154) e canal apagado com ele na tela. */}
       <ServerAccessSync />
       <ReportsSync />
       {/* Regras e perguntas de quem entra num servidor (ADR 0119). */}

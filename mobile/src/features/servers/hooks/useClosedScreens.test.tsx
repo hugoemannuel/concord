@@ -8,6 +8,7 @@ const mockDismissTo = jest.fn()
 const mockRouter = { dismissTo: mockDismissTo }
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter, useGlobalSearchParams: () => mockParams }))
 
+const AT = '2026-12-28T15:00:00Z'
 const channels = (...ids: string[]) => ids.map((id) => ({ id })) as never
 const setChannels = (s1: never) => act(async () => useServersStore.setState((s) => ({ channelsByServer: { ...s.channelsByServer, s1 } })))
 
@@ -52,5 +53,20 @@ describe('useClosedScreens', () => {
     await renderHook(() => useClosedScreens())
     await setChannels(channels('c1'))
     expect(mockDismissTo).not.toHaveBeenCalled()
+  })
+
+  it('servidor suspenso com uma tela dele aberta: mostra o servidor no início, na hora', async () => {
+    mockParams = { channelId: 'c1', serverId: 's1' }
+    await renderHook(() => useClosedScreens())
+    await act(async () => useServersStore.getState().replaceServer({ id: 's1', name: 'Clube', owner_id: 'u', suspended_at: AT }))
+    expect(mockDismissTo).toHaveBeenCalledWith('/')
+    expect(useSelectedServerStore.getState().serverId).toBe('s1')
+  })
+
+  it('aberta depois (uma notificação antiga): também', async () => {
+    useServersStore.setState({ servers: [{ id: 's1', suspended_at: AT }] } as never)
+    mockParams = { serverId: 's1', secao: 'cargos' }
+    await renderHook(() => useClosedScreens())
+    expect(mockDismissTo).toHaveBeenCalledWith('/')
   })
 })

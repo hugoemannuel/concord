@@ -11,6 +11,10 @@ export interface Server {
   primary_channel_id?: string | null
   /** O servidor oficial da Salinha, em que toda conta nasce (ADR 0144). */
   official?: boolean
+  /** Quando a equipe da Salinha suspendeu (null ou ausente = ativo, ADR 0154). */
+  suspended_at?: string | null
+  /** O motivo, que os membros veem. */
+  suspended_reason?: string
 }
 
 export function listServers(): Promise<Server[]> {

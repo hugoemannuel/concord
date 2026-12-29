@@ -6,6 +6,7 @@ import type { Server } from '../../api/servers'
 import { useRailViews } from '../../hooks/useRailViews'
 import type { RailDropLook } from '../../lib/railDragSession'
 import { RAIL_ICON } from '../../lib/railRects'
+import { isSuspended } from '../../lib/suspension'
 import { railItemLabel, RailBadges } from './RailBadges'
 import type { RailTarget } from './RailMenu'
 import { RailSlot } from './RailSlot'
@@ -26,14 +27,14 @@ interface RailServerProps extends RailIconProps {
 
 /** O ícone de um servidor: tocar abre, segurar mostra o menu, segurar e arrastar muda de lugar. */
 export const RailServer = memo(function RailServer({ server, selectedId, now, look, onSelect, onMenu, onMeasure }: RailServerProps) {
-  const ids = useMemo(() => [server.id], [server.id])
-  const view = useRailViews(ids, selectedId, now)[0]!
+  const view = useRailViews(useMemo(() => [server], [server]), selectedId, now)[0]!
+  const suspended = isSuspended(server)
   const selected = selectedId === server.id
   return (
     <RailSlot testID={`rail-${server.id}`} selected={selected} unread={view.badge > 0} look={look} onLayout={(e) => onMeasure(server.id, e.nativeEvent.layout)}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={railItemLabel(server.name, view)}
+        accessibilityLabel={railItemLabel(suspended ? `${server.name} (suspenso)` : server.name, view)}
         accessibilityHint="Segure para as opções"
         accessibilityState={{ selected }}
         onPress={() => onSelect(server.id)}
@@ -41,7 +42,7 @@ export const RailServer = memo(function RailServer({ server, selectedId, now, lo
         style={({ pressed }) => [styles.item, view.dimmed && styles.dimmed, pressed && styles.pressed]}
       >
         <Avatar name={server.name} uri={server.icon_url} size={RAIL_ICON} square animated />
-        <RailBadges view={view} />
+        <RailBadges view={view} suspended={suspended} />
       </Pressable>
     </RailSlot>
   )
