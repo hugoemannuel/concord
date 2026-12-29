@@ -13,6 +13,14 @@ export interface ServerMatchRow {
 /** Quantas partidas a seção mostra (o resto fica em "Ver todas"). */
 export const SERVER_SECTION_LIMIT = 4
 
+/** Partidas abertas do servidor, filtradas pelo nome do jogo. */
+export function filterServerMatchesByGame(matches: MatchView[], query: string): MatchView[] {
+  const normalized = query.trim().toLocaleLowerCase()
+  return matches.filter(
+    (match) => match.status === 'open' && match.game.toLocaleLowerCase().includes(normalized)
+  )
+}
+
 function sub(match: MatchView, serverId: string, now: Date): string {
   const at = startsLabel(match.starts_at, now)
   if (match.server.id === serverId) return `deste servidor, ${at}`
@@ -23,7 +31,11 @@ function sub(match: MatchView, serverId: string, now: Date): string {
 }
 
 /** As partidas da seção: sem repetir, da mais próxima à mais distante. */
-export function serverMatchRows(lists: MatchView[][], serverId: string, now: Date = new Date()): ServerMatchRow[] {
+export function serverMatchRows(
+  lists: MatchView[][],
+  serverId: string,
+  now: Date = new Date()
+): ServerMatchRow[] {
   const byId = new Map<string, MatchView>()
   for (const list of lists) for (const m of list) byId.set(m.id, m)
   return [...byId.values()]

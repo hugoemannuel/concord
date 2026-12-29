@@ -16,18 +16,30 @@ export type PostAction =
  * de fora; "Aceitar desafio pelo <servidor>" para quem gerencia o rival.
  * serverName acha o nome de um servidor de que a pessoa é membro.
  */
-export function postAction(match: MatchView, viewer: Viewer, serverName: (id: string) => string): PostAction {
+export function postAction(
+  match: MatchView,
+  viewer: Viewer,
+  serverName: (id: string) => string
+): PostAction {
   if (match.status !== 'open') {
-    return { kind: 'closed', label: match.status === 'cancelled' ? 'Partida cancelada' : 'Partida encerrada' }
+    return {
+      kind: 'closed',
+      label: match.status === 'cancelled' ? 'Partida cancelada' : 'Partida encerrada'
+    }
   }
   const action = cardAction(match, viewer)
   switch (action.kind) {
     case 'claim': {
+      if (match.audience === 'server') return { kind: 'join', label: 'Entrar no time' }
       const outsider = match.kind === 'vagas' && !viewer.serverIds.includes(match.server.id)
       return { kind: 'join', side: action.side, label: outsider ? 'Pegar a vaga' : 'Tô dentro' }
     }
     case 'accept':
-      return { kind: 'accept', serverId: action.serverId, label: `Aceitar desafio pelo ${serverName(action.serverId)}` }
+      return {
+        kind: 'accept',
+        serverId: action.serverId,
+        label: `Aceitar desafio pelo ${serverName(action.serverId)}`
+      }
     default:
       return action
   }

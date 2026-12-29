@@ -33,7 +33,7 @@ func (r *Repository) Views(ctx context.Context, matches []Match) ([]MatchView, e
 
 func buildView(m Match, servers map[string]ServerRef, channel string, seats []SeatView) MatchView {
 	v := MatchView{
-		ID: m.ID, Kind: m.Kind, Server: servers[m.ServerID], ChannelID: m.ChannelID, ChannelName: channel,
+		ID: m.ID, Kind: m.Kind, Audience: m.Audience, Server: servers[m.ServerID], ChannelID: m.ChannelID, ChannelName: channel,
 		CreatedBy: m.CreatedBy, Game: m.Game, Note: m.Note, StartsAt: m.StartsAt, TeamSize: m.TeamSize,
 		Status: m.Status, Seats: seats,
 	}
