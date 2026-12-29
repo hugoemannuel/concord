@@ -12,6 +12,8 @@ export interface FrameSource {
   durationMs: () => number
   /** Passa ao próximo; depois do último, volta ao primeiro. */
   next: () => void
+  /** Volta ao primeiro quadro antes de outra passada (GIF com repetição finita trava no último). */
+  reset?: () => void
 }
 
 /** Teto de quadros, como no desktop. */
@@ -31,7 +33,7 @@ const breathe = (): Promise<void> => new Promise((resolve) => setTimeout(resolve
 async function eachFrame(source: FrameSource, visit: (i: number) => void): Promise<void> {
   for (let i = 0; i < source.count; i++) {
     visit(i)
-    source.next()
+    if (i + 1 < source.count) source.next()
     await breathe()
   }
 }
@@ -44,6 +46,10 @@ export async function cropGif(source: FrameSource, out: Size): Promise<Uint8Arra
   const small = sampleSize(out)
   await eachFrame(source, () => sampleColors(samples, source.pixels(small), Math.ceil(MAX_SAMPLES / source.count)))
   const palette = buildPalette(samples)
+
+  // GIF com repetição finita não dá a volta sozinho depois da amostragem.
+  if (source.reset) source.reset()
+  else source.next()
 
   const toIndices = createIndexer(palette)
   const frames: { indices: Uint8Array; delayMs: number }[] = []
