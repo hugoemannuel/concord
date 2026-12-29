@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"gin-quickstart/backend/internal/call"
+	"gin-quickstart/backend/internal/permission"
 	"gin-quickstart/backend/internal/platform/wsevent"
 )
 
@@ -21,7 +22,7 @@ func (s *Service) sameCall(callID, initiatorID, targetID string) (call.VoiceLoca
 	return loc, nil
 }
 
-// StartVote abre a votação de castigo na call (membro na call com cargo mais alto acima do alvo).
+// StartVote abre a votação de castigo na call (membro na call com START_CASTIGO e cargo mais alto acima do alvo).
 func (s *Service) StartVote(ctx context.Context, callID, initiatorID string, req Request) (Vote, error) {
 	if _, err := req.valid(); err != nil {
 		return Vote{}, err
@@ -36,6 +37,9 @@ func (s *Service) StartVote(ctx context.Context, callID, initiatorID string, req
 	}
 	if err := checkTarget(snap, initiatorID, req.UserID); err != nil {
 		return Vote{}, err
+	}
+	if !permission.Has(snap.Server(initiatorID), permission.StartCastigo) {
+		return Vote{}, ErrMissingPerm
 	}
 	if !snap.CanActOn(initiatorID, req.UserID) {
 		return Vote{}, ErrCannotActOn

@@ -53,6 +53,7 @@ export function useProfileViewModel(target: ProfileViewTarget, close: () => void
   const access = useServerAccess()
   const friendNickname = useFriendNicknameStore((s) => s.nicknames[target.userId])
   const friendName = useFriendStore((s) => s.friends.find((f) => f.id === target.userId)?.display_name)
+  const pendingUsername = useFriendStore((s) => s.pending.find((p) => p.user_id === target.userId)?.username)
   const askNickname = useModerationStore((s) => s.askNickname)
   const badgesLoaded = useBadgeStore((s) => Boolean(s.byUser[target.userId]))
   const joinableActivity = useActivityStore((s) =>
@@ -85,6 +86,7 @@ export function useProfileViewModel(target: ProfileViewTarget, close: () => void
     globalView: memberProfile.showingGlobal,
     friendNickname,
     friendName,
+    pendingUsername,
     level,
     online,
     knownStatus,

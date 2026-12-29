@@ -30,6 +30,7 @@ func Routes(router *gin.RouterGroup, h *Handler, authMiddleware gin.HandlerFunc)
 
 	servers := router.Group("/servers")
 	servers.Use(authMiddleware)
+	servers.GET("/:id/salinhas-internas", h.ListServer)
 	servers.GET("/:id/salinhas-em-jogo", h.Settings)
 	servers.PUT("/:id/salinhas-em-jogo", h.SetSettings)
 }

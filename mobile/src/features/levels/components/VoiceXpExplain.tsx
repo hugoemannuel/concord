@@ -5,6 +5,7 @@ import { colors, fontSize, radius, spacing, veil } from '../../../shared/theme/t
 import type { LevelProgress } from '../api/levels'
 import { useVoiceXpView } from '../hooks/useVoiceXpView'
 import {
+  CHAT_XP_HOW,
   VOICE_XP_GROUP_NOTE,
   VOICE_XP_HOW,
   VOICE_XP_LISTENER_NOTE,
@@ -59,6 +60,7 @@ export function VoiceXpExplain({ me, pauseReason }: { me: LevelProgress; pauseRe
       </View>
       <Section title="Como ganhar">
         <Text style={styles.text}>{VOICE_XP_HOW}</Text>
+        <Text style={styles.text}>{CHAT_XP_HOW}</Text>
       </Section>
       <Section title="O que aumenta agora">
         {view.bonuses.map((b) => (

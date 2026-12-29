@@ -33,7 +33,8 @@
     "SEND_TTS_MESSAGES": 1073741824,
     "VIEW_AUDIT_LOG": 16384,
     "USE_EXTERNAL_EMOJIS": 2147483648,
-    "LOCK_VOICE_CHANNEL": 4294967296
+    "LOCK_VOICE_CHANNEL": 4294967296,
+    "START_CASTIGO": 8589934592
   },
   "defaults": {
     "everyone": ["VIEW_CHANNEL", "SEND_MESSAGES", "ATTACH_FILES", "ADD_REACTIONS", "READ_MESSAGE_HISTORY", "CREATE_INVITE", "CONNECT", "SPEAK", "STREAM", "USE_SOUNDBOARD", "CHANGE_NICKNAME", "ADD_SOUNDS", "ADD_STICKERS", "SEND_TTS_MESSAGES", "ADD_EMOJIS", "USE_EXTERNAL_EMOJIS"]
@@ -379,6 +380,15 @@
       "channel": {"type": "voice", "overwrites": [{"target_type": "role", "target_id": "everyone", "allow": [], "deny": ["LOCK_VOICE_CHANNEL"]}]},
       "expect_base": ["ALL"],
       "expect_channel": ["ALL"]
+    },
+    {
+      "name": "iniciar castigo vem do cargo, não do @everyone, e vale no servidor todo",
+      "owner_id": "dono", "user_id": "ana",
+      "everyone": ["VIEW_CHANNEL", "CONNECT"],
+      "roles": [{"id": "juiz", "position": 2, "permissions": ["START_CASTIGO"]}], "member_roles": ["juiz"],
+      "channel": {"type": "voice", "overwrites": [{"target_type": "role", "target_id": "juiz", "allow": [], "deny": ["START_CASTIGO"]}]},
+      "expect_base": ["VIEW_CHANNEL", "CONNECT", "START_CASTIGO"],
+      "expect_channel": ["VIEW_CHANNEL", "CONNECT"]
     }
   ],
   "category_gate": [
@@ -445,6 +455,8 @@
     {"name": "quem não usa emojis de outros servidores não dá essa permissão", "actor": ["VIEW_CHANNEL", "SEND_MESSAGES"], "changed": ["USE_EXTERNAL_EMOJIS"], "expect": false},
     {"name": "quem usa emojis de outros servidores dá essa permissão", "actor": ["VIEW_CHANNEL", "USE_EXTERNAL_EMOJIS"], "changed": ["USE_EXTERNAL_EMOJIS"], "expect": true},
     {"name": "quem não tranca sala de voz não dá essa permissão", "actor": ["VIEW_CHANNEL", "CONNECT"], "changed": ["LOCK_VOICE_CHANNEL"], "expect": false},
-    {"name": "quem tranca sala de voz dá essa permissão", "actor": ["VIEW_CHANNEL", "LOCK_VOICE_CHANNEL"], "changed": ["LOCK_VOICE_CHANNEL"], "expect": true}
+    {"name": "quem tranca sala de voz dá essa permissão", "actor": ["VIEW_CHANNEL", "LOCK_VOICE_CHANNEL"], "changed": ["LOCK_VOICE_CHANNEL"], "expect": true},
+    {"name": "quem não inicia castigo não dá essa permissão", "actor": ["VIEW_CHANNEL", "CONNECT"], "changed": ["START_CASTIGO"], "expect": false},
+    {"name": "quem inicia castigo dá essa permissão", "actor": ["VIEW_CHANNEL", "START_CASTIGO"], "changed": ["START_CASTIGO"], "expect": true}
   ]
 }

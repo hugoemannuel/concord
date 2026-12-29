@@ -204,6 +204,18 @@ describe('profileCardView: vínculo', () => {
     expect(v.stranger).toBe(false)
     expect(v.card.username).toBe('ana')
   })
+
+  it('sem vínculo, mas com pedido pendente: mostra o @ do pedido e mantém link none', () => {
+    const v = profileCardView(
+      input({
+        profile: profile({ relationship: 'none', username: '' }),
+        pendingUsername: 'ana_pend'
+      })
+    )
+    expect(v.link).toBe('none')
+    expect(v.stranger).toBe(false)
+    expect(v.card.username).toBe('ana_pend')
+  })
 })
 
 describe('hasCardInfo', () => {

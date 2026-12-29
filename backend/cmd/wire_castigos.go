@@ -10,6 +10,7 @@ import (
 // depois das chamadas (consulta quem está nelas e aplica o castigo na mídia).
 func (a *app) wireCastigos() {
 	svc := castigo.NewService(castigo.NewRepository(a.db), a.permissionService, a.callService, a.hub)
+	a.castigoService = svc
 	svc.SetAudit(a.audit)
 	must(svc.Warm(a.ctx), "não foi possível carregar os castigos")
 	a.callService.SetCastigos(svc)

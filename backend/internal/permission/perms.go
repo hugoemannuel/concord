@@ -65,6 +65,9 @@ const (
 	// Trancar e destrancar a sala de voz e aceitar/recusar pedidos para entrar
 	// ("bater na porta"). Fora do @everyone; vale por canal de voz (ADR 0142).
 	LockVoiceChannel int64 = 1 << 32
+	// Iniciar votação de castigo contra um membro na call. Fora do @everyone;
+	// vale no servidor todo (o castigo vale em todas as calls do servidor).
+	StartCastigo int64 = 1 << 33
 )
 
 // Names: nome de cada bit (o mesmo do app e de testdata/vectors.json).
@@ -102,6 +105,7 @@ var Names = map[string]int64{
 	"VIEW_AUDIT_LOG":       ViewAuditLog,
 	"USE_EXTERNAL_EMOJIS":  UseExternalEmojis,
 	"LOCK_VOICE_CHANNEL":   LockVoiceChannel,
+	"START_CASTIGO":        StartCastigo,
 }
 
 // All é a soma de todos os bits conhecidos (dono e ADMINISTRATOR).
@@ -110,7 +114,7 @@ const All = ViewChannel | ManageChannels | ManageRoles | ManageServer | CreateIn
 	MentionEveryone | ManageMessages | ReadHistory | Connect | Speak | Stream |
 	MuteMembers | DeafenMembers | MoveMembers | DisconnectMembers | InviteGuests | UseSoundboard | ManageExpressions |
 	ChangeNickname | ManageNicknames | AddSounds | AddStickers | SendTTSMessages | AddEmojis |
-	ViewAuditLog | UseExternalEmojis | LockVoiceChannel
+	ViewAuditLog | UseExternalEmojis | LockVoiceChannel | StartCastigo
 
 // DefaultEveryone: o que qualquer membro faz num servidor novo. Nos servidores
 // que já existiam, a migration 000039 ligou o CHANGE_NICKNAME no @everyone, a

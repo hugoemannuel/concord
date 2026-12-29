@@ -4,6 +4,7 @@ import { BoltIcon, PauseIcon } from '../../../shared/ui/icons'
 import type { LevelProgress } from '../api/levels'
 import { useVoiceXpView } from '../hooks/useVoiceXpView'
 import {
+  CHAT_XP_HOW,
   VOICE_XP_GROUP_NOTE,
   VOICE_XP_HOW,
   VOICE_XP_LISTENER_NOTE,
@@ -102,6 +103,7 @@ export function VoiceXpExplainView({ view }: { view: VoiceXpView }): React.JSX.E
           Como ganhar
         </SectionHeader>
         <p>{VOICE_XP_HOW}</p>
+        <p className="mt-1">{CHAT_XP_HOW}</p>
       </section>
       <Bonuses view={view} />
       <section>

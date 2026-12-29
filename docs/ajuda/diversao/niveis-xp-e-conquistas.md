@@ -1,17 +1,21 @@
 # Níveis, XP e conquistas
 
-Ganhe XP ficando em call, suba de nível com faixas e celebrações e acompanhe seus badges e sua sequência de dias no perfil.
+Ganhe XP em chamadas de voz e conversando no chat, suba de nível com faixas e celebrações e acompanhe seus badges e sua sequência de dias no perfil.
 
 ![Cartão de perfil com selo de nível, faixa e fileira de badges](/ajuda/imagens/perfil-nivel.webp)
 
 ## Como ganhar XP pessoal
 
-O XP pessoal vem do tempo em call de voz: são **10 XP por minuto completo** quando você está com o microfone aberto e **outra pessoa ouvindo**.
+Você pode ganhar XP pessoal de duas formas: **em chamadas de voz** (o principal ritmo de ganho) e **conversando no chat**.
+
+### Em chamadas de voz
+
+São **10 XP por minuto completo** quando você está com o microfone aberto e **outra pessoa ouvindo**.
 
 - Só conta ouvinte com **conta real e e-mail confirmado**. Bots e visitantes não valem como ouvintes.
 - O minuto precisa fechar inteiro: se você parar ou sair antes, os segundos desse minuto não contam.
 
-O ganho **pausa** quando:
+O ganho na voz **pausa** quando:
 
 - você está mutado ou ensurdecido;
 - não há mais ninguém ouvindo na call;
@@ -19,6 +23,18 @@ O ganho **pausa** quando:
 - a call ainda não conectou.
 
 > **Dica:** ao ficar em call, passe o mouse sobre a sua barra de XP para abrir o cartão de XP da chamada. Ele mostra quanto você está ganhando por minuto, o que está pausando o ganho e quanto falta para o próximo bônus ou nível. No celular, toque na barra de XP da chamada para ver como funciona o seu XP.
+
+### Conversando no chat
+
+São **5 XP base por mensagem** quando você conversa com outra pessoa em servidores (canais de texto, tópicos/fóruns e chat de canal de voz), DMs ou grupos:
+
+- **Intervalo:** no máximo 1 ganho a cada **30 segundos**.
+- **Limite diário:** até **300 XP base por dia** (zera à meia-noite no horário de Brasília).
+- **Conversa real:** precisa haver outra pessoa com **conta real e e-mail confirmado** conversando na mesma sala nos últimos 30 minutos. Se você puxar assunto numa sala parada e outra pessoa responder em até 15 minutos, os dois recebem XP.
+- **O que não conta:** mensagens de bots, avisos do sistema, comandos iniciados por `/`, texto repetido em seguida e texto puro com menos de 3 caracteres (fotos, anexos, figurinhas, GIFs e enquetes contam normalmente).
+- **Eventos de XP e voz simultânea:** eventos de XP (como 2x ou 3x) e bônus pessoais multiplicam o XP de chat por cima. Quem está em call pode ganhar XP de voz e de chat ao mesmo tempo.
+
+Quando uma mensagem rende XP, aparece um aviso discreto (`+5 XP`, ou o valor multiplicado durante eventos) acima do campo de digitação. Se você subir de nível pelo chat, a animação de subida toca normalmente para você.
 
 ### Bônus por pessoas na call
 

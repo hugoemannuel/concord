@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native'
+import { fireEvent, render, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import type { Friend } from '../api/friends'
 import { friendSections } from '../lib/friendSections'
@@ -15,4 +15,29 @@ it('o nome sai no estilo da pessoa; com o apelido que dei, sem estilo', async ()
   expect(colorOf('Ana')).toBe('#00ff00')
   await view.rerender(<FriendItemRow item={itemWith({ a1: 'Aninha' })} on={on} />)
   expect(colorOf('Aninha')).not.toBe('#00ff00')
+})
+
+it('pedido recebido e enviado mostram botão Ver perfil quando há on.open', async () => {
+  const open = jest.fn()
+  const incoming = friendSections('pending', {
+    friends: [],
+    pending: [{ user_id: 'c1', username: 'caio', display_name: 'Caio', direction: 'incoming', created_at: '' }],
+    blocked: [],
+    onlineIds: [],
+    nicknames: {}
+  })[0].data[0]
+  const outgoing = friendSections('pending', {
+    friends: [],
+    pending: [{ user_id: 'd1', username: 'duda', display_name: 'Duda', direction: 'outgoing', created_at: '' }],
+    blocked: [],
+    onlineIds: [],
+    nicknames: {}
+  })[0].data[0]
+
+  const view = await render(<FriendItemRow item={incoming} on={{ ...on, open }} />)
+  await fireEvent.press(screen.getByRole('button', { name: 'Ver perfil Caio' }))
+  expect(open).toHaveBeenLastCalledWith(incoming.person)
+  await view.rerender(<FriendItemRow item={outgoing} on={{ ...on, open }} />)
+  await fireEvent.press(screen.getByRole('button', { name: 'Ver perfil Duda' }))
+  expect(open).toHaveBeenLastCalledWith(outgoing.person)
 })

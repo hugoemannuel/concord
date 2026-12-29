@@ -30,9 +30,17 @@ func (a *app) wireEngagement() *badge.Service {
 	// XP multiplicam por cima do buff da call; Run sobe depois dos badges,
 	// com o bônus de Natal ligado)
 	levelRepository := level.LevelRepository(a.db)
-	levelService := level.LevelService(levelRepository, a.hub, a.callAFK).WithEvents(a.wireXPEvents()).
+	xpEvents := a.wireXPEvents()
+	realAccounts := badge.NewRealAccountCache(badge.BadgeRepository(a.db))
+	levelService := level.LevelService(levelRepository, a.hub, a.callAFK).WithEvents(xpEvents).
 		// XP de voz só com outra conta real ouvindo (o cache é só do tick do XP).
-		WithRealListeners(a.callAFK, badge.NewRealAccountCache(badge.BadgeRepository(a.db)))
+		WithRealListeners(a.callAFK, realAccounts)
+	chatXP := level.NewChatXP(levelRepository, a.hub).
+		WithRealAccounts(realAccounts).
+		WithEvents(xpEvents)
+	if a.chatXPTap != nil {
+		a.chatXPTap.Attach(chatXP)
+	}
 	levelHandler := level.LevelHandler(levelService)
 	rankingService := level.RankingServiceFor(levelRepository, relationship.NewRepository(a.db))
 	a.rankListeners.Add(rankingService.Forget)
@@ -54,7 +62,9 @@ func (a *app) wireEngagement() *badge.Service {
 	// Amizade aceita já reavalia o badge Amigos das duas pessoas.
 	a.friendAccepted.OnAccepted(badgeService.Refresh)
 	// Presentes de Natal: o último nível do badge soma +1x ao evento de XP no 25/12.
-	levelService.WithPersonalBonus(a.wireNatal(badgeService))
+	natalBonus := a.wireNatal(badgeService)
+	levelService.WithPersonalBonus(natalBonus)
+	chatXP.WithPersonalBonus(natalBonus)
 	go levelService.Run(a.ctx)
 
 	// Card novo no quadro já reavalia o badge Contribuinte de quem criou.

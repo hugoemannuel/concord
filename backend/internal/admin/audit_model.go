@@ -16,6 +16,7 @@ const (
 	ActionFounderRevoke       = "usuario.fundador_tirar"
 	ActionResetPassword       = "usuario.resetar_senha"
 	ActionClearTyping         = "usuario.limpar_digitando"
+	ActionRemoveCastigo       = "usuario.remover_castigo"
 	ActionChangeUsername      = "usuario.alterar_username"
 	ActionChangeDisplayName   = "usuario.alterar_nome"
 	ActionChangeEmail         = "usuario.alterar_email"

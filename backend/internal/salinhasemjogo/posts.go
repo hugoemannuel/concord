@@ -48,6 +48,11 @@ func (s *Service) announce(ctx context.Context, m Match, postChannelID string) {
 	if postChannelID == "" {
 		postChannelID = s.postChannelOf(ctx, m.ServerID)
 	}
+	if m.Audience == AudienceServer {
+		text := serverOnlyCallText(m, s.userName(ctx, m.CreatedBy), link)
+		s.post(ctx, postChannelID, text, false)
+		return
+	}
 	s.post(ctx, postChannelID, teamCallText(m, s.userName(ctx, m.CreatedBy), link), true)
 
 	targets, err := s.store.PostTargets(ctx, m.ServerID)

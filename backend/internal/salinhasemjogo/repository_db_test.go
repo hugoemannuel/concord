@@ -59,8 +59,12 @@ func (f *dbFixture) exec(t *testing.T, sql string, args ...any) {
 }
 
 func (f *dbFixture) match(t *testing.T, kind Kind, size, filled int, startsAt time.Time) *Match {
+	return f.matchAudience(t, kind, AudienceNetwork, size, filled, startsAt)
+}
+
+func (f *dbFixture) matchAudience(t *testing.T, kind Kind, audience Audience, size, filled int, startsAt time.Time) *Match {
 	t.Helper()
-	m := &Match{ID: uuid.NewString(), Kind: kind, ServerID: f.serverID, ChannelID: f.channel, CreatedBy: f.users[0], Game: "Valorant", StartsAt: startsAt, TeamSize: size}
+	m := &Match{ID: uuid.NewString(), Kind: kind, Audience: audience, ServerID: f.serverID, ChannelID: f.channel, CreatedBy: f.users[0], Game: "Valorant", StartsAt: startsAt, TeamSize: size}
 	if err := f.repo.Create(context.Background(), m, filled); err != nil {
 		t.Fatal(err)
 	}
@@ -199,6 +203,27 @@ func TestListOpenHidesOptedOutAndBanned(t *testing.T) {
 	}
 	if on, _ := f.repo.OptIn(ctx, f.serverID); on {
 		t.Fatal("a opção tinha que estar desligada")
+	}
+}
+
+func TestInternalMatchesAreOnlyReturnedByServerList(t *testing.T) {
+	f := newDBFixture(t, 2)
+	ctx := context.Background()
+	now := time.Now()
+	network := f.match(t, KindVagas, 3, 0, now.Add(time.Hour))
+	internal := f.matchAudience(t, KindVagas, AudienceServer, 3, 0, now.Add(2*time.Hour))
+
+	global, err := f.repo.ListOpen(ctx, f.users[1], KindVagas, now)
+	if err != nil || len(global) != 1 || global[0].ID != network.ID {
+		t.Fatalf("lista da rede = %v, %v", global, err)
+	}
+	local, err := f.repo.ListServer(ctx, f.serverID, now)
+	if err != nil || len(local) != 1 || local[0].ID != internal.ID {
+		t.Fatalf("lista interna = %v, %v", local, err)
+	}
+	open, err := f.repo.OpenOfServer(ctx, f.serverID)
+	if err != nil || len(open) != 1 || open[0] != network.ID {
+		t.Fatalf("partidas encerradas ao sair da rede = %v, %v", open, err)
 	}
 }
 

@@ -33,7 +33,7 @@ describe('UserActions', () => {
   it('com o detalhe recarregando, os botões esperam', () => {
     expect(actions(user())).not.toContain('disabled=""')
     const html = actions(user(), 'eu', true)
-    expect(html.match(/<button[^>]*disabled=""/g)).toHaveLength(8)
+    expect(html.match(/<button[^>]*disabled=""/g)).toHaveLength(9)
   })
   it('conta comum: os botões das ações e edições', () => {
     const html = actions(user())

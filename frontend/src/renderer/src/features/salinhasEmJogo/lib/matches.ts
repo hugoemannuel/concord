@@ -44,7 +44,11 @@ export function filledCount(match: MatchView): number {
 const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 
 function sameDay(a: Date, b: Date): boolean {
-  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  )
 }
 
 /** "Hoje, 21:00", "Amanhã, 20:00" ou "Sáb, 16:00" (no fuso do aparelho). */
@@ -78,6 +82,10 @@ export interface Viewer {
 
 export function cardAction(match: MatchView, viewer: Viewer): CardAction {
   if (mySeat(match, viewer.userId)) return { kind: 'mine' }
+  if (match.audience === 'server') {
+    if (!viewer.serverIds.includes(match.server.id)) return { kind: 'none' }
+    return freeSeats(match) > 0 ? { kind: 'claim' } : { kind: 'full' }
+  }
   return match.kind === 'vagas' ? vagaAction(match) : duelAction(match, viewer)
 }
 
@@ -87,13 +95,15 @@ function vagaAction(match: MatchView): CardAction {
 
 function duelAction(match: MatchView, viewer: Viewer): CardAction {
   const member = (id: string): boolean => viewer.serverIds.includes(id)
-  if (member(match.server.id)) return freeSeats(match, 'a') > 0 ? { kind: 'claim', side: 'a' } : { kind: 'full' }
+  if (member(match.server.id))
+    return freeSeats(match, 'a') > 0 ? { kind: 'claim', side: 'a' } : { kind: 'full' }
   if (!match.challenger) {
     const others = viewer.serverIds.filter((id) => id !== match.server.id)
     const mine = others.find((id) => viewer.manages?.includes(id))
     if (mine) return { kind: 'accept', serverId: mine }
     return others.length > 0 ? { kind: 'needsManager' } : { kind: 'none' }
   }
-  if (member(match.challenger.id)) return freeSeats(match, 'b') > 0 ? { kind: 'claim', side: 'b' } : { kind: 'full' }
+  if (member(match.challenger.id))
+    return freeSeats(match, 'b') > 0 ? { kind: 'claim', side: 'b' } : { kind: 'full' }
   return { kind: 'none' }
 }

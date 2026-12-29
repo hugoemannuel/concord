@@ -2,6 +2,7 @@ package salinhasemjogo
 
 import (
 	"fmt"
+	"strings"
 	"time"
 )
 
@@ -50,6 +51,11 @@ func kindPhrase(m Match) string {
 func teamCallText(m Match, creatorName, link string) string {
 	return fmt.Sprintf("@all %s %s **%s** para %s. Quem vai jogar confirma aqui.\n%s",
 		creatorName, kindPhrase(m), m.Game, when(m.StartsAt), link)
+}
+
+// serverOnlyCallText mantém o aviso no canal sem notificar todo o servidor.
+func serverOnlyCallText(m Match, creatorName, link string) string {
+	return strings.TrimPrefix(teamCallText(m, creatorName, link), "@all ")
 }
 
 // invitationText: o convite nos outros servidores participantes (sem @all).

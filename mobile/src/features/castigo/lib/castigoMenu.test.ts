@@ -11,30 +11,54 @@ const castigo = {
 }
 
 describe('castigoMenu', () => {
-  it('na mesma call qualquer um abre (votação)', () => {
-    expect(castigoMenu({ eligible: true, sharedCallId: 'c', powers: none, now })).toEqual({
+  it('na mesma call só quem tem permissão de iniciar castigo abre votação', () => {
+    expect(
+      castigoMenu({ eligible: true, sharedCallId: 'c', canStartVote: false, powers: none, now })
+    ).toEqual({
+      canOpen: false,
+      canLift: false
+    })
+    expect(
+      castigoMenu({ eligible: true, sharedCallId: 'c', canStartVote: true, powers: none, now })
+    ).toEqual({
       canOpen: true,
       canLift: false
     })
   })
 
   it('fora da call só quem modera a voz', () => {
-    expect(castigoMenu({ eligible: true, powers: none, now }).canOpen).toBe(false)
-    expect(castigoMenu({ eligible: true, powers: { ...none, canMute: true }, now }).canOpen).toBe(
-      true
+    expect(castigoMenu({ eligible: true, canStartVote: true, powers: none, now }).canOpen).toBe(
+      false
     )
+    expect(
+      castigoMenu({ eligible: true, canStartVote: false, powers: { ...none, canMute: true }, now })
+        .canOpen
+    ).toBe(true)
   })
 
   it('tirar pede a moderação dos efeitos que valem', () => {
     expect(
-      castigoMenu({ eligible: true, powers: { ...none, canMute: true }, castigo, now }).canLift
+      castigoMenu({
+        eligible: true,
+        canStartVote: false,
+        powers: { ...none, canMute: true },
+        castigo,
+        now
+      }).canLift
     ).toBe(true)
     expect(
-      castigoMenu({ eligible: true, powers: { ...none, canDeafen: true }, castigo, now }).canLift
+      castigoMenu({
+        eligible: true,
+        canStartVote: false,
+        powers: { ...none, canDeafen: true },
+        castigo,
+        now
+      }).canLift
     ).toBe(false)
     expect(
       castigoMenu({
         eligible: true,
+        canStartVote: false,
         powers: { ...none, canMute: true },
         castigo,
         now: now + 120_000
@@ -47,6 +71,7 @@ describe('castigoMenu', () => {
       castigoMenu({
         eligible: false,
         sharedCallId: 'c',
+        canStartVote: true,
         powers: { ...none, canMute: true },
         castigo,
         now
