@@ -1,27 +1,13 @@
 import { StyleSheet, Text } from 'react-native'
-import { showToast } from '../../../../shared/store/toastStore'
 import { colors } from '../../../../shared/theme/tokens'
 import { ConfirmSheet } from '../../../../shared/ui/ConfirmSheet'
 import { COMING_BACK } from '../../../oficial/lib/officialCopy'
 import { deleteServer, leaveServer, type Server } from '../../api/servers'
-import { useServersStore } from '../../store/serversStore'
+import { removeAfter } from '../../lib/leaveServerFlow'
 
 interface LeaveProps {
   server: Server
   onClose: () => void
-}
-
-const errorText = (err: unknown, fallback: string): string => (err instanceof Error && err.message ? err.message : fallback)
-
-/** Sair ou apagar deu certo: some da lista (a tela volta ao primeiro servidor ou às DMs). */
-async function removeAfter(action: Promise<void>, server: Server, fallback: string, success?: string): Promise<void> {
-  try {
-    await action
-    useServersStore.getState().removeServer(server.id)
-    if (success) showToast(success)
-  } catch (err) {
-    showToast(errorText(err, fallback), 'error')
-  }
 }
 
 export function LeaveServerSheet({ server, onClose }: LeaveProps) {
