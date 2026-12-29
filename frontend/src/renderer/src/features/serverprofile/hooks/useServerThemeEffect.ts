@@ -10,7 +10,6 @@ import { useCustomThemesStore } from '../../appearance/store/customThemesStore'
 import { selectDraft, useThemeEditorStore } from '../../appearance/store/themeEditorStore'
 import { setThemePreview, useThemeStore } from '../../settings/store/themeStore'
 import { useSettingsStore } from '../../settings/store/settingsStore'
-import { useServerSettingsStore } from '../../servers/store/serverSettingsStore'
 import type { ServerTheme } from '../api/serverProfile'
 import { withOwnShape } from '../lib/ownShape'
 import { serverThemeInput } from '../lib/serverThemeInput'
@@ -21,15 +20,14 @@ const SERVER_THEME_STYLE = 'salinha-server-theme'
 const SERVER_THEME_KEY = 'custom-server'
 const IMAGE_ORIGIN = imageOrigin(API_BASE_URL)
 
-/** O fundo do servidor; nas configurações dele, com a forma do tema da pessoa (lib/ownShape). */
+/** O fundo do servidor sempre com a forma do tema da pessoa (lib/ownShape). */
 function useServerInput(theme: ServerTheme | undefined): ThemeInput | null {
-  const inServerSettings = useServerSettingsStore((s) => s.open)
   const applied = useThemeStore((s) => s.theme)
   const themes = useCustomThemesStore((s) => s.themes)
   return useMemo(() => {
     const input = serverThemeInput(theme)
-    return input && inServerSettings ? withOwnShape(input, activeTheme(null, applied, themes)) : input
-  }, [theme, inServerSettings, applied, themes])
+    return input ? withOwnShape(input, activeTheme(null, applied, themes)) : null
+  }, [theme, applied, themes])
 }
 
 /**
