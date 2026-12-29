@@ -8,6 +8,8 @@ export interface CastigoTarget extends DirectPowers {
   name: string
   /** A call em que os dois estão (sem ela, só o castigo direto). */
   callId?: string
+  /** Tem permissão START_CASTIGO no servidor. */
+  canStartVote: boolean
 }
 
 interface CastigoDialogState {

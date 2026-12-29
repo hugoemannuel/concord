@@ -39,7 +39,8 @@ describe('visibleActions', () => {
       'encerrar-sessoes',
       'resetar-senha',
       'suspender',
-      'dar-fundador'
+      'dar-fundador',
+      'remover-castigo'
     ])
   })
   it('resetar a senha não aparece em conta do time (a senha provisória abriria o painel) nem na sua', () => {
@@ -55,7 +56,14 @@ describe('visibleActions', () => {
         detail({ email_verified_at: null, suspended_at: '2026-12-01T00:00:00Z', founder: true }),
         'eu'
       )
-    ).toEqual(['confirmar-email', 'encerrar-sessoes', 'resetar-senha', 'reativar', 'tirar-fundador'])
+    ).toEqual([
+      'confirmar-email',
+      'encerrar-sessoes',
+      'resetar-senha',
+      'reativar',
+      'tirar-fundador',
+      'remover-castigo'
+    ])
   })
   it('bot e conta apagada não têm ação nenhuma', () => {
     expect(visibleActions(detail({ is_bot: true }), 'eu')).toEqual([])

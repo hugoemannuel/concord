@@ -29,6 +29,7 @@ func (a *app) wireAdmin() {
 		Founders:        badge.NewFounderGrants(a.db),
 		Passwords:       auth.NewPasswords(a.userService, a.authService),
 		TypingPhrases:   a.typingService,
+		Castigos:        a.castigoService,
 		AccountEdits:    a.accountService,
 		DisplayNames:    a.profileService,
 		ProfileCleaners: a.profileHandler,

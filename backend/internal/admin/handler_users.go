@@ -46,6 +46,9 @@ func (h *Handler) ResetPassword(c *gin.Context) { h.runAction(c, (*Actions).Rese
 // ClearTypingPhrase: POST /admin/usuarios/:id/limpar-digitando.
 func (h *Handler) ClearTypingPhrase(c *gin.Context) { h.runAction(c, (*Actions).ClearTypingPhrase) }
 
+// RemoveCastigo: POST /admin/usuarios/:id/remover-castigo.
+func (h *Handler) RemoveCastigo(c *gin.Context) { h.runAction(c, (*Actions).RemoveCastigo) }
+
 // Suspend: POST /admin/usuarios/:id/suspender {motivo?}. Corpo vazio vale.
 func (h *Handler) Suspend(c *gin.Context) {
 	var in struct {

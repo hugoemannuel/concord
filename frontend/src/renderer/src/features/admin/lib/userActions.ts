@@ -12,6 +12,7 @@ export type UserActionKind =
   | 'reativar'
   | 'dar-fundador'
   | 'tirar-fundador'
+  | 'remover-castigo'
 
 /** Limite do motivo da suspensão (fica só na auditoria). */
 export const MAX_REASON = 200
@@ -89,6 +90,14 @@ export const ACTION_COPY: Record<UserActionKind, ActionCopy> = {
     confirm: 'Tirar Fundador',
     done: 'Fundador tirado.',
     danger: true
+  },
+  'remover-castigo': {
+    label: 'Remover castigo',
+    title: 'Remover castigo?',
+    effect: 'Remove todos os castigos ativos dessa pessoa em qualquer servidor.',
+    confirm: 'Remover castigo',
+    done: 'Castigo removido.',
+    danger: false
   }
 }
 
@@ -113,6 +122,7 @@ export function visibleActions(d: UserDetail, myId: string | null): UserActionKi
   else if (!self) actions.push('suspender')
   if (!d.founder) actions.push('dar-fundador')
   else if (!self) actions.push('tirar-fundador')
+  if (!self) actions.push('remover-castigo')
   return actions
 }
 
@@ -130,7 +140,8 @@ const ROUTES: Record<UserActionKind, { method: ActionRequest['method']; suffix: 
   suspender: { method: 'POST', suffix: 'suspender' },
   reativar: { method: 'POST', suffix: 'reativar' },
   'dar-fundador': { method: 'PUT', suffix: 'fundador' },
-  'tirar-fundador': { method: 'DELETE', suffix: 'fundador' }
+  'tirar-fundador': { method: 'DELETE', suffix: 'fundador' },
+  'remover-castigo': { method: 'POST', suffix: 'remover-castigo' }
 }
 
 /** O pedido HTTP de cada ação; só a suspensão leva corpo (o motivo, se houver). */
