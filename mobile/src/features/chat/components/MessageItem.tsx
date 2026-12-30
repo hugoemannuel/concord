@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { colors, spacing, veil } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
+import { SwipeAction } from '../../../shared/ui/SwipeAction'
 import { useMessageTextInfo } from './markdown/messageTextContext'
 import { useFriendsStore } from '../../friends/store/friendsStore'
 import { SALINHAS_POST_KIND } from '../../salinhasEmJogo/components/SalinhasPost'
@@ -57,7 +58,21 @@ function PersonMessage({ item, timeZone, onOpenProfile }: MessageItemProps) {
   const name = useAuthorName(item.message)
   const blocked = useFriendsStore((s) => s.blocked.some((u) => u.id === item.message.author_id))
   if (blocked && !revealed) return <BlockedMessageNotice onReveal={() => setRevealed(true)} />
-  return <MessageRow message={item.message} showHeader={item.showHeader || blocked} name={name} timeZone={timeZone} onOpenProfile={onOpenProfile} />
+  return (
+    <SwipeToReply message={item.message}>
+      <MessageRow message={item.message} showHeader={item.showHeader || blocked} name={name} timeZone={timeZone} onOpenProfile={onOpenProfile} />
+    </SwipeToReply>
+  )
+}
+
+/** Arrastar a mensagem para a esquerda responde, onde eu posso escrever (como no Discord). */
+function SwipeToReply({ message, children }: { message: Message; children: ReactNode }) {
+  const reply = useMessageRow()?.swipeReply
+  return (
+    <SwipeAction direction="left" icon="arrow-undo" enabled={Boolean(reply)} onTrigger={() => reply?.(message)} testID={`responder-${message.id}`}>
+      {children}
+    </SwipeAction>
+  )
 }
 
 interface MessageRowProps {

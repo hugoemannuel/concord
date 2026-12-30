@@ -72,6 +72,7 @@ Mais de uma pessoa pode transmitir a tela no mesmo canal. Você pode alternar o 
 No celular:
 
 - Uma transmissão fica grande e as outras aparecem embaixo. Use **Ver lado a lado** para ver todas juntas.
+- Toque duas vezes na câmera ou na transmissão de alguém para abrir em tela cheia.
 - Em tela cheia, use dois dedos para dar zoom.
 - Ajuste o volume de cada transmissão só para você, ou use **Ouvir só esta live** para silenciar as outras.
 - Com **Desenhar**, você marca a tela com caneta, marca-texto ou laser para todos verem.

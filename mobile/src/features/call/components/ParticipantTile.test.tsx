@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native'
+import { fireEvent, render, screen } from '@testing-library/react-native'
 import { StyleSheet } from 'react-native'
 import { NO_VOICE } from '../lib/callTypes'
 import { ParticipantTile } from './ParticipantTile'
@@ -19,6 +19,16 @@ describe('ParticipantTile', () => {
     await view.rerender(<ParticipantTile user={{ ...ana, name_style: { font: 'default', effect: 'solid', colors: ['#00ff00'] } }} nameInk={['#ff8800']} speaking={false} voice={NO_VOICE} />)
     expect(nameColor()).toBe('#00ff00')
     expect(screen.queryByText('BOT')).toBeNull()
+  })
+
+  it('câmera ligada: dois toques no tile abrem em tela cheia, sem abrir o volume', async () => {
+    const onFullscreen = jest.fn()
+    const onOpenAudio = jest.fn()
+    await render(<ParticipantTile user={ana} speaking={false} voice={NO_VOICE} onFullscreen={onFullscreen} onOpenAudio={onOpenAudio} />)
+    await fireEvent.press(screen.getByText('Ana'))
+    await fireEvent.press(screen.getByText('Ana'))
+    expect(onFullscreen).toHaveBeenCalledTimes(1)
+    expect(onOpenAudio).not.toHaveBeenCalled()
   })
 
   it('falando', async () => {

@@ -60,6 +60,11 @@ describe('CallScreen: transmissão de tela', () => {
     expect(onStopWatching).toHaveBeenLastCalledWith('u1')
     await fireEvent.press(screen.getByRole('button', { name: 'Tela cheia' }))
     expect(onFullscreen).toHaveBeenCalledWith('tela', 'u1')
+    onFullscreen.mockClear()
+    await fireEvent.press(screen.getByTestId('live-video'))
+    expect(onFullscreen).not.toHaveBeenCalled()
+    await fireEvent.press(screen.getByTestId('live-video'))
+    expect(onFullscreen).toHaveBeenCalledWith('tela', 'u1')
   })
 
   it('sem como assistir, só mostra "Ao vivo"; eu mesmo não tenho o botão de assistir', async () => {

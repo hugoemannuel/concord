@@ -160,6 +160,7 @@ describe('MessageItem', () => {
       canReact: true,
       highlightedId: null,
       openMenu: jest.fn(),
+      swipeReply: null,
       toggleReaction: jest.fn(),
       addReaction: jest.fn(),
       removeEmbeds: jest.fn(),
