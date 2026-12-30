@@ -72,4 +72,17 @@ describe('ServerRailItem', () => {
     expect(html).not.toContain('scale-110')
     expect(html).not.toContain('draggable="true"')
   })
+
+  it('usa o indicador lateral padronizado nos estados ativo e inativo', () => {
+    const idle = render(quiet)
+    expect(idle).toContain('group/rail-item')
+    expect(idle).toContain('data-rail-indicator')
+    expect(idle).toContain('-left-3')
+    expect(idle).toContain('w-1')
+    expect(idle).toContain('group-hover/rail-item:h-5')
+
+    const active = render(quiet, { isActive: true })
+    expect(active).toContain('data-rail-indicator')
+    expect(active).toContain('h-10')
+  })
 })

@@ -7,6 +7,7 @@ import type { MenuPoint } from '../lib/menuPoint'
 import { useRailMenuTrigger } from '../hooks/useRailMenuTrigger'
 import ServerHoverCard from './ServerHoverCard'
 import ServerRailBadges from './ServerRailBadges'
+import { RailIndicator } from './ServerRailButtons'
 
 const NO_PEOPLE: VoiceMember[] = []
 
@@ -90,14 +91,10 @@ function ServerRailItem({
     <div
       {...dragProps}
       style={railShiftStyle(shiftPx)}
-      className={`relative flex items-center justify-center group/srv transition-transform duration-150 ease-out motion-reduce:transition-none ${touchLock} ${dragging ? 'opacity-30' : ''}`}
+      className={`group/rail-item relative flex items-center justify-center transition-transform duration-150 ease-out motion-reduce:transition-none ${touchLock} ${dragging ? 'opacity-30' : ''}`}
     >
       <RailDropIndicator zone={dropZone} />
-      <span
-        className={`absolute -left-3.5 w-2 rounded-r-full bg-[var(--text-strong)] transition-all duration-200 ${
-          isActive ? 'h-10' : 'h-0 group-hover/srv:h-5'
-        }`}
-      />
+      <RailIndicator active={isActive} />
       <button
         onClick={onOpen}
         onContextMenu={menu.onContextMenu}

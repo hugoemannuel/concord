@@ -3,6 +3,28 @@ import { SalinhaMarkIcon } from '../../../shared/ui/icons'
 import { SantaHat } from '../../seasonal/components/SantaHat'
 import { badgeText } from '../lib/serverRailBadge'
 
+function indicatorHeightClass(active: boolean, hidden: boolean): string {
+  if (hidden) return 'h-0'
+  return active ? 'h-10' : 'h-0 group-hover/rail-item:h-5 group-has-[:focus-visible]/rail-item:h-5'
+}
+
+/** Indicador lateral padronizado (pílula na borda esquerda) dos botões do trilho. */
+export function RailIndicator({
+  active = false,
+  hidden = false
+}: {
+  active?: boolean
+  hidden?: boolean
+}): React.JSX.Element {
+  return (
+    <span
+      data-rail-indicator
+      aria-hidden="true"
+      className={`pointer-events-none absolute -left-3 top-1/2 w-1 -translate-y-1/2 rounded-r-full bg-[var(--text-strong)] transition-[height] duration-200 motion-reduce:transition-none ${indicatorHeightClass(active, hidden)}`}
+    />
+  )
+}
+
 /** Selo vermelho no canto de um botão da barra; sem contagem, não aparece. */
 export function RailCountBadge({ count }: { count: number }): React.JSX.Element | null {
   if (count <= 0) return null
@@ -24,18 +46,14 @@ export function RailHomeButton({
   onClick: () => void
 }): React.JSX.Element {
   return (
-    <div className="relative flex items-center justify-center">
-      <span
-        className={`absolute -left-3.5 w-2 rounded-r-full bg-[var(--text-strong)] transition-all duration-200 ${
-          isHome ? 'h-10' : 'h-0 group-hover/home:h-5'
-        }`}
-      />
+    <div className="group/rail-item relative flex items-center justify-center">
+      <RailIndicator active={isHome} />
       <Link
         to="/friends"
         onClick={onClick}
         aria-label="Início"
         title="Mensagens diretas e amigos"
-        className={`group/home relative flex h-12 w-12 items-center justify-center font-bold text-ds-lg shadow-lg transition-all duration-200 ${
+        className={`relative flex h-12 w-12 items-center justify-center font-bold text-ds-lg shadow-lg transition-all duration-200 ${
           isHome
             ? 'rounded-xl bg-gradient-brand text-white shadow-brand/30'
             : 'rounded-[50%] bg-surface border border-subtle text-strong hover:text-white hover:rounded-xl hover:bg-gradient-brand hover:shadow-brand/30'
@@ -81,7 +99,8 @@ export function RailNavButton({
 }): React.JSX.Element {
   const t = TONES[tone]
   return (
-    <div className="relative flex items-center justify-center">
+    <div className="group/rail-item relative flex items-center justify-center">
+      <RailIndicator active={active} />
       <button
         onClick={onClick}
         title={label}
