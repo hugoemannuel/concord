@@ -150,6 +150,6 @@ describe('nextPermissionsValue com o bit mais alto', () => {
   })
 
   it('ligar Administrador liga tudo, incluindo bit 32', () => {
-    expect(nextPermissionsValue(0, Perm.ADMINISTRATOR, true, true)).toBe(2 ** 33 - 1)
+    expect(nextPermissionsValue(0, Perm.ADMINISTRATOR, true, true)).toBe(2 ** 34 - 1)
   })
 })

@@ -64,7 +64,7 @@ test('o arquivo da IA é autossuficiente', () => {
     assert.ok(full.includes(word), `falta ${word}`)
   }
   const permissions = Object.keys(JSON.parse(JSON.stringify((full.match(/\| `([A-Z_]+)` \|/g) ?? []))))
-  assert.equal(permissions.length, 33)
+  assert.equal(permissions.length, 34)
   assert.ok(full.length < 135_000, `${full.length} letras: enxugue`)
   assert.doesNotMatch(full, /\]\(\/|^\{\{|^:::/m, 'sobrou link relativo ou diretiva')
   assert.doesNotMatch(full, /\bs[bpo]_[A-Za-z0-9]{12,}/, 'parece um token de verdade')
