@@ -14,6 +14,8 @@ const (
 	ActionReactivate          = "usuario.reativar"
 	ActionFounderGrant        = "usuario.fundador_dar"
 	ActionFounderRevoke       = "usuario.fundador_tirar"
+	ActionModeratorGrant      = "usuario.moderador_dar"
+	ActionModeratorRevoke     = "usuario.moderador_tirar"
 	ActionResetPassword       = "usuario.resetar_senha"
 	ActionClearTyping         = "usuario.limpar_digitando"
 	ActionRemoveCastigo       = "usuario.remover_castigo"

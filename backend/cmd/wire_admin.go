@@ -6,6 +6,7 @@ import (
 	"gin-quickstart/backend/internal/auth"
 	"gin-quickstart/backend/internal/badge"
 	"gin-quickstart/backend/internal/call"
+	"gin-quickstart/backend/internal/moderacao"
 	"gin-quickstart/backend/internal/platform/websocket"
 	"gin-quickstart/backend/internal/server"
 
@@ -27,6 +28,7 @@ func (a *app) wireAdmin() {
 		Sessions:        a.authService,
 		Suspensions:     a.authService,
 		Founders:        badge.NewFounderGrants(a.db),
+		Moderators:      moderacao.NewModerators(moderacao.NewRepository(a.db), a.hub),
 		Passwords:       auth.NewPasswords(a.userService, a.authService),
 		TypingPhrases:   a.typingService,
 		Castigos:        a.castigoService,

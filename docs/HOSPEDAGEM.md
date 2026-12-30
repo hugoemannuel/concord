@@ -1315,6 +1315,12 @@ Abas:
   mesma para todos e está no código aberto: passe para a pessoa e peça para
   trocar na hora, em Configurações → Minha conta; até ela trocar, quem souber
   o nome de usuário entra na conta.
+  **Tornar moderador global** ([ADR 0160](adr/0160-moderador-global.md)): a
+  pessoa ganha **Moderar conta** no cartão de perfil e no menu de contexto e
+  passa a suspender (10 min a 30 dias), banir e reativar contas da Salinha
+  inteira. Ela não entra no painel e não age sobre o time, outro moderador nem
+  punição aplicada pelo time. O time vê o mesmo botão e, por ele, também dá e
+  tira o papel. Vale na hora, sem reiniciar o backend.
 - **Servidores**: busca e detalhe (canais, membros, convites), só leitura.
 - **Auditoria**: tudo que o time fez pelo painel (tabela `admin_audit_log`,
   migration 000251), com filtro por pessoa e por ação. O painel não apaga nem

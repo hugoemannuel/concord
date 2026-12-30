@@ -101,6 +101,8 @@ type UserRow struct {
 	Suspended bool      `json:"suspended"`
 	IsBot     bool      `json:"is_bot"`
 	Team      bool      `json:"team"`
+	// Moderator: moderador global (ADR 0160).
+	Moderator bool `json:"moderator"`
 }
 
 // UserPage: uma página da busca de contas.
@@ -131,6 +133,7 @@ type UserDetail struct {
 	CommunityBot bool               `json:"community_bot"`
 	Team         bool               `json:"team"`
 	Founder      bool               `json:"founder"`
+	Moderator    bool               `json:"moderator"`
 	Online       bool               `json:"online"`
 	Profile      UserProfileSummary `json:"profile"`
 	Servers      []UserServer       `json:"servers"`
