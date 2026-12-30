@@ -198,36 +198,44 @@ jobs:
 
       - name: Conferir
         run: |
-          curl -fsS "${PUBLIC_URL%/}/updates/latest.yml" | grep -q "version: ${{ steps.version.outputs.version }}"
-          curl -fsS "${PUBLIC_URL%/}/updates/latest-linux.yml" | grep -q "version: ${{ steps.version.outputs.version }}"
-          curl -fsS "${PUBLIC_URL%/}/updates/latest-linux-tar.yml" | grep -q "version: ${{ steps.version.outputs.version }}"
+          # Retenta erros transitórios (como HTTP 503) e mostra a URL se falhar.
+          curl_retry() {
+            local url="${!#}"
+            curl --retry 3 --retry-delay 2 --retry-max-time 30 "$@" || {
+              echo "::error::falha ao conferir $url" >&2
+              return 1
+            }
+          }
+          curl_retry -fsS "${PUBLIC_URL%/}/updates/latest.yml" | grep -q "version: ${{ steps.version.outputs.version }}"
+          curl_retry -fsS "${PUBLIC_URL%/}/updates/latest-linux.yml" | grep -q "version: ${{ steps.version.outputs.version }}"
+          curl_retry -fsS "${PUBLIC_URL%/}/updates/latest-linux-tar.yml" | grep -q "version: ${{ steps.version.outputs.version }}"
           # Os instaladores e as .sig podem vir do disco ou, com o Caddyfile
           # novo, da GitHub Release (302): -L segue até o arquivo.
           for manifest in latest.yml latest-linux.yml latest-linux-tar.yml; do
-            path=$(curl -fsS "${PUBLIC_URL%/}/updates/$manifest" | awk '/^path:/ {print $2}' | tr -d "\"'")
+            path=$(curl_retry -fsS "${PUBLIC_URL%/}/updates/$manifest" | awk '/^path:/ {print $2}' | tr -d "\"'")
             test -n "$path"
-            curl -fsSIL "${PUBLIC_URL%/}/updates/$path"
-            curl -fsSL "${PUBLIC_URL%/}/updates/$path.sig" | grep -q .
-            curl -fsSIL -o /dev/null "https://github.com/$GITHUB_REPOSITORY/releases/download/v${{ steps.version.outputs.version }}/$path"
+            curl_retry -fsSIL "${PUBLIC_URL%/}/updates/$path"
+            curl_retry -fsSL "${PUBLIC_URL%/}/updates/$path.sig" | grep -q .
+            curl_retry -fsSIL -o /dev/null "https://github.com/$GITHUB_REPOSITORY/releases/download/v${{ steps.version.outputs.version }}/$path"
           done
           test "$(curl -s -o /dev/null -w '%{http_code}' "${PUBLIC_URL%/}/rtc/validate")" = 401
-          curl -fsS "${PUBLIC_URL%/}/healthz" | grep -q '"ok"'
+          curl_retry -fsS "${PUBLIC_URL%/}/healthz" | grep -q '"ok"'
           if [[ -n "$SITE_URL" ]]; then
-            curl -fsS "${SITE_URL%/}/" | grep -q 'data-download'
-            curl -fsS "${SITE_URL%/}/updates/latest.yml" | grep -q "version: ${{ steps.version.outputs.version }}"
-            curl -fsS "${SITE_URL%/}/updates/latest-linux.yml" | grep -q "version: ${{ steps.version.outputs.version }}"
-            curl -fsS "${SITE_URL%/}/updates/latest-linux-tar.yml" | grep -q "version: ${{ steps.version.outputs.version }}"
-            curl -fsS "${SITE_URL%/}/install.sh" | grep -q 'latest-linux-tar.yml'
+            curl_retry -fsS "${SITE_URL%/}/" | grep -q 'data-download'
+            curl_retry -fsS "${SITE_URL%/}/updates/latest.yml" | grep -q "version: ${{ steps.version.outputs.version }}"
+            curl_retry -fsS "${SITE_URL%/}/updates/latest-linux.yml" | grep -q "version: ${{ steps.version.outputs.version }}"
+            curl_retry -fsS "${SITE_URL%/}/updates/latest-linux-tar.yml" | grep -q "version: ${{ steps.version.outputs.version }}"
+            curl_retry -fsS "${SITE_URL%/}/install.sh" | grep -q 'latest-linux-tar.yml'
             # A chave pública embutida é a mesma que assina as atualizações.
-            curl -fsS "${SITE_URL%/}/install.sh" | grep -A20 "^SALINHA_PUBKEY='" | grep -q "$(openssl pkey -in backend/.release-key -pubout | sed -n 2p)"
+            curl_retry -fsS "${SITE_URL%/}/install.sh" | grep -A20 "^SALINHA_PUBKEY='" | grep -q "$(openssl pkey -in backend/.release-key -pubout | sed -n 2p)"
             echo "Página de download no ar em ${SITE_URL%/}"
           fi
           if [[ -n "$WEB_URL" ]]; then
-            curl -fsS "${WEB_URL%/}/" | grep -q '<div id="root">'
+            curl_retry -fsS "${WEB_URL%/}/" | grep -q '<div id="root">'
             # Rota funda: o Caddy devolve o index.html (fallback de SPA).
-            curl -fsS "${WEB_URL%/}/friends" | grep -q '<div id="root">'
+            curl_retry -fsS "${WEB_URL%/}/friends" | grep -q '<div id="root">'
             # Link de convite (/convite/<código>) também é rota do app.
-            curl -fsS "${WEB_URL%/}/convite/ABCD2345" | grep -q '<div id="root">'
+            curl_retry -fsS "${WEB_URL%/}/convite/ABCD2345" | grep -q '<div id="root">'
             test "$(curl -s -o /dev/null -w '%{http_code}' "${WEB_URL%/}/api/users/me")" = 401
             test "$(curl -s -o /dev/null -w '%{http_code}' "${WEB_URL%/}/rtc/validate")" = 401
             echo "App web no ar em ${WEB_URL%/}"

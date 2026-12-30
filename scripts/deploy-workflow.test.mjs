@@ -59,7 +59,15 @@ test('a release usa o token do Actions e o script do repo, sem ação de terceir
 
 test('o Conferir segue o redirect dos instaladores e confere a release no GitHub', () => {
   const { text } = step('Conferir')
-  assert.match(text, /curl -fsSIL "\$\{PUBLIC_URL%\/\}\/updates\/\$path"/)
-  assert.match(text, /curl -fsSL "\$\{PUBLIC_URL%\/\}\/updates\/\$path\.sig"/)
-  assert.match(text, /releases\/download\/v\$\{\{ steps\.version\.outputs\.version \}\}\/\$path/)
+  assert.match(text, /curl_retry\(\) \{[\s\S]*?curl --retry 3 --retry-delay 2 --retry-max-time 30 "\$@"/)
+  assert.match(text, /echo "::error::falha ao conferir \$url" >&2/)
+  assert.match(text, /curl_retry -fsSIL "\$\{PUBLIC_URL%\/\}\/updates\/\$path"/)
+  assert.match(text, /curl_retry -fsSL "\$\{PUBLIC_URL%\/\}\/updates\/\$path\.sig"/)
+  assert.match(
+    text,
+    /curl_retry -fsSIL -o \/dev\/null "https:\/\/github\.com\/\$GITHUB_REPOSITORY\/releases\/download\/v\$\{\{ steps\.version\.outputs\.version \}\}\/\$path"/
+  )
+  assert.match(text, /curl_retry -fsS "\$\{PUBLIC_URL%\/\}\/healthz"/)
+  assert.match(text, /curl_retry -fsS "\$\{SITE_URL%\/\}\/"/)
+  assert.match(text, /curl_retry -fsS "\$\{WEB_URL%\/\}\/"/)
 })
