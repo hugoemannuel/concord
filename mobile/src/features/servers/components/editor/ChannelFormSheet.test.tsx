@@ -26,21 +26,32 @@ beforeEach(() => {
 })
 
 describe('ChannelFormSheet', () => {
-  it('criar: nome vira slug; voz, na categoria e privado para um cargo', async () => {
+  it('criar: nome vira slug (voz mantém maiúsculas); na categoria e privado para um cargo', async () => {
     const onClose = jest.fn()
     await render(<ChannelFormSheet serverId="s1" editing={null} onClose={onClose} />)
     expect(screen.getByText('Criar canal em Sala')).toBeOnTheScreen()
+    expect(screen.getByLabelText('Nome do canal').props.autoCapitalize).toBe('none')
     await fireEvent.changeText(screen.getByLabelText('Nome do canal'), ' Bate Papo ')
     await fireEvent.press(screen.getByRole('radio', { name: 'Voz' }))
+    expect(screen.getByLabelText('Nome do canal').props.autoCapitalize).toBe('sentences')
     await fireEvent.press(screen.getByRole('radio', { name: 'Jogos' }))
     await fireEvent(screen.getByLabelText('Canal privado'), 'valueChange', true)
     expect(screen.getByText('Só os cargos escolhidos (e você) veem e entram neste canal.')).toBeOnTheScreen()
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Moderação' }))
     await fireEvent.press(screen.getByRole('button', { name: 'Criar canal' }))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
-    expect(createChannel).toHaveBeenCalledWith('s1', 'bate-papo', 'voice', { private: true, roleIds: ['r1'], categoryId: 'k1' })
-    expect(useToastStore.getState().current?.text).toBe('Canal de voz bate-papo criado!')
+    expect(createChannel).toHaveBeenCalledWith('s1', 'Bate-Papo', 'voice', { private: true, roleIds: ['r1'], categoryId: 'k1' })
+    expect(useToastStore.getState().current?.text).toBe('Canal de voz Bate-Papo criado!')
     expect(listChannels).toHaveBeenCalledWith('s1')
+  })
+
+  it('editar canal de voz: mantém maiúsculas e habilita capitalização no teclado', async () => {
+    await render(<ChannelFormSheet serverId="s1" editing={{ ...geral, type: 'voice', name: 'Call' }} onClose={jest.fn()} />)
+    const input = screen.getByLabelText('Nome do canal')
+    expect(input.props.autoCapitalize).toBe('sentences')
+    await fireEvent.changeText(input, ' Resenha VIP ')
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(updateChannel).toHaveBeenCalledWith('s1', 'c1', expect.objectContaining({ name: 'Resenha-VIP' })))
   })
 
   it('editar: modo lento, temporárias e visualização única', async () => {
