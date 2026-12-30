@@ -42,6 +42,7 @@ O cálculo é o mesmo no backend (`backend/internal/permission`) e no app (`fron
 | | Adicionar figurinhas | Enviar figurinhas novas para o servidor. Vale no servidor todo. |
 | | Adicionar emojis | Enviar emojis personalizados novos para o servidor (até 50). Vale no servidor todo. |
 | Membros | Expulsar / Banir | Tirar o membro (o ban impede de voltar até desbanir). |
+| | Iniciar castigo | Abrir votação de castigo contra membros com cargo abaixo do seu na call. **Fora do @everyone**: só o dono, o Administrador e os cargos que ganharem. Vale no servidor todo. |
 | | Administrador | Tudo, ignorando os canais. Também libera **Pedidos de entrada** (notificação, aprovação e recusa) e **Denúncias** (junto com o dono). |
 | Texto | Enviar mensagens, Enviar arquivos, Adicionar reações, Ver histórico | Uso normal do chat. |
 | | Encaminhar (sem permissão própria) | Encaminha quem lê a mensagem (*Ver canais* na origem, ou participa da DM) para onde pode escrever: *Enviar mensagens* no canal de destino, mais *Enviar arquivos* se ela tem anexo; numa DM, a regra de escrever nela. A encaminhada não pinga ninguém e não pode ser editada. Ver [ADR 0062](adr/0062-encaminhar-mensagens.md). |
@@ -158,7 +159,7 @@ Castigo nas calls do servidor por um tempo ([ADR 0063](adr/0063-castigo-na-call.
 
 - O castigo tira, em todos os canais de voz do servidor, um ou mais destes: **falar**, **entrar na call** (quem está numa sai na hora) e **escutar**. Prazos: 1, 5, 10 ou 30 minutos ou 1 hora. Acaba sozinho no fim do prazo, mesmo que o servidor reinicie no meio. Castigos somados ficam com o prazo mais longo de cada efeito.
 - **Aplicar direto** (e tirar antes da hora) pede, no servidor, a moderação de voz de cada efeito: falar → *Silenciar membros*; escutar → *Ensurdecer membros*; entrar → *Desconectar membros*. E vale a hierarquia: só sobre quem tem o cargo mais alto menor que o seu.
-- **Votação**: quem está na call e tem o cargo mais alto **maior** que o do alvo (ou o dono) abre, contra outro membro da call. Votam os membros do servidor que estavam na call quando a votação abriu, **menos o alvo** (ele não vota e não conta). O castigo vale com **mais da metade** desses votos (quem abre já vota sim). Precisa de pelo menos 2 votantes (call com 3 pessoas ou mais). Dura 60 s, uma por call; quem abre espera 30 s para abrir outra. Visitantes não abrem nem votam.
+- **Votação**: quem está na call, tem **Iniciar castigo** no servidor e tem o cargo mais alto **maior** que o do alvo (ou o dono) abre, contra outro membro da call. Votam os membros do servidor que estavam na call quando a votação abriu, **menos o alvo** (ele não vota e não conta). O castigo vale com **mais da metade** desses votos (quem abre já vota sim). Precisa de pelo menos 2 votantes (call com 3 pessoas ou mais). Dura 60 s, uma por call; quem abre espera 30 s para abrir outra. Visitantes não abrem nem votam.
 - O dono nunca fica de castigo; ninguém castiga a si mesmo. Silenciar ou ensurdecer no servidor não mexe no castigo, e liberar o silêncio não tira o castigo de falar.
 - Fica no registro de auditoria: quem castigou (na votação, quem abriu), o quê, por quanto tempo e se foi votação; e quem tirou.
 

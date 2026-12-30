@@ -16,7 +16,10 @@ vi.mock('../../../shared/ui/Modal', () => ({
 let form: PublishForm
 vi.mock('../hooks/usePublishForm', () => ({ usePublishForm: () => form }))
 
-const make = (over: Partial<PublishForm['draft']> = {}, rest: Partial<PublishForm> = {}): PublishForm => ({
+const make = (
+  over: Partial<PublishForm['draft']> = {},
+  rest: Partial<PublishForm> = {}
+): PublishForm => ({
   draft: { ...defaultDraft(new Date(2026, 11, 18, 15), 'toca'), ...over },
   set: () => {},
   voiceChannels: [{ id: 'c1', name: 'Jogatina' } as PublishForm['voiceChannels'][number]],
@@ -37,6 +40,9 @@ describe('PublishModal', () => {
   it('vagas: call, canal do aviso, "já temos" e quantas sobram', () => {
     form = make({ teamSize: 5, filled: 1 })
     const html = render()
+    expect(html).toContain('Alcance da partida')
+    expect(html).toContain('Servidores participantes')
+    expect(html).toContain('Só este servidor')
     // Aberto pelo menu de um servidor: sem escolher servidor.
     expect(html).not.toContain('Servidor<')
     expect(html).toContain('Jogatina')
@@ -48,8 +54,19 @@ describe('PublishModal', () => {
     expect(html).toContain('Publicar vagas')
   })
 
+  it('vagas internas não marcam @all e falam com pessoas do servidor', () => {
+    form = make({ audience: 'server' })
+    const html = render()
+    expect(html).toContain('sem marcar @all')
+    expect(html).toContain('pessoas deste servidor')
+    expect(html).not.toContain('marcando @all')
+  })
+
   it('duelo: jogadores por lado, sem "já temos"; sem call e com erro', () => {
-    form = make({ kind: 'duelo', teamSize: 3 }, { voiceChannels: [], error: 'Escolha a call da partida.' })
+    form = make(
+      { kind: 'duelo', teamSize: 3 },
+      { voiceChannels: [], error: 'Escolha a call da partida.' }
+    )
     const html = render()
     expect(html).toContain('Jogadores por lado')
     expect(html).not.toContain('Já temos')

@@ -50,6 +50,7 @@ export function UserDetailView({ user, now }: { user: UserDetail; now: Date }): 
         <DetailRow label="Situação">{situation(user)}</DetailRow>
         <DetailRow label="Online agora">{yesNo(user.online)}</DetailRow>
         <DetailRow label="Do time">{yesNo(user.team)}</DetailRow>
+        <DetailRow label="Moderador global">{yesNo(Boolean(user.moderator))}</DetailRow>
         <DetailRow label="Fundador">{yesNo(user.founder)}</DetailRow>
         <DetailRow label="Último acesso">{deviceText(user.last_device, now)}</DetailRow>
         <DetailRow label="Servidores">

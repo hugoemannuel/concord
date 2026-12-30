@@ -100,10 +100,10 @@ func TestRolesOfOrderedAndHighest(t *testing.T) {
 }
 
 func TestNormalizeDropsUnknownBits(t *testing.T) {
-	if got := Normalize(All | 1<<33 | 1<<52); got != All {
+	if got := Normalize(All | 1<<34 | 1<<52); got != All {
 		t.Fatalf("Normalize = %d, want %d", got, All)
 	}
-	snap := NewSnapshot("s1", "dono", ViewChannel|1<<33).WithMember("ana").WithChannel("c", ChannelText)
+	snap := NewSnapshot("s1", "dono", ViewChannel|1<<34).WithMember("ana").WithChannel("c", ChannelText)
 	if got := snap.Server("ana"); got != ViewChannel {
 		t.Fatalf("bit desconhecido vazou: %d", got)
 	}

@@ -144,19 +144,21 @@ describe('bits compartilhados com o backend', () => {
     expect(DEFAULT_EVERYONE).toBe(bits(vectors.defaults.everyone))
   })
 
-  it('cabem no inteiro seguro de 53 bits (ADR 0142) e mantêm o bit 31 e 32', () => {
-    expect(ALL_PERMISSIONS).toBe(2 ** 33 - 1)
+  it('cabem no inteiro seguro de 53 bits (ADR 0142) e mantêm os bits 31, 32 e 33', () => {
+    expect(ALL_PERMISSIONS).toBe(2 ** 34 - 1)
     expect(Number.isSafeInteger(ALL_PERMISSIONS)).toBe(true)
     expect(Perm.USE_EXTERNAL_EMOJIS).toBe(2 ** 31)
     expect(Perm.LOCK_VOICE_CHANNEL).toBe(2 ** 32)
+    expect(Perm.START_CASTIGO).toBe(2 ** 33)
     expect(has(DEFAULT_EVERYONE, Perm.LOCK_VOICE_CHANNEL)).toBe(false)
+    expect(has(DEFAULT_EVERYONE, Perm.START_CASTIGO)).toBe(false)
     expect(DEFAULT_EVERYONE).toBeGreaterThan(0)
   })
 
   it('normalize descarta bits desconhecidos e aceita negativo legado de 32 bits', () => {
-    expect(normalize(add(ALL_PERMISSIONS, 2 ** 33))).toBe(ALL_PERMISSIONS)
+    expect(normalize(add(ALL_PERMISSIONS, 2 ** 34))).toBe(ALL_PERMISSIONS)
     expect(normalize(-2147483648)).toBe(Perm.USE_EXTERNAL_EMOJIS)
-    expect(normalize(2 ** 33 + Perm.VIEW_CHANNEL)).toBe(Perm.VIEW_CHANNEL)
+    expect(normalize(2 ** 34 + Perm.VIEW_CHANNEL)).toBe(Perm.VIEW_CHANNEL)
   })
 
   it('helpers BigInt preservam os bits 31 e 32', () => {

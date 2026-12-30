@@ -33,7 +33,8 @@ var userFilter = map[searchKind]string{
 func (r *UsersRepository) Search(ctx context.Context, s search, page int) ([]UserRow, bool, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT u.id::text, u.username, u.display_name, COALESCE(u.avatar_url, ''), u.created_at,
-			u.email_verified_at IS NOT NULL, u.suspended_at IS NOT NULL, u.is_bot
+			u.email_verified_at IS NOT NULL, u.suspended_at IS NOT NULL, u.is_bot,
+			EXISTS (SELECT 1 FROM global_moderators g WHERE g.user_id = u.id)
 		FROM users u
 		WHERE NOT u.is_guest AND u.bot_kind IS DISTINCT FROM 'webhook' AND u.active AND `+userFilter[s.kind]+`
 		ORDER BY u.created_at DESC, u.id
@@ -51,7 +52,7 @@ func (r *UsersRepository) Search(ctx context.Context, s search, page int) ([]Use
 
 func scanUserRow(row pgx.CollectableRow) (UserRow, error) {
 	var u UserRow
-	err := row.Scan(&u.ID, &u.Username, &u.DisplayName, &u.AvatarURL, &u.CreatedAt, &u.Verified, &u.Suspended, &u.IsBot)
+	err := row.Scan(&u.ID, &u.Username, &u.DisplayName, &u.AvatarURL, &u.CreatedAt, &u.Verified, &u.Suspended, &u.IsBot, &u.Moderator)
 	return u, err
 }
 
@@ -63,13 +64,14 @@ func (r *UsersRepository) Account(ctx context.Context, id string) (UserDetail, e
 		SELECT u.id::text, u.username, u.display_name, COALESCE(u.avatar_url, ''), u.email, u.email_verified_at,
 			u.created_at, u.suspended_at, NOT u.active, u.is_bot, COALESCE(u.bot_kind = 'app', FALSE),
 			EXISTS (SELECT 1 FROM dev_badge_users d WHERE d.user_id = u.id),
+			EXISTS (SELECT 1 FROM global_moderators g WHERE g.user_id = u.id),
 			COALESCE(u.banner_url, '') <> '', COALESCE(u.bio, ''), COALESCE(u.status_text, ''),
 			COALESCE(ts.phrase_id, ''), COALESCE(ts.custom_text, '')
 		FROM users u
 		LEFT JOIN typing_styles ts ON ts.user_id = u.id
 		WHERE u.id = $1::uuid AND NOT u.is_guest`, id).
 		Scan(&d.ID, &d.Username, &d.DisplayName, &d.AvatarURL, &d.Email, &d.EmailVerifiedAt,
-			&d.CreatedAt, &d.SuspendedAt, &d.Removed, &d.IsBot, &d.CommunityBot, &d.Founder,
+			&d.CreatedAt, &d.SuspendedAt, &d.Removed, &d.IsBot, &d.CommunityBot, &d.Founder, &d.Moderator,
 			&d.Profile.HasBanner, &d.Profile.Bio, &d.Profile.StatusText, &phraseID, &customText)
 	d.Profile.HasAvatar = d.AvatarURL != ""
 	d.Profile.TypingPhrase = (typingstyle.Style{PhraseID: phraseID, Text: customText}).Phrase()

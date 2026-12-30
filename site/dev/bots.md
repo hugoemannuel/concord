@@ -141,6 +141,7 @@ O cargo nasce junto com o bot, **no fim da lista**: para dar um cargo a alguém 
 | Banir membros | `BAN_MEMBERS` | 64 |
 | Alterar apelido | `CHANGE_NICKNAME` | 67108864 |
 | Gerenciar apelidos | `MANAGE_NICKNAMES` | 134217728 |
+| Iniciar castigo | `START_CASTIGO` | 8589934592 |
 | Enviar mensagens | `SEND_MESSAGES` | 256 |
 | Enviar arquivos | `ATTACH_FILES` | 512 |
 | Adicionar reações | `ADD_REACTIONS` | 1024 |

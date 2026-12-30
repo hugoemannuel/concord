@@ -1,8 +1,9 @@
 import { useNavigate } from 'react-router-dom'
-import { ChatBubbleIcon, CheckIcon, DotsIcon, XIcon } from '../../../shared/ui/icons'
+import { ChatBubbleIcon, CheckIcon, DotsIcon, UserIcon, XIcon } from '../../../shared/ui/icons'
 import type { PublicUser } from '../../auth/store/authStore'
 import { useFriendStore } from '../store/friendStore'
 import { usePresenceStatus } from '../../chat/store/chatStore'
+import { useProfileModalStore } from '../../profile/store/profileModalStore'
 import { useUserMenuStore } from '../../profile/store/userMenuStore'
 import { STATUS_META } from '../lib/presenceStatus'
 import { showToast } from '../../../shared/store/toastStore'
@@ -67,8 +68,17 @@ export function PendingRow({ request }: { request: PendingRequest }): React.JSX.
   const { incoming, accept, deny } = usePendingActions(request)
   const user = { ...request, id: request.user_id }
   const copy = pendingCopy(incoming)
+  const openProfile = (): void =>
+    useProfileModalStore.getState().open({
+      userId: request.user_id,
+      name: request.display_name || request.username,
+      username: request.username
+    })
   return (
-    <PersonRow user={user} showStatus={false} subtitle={copy.subtitle}>
+    <PersonRow user={user} showStatus={false} subtitle={copy.subtitle} onClick={openProfile}>
+      <RowAction label="Ver perfil" onClick={openProfile}>
+        <UserIcon className="h-[18px] w-[18px]" />
+      </RowAction>
       {incoming && (
         <RowAction label="Aceitar" tone="accept" onClick={accept}>
           <CheckIcon className="h-5 w-5" />

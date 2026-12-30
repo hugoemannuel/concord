@@ -153,6 +153,7 @@ var errorStatus = []struct {
 	{ErrNotDuel, http.StatusBadRequest, "not_duel"},
 	{ErrTooManyOpen, http.StatusTooManyRequests, "too_many_open"},
 	{ErrInvalidKind, http.StatusBadRequest, "invalid_kind"},
+	{ErrInvalidAudience, http.StatusBadRequest, "invalid_audience"},
 	{ErrInvalidSize, http.StatusBadRequest, "invalid_size"},
 	{ErrInvalidGame, http.StatusBadRequest, "invalid_game"},
 	{ErrInvalidNote, http.StatusBadRequest, "invalid_note"},

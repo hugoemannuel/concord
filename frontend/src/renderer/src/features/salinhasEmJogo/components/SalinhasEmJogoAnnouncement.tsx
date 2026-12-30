@@ -12,7 +12,10 @@ function DuelArt(): React.JSX.Element {
     </span>
   )
   return (
-    <div aria-hidden="true" className="flex h-36 items-center justify-center gap-2 rounded-xl bg-primary px-4">
+    <div
+      aria-hidden="true"
+      className="flex h-36 items-center justify-center gap-2 rounded-xl bg-primary px-4"
+    >
       {room('S', 'border-brand bg-brand/15')}
       <span className="h-1 w-8 rounded-full bg-brand sm:w-14" />
       <span className="flex size-10 items-center justify-center rounded-full border-2 border-strong bg-surface text-ds-xs font-bold text-strong">
@@ -28,12 +31,12 @@ function DuelArt(): React.JSX.Element {
 const STEPS: { title: string; text: string; tone: string }[] = [
   {
     title: 'Publique pelo menu do servidor',
-    text: 'Clique no nome do servidor e em Publicar partida. Escolha desafiar outro servidor ou abrir vagas.',
+    text: 'Clique no nome do servidor e em Publicar partida. Escolha vagas só para este servidor ou para completar o time com gente de fora.',
     tone: 'bg-success/20 text-success'
   },
   {
     title: 'O time confirma no canal',
-    text: 'O Salinha Bot marca @all no canal. Quem vai jogar clica em Tô dentro e aparece nos times.',
+    text: 'Nas partidas entre servidores, o Salinha Bot marca @all. Nas vagas internas, o cartão aparece sem marcar todo mundo.',
     tone: 'bg-success/20 text-success'
   },
   {
@@ -43,7 +46,7 @@ const STEPS: { title: string; text: string; tone: string }[] = [
   },
   {
     title: 'Na hora, entre na call',
-    text: 'Dez minutos antes chega o aviso. Quem é de fora entra como visitante, só na call da partida.',
+    text: 'Dez minutos antes chega o aviso. Quem é de fora entra como visitante; vagas internas ficam entre membros do servidor.',
     tone: 'bg-warning/20 text-warning'
   }
 ]
@@ -56,21 +59,25 @@ export function SalinhasEmJogoAnnouncementContent({
 }: AnnouncementContentProps & { titleId: string; onPublish: () => void }): React.JSX.Element {
   return (
     <div className="flex flex-col gap-4">
-      <span className="self-start rounded-full bg-brand px-2 py-0.5 text-ds-xs font-semibold text-white">Novidade</span>
+      <span className="self-start rounded-full bg-brand px-2 py-0.5 text-ds-xs font-semibold text-white">
+        Novidade
+      </span>
       <DuelArt />
       <div className="flex flex-col gap-1.5">
         <h2 id={titleId} className="text-ds-lg font-bold text-strong">
           Salinhas em Jogo: jogue contra outros servidores
         </h2>
         <p className="text-ds-sm text-secondary">
-          Desafie outro servidor ou complete o time com gente de fora. Tudo acontece no seu servidor, e quem vem de fora
-          entra só na call da partida.
+          Desafie outro servidor ou complete o time com gente de fora. Tudo acontece no seu
+          servidor, e quem vem de fora entra só na call da partida.
         </p>
       </div>
       <ol className="flex flex-col gap-3">
         {STEPS.map((step, i) => (
           <li key={step.title} className="flex items-start gap-3">
-            <span className={`flex size-7 shrink-0 items-center justify-center rounded-full text-ds-sm font-bold ${step.tone}`}>
+            <span
+              className={`flex size-7 shrink-0 items-center justify-center rounded-full text-ds-sm font-bold ${step.tone}`}
+            >
               {i + 1}
             </span>
             <span className="flex min-w-0 flex-col gap-0.5">
@@ -81,7 +88,8 @@ export function SalinhasEmJogoAnnouncementContent({
         ))}
       </ol>
       <p className="rounded-lg border border-warning/40 bg-warning/10 px-3.5 py-3 text-ds-sm text-normal">
-        Seu servidor já participa. Quem gerencia o servidor pode desligar em Configurações do servidor, Salinhas em Jogo.
+        Seu servidor já participa. Quem gerencia o servidor pode desligar em Configurações do
+        servidor, Salinhas em Jogo.
       </p>
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button variant="ghost" className="w-full sm:w-auto" onClick={onClose}>

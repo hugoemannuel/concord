@@ -10,12 +10,12 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-const punishmentColumns = `id, user_id, report_id, kind, reason, ends_at, servers, created_at`
+const punishmentColumns = `id, user_id, report_id, kind, reason, ends_at, servers, created_at, by_moderator`
 
 func scanPunishment(row pgx.Row) (*Punishment, error) {
 	var p Punishment
 	var servers []byte
-	if err := row.Scan(&p.ID, &p.UserID, &p.ReportID, &p.Kind, &p.Reason, &p.EndsAt, &servers, &p.CreatedAt); err != nil {
+	if err := row.Scan(&p.ID, &p.UserID, &p.ReportID, &p.Kind, &p.Reason, &p.EndsAt, &servers, &p.CreatedAt, &p.ByModerator); err != nil {
 		return nil, err
 	}
 	err := json.Unmarshal(servers, &p.Servers)
@@ -43,8 +43,8 @@ func (r *Repository) Punish(ctx context.Context, p Punishment) (string, error) {
 			return err
 		}
 		return tx.QueryRow(ctx, `
-			INSERT INTO account_punishments (user_id, report_id, kind, reason, ends_at) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-			p.UserID, p.ReportID, p.Kind, p.Reason, p.EndsAt).Scan(&id)
+			INSERT INTO account_punishments (user_id, report_id, kind, reason, ends_at, by_moderator) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+			p.UserID, p.ReportID, p.Kind, p.Reason, p.EndsAt, p.ByModerator).Scan(&id)
 	})
 	if err != nil {
 		return "", fmt.Errorf("gravar a punição: %w", err)

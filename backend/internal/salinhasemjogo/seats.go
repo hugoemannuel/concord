@@ -35,6 +35,14 @@ func (s *Service) Claim(ctx context.Context, in SeatInput) (*MatchView, error) {
 	if err != nil {
 		return nil, err
 	}
+	if m.Audience == AudienceServer {
+		if err := s.requireMember(ctx, m.ServerID, in.UserID); err != nil {
+			return nil, err
+		}
+		if err := s.deps.Perms.RequireChannel(ctx, m.ChannelID, in.UserID, permission.ViewChannel|permission.Connect); err != nil {
+			return nil, mapPermErr(err)
+		}
+	}
 	side, err := s.sideFor(ctx, m, in)
 	if err != nil {
 		return nil, err

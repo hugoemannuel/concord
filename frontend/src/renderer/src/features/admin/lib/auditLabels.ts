@@ -14,10 +14,16 @@ const ACTIONS: Record<string, string> = {
   'usuario.alterar_email': 'alterou o e-mail',
   'usuario.limpar_perfil': 'limpou itens do perfil',
   'usuario.limpar_digitando': 'limpou a frase do digitando',
+  'usuario.remover_castigo': 'removeu o castigo',
   'usuario.suspender': 'suspendeu',
   'usuario.reativar': 'reativou',
   'usuario.fundador_dar': 'deu o Fundador',
   'usuario.fundador_tirar': 'tirou o Fundador',
+  'usuario.moderador_dar': 'tornou moderador global',
+  'usuario.moderador_tirar': 'tirou o moderador global',
+  'moderacao.suspensao': 'suspendeu pelo perfil',
+  'moderacao.banimento': 'baniu pelo perfil',
+  'moderacao.reativacao': 'reativou pelo perfil',
   'servidor.suspender': 'suspendeu o servidor',
   'servidor.reativar': 'reativou o servidor',
   'servidor.apagar': 'apagou o servidor',
@@ -37,7 +43,9 @@ const ACTIONS: Record<string, string> = {
   'aviso.encerrar': 'encerrou um aviso',
   'xp_event.agendar': 'agendou um evento de XP',
   'xp_event.alterar': 'alterou um evento de XP',
-  'xp_event.cancelar': 'cancelou um evento de XP'
+  'xp_event.cancelar': 'cancelou um evento de XP',
+  'salinhas.cancelar': 'cancelou a partida',
+  'salinhas.apagar': 'apagou a partida e os avisos'
 }
 
 const TARGET_TYPES: Record<string, string> = {
@@ -45,7 +53,8 @@ const TARGET_TYPES: Record<string, string> = {
   servidor: 'Servidor',
   comunicado: 'Comunicado',
   aviso: 'Aviso',
-  evento_xp: 'Evento de XP'
+  evento_xp: 'Evento de XP',
+  partida: 'Partida'
 }
 
 export function actionLabel(action: string): string {

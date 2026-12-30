@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useToastStore } from '../../../shared/store/toastStore'
-import { Perm } from '../../servers/lib/permissions'
+import { combine, Perm } from '../../servers/lib/permissions'
 import { useServerMembersStore } from '../../servers/store/serverMembersStore'
 import { useServerRolesStore } from '../../servers/store/serverRolesStore'
 import { useServersStore } from '../../servers/store/serversStore'
@@ -15,7 +15,7 @@ jest.mock('../../servers/api/roles', () => ({ listServerRoles: jest.fn(() => new
 jest.mock('../api/castigos', () => ({ applyCastigo: jest.fn(), liftCastigo: jest.fn().mockResolvedValue({ ok: true }), startCastigoVote: jest.fn() }))
 
 const everyone = { id: 'e', position: 0, permissions: Perm.VIEW_CHANNEL, is_default: true }
-const mod = { id: 'mod', position: 1, permissions: Perm.MUTE_MEMBERS, is_default: false }
+const mod = { id: 'mod', position: 1, permissions: combine(Perm.MUTE_MEMBERS, Perm.START_CASTIGO), is_default: false }
 const future = new Date(Date.now() + 600_000).toISOString()
 
 beforeEach(() => {

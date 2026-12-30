@@ -35,10 +35,21 @@ type TypingPhraseClearer interface {
 	ClearPhrase(ctx context.Context, userID string) (bool, error)
 }
 
+// CastigoRemover: castigo.Service (remove todos os castigos ativos da pessoa).
+type CastigoRemover interface {
+	ClearAll(ctx context.Context, userID string) (bool, error)
+}
+
 // FounderGranter: badge.FounderGrants.
 type FounderGranter interface {
 	GrantFounder(ctx context.Context, userID string) (bool, error)
 	RevokeFounder(ctx context.Context, userID string) (bool, error)
+}
+
+// ModeratorGranter: moderacao.Moderators (ADR 0160).
+type ModeratorGranter interface {
+	GrantModerator(ctx context.Context, userID string) (bool, error)
+	RevokeModerator(ctx context.Context, userID string) (bool, error)
 }
 
 // Recorder: quem grava a auditoria (AuditLog).
@@ -56,9 +67,12 @@ type ActionOwners struct {
 	Sessions    SessionEnder
 	Suspensions Suspender
 	Founders    FounderGranter
+	Moderators  ModeratorGranter
 	Passwords   PasswordResetter
 	// TypingPhrases: a frase do "digitando" personalizado.
 	TypingPhrases TypingPhraseClearer
+	// Castigos: remoção dos castigos ativos em todos os servidores.
+	Castigos CastigoRemover
 	// AccountEdits: troca de @ e e-mail pelo painel (user.AccountService).
 	AccountEdits AccountEditor
 	// DisplayNames: troca do nome de exibição (user.ProfileService).
@@ -134,6 +148,15 @@ func (a *Actions) RevokeFounder(ctx context.Context, actorID, targetID string) (
 		run: ignoreTarget(a.owners.Founders.RevokeFounder)})
 }
 
+// GrantModerator: a conta passa a suspender e banir pelo perfil.
+func (a *Actions) GrantModerator(ctx context.Context, actorID, targetID string) (ActionResult, error) {
+	return a.do(ctx, actorID, targetID, action{name: ActionModeratorGrant, run: ignoreTarget(a.owners.Moderators.GrantModerator)})
+}
+
+func (a *Actions) RevokeModerator(ctx context.Context, actorID, targetID string) (ActionResult, error) {
+	return a.do(ctx, actorID, targetID, action{name: ActionModeratorRevoke, run: ignoreTarget(a.owners.Moderators.RevokeModerator)})
+}
+
 // ResetPassword: a senha da conta vira a provisória (auth.ProvisionalPassword)
 // e a pessoa sai de todos os aparelhos. Nunca na própria conta nem em conta
 // do time.
@@ -147,6 +170,11 @@ func (a *Actions) ResetPassword(ctx context.Context, actorID, targetID string) (
 // ClearTypingPhrase: a frase do "digitando" volta à padrão (a animação fica).
 func (a *Actions) ClearTypingPhrase(ctx context.Context, actorID, targetID string) (ActionResult, error) {
 	return a.do(ctx, actorID, targetID, action{name: ActionClearTyping, run: ignoreTarget(a.owners.TypingPhrases.ClearPhrase)})
+}
+
+// RemoveCastigo: remove todos os castigos ativos do usuário em qualquer servidor.
+func (a *Actions) RemoveCastigo(ctx context.Context, actorID, targetID string) (ActionResult, error) {
+	return a.do(ctx, actorID, targetID, action{name: ActionRemoveCastigo, run: ignoreTarget(a.owners.Castigos.ClearAll)})
 }
 
 func ignoreTarget(fn func(ctx context.Context, id string) (bool, error)) func(context.Context, string, Target) (bool, error) {

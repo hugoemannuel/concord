@@ -65,7 +65,7 @@ export function useCastigoForm(target: CastigoTarget, onDone: () => void): Casti
     busy,
     showDirect: hasAnyPower(target),
     canDirect: canApplyDirect(effects, target),
-    canVote: Boolean(target.callId),
+    canVote: Boolean(target.callId && target.canStartVote),
     applyNow: () =>
       run(
         async () => useCastigoStore.getState().upsert(await applyCastigo(target.serverId, input())),

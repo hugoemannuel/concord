@@ -16,6 +16,9 @@ import type { XpPauseReason } from './xpPause'
 
 export const VOICE_XP_HOW = `${XP_PER_MINUTE} XP a cada minuto completo de call, com o microfone aberto e outra pessoa ouvindo.`
 
+export const CHAT_XP_HOW =
+  'No chat: 5 XP por mensagem ao conversar com outra pessoa (em servidores, DMs ou grupos), com intervalo de 30 segundos e limite de 300 XP base por dia.'
+
 export const VOICE_XP_STOPS: readonly string[] = [
   'Ficar mutado ou ensurdecido',
   'Não ter mais ninguém ouvindo',
@@ -29,9 +32,9 @@ export const VOICE_XP_PARTIAL_MINUTE =
 export const VOICE_XP_GROUP_NOTE =
   'Só entra na conta quem está ganhando XP. Eventos de XP multiplicam por cima.'
 
-/** Conta real do ouvinte: badge/real_accounts.go, contaRealSQL. */
+/** Conta real do ouvinte ou interlocutor: badge/real_accounts.go, contaRealSQL. */
 export const VOICE_XP_LISTENER_NOTE =
-  'Para o seu XP contar, quem ouve precisa ter o e-mail confirmado. Bots e visitantes não valem como ouvintes.'
+  'Para o seu XP contar, quem está na call ou na conversa precisa ter o e-mail confirmado. Bots e visitantes não valem.'
 
 export interface VoiceXpInput {
   me: LevelProgress

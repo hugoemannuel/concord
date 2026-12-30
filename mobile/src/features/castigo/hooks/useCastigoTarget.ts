@@ -15,6 +15,8 @@ export interface CastigoTarget extends DirectPowers {
   name: string
   /** A call em que os dois estamos (abre votação). */
   callId?: string
+  /** Tem permissão START_CASTIGO no servidor. */
+  canStartVote: boolean
 }
 
 export interface CastigoTargetState extends CastigoMenu {
@@ -28,16 +30,18 @@ export function useCastigoTarget(serverId: string, callId: string | null, userId
   const isMember = useServerMembersStore((s) => (s.byServer[serverId] ?? []).some((m) => m.user_id === userId))
   const castigo = useCastigoStore((s) => s.byServer[serverId]?.[userId])
   const canAct = access.canActOnMember(userId)
+  const canStartVote = canAct && access.can(Perm.START_CASTIGO)
   const target: CastigoTarget = {
     serverId,
     userId,
     name,
     callId: callId ?? undefined,
+    canStartVote,
     canMute: canAct && access.can(Perm.MUTE_MEMBERS),
     canDeafen: canAct && access.can(Perm.DEAFEN_MEMBERS),
     canDisconnect: canAct && access.can(Perm.DISCONNECT_MEMBERS)
   }
-  const menu = castigoMenu({ eligible: isMember && canAct, sharedCallId: target.callId, powers: target, castigo, now: Date.now() })
+  const menu = castigoMenu({ eligible: isMember && canAct, sharedCallId: target.callId, canStartVote, powers: target, castigo, now: Date.now() })
   return {
     ...menu,
     target,

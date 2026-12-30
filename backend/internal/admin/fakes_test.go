@@ -81,6 +81,12 @@ func (f *fakeOwners) Suspend(context.Context, string) (bool, error)       { retu
 func (f *fakeOwners) Reactivate(context.Context, string) (bool, error)    { return f.did("reativar") }
 func (f *fakeOwners) GrantFounder(context.Context, string) (bool, error)  { return f.did("dar") }
 func (f *fakeOwners) RevokeFounder(context.Context, string) (bool, error) { return f.did("tirar") }
+func (f *fakeOwners) GrantModerator(context.Context, string) (bool, error) {
+	return f.did("dar moderador")
+}
+func (f *fakeOwners) RevokeModerator(context.Context, string) (bool, error) {
+	return f.did("tirar moderador")
+}
 func (f *fakeOwners) ClearPhrase(context.Context, string) (bool, error) {
 	f.calls = append(f.calls, "digitando")
 	if f.typingErr != nil {
@@ -91,6 +97,7 @@ func (f *fakeOwners) ClearPhrase(context.Context, string) (bool, error) {
 	}
 	return f.changed, f.err
 }
+func (f *fakeOwners) ClearAll(context.Context, string) (bool, error) { return f.did("castigo") }
 func (f *fakeOwners) ResetPassword(context.Context, string) error {
 	_, err := f.did("senha")
 	return err

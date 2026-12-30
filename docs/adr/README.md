@@ -184,3 +184,4 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0157. Links abrem dentro do app](0157-links-abrem-no-app.md)
 - [0158. Atualização obrigatória no app Android](0158-atualizacao-obrigatoria-no-android.md)
 - [0159. Usar plugins no app Android: o mesmo iframe isolado, dentro de uma página nossa na WebView](0159-plugins-no-app-android.md)
+- [0160. Moderador global: suspender e banir pelo perfil, com o papel numa tabela](0160-moderador-global.md)

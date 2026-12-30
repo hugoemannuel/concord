@@ -28,6 +28,9 @@ var (
 	ErrNotPunished   = errors.New("esta conta não está punida")
 	ErrDuplicate     = errors.New("já existe outra denúncia aberta desta pessoa sobre a mesma conta")
 	ErrDeleteConfirm = errors.New("confirme que quer apagar o servidor de vez")
+	ErrSelf          = errors.New("você não pode fazer isso na sua própria conta")
+	ErrModerator     = errors.New("só o time age sobre outro moderador")
+	ErrTeamPunished  = errors.New("esta conta foi punida pelo time, só ele pode mudar")
 )
 
 // Rules: os motivos do aviso e como a pessoa os lê.
@@ -194,6 +197,8 @@ type Punishment struct {
 	EndsAt    *time.Time      `json:"ends_at"`
 	Servers   []ServerOutcome `json:"servers"`
 	CreatedAt time.Time       `json:"created_at"`
+	// ByModerator: aplicada por um moderador global (ADR 0160), não pelo time.
+	ByModerator bool `json:"-"`
 }
 
 // Eventos do histórico da denúncia.

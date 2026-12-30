@@ -136,11 +136,13 @@ func requestOrigin(r *http.Request) string {
 	return scheme + "://" + r.Host
 }
 
-var refusals = []struct {
+type refusal struct {
 	err    error
 	status int
 	code   string
-}{
+}
+
+var refusals = []refusal{
 	{ErrInvalid, http.StatusBadRequest, "invalid_input"},
 	{ErrServerChoice, http.StatusBadRequest, "invalid_servers"},
 	{ErrDeleteConfirm, http.StatusBadRequest, "confirm_delete"},
@@ -151,15 +153,25 @@ var refusals = []struct {
 	{ErrAnswered, http.StatusConflict, "already_answered"},
 	{ErrDuplicate, http.StatusConflict, "already_reported"},
 	{ErrNotPunished, http.StatusConflict, "not_punished"},
+	{ErrSelf, http.StatusConflict, "own_account"},
+	{ErrModerator, http.StatusConflict, "moderator_account"},
+	{ErrTeamPunished, http.StatusConflict, "team_punishment"},
+}
+
+func refusalOf(err error) (refusal, bool) {
+	for _, r := range refusals {
+		if errors.Is(err, r.err) {
+			return r, true
+		}
+	}
+	return refusal{}, false
 }
 
 // respond: 204 sem corpo, 200 com ele, ou o erro de domínio.
 func respond(c *gin.Context, body any, err error) {
-	for _, r := range refusals {
-		if errors.Is(err, r.err) {
-			c.JSON(r.status, gin.H{"error": r.err.Error(), "code": r.code})
-			return
-		}
+	if r, ok := refusalOf(err); ok {
+		c.JSON(r.status, gin.H{"error": r.err.Error(), "code": r.code})
+		return
 	}
 	switch {
 	case err != nil:
