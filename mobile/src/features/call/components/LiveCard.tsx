@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react'
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native'
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { Button } from '../../../shared/ui/Button'
 import { IconButton } from '../../../shared/ui/IconButton'
+import { useDoublePress } from '../hooks/useDoublePress'
 import { DrawCanvas } from './DrawCanvas'
 import { LiveStatsSheet } from './LiveStatsSheet'
 import { ScreenWatchers } from './ScreenWatchers'
@@ -22,10 +23,14 @@ interface LiveCardProps {
 export function LiveCard({ name, userId, onStop, onFullscreen, renderScreen }: LiveCardProps) {
   const { width, height } = useWindowDimensions()
   const [stats, setStats] = useState(false)
+  const onPress = useDoublePress(undefined, onFullscreen)
   return (
     <View>
       <View style={[styles.video, { height: Math.min((width * 9) / 16, height * 0.4) }]}>
-        {renderScreen(userId)}
+        {/* Dois toques abrem em tela cheia; para o leitor de tela há o botão. */}
+        <Pressable accessible={false} testID="live-video" disabled={!onPress} onPress={onPress} style={StyleSheet.absoluteFill}>
+          {renderScreen(userId)}
+        </Pressable>
         <DrawCanvas sharerId={userId} />
         <View pointerEvents="none" style={styles.watchers}>
           <ScreenWatchers sharerId={userId} />

@@ -3,6 +3,7 @@ import { StyleSheet } from 'react-native'
 import { useScreenSeen } from '../../../shared/hooks/useScreenSeen'
 import { colors } from '../../../shared/theme/tokens'
 import { KeyboardScreen } from '../../../shared/ui/KeyboardScreen'
+import { SwipeAction } from '../../../shared/ui/SwipeAction'
 import { useActiveRoom } from '../hooks/useActiveRoom'
 import { useChatActions } from '../hooks/useChatActions'
 import { useRoomMessages, type ChatTarget } from '../hooks/useRoomMessages'
@@ -75,7 +76,7 @@ export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile
   const { messages, status, send, retry, patchMessage, dropMessage, showAround, ...history } = useRoomMessages(target, seen)
   // O servidor apaga as vencidas no próximo ciclo; aqui elas somem na hora.
   const visibleMessages = useHideExpired(messages)
-  const { meId, permissions, actions, listRef, rowActions, textInfo, typing, composer } = useChatActions({ target, serverId, messages: visibleMessages, send, patchMessage, dropMessage, showAround })
+  const { meId, permissions, actions, listRef, rowActions, textInfo, typing, composer } = useChatActions({ target, serverId, messages: visibleMessages, send, patchMessage, dropMessage, showAround, readOnly: topic?.readOnly })
   useSuperBursts(target, messages)
   const room = `${kind}:${id}`
   const viewOnceAllowed = useViewOnceAllowed(room, serverId)
@@ -106,22 +107,25 @@ export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile
       {banner}
       <MessageRowContext.Provider value={rowActions}>
         <MessageTextContext.Provider value={textInfo}>
-          <MessageList
-            listRef={listRef}
-            messages={visibleMessages}
-            meId={meId}
-            status={status}
-            hasMore={history.hasMore}
-            onLoadMore={() => void history.loadMore()}
-            detached={history.detached}
-            missed={history.missed}
-            onLoadNewer={() => void history.loadNewer()}
-            onReturnToPresent={() => void retry()}
-            atEnd={history.atEnd}
-            onRetry={() => void retry()}
-            onOpenProfile={onOpenProfile}
-            tail={{ room, serverId: serverId ?? null }}
-          />
+          {/* Só o histórico: no campo, arrastar para o lado já é cancelar o áudio. */}
+          <SwipeAction direction="right" icon="arrow-back" onTrigger={onBack} testID="chat-voltar" style={styles.list}>
+            <MessageList
+              listRef={listRef}
+              messages={visibleMessages}
+              meId={meId}
+              status={status}
+              hasMore={history.hasMore}
+              onLoadMore={() => void history.loadMore()}
+              detached={history.detached}
+              missed={history.missed}
+              onLoadNewer={() => void history.loadNewer()}
+              onReturnToPresent={() => void retry()}
+              atEnd={history.atEnd}
+              onRetry={() => void retry()}
+              onOpenProfile={onOpenProfile}
+              tail={{ room, serverId: serverId ?? null }}
+            />
+          </SwipeAction>
         </MessageTextContext.Provider>
       </MessageRowContext.Provider>
       <TypingIndicator names={typing.names} style={typing.style} />
@@ -141,5 +145,6 @@ export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bgPrimary }
+  screen: { flex: 1, backgroundColor: colors.bgPrimary },
+  list: { flex: 1 }
 })

@@ -20,6 +20,15 @@ Ao passar o mouse sobre uma mensagem (ou tocar e segurar no celular), você aces
 
 Se uma mensagem não sair, no celular ela aparece como **Não enviada**, com as opções de tentar de novo, copiar o texto ou descartar.
 
+### Gestos no app Android
+
+- **Arrastar a mensagem para a esquerda**: responde. O celular vibra de leve quando já dá para soltar.
+- **Arrastar a conversa para a direita**: volta para a lista de canais ou de conversas.
+- **Tocar no nome do canal**, no topo: mostra os membros.
+- **Tocar e segurar a mensagem**: abre todas as ações.
+
+Se você começou a arrastar sem querer, leve o dedo de volta antes de soltar.
+
 ## Formatação de texto
 
 A Salinha aceita marcações simples de Markdown para destacar trechos das suas mensagens:

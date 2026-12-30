@@ -30,6 +30,8 @@ interface ChatActionsInput {
   patchMessage: (messageId: string, change: (m: Message) => Message) => void
   dropMessage: (messageId: string) => void
   showAround?: (messageId: string) => Promise<boolean>
+  /** Sem campo de mensagem (tópico só de leitura). */
+  readOnly?: boolean
 }
 
 /** A barra em cima do campo: editando ou respondendo (nenhuma das duas = sem barra). */
@@ -44,7 +46,7 @@ export function composerContext(actions: Pick<MessageActions, 'editing' | 'reply
  * Tudo que o chat usa para as ações da mensagem: permissões, o estado do menu, o que cada linha recebe, o envio
  * com resposta e as props do campo (responder/editar).
  */
-export function useChatActions({ target, serverId, messages, send, patchMessage, dropMessage, showAround }: ChatActionsInput) {
+export function useChatActions({ target, serverId, messages, send, patchMessage, dropMessage, showAround, readOnly = false }: ChatActionsInput) {
   const meId = useAuthStore((s) => s.user?.id)
   useEffect(() => {
     if (meId) void useMessageFavoritesStore.getState().loadIds(meId)
@@ -55,9 +57,12 @@ export function useChatActions({ target, serverId, messages, send, patchMessage,
   const listRef = useRef<FlatList<GroupedMessage>>(null)
   const baseRow = useMessageRowActions({ messages, actions, permissions, meId, listRef, room: target, patchMessage, showAround })
   const polls = usePollActions(target, patchMessage)
+  const { runAction } = actions
+  const canReply = !readOnly && access.disabledReason === null
+  const swipeReply = useMemo(() => (canReply ? (message: Message) => runAction(message, 'reply') : null), [canReply, runAction])
   const rowActions = useMemo(
-    () => ({ ...baseRow, votePoll: polls.votePoll, endPoll: polls.endPoll, canModerate: permissions.canModerate }),
-    [baseRow, polls, permissions.canModerate]
+    () => ({ ...baseRow, swipeReply, votePoll: polls.votePoll, endPoll: polls.endPoll, canModerate: permissions.canModerate }),
+    [baseRow, swipeReply, polls, permissions.canModerate]
   )
   const directory = useMentionDirectory(inChannel ? serverId : undefined, inChannel ? undefined : target.id)
   const textInfo = useMessageTextInfo(directory, inChannel ? serverId : undefined)

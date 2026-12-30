@@ -12,7 +12,7 @@ interface ChannelHeaderProps {
   /** Linha menor embaixo do nome (no tópico, o canal de onde ele saiu; na DM, o @ e o status). */
   subtitle?: string
   onBack: () => void
-  /** Na DM 1 a 1, tocar no nome abre o perfil da pessoa. Sem ele, o nome é só texto. */
+  /** Tocar no nome: na DM 1 a 1, o perfil da pessoa; no canal, os membros. Sem ele, o nome é só texto. */
   onPressName?: () => void
   /** Chamada de voz privada (só na DM 1 a 1). Sem ele, não há botão de ligar. */
   onCall?: () => void

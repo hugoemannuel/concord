@@ -127,6 +127,7 @@ export function ChatTop({ kind, id, title, prefix, serverId, onBack, onPressName
   const conversation = useConversationTop(kind === 'conversation' ? id : null, title)
   const scope = searchScopeOf(kind, id, channelServer)
   const close = () => setPanel(null)
+  const openMembers = channelServer ? () => setPanel('members') : undefined
   const jump = (messageId: string) => {
     close()
     jumpTo(messageId)
@@ -139,9 +140,9 @@ export function ChatTop({ kind, id, title, prefix, serverId, onBack, onPressName
         avatar={conversation.avatar}
         subtitle={topic?.subtitle ?? conversation.subtitle}
         onBack={onBack}
-        onPressName={onPressName}
+        onPressName={onPressName ?? openMembers}
         onCall={onCall}
-        onOpenMembers={channelServer ? () => setPanel('members') : undefined}
+        onOpenMembers={openMembers}
         extra={<HeaderTools clock={clock} tools={tools} canSearch={scope !== null} optionsLabel={optionsLabelOf(kind, topic)} open={setPanel} />}
       />
       <PinnedMessageBar pins={pins} nicknames={nicknames} onJump={jumpTo} onOpenList={() => setPanel('pins')} />

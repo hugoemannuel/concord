@@ -7,8 +7,8 @@ import type { RoomRef } from '../api/messageActions'
 import type { Message } from '../api/messages'
 import type { MessageRowActions } from '../components/messageRowContext'
 
-/** O que a linha recebe daqui; enquete e moderação entram no useChatActions. */
-type BaseRowActions = Omit<MessageRowActions, 'votePoll' | 'endPoll' | 'canModerate'>
+/** O que a linha recebe daqui; arrastar para responder, enquete e moderação entram no useChatActions. */
+type BaseRowActions = Omit<MessageRowActions, 'swipeReply' | 'votePoll' | 'endPoll' | 'canModerate'>
 import type { ChatPermissions } from '../lib/chatPermissions'
 import type { GroupedMessage } from '../lib/messageGroups'
 import type { MessageActions } from './useMessageActions'
