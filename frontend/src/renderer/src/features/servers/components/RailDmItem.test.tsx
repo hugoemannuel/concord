@@ -37,4 +37,13 @@ describe('DM não lida no trilho', () => {
   it('muitas mensagens viram 99+', () => {
     expect(item(150)).toContain('>99+</span>')
   })
+
+  it('usa o indicador lateral padronizado', () => {
+    const html = item(1)
+    expect(html).toContain('group/rail-item')
+    expect(html).toContain('data-rail-indicator')
+    expect(html).toContain('-left-3')
+    expect(html).toContain('w-1')
+    expect(html).toContain('group-hover/rail-item:h-5')
+  })
 })
