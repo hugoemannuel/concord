@@ -61,6 +61,7 @@ Use `@` para chamar a atenção de pessoas ou grupos específicos:
 Além de texto, você pode enriquecer a conversa pelo menu do campo de mensagem:
 
 - **Arquivos e imagens**: clique no botão de anexo ou arraste o arquivo direto para a janela do chat. Você também pode colar prints com `Ctrl + V`. No celular, toque no **`+`** ao lado do campo e escolha **Fotos e vídeos**, **Câmera** ou **Arquivos**. Se você copiou uma imagem, aparece também **Colar imagem**.
+- **Copiar e baixar imagens no chat**: no computador e na web, clique com o botão direito em uma imagem para escolher **Copiar imagem** (PNG, JPEG ou WEBP) ou **Baixar imagem** (inclusive GIF). Ao abrir a imagem em tela cheia, o botão **Baixar imagem** também fica no canto superior direito.
 - **Emojis**: abra o seletor de emojis para usar emojis padrão ou personalizados do servidor.
 - **Figurinhas e GIFs**: envie figurinhas animadas ou pesquise GIFs para reagir rápido na conversa.
 
