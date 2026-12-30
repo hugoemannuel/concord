@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons'
 import * as Clipboard from 'expo-clipboard'
 import { useEffect, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { showToast } from '../../../../shared/store/toastStore'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../../shared/theme/tokens'
+import { SideScroll } from '../../../../shared/ui/SideScroll'
 import { MONO } from './MarkdownInline'
 
 /** Tempo do "Copiado" no botão antes de voltar a "Copiar código". */
@@ -25,11 +26,11 @@ export function CodeBlock({ text }: { text: string }) {
   }
   return (
     <View style={styles.block}>
-      <ScrollView horizontal contentContainerStyle={styles.inner} showsHorizontalScrollIndicator={false}>
+      <SideScroll contentContainerStyle={styles.inner}>
         <Text selectable style={styles.text}>
           {text}
         </Text>
-      </ScrollView>
+      </SideScroll>
       <Pressable accessibilityRole="button" accessibilityLabel={copied ? 'Copiado' : 'Copiar código'} onPress={copy} style={({ pressed }) => [styles.copy, pressed && styles.pressed]}>
         <Ionicons name={copied ? 'checkmark' : 'copy-outline'} size={18} color={copied ? colors.textPositive : colors.interactiveNormal} />
       </Pressable>

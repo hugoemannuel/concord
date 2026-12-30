@@ -74,7 +74,7 @@ describe('bits compartilhados com o backend', () => {
 
   it('normalize descarta bits desconhecidos e aceita negativo legado de 32 bits', () => {
     expect(normalize(-2147483648)).toBe(Perm.USE_EXTERNAL_EMOJIS)
-    expect(normalize(2 ** 33 + Perm.VIEW_CHANNEL)).toBe(Perm.VIEW_CHANNEL)
+    expect(normalize(2 ** 40 + Perm.VIEW_CHANNEL)).toBe(Perm.VIEW_CHANNEL)
   })
 })
 

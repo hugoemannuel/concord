@@ -11,6 +11,8 @@ export interface MessageRowActions {
   /** Mensagem em destaque (menu aberto, respondendo, editando ou alvo de um "ir para"). */
   highlightedId: string | null
   openMenu: (message: Message) => void
+  /** Arrastar a mensagem para a esquerda responde; null = não posso escrever aqui. */
+  swipeReply: ((message: Message) => void) | null
   toggleReaction: (message: Message, emoji: string) => void
   addReaction: (message: Message) => void
   jumpTo: (messageId: string) => void

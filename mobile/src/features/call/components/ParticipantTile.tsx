@@ -6,6 +6,7 @@ import { IconButton } from '../../../shared/ui/IconButton'
 import { MaestroAvatar } from '../../music/components/MaestroAvatar'
 import { T18_TAG } from '../../music/lib/music'
 import { StyledName } from '../../profile/components/name/StyledName'
+import { useDoublePress } from '../hooks/useDoublePress'
 import { callAvatarAnimate } from '../lib/callAvatarMotion'
 import { CallAvatar } from './CallAvatar'
 import type { CallUser, VoiceState } from '../lib/callTypes'
@@ -24,7 +25,7 @@ interface ParticipantTileProps {
   avatarSize?: number
   /** Câmera ligada: o vídeo ocupa o tile no lugar da foto (vem da rota, que fala com o LiveKit). */
   video?: ReactNode
-  /** Com a câmera ligada: abre ela em tela cheia. */
+  /** Com a câmera ligada: abre ela em tela cheia (no botão ou com dois toques no tile). */
   onFullscreen?: () => void
   /** Silenciei essa pessoa só para mim. */
   localMuted?: boolean
@@ -67,14 +68,15 @@ export function ParticipantTile({ user, nameInk, speaking, voice, live = false, 
   const state = stateOf(speaking, voice, localMuted)
   const off = state !== '' && state !== 'falando'
   const talking = speaking && !off
+  const onPress = useDoublePress(onOpenAudio, onFullscreen)
   return (
     <Pressable
       accessible
       accessibilityRole={onOpenAudio ? 'button' : undefined}
       accessibilityLabel={state ? `${user.display_name}, ${state}` : user.display_name}
       accessibilityHint={onOpenAudio ? `Ajustar o som de ${user.display_name}` : undefined}
-      disabled={!onOpenAudio}
-      onPress={onOpenAudio}
+      disabled={!onPress}
+      onPress={onPress}
       style={[styles.tile, height ? { height } : styles.compact]}
     >
       <SpeakingRing active={talking} />

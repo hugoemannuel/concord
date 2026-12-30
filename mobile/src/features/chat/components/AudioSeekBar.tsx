@@ -38,7 +38,11 @@ export function AudioSeekBar({ current, total, onSeek }: AudioSeekBarProps) {
       onStartShouldSetResponder={() => total !== null}
       // A lista não toma o dedo no meio do arraste.
       onResponderTerminationRequest={() => false}
-      onResponderGrant={follow}
+      // `true`: o dedo é da barra também para o Android, e arrastar nela não vira responder nem voltar (SwipeAction).
+      onResponderGrant={(e) => {
+        follow(e)
+        return true
+      }}
       onResponderMove={follow}
       onResponderTerminate={() => setDragging(null)}
       onResponderRelease={(e) => {
