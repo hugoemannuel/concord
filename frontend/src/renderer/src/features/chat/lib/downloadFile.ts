@@ -28,7 +28,11 @@ interface DownloadDeps {
 /** Baixa o arquivo do anexo pelo app (até 25 MB em memória) e salva com o nome original. */
 export async function downloadAttachment(
   attachment: Pick<Attachment, 'id' | 'filename'>,
-  deps: DownloadDeps = { fetchFile: (id) => fetchMediaFile(id), save: saveBlob }
+  deps: DownloadDeps = {
+    // no-store: sem isso, o cache do <img> (resposta sem CORS) faz o fetch falhar.
+    fetchFile: (id) => fetchMediaFile(id, { cache: 'no-store' }),
+    save: saveBlob
+  }
 ): Promise<void> {
   const res = await deps.fetchFile(attachment.id)
   if (!res.ok) throw new Error(`arquivo indisponível (${res.status})`)
