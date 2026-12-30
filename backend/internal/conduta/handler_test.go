@@ -175,7 +175,7 @@ func TestHandlerListaERetira(t *testing.T) {
 }
 
 func TestHandlerHistoricoDoPedido(t *testing.T) {
-	h := newHandlerEnv(t, permission.ManageServer)
+	h := newHandlerEnv(t, permission.Administrator)
 	h.store.history = []HistoryEntry{{ID: recID, ServerName: "Turma", ProofIDs: []string{proof}}}
 	w := h.do(httptest.NewRequest(http.MethodGet, "/api/servers/"+srv+"/join-requests/"+reqID+"/conduta", nil))
 	wantStatus(t, w, http.StatusOK, "")
@@ -185,10 +185,13 @@ func TestHandlerHistoricoDoPedido(t *testing.T) {
 	}
 	w = h.do(httptest.NewRequest(http.MethodGet, "/api/servers/"+srv+"/join-requests/"+target+"/conduta", nil))
 	wantStatus(t, w, http.StatusNotFound, "not_found")
+
+	manager := newHandlerEnv(t, permission.ManageServer)
+	wantStatus(t, manager.do(httptest.NewRequest(http.MethodGet, "/api/servers/"+srv+"/join-requests/"+reqID+"/conduta", nil)), http.StatusForbidden, "missing_permission")
 }
 
 func TestHandlerProvaSoComChecagem(t *testing.T) {
-	h := newHandlerEnv(t, permission.ManageServer)
+	h := newHandlerEnv(t, permission.Administrator)
 	if err := os.WriteFile(filepath.Join(h.dir, proof), pngBytes, 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -208,4 +211,11 @@ func TestHandlerProvaSoComChecagem(t *testing.T) {
 
 	os.Remove(filepath.Join(h.dir, proof))
 	wantStatus(t, h.do(httptest.NewRequest(http.MethodGet, path, nil)), http.StatusNotFound, "not_found")
+
+	manager := newHandlerEnv(t, permission.ManageServer)
+	if err := os.WriteFile(filepath.Join(manager.dir, proof), pngBytes, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	manager.store.owners[proof] = &ProofOwner{RecordID: recID, UserID: target, ServerID: "outro"}
+	wantStatus(t, manager.do(httptest.NewRequest(http.MethodGet, path, nil)), http.StatusNotFound, "not_found")
 }

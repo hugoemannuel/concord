@@ -76,6 +76,7 @@ describe('ServerMemberList', () => {
 
   it('agrupa como no Discord: cargo exibido, membros e offline (o dono não é grupo)', () => {
     const html = render()
+    expect(html).toContain('placeholder="Filtrar membros"')
     expect(html).not.toContain('Dono do Servidor')
     expect(html).toContain('Moderador — 1')
     expect(html).toContain('Membros — 2')

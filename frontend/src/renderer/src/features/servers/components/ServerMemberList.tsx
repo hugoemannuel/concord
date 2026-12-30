@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react'
+import { memo, useMemo, useState } from 'react'
 import { userMenuHandler } from '../../profile/store/userMenuStore'
 import { profileCardHandler } from '../../profile/store/profileCardStore'
 import { useServerStore } from '../store/serverStore'
@@ -13,6 +13,7 @@ import { useUserLook } from '../../profile/store/profileStore'
 import ResizeHandle from '../../../shared/ui/ResizeHandle'
 import WindowedRows from '../../../shared/ui/WindowedRows'
 import { useResizableWidth } from '../../../shared/hooks/useResizableWidth'
+import { filterMembers } from '../lib/memberFilter'
 import { groupMembers } from '../lib/memberGroups'
 import { memberLookMap, type RoleIconView } from '../lib/memberLook'
 import { memberRowLook } from '../lib/memberRowLook'
@@ -26,6 +27,7 @@ import Nameplate from '../../profile/components/Nameplate'
 import { useHoverActive } from '../../../shared/hooks/useHoverActive'
 import type { NameStyle } from '../../profile/lib/nameStyle'
 import type { Server } from '../api/servers'
+import MemberFilterInput from './MemberFilterInput'
 import OwnerCrown from './OwnerCrown'
 import RoleIcon from './RoleIcon'
 import UserServerTag from '../../serverprofile/components/ServerTagChip'
@@ -179,61 +181,79 @@ export function ServerMemberGroups({ server }: { server: Server }): React.JSX.El
   const currentMembers = useServerStore((s) => s.currentMembers)
   const roles = useServerStore((s) => s.roles)
   const presence = useChatStore((s) => s.presence)
+  const [query, setQuery] = useState('')
+  const [shownServerId, setShownServerId] = useState(server.id)
+
+  if (shownServerId !== server.id) {
+    setShownServerId(server.id)
+    setQuery('')
+  }
+
+  const visibleMembers = useMemo(
+    () => filterMembers(currentMembers, query),
+    [currentMembers, query]
+  )
 
   // Os bots o servidor já manda online na presença.
   const memberGroups = useMemo(
     () =>
       groupMembers({
-        members: currentMembers,
+        members: visibleMembers,
         roles,
         isOnline: (userId) => Boolean(presence[userId])
       }),
-    [currentMembers, roles, presence]
+    [visibleMembers, roles, presence]
   )
 
-  const looks = memberLookMap(currentMembers, roles)
+  const looks = useMemo(() => memberLookMap(visibleMembers, roles), [visibleMembers, roles])
+  const emptyFilter = query.trim().length > 0 && memberGroups.length === 0
 
   return (
     <>
-      {memberGroups.map((group) => {
-        const offline = group.key === 'offline'
-        return (
-          <div key={group.key}>
-            <p className="mb-1 text-ds-sm font-medium text-muted">
-              {group.title} — {group.members.length}
-            </p>
-            <div className={`flex flex-col gap-1 ${offline ? 'opacity-70' : ''}`}>
-              <WindowedRows
-                rows={group.members}
-                rowHeight={MEMBER_ROW_HEIGHT}
-                renderRow={(m) => {
-                  const look = memberRowLook(m, { me, offline })
-                  return (
-                    <MemberRow
-                      key={m.user_id}
-                      userId={m.user_id}
-                      displayName={look.displayName}
-                      nickname={m.nickname}
-                      nameStyle={m.name_style}
-                      avatarUrl={m.avatar_url}
-                      nameplateUrl={m.nameplate_url}
-                      decorationUrl={m.avatar_decoration_url}
-                      handle={look.handle}
-                      colorClass={look.colorClass}
-                      nameClass={look.nameClass}
-                      paint={looks.get(m.user_id)?.paint}
-                      iconRole={looks.get(m.user_id)?.iconRole}
-                      online={!offline}
-                      isBot={!!m.is_bot}
-                      isOwner={m.user_id === server.owner_id}
-                    />
-                  )
-                }}
-              />
+      <MemberFilterInput value={query} onChange={setQuery} />
+      {emptyFilter ? (
+        <p className="py-4 text-center text-ds-sm text-faint">Nenhum membro encontrado.</p>
+      ) : (
+        memberGroups.map((group) => {
+          const offline = group.key === 'offline'
+          return (
+            <div key={group.key}>
+              <p className="mb-1 text-ds-sm font-medium text-muted">
+                {group.title} — {group.members.length}
+              </p>
+              <div className={`flex flex-col gap-1 ${offline ? 'opacity-70' : ''}`}>
+                <WindowedRows
+                  rows={group.members}
+                  rowHeight={MEMBER_ROW_HEIGHT}
+                  renderRow={(m) => {
+                    const look = memberRowLook(m, { me, offline })
+                    return (
+                      <MemberRow
+                        key={m.user_id}
+                        userId={m.user_id}
+                        displayName={look.displayName}
+                        nickname={m.nickname}
+                        nameStyle={m.name_style}
+                        avatarUrl={m.avatar_url}
+                        nameplateUrl={m.nameplate_url}
+                        decorationUrl={m.avatar_decoration_url}
+                        handle={look.handle}
+                        colorClass={look.colorClass}
+                        nameClass={look.nameClass}
+                        paint={looks.get(m.user_id)?.paint}
+                        iconRole={looks.get(m.user_id)?.iconRole}
+                        online={!offline}
+                        isBot={!!m.is_bot}
+                        isOwner={m.user_id === server.owner_id}
+                      />
+                    )
+                  }}
+                />
+              </div>
             </div>
-          </div>
-        )
-      })}
+          )
+        })
+      )}
     </>
   )
 }

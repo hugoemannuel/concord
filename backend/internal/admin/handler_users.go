@@ -43,6 +43,10 @@ func (h *Handler) GrantFounder(c *gin.Context)  { h.runAction(c, (*Actions).Gran
 func (h *Handler) RevokeFounder(c *gin.Context) { h.runAction(c, (*Actions).RevokeFounder) }
 func (h *Handler) ResetPassword(c *gin.Context) { h.runAction(c, (*Actions).ResetPassword) }
 
+// GrantModerator e RevokeModerator: PUT e DELETE /admin/usuarios/:id/moderador.
+func (h *Handler) GrantModerator(c *gin.Context)  { h.runAction(c, (*Actions).GrantModerator) }
+func (h *Handler) RevokeModerator(c *gin.Context) { h.runAction(c, (*Actions).RevokeModerator) }
+
 // ClearTypingPhrase: POST /admin/usuarios/:id/limpar-digitando.
 func (h *Handler) ClearTypingPhrase(c *gin.Context) { h.runAction(c, (*Actions).ClearTypingPhrase) }
 

@@ -4,7 +4,7 @@ Gerencie a entrada de novas pessoas, configure boas-vindas e pedidos de entrada,
 
 ## Membros e apelidos
 
-A seção **Membros** (disponível para quem tem **Gerenciar cargos**, **Expulsar membros**, **Banir membros** ou **Gerenciar apelidos**) concentra a lista completa de pessoas no servidor.
+A seção **Membros** (disponível para quem tem **Gerenciar cargos**, **Expulsar membros**, **Banir membros** ou **Gerenciar apelidos**) concentra a lista completa de pessoas no servidor. Na própria coluna lateral de membros do servidor (ou na gaveta de membros no celular), você também pode usar o campo **Filtrar membros** para encontrar alguém rapidamente por nome, apelido ou `@usuario`.
 
 Por lá, conforme suas permissões e sua posição na hierarquia, você pode:
 
@@ -29,7 +29,7 @@ Em **Boas-vindas** (exige **Gerenciar servidor**), você monta a tela de apresen
 
 ### Pedidos de entrada
 
-Quando o servidor aparece no rank global e recebe solicitações de pessoas interessadas em participar, elas chegam na seção **Pedidos de entrada** (exige **Gerenciar servidor**). Ali você pode revisar e aprovar ou recusar cada pedido. Se a pessoa tiver registros de má conduta em outros servidores, eles aparecem junto do pedido.
+Quando o servidor aparece no rank global e recebe solicitações de pessoas interessadas em participar, elas chegam na seção **Pedidos de entrada** (exige **Administrador** ou ser dono do servidor). Ali você pode revisar e aprovar ou recusar cada pedido. Se a pessoa tiver registros de má conduta em outros servidores, eles aparecem junto do pedido. O indicador vermelho de notificação no ícone do servidor e o aviso no topo da lista de canais também aparecem apenas para administradores e para o dono.
 
 ### Visitantes em chamadas de voz
 
@@ -99,6 +99,15 @@ Quando a equipe da Salinha suspende um servidor, o acesso a canais, mensagens, c
 - Ao abrir o servidor, todos os membros veem o motivo informado pela equipe.
 - Membros comuns podem usar o botão **Sair do servidor** para removê-lo da barra lateral.
 - Se a equipe reativar o servidor depois, canais, mensagens e cargos voltam ao normal.
+
+### Conta suspensa ou banida na Salinha inteira
+
+A equipe da Salinha e os **moderadores globais**, pessoas escolhidas por ela, podem suspender ou banir uma conta em toda a Salinha, não só em um servidor:
+
+- **Suspensão**: a pessoa sai de todos os aparelhos e não consegue entrar até o prazo acabar. Depois, a conta volta sozinha.
+- **Banimento**: não tem data para acabar. Os servidores que a pessoa criou podem continuar no ar.
+
+Quem foi suspenso ou banido vê o motivo ao tentar entrar.
 
 ### Registro de auditoria
 

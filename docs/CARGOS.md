@@ -34,7 +34,7 @@ O cálculo é o mesmo no backend (`backend/internal/permission`) e no app (`fron
 | Geral | Ver canais | Vê o canal (sem isso ele é invisível). |
 | | Gerenciar canais | Criar, editar, reordenar e apagar canais (inclui o modo lento). Isenta do modo lento. |
 | | Gerenciar cargos | Criar/editar cargos abaixo do seu, dar e tirar cargos, editar permissões de canal. |
-| | Gerenciar servidor | Nome, ícone, canal principal, customização (perfil, banner, traços, jogos, perfil privado, tag, faixa e tema de fundo), pedidos de entrada, links/reset de convite, boas-vindas, bots, plugins, webhooks e estatísticas. Ver [ADR 0050](adr/0050-customizacao-do-servidor.md). |
+| | Gerenciar servidor | Nome, ícone, canal principal, customização (perfil, banner, traços, jogos, perfil privado, tag, faixa e tema de fundo), links/reset de convite, boas-vindas, bots, plugins, webhooks e estatísticas. Ver [ADR 0050](adr/0050-customizacao-do-servidor.md). |
 | | Ver registro de auditoria | Ver em Configurações do servidor → Registro de auditoria quem fez cada ação de moderação e administração (últimos 90 dias). **Fora do @everyone**: só o dono, o Administrador e os cargos que ganharem. Ver [ADR 0036](adr/0036-registro-de-auditoria.md). |
 | | Criar convite | Convidar amigos, ver o código do servidor e listar convites pendentes. |
 | | Gerenciar expressões | Editar e apagar emojis, figurinhas e sons da mesa de áudio de outras pessoas (quem saiu do servidor não edita nem apaga mais o que enviou). |
@@ -43,7 +43,7 @@ O cálculo é o mesmo no backend (`backend/internal/permission`) e no app (`fron
 | | Adicionar emojis | Enviar emojis personalizados novos para o servidor (até 50). Vale no servidor todo. |
 | Membros | Expulsar / Banir | Tirar o membro (o ban impede de voltar até desbanir). |
 | | Iniciar castigo | Abrir votação de castigo contra membros com cargo abaixo do seu na call. **Fora do @everyone**: só o dono, o Administrador e os cargos que ganharem. Vale no servidor todo. |
-| | Administrador | Tudo, ignorando os canais. |
+| | Administrador | Tudo, ignorando os canais. Também libera **Pedidos de entrada** (notificação, aprovação e recusa) e **Denúncias** (junto com o dono). |
 | Texto | Enviar mensagens, Enviar arquivos, Adicionar reações, Ver histórico | Uso normal do chat. |
 | | Encaminhar (sem permissão própria) | Encaminha quem lê a mensagem (*Ver canais* na origem, ou participa da DM) para onde pode escrever: *Enviar mensagens* no canal de destino, mais *Enviar arquivos* se ela tem anexo; numa DM, a regra de escrever nela. A encaminhada não pinga ninguém e não pode ser editada. Ver [ADR 0062](adr/0062-encaminhar-mensagens.md). |
 | | Usar emojis e figurinhas de outros servidores | Usar em mensagens e reações deste servidor os emojis e figurinhas de outros servidores de que a pessoa participa. Vem ligada no @everyone e vale por canal. Em DM e grupo não há servidor de destino: basta ser membro do servidor de origem. Sem ela, os itens de fora aparecem desabilitados no seletor; quem mandar assim mesmo vê o emoji virar `:nome:` no texto e a figurinha e a reação serem recusadas. Somar-se a uma reação que já está na mensagem não pede a permissão. As figurinhas dos pacotes do app (Natal) não são de servidor nenhum e não pedem esta permissão ([ADR 0124](adr/0124-pacote-de-figurinhas-de-natal.md)). Ver [ADR 0054](adr/0054-emojis-de-outros-servidores.md). |

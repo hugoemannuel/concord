@@ -25,6 +25,8 @@ function handle(event: { type: string; payload: unknown }): void {
     void usePendingCountsStore.getState().load()
     const { pending, load } = useJoinRequestsStore.getState()
     if (p.server_id in pending) void load(p.server_id).catch(() => {})
+  } else if (event.type === 'server:permissions:invalidate') {
+    void usePendingCountsStore.getState().load()
   } else if (event.type === 'join_request:resolved' && p.approved) {
     void onApproved(p.server_id)
   }

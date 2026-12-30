@@ -8,7 +8,7 @@ import (
 
 func newTestActions(target Target, owners *fakeOwners, rec *fakeRecorder) *Actions {
 	return NewActions(&fakeAccounts{target: target}, ActionOwners{
-		Emails: owners, Sessions: owners, Suspensions: owners, Founders: owners, Passwords: owners, TypingPhrases: owners, Castigos: owners,
+		Emails: owners, Sessions: owners, Suspensions: owners, Founders: owners, Moderators: owners, Passwords: owners, TypingPhrases: owners, Castigos: owners,
 	}, rec, NewTeam([]string{"eu", "colega"}))
 }
 
@@ -26,6 +26,8 @@ func TestAcoesChamamODonoEGravamAuditoria(t *testing.T) {
 		{"reativar", func(a *Actions) (ActionResult, error) { return a.Reactivate(ctx, "eu", "ana") }, "reativar", ActionReactivate},
 		{"dar fundador", func(a *Actions) (ActionResult, error) { return a.GrantFounder(ctx, "eu", "ana") }, "dar", ActionFounderGrant},
 		{"tirar fundador", func(a *Actions) (ActionResult, error) { return a.RevokeFounder(ctx, "eu", "ana") }, "tirar", ActionFounderRevoke},
+		{"dar moderador", func(a *Actions) (ActionResult, error) { return a.GrantModerator(ctx, "eu", "ana") }, "dar moderador", ActionModeratorGrant},
+		{"tirar moderador", func(a *Actions) (ActionResult, error) { return a.RevokeModerator(ctx, "eu", "ana") }, "tirar moderador", ActionModeratorRevoke},
 		{"resetar senha", func(a *Actions) (ActionResult, error) { return a.ResetPassword(ctx, "eu", "ana") }, "senha", ActionResetPassword},
 		{"limpar a frase do digitando", func(a *Actions) (ActionResult, error) { return a.ClearTypingPhrase(ctx, "eu", "ana") }, "digitando", ActionClearTyping},
 		{"remover castigo", func(a *Actions) (ActionResult, error) { return a.RemoveCastigo(ctx, "eu", "ana") }, "castigo", ActionRemoveCastigo},

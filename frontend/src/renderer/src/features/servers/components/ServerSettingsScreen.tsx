@@ -101,7 +101,7 @@ function ServerSettingsContent(): React.JSX.Element | null {
   const canConfigureEvents = Boolean(useEventAccess(server?.id)?.configure)
   const sections = visibleServerSections(access.perms, access.isOwner, canConfigureEvents)
   const current = resolveServerSection(access.perms, wanted, access.isOwner, canConfigureEvents)
-  const pendingRequests = usePendingCount(server?.id, has(access.perms, Perm.MANAGE_SERVER))
+  const pendingRequests = usePendingCount(server?.id, has(access.perms, Perm.ADMINISTRATOR))
   const openReports = useServerReportsCount(server?.id, has(access.perms, Perm.ADMINISTRATOR))
 
   useEffect(() => {

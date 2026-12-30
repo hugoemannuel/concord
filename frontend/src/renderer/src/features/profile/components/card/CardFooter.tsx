@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { CHOSEN_STATUSES, STATUS_META, type PresenceStatus } from '../../../friends/lib/presenceStatus'
 import BotCardExtras from '../../../bots/components/card/BotCardExtras'
 import { isBotUser } from '../../../music/lib/bots'
+import ModerateProfileButton from '../../../moderacao/components/ModerateProfileButton'
 import ReportProfileButton from '../../../reports/components/ReportProfileButton'
 import { useRetrospectivaStore } from '../../../retrospectiva/store/retrospectivaStore'
 import { useThemeStore } from '../../../settings/store/themeStore'
@@ -188,6 +189,7 @@ export default function CardFooter(props: FooterProps): React.JSX.Element {
         <CopyProfileButton target={{ userId, name: view.actionName, serverId }} onOpen={close} />
       )}
       <NicknameRow {...props} />
+      <ModerateProfileButton userId={userId} name={view.actionName} isBot={view.isBot} onOpen={close} />
       <ReportProfileButton
         userId={userId}
         displayName={view.card.display_name}

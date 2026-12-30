@@ -54,4 +54,9 @@ describe('useJoinRequestsSync (app)', () => {
     mockListener?.({ type: 'join_request:resolved', payload: { server_id: 's9', approved: false } })
     expect(mockLoadServers).not.toHaveBeenCalled()
   })
+
+  it('permissões mudaram: recarrega as contagens dos selos', () => {
+    mockListener?.({ type: 'server:permissions:invalidate', payload: { server_id: 's1' } })
+    expect(mockCounts).toHaveBeenCalledTimes(2)
+  })
 })

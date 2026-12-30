@@ -35,6 +35,8 @@ export interface UserRow extends Person {
   suspended: boolean
   is_bot: boolean
   team: boolean
+  /** Moderador global (ausente em servidor antigo). */
+  moderator?: boolean
 }
 
 export interface UserPage {
@@ -82,6 +84,8 @@ export interface UserDetail extends Person {
   community_bot?: boolean
   team: boolean
   founder: boolean
+  /** Moderador global (ausente em servidor antigo). */
+  moderator?: boolean
   online: boolean
   servers: UserServer[] | null
   servers_total: number

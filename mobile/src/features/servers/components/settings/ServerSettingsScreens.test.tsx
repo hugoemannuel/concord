@@ -52,8 +52,12 @@ describe('configurações do servidor', () => {
     expect(await screen.findByText('Ninguém está banido deste servidor.')).toBeOnTheScreen()
   })
 
-  it('Pedidos de entrada: com Gerenciar servidor, mostra quantos esperam', async () => {
+  it('Pedidos de entrada: apenas administrador vê o selo e a seção', async () => {
     setup('ana', Perm.MANAGE_SERVER)
+    await render(<ServerSettingsHome serverId="s1" onBack={jest.fn()} onOpenSection={jest.fn()} />)
+    expect(screen.queryByRole('button', { name: /Pedidos de entrada/ })).toBeNull()
+
+    setup('ana', Perm.ADMINISTRATOR)
     await render(<ServerSettingsHome serverId="s1" onBack={jest.fn()} onOpenSection={jest.fn()} />)
     expect(await screen.findByRole('button', { name: 'Pedidos de entrada, 2 pendentes' })).toBeOnTheScreen()
   })

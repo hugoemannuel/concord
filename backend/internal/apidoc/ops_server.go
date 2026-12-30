@@ -19,7 +19,10 @@ type serverDetails = struct {
 	Roles   []role.Role           `json:"roles"`
 }
 
-const needsManageServer = "Pede Gerenciar servidor."
+const (
+	needsManageServer = "Pede Gerenciar servidor."
+	needsAdmin        = "Pede Administrador."
+)
 
 var (
 	serverName   = text("name", "").max(100).must()
@@ -107,7 +110,7 @@ var serverOps = map[string]op{
 	"PUT /api/servers/:id/invite-name":             {body: []field{inviteName}, answer: invitelink.Name{}, note: needsManageServer + " Até 5 trocas a cada 24 horas. O nome antigo fica livre na hora."},
 	"DELETE /api/servers/:id/invite-name":          {answer: invitelink.Name{}, note: needsManageServer},
 
-	"GET /api/servers/:id/join-requests":                     {answer: []joinrequest.Pending{}, note: needsManageServer + " Só os que ainda esperam resposta."},
-	"POST /api/servers/:id/join-requests/:requestId/approve": {note: needsManageServer},
-	"POST /api/servers/:id/join-requests/:requestId/decline": {note: needsManageServer},
+	"GET /api/servers/:id/join-requests":                     {answer: []joinrequest.Pending{}, note: needsAdmin + " Só os que ainda esperam resposta."},
+	"POST /api/servers/:id/join-requests/:requestId/approve": {note: needsAdmin},
+	"POST /api/servers/:id/join-requests/:requestId/decline": {note: needsAdmin},
 }

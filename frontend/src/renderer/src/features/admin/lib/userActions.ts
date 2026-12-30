@@ -12,6 +12,8 @@ export type UserActionKind =
   | 'reativar'
   | 'dar-fundador'
   | 'tirar-fundador'
+  | 'dar-moderador'
+  | 'tirar-moderador'
   | 'remover-castigo'
 
 /** Limite do motivo da suspensão (fica só na auditoria). */
@@ -91,6 +93,23 @@ export const ACTION_COPY: Record<UserActionKind, ActionCopy> = {
     done: 'Fundador tirado.',
     danger: true
   },
+  'dar-moderador': {
+    label: 'Tornar moderador global',
+    title: 'Tornar moderador global?',
+    effect:
+      'A pessoa passa a suspender, banir e reativar contas em toda a Salinha, direto pelo perfil. Ela não age sobre o time, outros moderadores nem punições do time, e tudo fica na auditoria.',
+    confirm: 'Tornar moderador',
+    done: 'Agora é moderador global.',
+    danger: false
+  },
+  'tirar-moderador': {
+    label: 'Tirar moderador global',
+    title: 'Tirar o moderador global?',
+    effect: 'A pessoa deixa de suspender e banir contas. As punições que ela já aplicou continuam valendo.',
+    confirm: 'Tirar moderador',
+    done: 'Moderador global tirado.',
+    danger: true
+  },
   'remover-castigo': {
     label: 'Remover castigo',
     title: 'Remover castigo?',
@@ -105,6 +124,12 @@ export const ACTION_COPY: Record<UserActionKind, ActionCopy> = {
 function botActions(d: UserDetail): UserActionKind[] {
   if (!d.community_bot) return []
   return [d.suspended_at ? 'reativar' : 'suspender']
+}
+
+/** O time já pode tudo o que o moderador global pode: para ele, só tirar. */
+function moderatorActions(d: UserDetail): UserActionKind[] {
+  if (d.moderator) return ['tirar-moderador']
+  return d.team ? [] : ['dar-moderador']
 }
 
 /** As ações que aparecem no detalhe, na ordem dos botões (myId nulo = ainda não sei quem sou). */
@@ -122,7 +147,7 @@ export function visibleActions(d: UserDetail, myId: string | null): UserActionKi
   else if (!self) actions.push('suspender')
   if (!d.founder) actions.push('dar-fundador')
   else if (!self) actions.push('tirar-fundador')
-  if (!self) actions.push('remover-castigo')
+  if (!self) actions.push(...moderatorActions(d), 'remover-castigo')
   return actions
 }
 
@@ -141,6 +166,8 @@ const ROUTES: Record<UserActionKind, { method: ActionRequest['method']; suffix: 
   reativar: { method: 'POST', suffix: 'reativar' },
   'dar-fundador': { method: 'PUT', suffix: 'fundador' },
   'tirar-fundador': { method: 'DELETE', suffix: 'fundador' },
+  'dar-moderador': { method: 'PUT', suffix: 'moderador' },
+  'tirar-moderador': { method: 'DELETE', suffix: 'moderador' },
   'remover-castigo': { method: 'POST', suffix: 'remover-castigo' }
 }
 
@@ -176,7 +203,9 @@ export function noActionsReason(d: UserDetail, myId: string | null): string | nu
 const ROW_CHANGES: Partial<Record<UserActionKind, Partial<UserRow>>> = {
   'confirmar-email': { verified: true },
   suspender: { suspended: true },
-  reativar: { suspended: false }
+  reativar: { suspended: false },
+  'dar-moderador': { moderator: true },
+  'tirar-moderador': { moderator: false }
 }
 
 /** A linha da busca depois da ação (os marcadores não ficam velhos sem buscar de novo). */
