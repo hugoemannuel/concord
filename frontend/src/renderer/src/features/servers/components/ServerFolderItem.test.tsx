@@ -59,4 +59,56 @@ describe('ServerFolderItem', () => {
     expect(html).toContain('ring-2 ring-brand bg-brand/20')
     expect(html).not.toContain('scale-110')
   })
+
+  it('mostra indicador padronizado recolhida e oculta expandida', () => {
+    const collapsedActive = renderToStaticMarkup(
+      <ServerFolderItem
+        name="Jogos"
+        servers={SERVERS}
+        collapsed={true}
+        anyActive={true}
+        view={quiet}
+        onToggle={noop}
+        onContextMenu={noop}
+      >
+        <div />
+      </ServerFolderItem>
+    )
+    expect(collapsedActive).toContain('data-rail-indicator')
+    expect(collapsedActive).toContain('h-10')
+
+    const collapsedIdle = renderToStaticMarkup(
+      <ServerFolderItem
+        name="Jogos"
+        servers={SERVERS}
+        collapsed={true}
+        anyActive={false}
+        view={quiet}
+        onToggle={noop}
+        onContextMenu={noop}
+      >
+        <div />
+      </ServerFolderItem>
+    )
+    expect(collapsedIdle).toContain('group/rail-item')
+    expect(collapsedIdle).toContain('group-hover/rail-item:h-5')
+
+    const expanded = renderToStaticMarkup(
+      <ServerFolderItem
+        name="Jogos"
+        servers={SERVERS}
+        collapsed={false}
+        anyActive={true}
+        view={quiet}
+        onToggle={noop}
+        onContextMenu={noop}
+      >
+        <div />
+      </ServerFolderItem>
+    )
+    const indicatorMatch = expanded.match(/data-rail-indicator[^>]*class="([^"]*)"/)
+    expect(indicatorMatch?.[1]).toContain('h-0')
+    expect(indicatorMatch?.[1]).not.toContain('h-10')
+    expect(indicatorMatch?.[1]).not.toContain('group-hover/rail-item:h-5')
+  })
 })

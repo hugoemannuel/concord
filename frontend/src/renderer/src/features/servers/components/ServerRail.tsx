@@ -8,7 +8,7 @@ import { isHomePath } from '../lib/railHome'
 import { HUB_PATH, isHubPath } from '../../improvements/lib/hub'
 import TeamRailButton from '../../team/components/TeamRailButton'
 import { TEAM_PATH, isTeamPath } from '../../team/lib/teamArea'
-import { RailHomeButton, RailNavButton } from './ServerRailButtons'
+import { RailHomeButton, RailIndicator, RailNavButton } from './ServerRailButtons'
 import ServerRailList from './ServerRailList'
 import RailCall from './RailCall'
 import RailDms from './RailDms'
@@ -71,7 +71,8 @@ function ServerRail(): React.JSX.Element {
         <GuestVisitsRail />
 
         {/* Add Server Button */}
-        <div className="group/btn relative flex items-center justify-center">
+        <div className="group/rail-item relative flex items-center justify-center">
+          <RailIndicator />
           <button
             onClick={() => setCreateModalOpen(true)}
             title="Adicionar um servidor"

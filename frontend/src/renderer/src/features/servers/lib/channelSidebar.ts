@@ -1,6 +1,6 @@
 // Regras da barra de canais do servidor (sem React).
 import type { CallStateResponse } from '../../call/api/calls'
-import type { Channel } from '../api/channels'
+import type { Channel, ChannelType } from '../api/channels'
 import { primaryChannelId } from './primaryChannel'
 
 export interface SidebarSections {
@@ -52,9 +52,10 @@ export function shouldDismissMenu(target: Element | null, menu: Element | null):
   return !target.closest('[data-channel-menu-button]')
 }
 
-/** Nome do canal como o servidor guarda: minúsculo e com hífen no lugar de espaço. */
-export function channelSlug(name: string): string {
-  return name.trim().toLowerCase().replace(/\s+/g, '-')
+/** Nome do canal como o servidor guarda: canais de voz mantêm maiúsculas; os demais ficam em minúsculas. Espaços viram hífen. */
+export function channelSlug(name: string, type?: ChannelType): string {
+  const slug = name.trim().replace(/\s+/g, '-')
+  return type === 'voice' ? slug : slug.toLowerCase()
 }
 
 /** Nome do canal no meio de um texto: "#geral" no de texto; voz e fórum, sem o #. */
