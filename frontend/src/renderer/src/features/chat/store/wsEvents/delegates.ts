@@ -15,6 +15,7 @@ import { useActivityStore } from '../../../activity/store/activityStore'
 import { useCallStore } from '../../../call/store/callStore'
 import { useTypingStore } from '../typingStore'
 import { useLevelStore } from '../../../levels/store/levelStore'
+import { CHAT_XP_WS, useChatXpToastStore } from '../../../levels/store/chatXpToastStore'
 import { useBoostStore } from '../../../levels/store/boostStore'
 import { useBadgeStore } from '../../../levels/store/badgeStore'
 import { XP_EVENT_WS, useXpEventStore } from '../../../xpEvents/store/xpEventStore'
@@ -61,6 +62,7 @@ export const DELEGATES: Array<[Match, Delegate]> = [
   [prefix('call:activity'), (e) => useActivityStore.getState().handleWsEvent(e)],
   [prefix('call:'), (e) => useCallStore.getState().handleWsEvent(e)],
   [is('typing', 'typing:stop'), (e) => useTypingStore.getState().handleWsEvent(e)],
+  [is(CHAT_XP_WS), (e) => useChatXpToastStore.getState().handleWsEvent(e)],
   [prefix('level:'), (e) => useLevelStore.getState().handleWsEvent(e)],
   [is('voice:boost'), (e) => useBoostStore.getState().handleWsEvent(e)],
   [is(XP_EVENT_WS), (e) => useXpEventStore.getState().handleWsEvent(e)],

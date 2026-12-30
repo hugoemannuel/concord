@@ -39,7 +39,9 @@ describe('visibleActions', () => {
       'encerrar-sessoes',
       'resetar-senha',
       'suspender',
-      'dar-fundador'
+      'dar-fundador',
+      'dar-moderador',
+      'remover-castigo'
     ])
   })
   it('resetar a senha não aparece em conta do time (a senha provisória abriria o painel) nem na sua', () => {
@@ -55,7 +57,22 @@ describe('visibleActions', () => {
         detail({ email_verified_at: null, suspended_at: '2026-12-01T00:00:00Z', founder: true }),
         'eu'
       )
-    ).toEqual(['confirmar-email', 'encerrar-sessoes', 'resetar-senha', 'reativar', 'tirar-fundador'])
+    ).toEqual([
+      'confirmar-email',
+      'encerrar-sessoes',
+      'resetar-senha',
+      'reativar',
+      'tirar-fundador',
+      'dar-moderador',
+      'remover-castigo'
+    ])
+  })
+  it('moderador global: tira de quem é e dá a quem não é; o time não precisa', () => {
+    expect(visibleActions(detail({ moderator: true }), 'eu')).toContain('tirar-moderador')
+    expect(visibleActions(detail({ moderator: true }), 'eu')).not.toContain('dar-moderador')
+    expect(visibleActions(detail({ team: true }), 'eu')).not.toContain('dar-moderador')
+    expect(actionRequest('dar-moderador', 'u1')).toEqual({ method: 'PUT', path: '/usuarios/u1/moderador' })
+    expect(actionRequest('tirar-moderador', 'u1')).toEqual({ method: 'DELETE', path: '/usuarios/u1/moderador' })
   })
   it('bot e conta apagada não têm ação nenhuma', () => {
     expect(visibleActions(detail({ is_bot: true }), 'eu')).toEqual([])

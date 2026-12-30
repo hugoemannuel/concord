@@ -127,11 +127,13 @@ const voiceMod = permission.MuteMembers | permission.DeafenMembers | permission.
 func newWorld(t *testing.T) *world {
 	t.Helper()
 	snap := permission.NewSnapshot("srv-1", "dono", permission.DefaultEveryone).
-		WithRole("mod", 2, voiceMod).
-		WithRole("chefe", 3, permission.MuteMembers).
+		WithRole("mod", 2, voiceMod|permission.StartCastigo).
+		WithRole("sem_castigo", 2, voiceMod).
+		WithRole("chefe", 3, permission.MuteMembers|permission.StartCastigo).
 		WithMember("dono").
 		WithMember("mod", "mod").
 		WithMember("mod2", "mod").
+		WithMember("sem_castigo", "sem_castigo").
 		WithMember("chefe", "chefe").
 		WithMember("ana").WithMember("bia").WithMember("caio").WithMember("duda")
 	w := &world{store: newMemStore(), calls: &fakeCalls{in: map[string]string{}}, pub: &fakePub{}, audit: &fakeAudit{}}

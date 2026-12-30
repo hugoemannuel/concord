@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { IconButton } from '../../../shared/ui/IconButton'
 import { CommandMenu } from '../../botMessages/components/CommandMenu'
+import { ChatXpPulse } from '../../levels/components/ChatXpPulse'
 import type { CreatePollInput } from '../api/messages'
 import { useComposer } from '../hooks/useComposer'
 import type { MentionDirectory } from '../lib/mentionDirectory'
@@ -70,6 +71,7 @@ function ComposerForm(props: ComposerProps) {
   const { field, input, attachments } = c
   return (
     <View style={styles.container}>
+      <ChatXpPulse room={props.room} />
       <Notices texts={[c.notice, ...attachments.errors]} />
       <CommandMenu items={c.commands.items} onPick={c.commands.pick} />
       <MentionSuggestions items={field.suggestions} onPick={(item) => input.moveCaret(field.pick(item))} />

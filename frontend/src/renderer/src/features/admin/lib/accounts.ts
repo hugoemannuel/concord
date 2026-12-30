@@ -13,6 +13,7 @@ export function userMarkers(u: UserRow): string[] {
   const markers: [boolean, string][] = [
     [u.is_bot, 'Bot'],
     [u.team, 'Time'],
+    [Boolean(u.moderator), 'Moderador'],
     [u.suspended, 'Suspensa'],
     [!u.verified, 'E-mail por confirmar']
   ]

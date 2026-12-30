@@ -100,6 +100,15 @@ Quando a equipe da Salinha suspende um servidor, o acesso a canais, mensagens, c
 - Membros comuns podem usar o botão **Sair do servidor** para removê-lo da barra lateral.
 - Se a equipe reativar o servidor depois, canais, mensagens e cargos voltam ao normal.
 
+### Conta suspensa ou banida na Salinha inteira
+
+A equipe da Salinha e os **moderadores globais**, pessoas escolhidas por ela, podem suspender ou banir uma conta em toda a Salinha, não só em um servidor:
+
+- **Suspensão**: a pessoa sai de todos os aparelhos e não consegue entrar até o prazo acabar. Depois, a conta volta sozinha.
+- **Banimento**: não tem data para acabar. Os servidores que a pessoa criou podem continuar no ar.
+
+Quem foi suspenso ou banido vê o motivo ao tentar entrar.
+
 ### Registro de auditoria
 
 A seção **Registro de auditoria** (exige **Ver registro de auditoria**, que vem desligada no `@everyone`) mantém o histórico dos **últimos 90 dias** de ações administrativas e de moderação — como alterações de cargos e canais, expulsões, banimentos, castigos e mudanças no servidor — permitindo filtrar por autor e tipo de ação.

@@ -35,6 +35,7 @@ export function useCastigoMenu(target: CastigoMenuTarget): CastigoMenuState {
   const access = useServerAccess()
 
   const canAct = access.canActOnMember(target.userId)
+  const canStartVote = canAct && access.can(Perm.START_CASTIGO)
   const powers: DirectPowers = {
     canMute: canAct && access.can(Perm.MUTE_MEMBERS),
     canDeafen: canAct && access.can(Perm.DEAFEN_MEMBERS),
@@ -44,6 +45,7 @@ export function useCastigoMenu(target: CastigoMenuTarget): CastigoMenuState {
   const menu = castigoMenu({
     eligible: Boolean(server && isMember && canAct),
     sharedCallId,
+    canStartVote,
     powers,
     castigo,
     now: Date.now()
@@ -58,6 +60,7 @@ export function useCastigoMenu(target: CastigoMenuTarget): CastigoMenuState {
         userId: target.userId,
         name: target.name,
         callId: sharedCallId,
+        canStartVote,
         ...powers
       })
     },

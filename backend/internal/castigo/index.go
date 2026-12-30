@@ -75,6 +75,22 @@ func (x *index) ofServer(serverID string, now time.Time) []Castigo {
 	return out
 }
 
+// serverIDsOf: os servidores em que userID tem castigo agora.
+func (x *index) serverIDsOf(userID string) []string {
+	x.mu.RLock()
+	defer x.mu.RUnlock()
+	if x.punished[userID] <= 0 {
+		return nil
+	}
+	var out []string
+	for serverID, users := range x.byServer {
+		if _, ok := users[userID]; ok {
+			out = append(out, serverID)
+		}
+	}
+	return out
+}
+
 // all: cópia de todos (a varredura dos vencidos).
 func (x *index) all() []Castigo {
 	x.mu.RLock()

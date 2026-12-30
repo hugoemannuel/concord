@@ -43,8 +43,15 @@ func (h *Handler) GrantFounder(c *gin.Context)  { h.runAction(c, (*Actions).Gran
 func (h *Handler) RevokeFounder(c *gin.Context) { h.runAction(c, (*Actions).RevokeFounder) }
 func (h *Handler) ResetPassword(c *gin.Context) { h.runAction(c, (*Actions).ResetPassword) }
 
+// GrantModerator e RevokeModerator: PUT e DELETE /admin/usuarios/:id/moderador.
+func (h *Handler) GrantModerator(c *gin.Context)  { h.runAction(c, (*Actions).GrantModerator) }
+func (h *Handler) RevokeModerator(c *gin.Context) { h.runAction(c, (*Actions).RevokeModerator) }
+
 // ClearTypingPhrase: POST /admin/usuarios/:id/limpar-digitando.
 func (h *Handler) ClearTypingPhrase(c *gin.Context) { h.runAction(c, (*Actions).ClearTypingPhrase) }
+
+// RemoveCastigo: POST /admin/usuarios/:id/remover-castigo.
+func (h *Handler) RemoveCastigo(c *gin.Context) { h.runAction(c, (*Actions).RemoveCastigo) }
 
 // Suspend: POST /admin/usuarios/:id/suspender {motivo?}. Corpo vazio vale.
 func (h *Handler) Suspend(c *gin.Context) {

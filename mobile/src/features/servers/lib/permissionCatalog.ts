@@ -110,6 +110,11 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
         name: 'MANAGE_NICKNAMES',
         label: 'Gerenciar apelidos',
         description: 'Mudar o apelido de quem tem cargo igual ou abaixo do seu.'
+      },
+      {
+        name: 'START_CASTIGO',
+        label: 'Iniciar castigo',
+        description: 'Abrir votação de castigo contra membros com cargo abaixo do seu na chamada de voz.'
       }
     ]
   },
