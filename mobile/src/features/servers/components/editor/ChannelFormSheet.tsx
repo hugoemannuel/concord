@@ -100,9 +100,10 @@ export function ChannelFormSheet({ serverId, editing, categoryId, type = 'text',
   const [temporary, setTemporary] = useState(() => temporaryDefaults(editing))
   const [rules, setRules] = useState(() => rulesDefaults(editing))
   const [saving, setSaving] = useState(false)
+  const channelType = editing?.type ?? create.type
 
   const submit = async (): Promise<void> => {
-    const slug = channelSlug(name)
+    const slug = channelSlug(name, channelType)
     if (!canSubmitChannel(slug, saving, serverId)) return
     setSaving(true)
     try {
@@ -118,13 +119,13 @@ export function ChannelFormSheet({ serverId, editing, categoryId, type = 'text',
   return (
     <ModalSheet title={`${editing ? 'Editar' : 'Criar'} canal em ${serverName}`} onClose={saving ? undefined : onClose}>
       <View style={styles.form}>
-        <Input label="Nome do canal" placeholder="ex.: off-topic" value={name} onChangeText={setName} maxLength={32} autoCapitalize="none" autoCorrect={false} />
+        <Input label="Nome do canal" placeholder="ex.: off-topic" value={name} onChangeText={setName} maxLength={32} autoCapitalize={channelType === 'voice' ? 'sentences' : 'none'} autoCorrect={false} />
         {editing ? (
           <EditFields slowmode={slowmode} onSlowmode={setSlowmode} temporary={temporary} onTemporary={setTemporary} />
         ) : (
           <CreateFields serverId={serverId} value={create} onChange={setCreate} />
         )}
-        <ChannelRulesFields type={editing?.type ?? create.type} value={rules} onChange={setRules} />
+        <ChannelRulesFields type={channelType} value={rules} onChange={setRules} />
         <ChannelWebhooksLink serverId={serverId} channel={editing} onOpen={onClose} />
         <View style={styles.actions}>
           <Button title="Cancelar" variant="secondary" onPress={onClose} disabled={saving} />

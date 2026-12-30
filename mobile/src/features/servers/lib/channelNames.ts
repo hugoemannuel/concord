@@ -1,9 +1,11 @@
 // Cópia de frontend/.../servers/lib/channelSidebar.ts (channelSlug) e de chat/lib/slowmode.ts (as opções do modo
 // lento): mantenha iguais.
+import type { ChannelType } from '../api/channels'
 
-/** Nome do canal no formato do servidor: minúsculas, espaços viram hífen. */
-export function channelSlug(name: string): string {
-  return name.trim().toLowerCase().replace(/\s+/g, '-')
+/** Nome do canal no formato do servidor: canais de voz mantêm maiúsculas; os demais ficam em minúsculas. Espaços viram hífen. */
+export function channelSlug(name: string, type?: ChannelType): string {
+  const slug = name.trim().replace(/\s+/g, '-')
+  return type === 'voice' ? slug : slug.toLowerCase()
 }
 
 /** O nome do canal nos títulos e avisos: o # é só dos de texto. */

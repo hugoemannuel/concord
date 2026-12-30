@@ -188,10 +188,11 @@ function ChannelFormDialog({
   const [rules, setRules] = useState(() => rulesDefaults(form.editing))
   const [saving, setSaving] = useState(false)
   const editing = form.editing
+  const channelType = editing?.type ?? type
 
   const submit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault()
-    const slug = channelSlug(name)
+    const slug = channelSlug(name, channelType)
     if (!canSubmitChannel(slug, saving, server.id)) return
     setSaving(true)
     try {
@@ -229,7 +230,7 @@ function ChannelFormDialog({
         {editing && <ChannelSlowmodeField value={slowmodeSeconds} onChange={setSlowmodeSeconds} />}
         {editing && <ChannelTemporaryFields value={temporary} onChange={setTemporary} />}
         {!editing && <ChannelTypePicker type={type} onChange={setType} />}
-        <ChannelRulesFields type={editing?.type ?? type} value={rules} onChange={setRules} />
+        <ChannelRulesFields type={channelType} value={rules} onChange={setRules} />
         {editing && <ChannelWebhooksLink channel={editing} onOpen={closeForm} />}
         {!editing && <ChannelCategoryPicker serverId={server.id} value={categoryId} onChange={setCategoryId} />}
         {!editing && (

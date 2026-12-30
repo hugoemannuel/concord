@@ -75,8 +75,11 @@ describe('shouldDismissMenu', () => {
 })
 
 describe('channelSlug e errorText', () => {
-  it('nome no formato do servidor', () => {
+  it('nome no formato do servidor: voz mantém maiúsculas; texto e fórum ficam em minúsculas', () => {
     expect(channelSlug('  Off Topic  Geral ')).toBe('off-topic-geral')
+    expect(channelSlug('  Off Topic  Geral ', 'text')).toBe('off-topic-geral')
+    expect(channelSlug('  Dúvidas Gerais ', 'forum')).toBe('dúvidas-gerais')
+    expect(channelSlug('  Sala de Jogos  VIP ', 'voice')).toBe('Sala-de-Jogos-VIP')
   })
   it('mensagem do erro ou a padrão', () => {
     expect(errorText(new Error('caiu'), 'padrão')).toBe('caiu')
