@@ -19,6 +19,12 @@ vi.mock('../../boasvindas/store/boasVindasStore', () => ({
 vi.mock('../../oficial/store/officialServerStore', () => ({
   useOfficialServerStore: { getState: () => ({ reset: track('oficial.reset') }) }
 }))
+vi.mock('../../joinrequests/store/pendingCountsStore', () => ({
+  usePendingCountsStore: { getState: () => ({ reset: track('pendingCounts.reset') }) }
+}))
+vi.mock('../../joinrequests/store/joinRequestsStore', () => ({
+  useJoinRequestsStore: { getState: () => ({ reset: track('joinRequests.reset') }) }
+}))
 
 import { endSessionState } from './sessionEnd'
 
@@ -29,7 +35,15 @@ describe('endSessionState', () => {
 
   it('encerra a chamada e limpa o que era da conta que saiu', () => {
     endSessionState()
-    expect(calls).toEqual(['call.endCall', 'search.close', 'drafts.clear', 'boasVindas.reset', 'oficial.reset'])
+    expect(calls).toEqual([
+      'call.endCall',
+      'search.close',
+      'drafts.clear',
+      'boasVindas.reset',
+      'oficial.reset',
+      'pendingCounts.reset',
+      'joinRequests.reset'
+    ])
   })
 
   it('a chamada é a primeira coisa: o aviso de saída ainda precisa do WebSocket aberto', () => {

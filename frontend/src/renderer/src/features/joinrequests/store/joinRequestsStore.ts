@@ -12,6 +12,7 @@ interface JoinRequestsState {
   load: (serverId: string) => Promise<void>
   approve: (serverId: string, requestId: string) => Promise<void>
   decline: (serverId: string, requestId: string) => Promise<void>
+  reset: () => void
 }
 
 export const useJoinRequestsStore = create<JoinRequestsState>((set) => {
@@ -21,6 +22,7 @@ export const useJoinRequestsStore = create<JoinRequestsState>((set) => {
     }))
   return {
     pending: {},
+    reset: () => set({ pending: {} }),
     load: async (serverId) => {
       const list = await fetchPendingRequests(serverId)
       set((s) => ({ pending: { ...s.pending, [serverId]: list } }))

@@ -17630,7 +17630,7 @@
   },
   "/api/servers/{id}/join-requests": {
    "get": {
-    "description": "Pede Gerenciar servidor. Só os que ainda esperam resposta.",
+    "description": "Pede Administrador. Só os que ainda esperam resposta.",
     "parameters": [
      {
       "in": "path",
@@ -17684,7 +17684,7 @@
   },
   "/api/servers/{id}/join-requests/{requestId}/approve": {
    "post": {
-    "description": "Pede Gerenciar servidor.",
+    "description": "Pede Administrador.",
     "parameters": [
      {
       "in": "path",
@@ -17736,7 +17736,7 @@
   },
   "/api/servers/{id}/join-requests/{requestId}/decline": {
    "post": {
-    "description": "Pede Gerenciar servidor.",
+    "description": "Pede Administrador.",
     "parameters": [
      {
       "in": "path",

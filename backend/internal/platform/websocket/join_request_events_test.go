@@ -8,19 +8,26 @@ import (
 	"gin-quickstart/backend/internal/permission"
 )
 
-// A lista de pedidos de entrada só chega a quem tem Gerenciar servidor.
-func TestJoinRequestsChangedSoParaQuemGerencia(t *testing.T) {
+// A lista de pedidos de entrada só chega a quem tem Administrador (ou é o dono).
+func TestJoinRequestsChangedSoParaAdministradores(t *testing.T) {
 	snap := permission.NewSnapshot("s1", "dono", permission.DefaultEveryone).
+		WithRole("admin", 2, permission.Administrator).
 		WithRole("gerente", 1, permission.ManageServer).
 		WithMember("dono").
+		WithMember("admin", "admin").
 		WithMember("gerente", "gerente").
 		WithMember("ana")
-	h, clients := hubWithServerMembers(snap, "dono", "gerente", "ana")
+	h, clients := hubWithServerMembers(snap, "dono", "admin", "gerente", "ana")
 	for _, c := range clients {
 		events(c)
 	}
 	h.PublishJoinRequestsChanged("s1")
-	for user, want := range map[string][]string{"dono": {"server:join_requests"}, "gerente": {"server:join_requests"}, "ana": nil} {
+	for user, want := range map[string][]string{
+		"dono":    {"server:join_requests"},
+		"admin":   {"server:join_requests"},
+		"gerente": nil,
+		"ana":     nil,
+	} {
 		if got := events(clients[user]); !reflect.DeepEqual(got, want) {
 			t.Errorf("%s recebeu %v, quer %v", user, got, want)
 		}

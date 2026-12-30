@@ -55,7 +55,7 @@ func (h *Handler) Cancel(c *gin.Context) {
 	respondEmpty(c, h.svc.Cancel(c.Request.Context(), serverID, userID))
 }
 
-// List: GET /servers/:id/join-requests (Gerenciar servidor).
+// List: GET /servers/:id/join-requests (Administrador).
 func (h *Handler) List(c *gin.Context) {
 	serverID, ok := h.manager(c)
 	if !ok {
@@ -68,12 +68,12 @@ func (h *Handler) List(c *gin.Context) {
 	respond(c, http.StatusOK, list, err)
 }
 
-// Approve: POST /servers/:id/join-requests/:requestId/approve (Gerenciar servidor).
+// Approve: POST /servers/:id/join-requests/:requestId/approve (Administrador).
 func (h *Handler) Approve(c *gin.Context) {
 	h.resolve(c, h.svc.Approve)
 }
 
-// Decline: POST /servers/:id/join-requests/:requestId/decline (Gerenciar servidor).
+// Decline: POST /servers/:id/join-requests/:requestId/decline (Administrador).
 func (h *Handler) Decline(c *gin.Context) {
 	h.resolve(c, h.svc.Decline)
 }
@@ -92,13 +92,13 @@ func (h *Handler) resolve(c *gin.Context, fn func(ctx context.Context, serverID,
 	respondEmpty(c, fn(c.Request.Context(), serverID, requestID, userID))
 }
 
-// manager confere Gerenciar servidor e devolve o servidor.
+// manager confere Administrador e devolve o servidor.
 func (h *Handler) manager(c *gin.Context) (string, bool) {
 	serverID, userID, ok := serverAndUser(c)
 	if !ok {
 		return "", false
 	}
-	err := h.perms.Require(c.Request.Context(), serverID, userID, permission.ManageServer)
+	err := h.perms.Require(c.Request.Context(), serverID, userID, permission.Administrator)
 	if err == nil {
 		return serverID, true
 	}

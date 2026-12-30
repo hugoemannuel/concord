@@ -400,6 +400,7 @@ O cargo nasce junto com o bot, **no fim da lista**: para dar um cargo a alguém 
 | Banir membros | `BAN_MEMBERS` | 64 |
 | Alterar apelido | `CHANGE_NICKNAME` | 67108864 |
 | Gerenciar apelidos | `MANAGE_NICKNAMES` | 134217728 |
+| Iniciar castigo | `START_CASTIGO` | 8589934592 |
 | Enviar mensagens | `SEND_MESSAGES` | 256 |
 | Enviar arquivos | `ATTACH_FILES` | 512 |
 | Adicionar reações | `ADD_REACTIONS` | 1024 |
@@ -2048,11 +2049,11 @@ Aqui estão as rotas que um bot (ou quem tem o endereço) chama. As que só serv
   - devolve 200: `Castigo`
 - `DELETE /api/servers/{id}/castigos/{userId}` (bot ou pessoa (servidores.gerenciar)): Tira um membro do castigo. Tira todos os efeitos de uma vez. Cada efeito pede a sua permissão no servidor: speak, Silenciar membros; listen, Ensurdecer membros; connect, Desconectar membros. Só vale para quem tem o cargo mais alto abaixo do seu.
   - devolve 200: `{ ok: boolean }`
-- `GET /api/servers/{id}/join-requests` (bot ou pessoa (servidores.gerenciar)): Lista os pedidos de entrada. Pede Gerenciar servidor. Só os que ainda esperam resposta.
+- `GET /api/servers/{id}/join-requests` (bot ou pessoa (servidores.gerenciar)): Lista os pedidos de entrada. Pede Administrador. Só os que ainda esperam resposta.
   - devolve 200: `Pending[]`
-- `POST /api/servers/{id}/join-requests/{requestId}/approve` (bot ou pessoa (servidores.gerenciar)): Aprova um pedido de entrada. Pede Gerenciar servidor.
+- `POST /api/servers/{id}/join-requests/{requestId}/approve` (bot ou pessoa (servidores.gerenciar)): Aprova um pedido de entrada. Pede Administrador.
   - devolve 204
-- `POST /api/servers/{id}/join-requests/{requestId}/decline` (bot ou pessoa (servidores.gerenciar)): Recusa um pedido de entrada. Pede Gerenciar servidor.
+- `POST /api/servers/{id}/join-requests/{requestId}/decline` (bot ou pessoa (servidores.gerenciar)): Recusa um pedido de entrada. Pede Administrador.
   - devolve 204
 - `DELETE /api/servers/{id}/members/{userId}` (bot ou pessoa (servidores.gerenciar)): Expulsa um membro. Pede Expulsar membros. Só vale para quem tem o cargo mais alto abaixo do seu.
   - devolve 200: `{ message: string }`

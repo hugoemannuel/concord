@@ -201,9 +201,9 @@ func (s *Service) removeFiles(ids []string) {
 }
 
 // RequestHistory: os registros visíveis de quem pediu para entrar, para quem
-// aprova o pedido (Gerenciar servidor) e só enquanto ele está pendente.
+// aprova o pedido (Administrador) e só enquanto ele está pendente.
 func (s *Service) RequestHistory(ctx context.Context, serverID, actorID, requestID string) ([]HistoryEntry, error) {
-	if err := s.require(ctx, serverID, actorID, permission.ManageServer); err != nil {
+	if err := s.require(ctx, serverID, actorID, permission.Administrator); err != nil {
 		return nil, err
 	}
 	userID, pending, err := s.requests.PendingRequester(ctx, serverID, requestID)
@@ -227,7 +227,7 @@ func (s *Service) AuthorizeProof(ctx context.Context, serverID, viewerID, proofI
 	if owner.ServerID == serverID && s.moderates(ctx, serverID, viewerID) {
 		return nil
 	}
-	if owner.Hidden || s.require(ctx, serverID, viewerID, permission.ManageServer) != nil {
+	if owner.Hidden || s.require(ctx, serverID, viewerID, permission.Administrator) != nil {
 		return ErrNotFound
 	}
 	pending, err := s.requests.HasPending(ctx, serverID, owner.UserID)

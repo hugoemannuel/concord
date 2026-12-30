@@ -17,9 +17,20 @@ import (
 
 const srvID = "6f1c1b7e-8a5e-4a51-9f2a-111111111111"
 
-type fakePerms struct{ require error }
+type fakePerms struct {
+	require error
+	perms   int64
+}
 
-func (f fakePerms) Require(context.Context, string, string, int64) error { return f.require }
+func (f fakePerms) Require(_ context.Context, _, _ string, want int64) error {
+	if f.require != nil {
+		return f.require
+	}
+	if f.perms != 0 && !permission.Has(f.perms, want) {
+		return permission.ErrMissingPermission
+	}
+	return nil
+}
 
 // do faz a chamada como "ana", com o servidor srvID listado no rank.
 func do(t *testing.T, f fixture, perms fakePerms, method, path string) *httptest.ResponseRecorder {
@@ -133,14 +144,23 @@ func TestHandlerIDInvalido(t *testing.T) {
 func TestHandlerAdministracaoSemPermissao(t *testing.T) {
 	f := setup()
 	f.svc.Request(ctx, srvID, "bia")
-	no := fakePerms{require: permission.ErrMissingPermission}
 	reqPath := list + "/6f1c1b7e-8a5e-4a51-9f2a-333333333333"
-	for _, c := range []struct{ method, path string }{
-		{http.MethodGet, list},
-		{http.MethodPost, reqPath + "/approve"},
-		{http.MethodPost, reqPath + "/decline"},
+	for _, tc := range []struct {
+		name  string
+		perms fakePerms
+	}{
+		{"sem permissão", fakePerms{require: permission.ErrMissingPermission}},
+		{"só gerenciar servidor", fakePerms{perms: permission.ManageServer}},
 	} {
-		wantCode(t, do(t, f, no, c.method, c.path), http.StatusForbidden, "missing_permission")
+		t.Run(tc.name, func(t *testing.T) {
+			for _, c := range []struct{ method, path string }{
+				{http.MethodGet, list},
+				{http.MethodPost, reqPath + "/approve"},
+				{http.MethodPost, reqPath + "/decline"},
+			} {
+				wantCode(t, do(t, f, tc.perms, c.method, c.path), http.StatusForbidden, "missing_permission")
+			}
+		})
 	}
 	if len(f.servers.admitted) != 0 {
 		t.Fatalf("admitiu sem permissão: %v", f.servers.admitted)

@@ -66,8 +66,8 @@ export const SERVER_SETTINGS_SECTIONS: ServerSettingsSection[] = [
   { id: 'invites', label: 'Convites', anyOf: Perm.MANAGE_SERVER },
   // A apresentação de quem entra: mensagem, regras e perguntas (ADR 0119).
   { id: 'welcome', label: 'Boas-vindas', anyOf: Perm.MANAGE_SERVER },
-  // Quem viu o servidor no rank global e pediu para entrar (#783).
-  { id: 'join-requests', label: 'Pedidos de entrada', anyOf: Perm.MANAGE_SERVER },
+  // Quem viu o servidor no rank global e pediu para entrar (#783; só administradores, #999).
+  { id: 'join-requests', label: 'Pedidos de entrada', anyOf: Perm.ADMINISTRATOR },
   // Denúncias enviadas aos administradores do servidor (#792).
   { id: 'reports', label: 'Denúncias', anyOf: Perm.ADMINISTRATOR },
   { id: 'audit', label: 'Registro de auditoria', anyOf: Perm.VIEW_AUDIT_LOG },
