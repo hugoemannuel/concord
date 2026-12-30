@@ -38,6 +38,13 @@ func (a *app) wireModeracao(reports *report.Service) {
 		Audit:   moderacaoAudit{admin.NewAuditLog(a.db)},
 		Team:    team.Has,
 	})
+	direct := moderacao.NewDirect(moderacao.DirectDeps{
+		Store:    repository,
+		Accounts: a.authService,
+		Mail:     banMailer{users: a.userService, mailer: mailer.FromEnv()},
+		Audit:    moderacaoAudit{admin.NewAuditLog(a.db)},
+		Team:     team.Has,
+	})
 	a.profileHandler.SetBanned(func(ctx context.Context, userID string) (bool, error) {
 		p, err := repository.Active(ctx, userID)
 		return p != nil && p.Kind == moderacao.Ban, err
@@ -51,6 +58,7 @@ func (a *app) wireModeracao(reports *report.Service) {
 	go service.Run(a.ctx)
 	a.route(func(_ *gin.Engine, api *gin.RouterGroup) {
 		moderacao.Routes(api, moderacao.NewHandler(service), a.authMiddleware, admin.RequireTeam(team))
+		moderacao.DirectRoutes(api, moderacao.NewDirectHandler(direct), a.authMiddleware)
 	})
 }
 

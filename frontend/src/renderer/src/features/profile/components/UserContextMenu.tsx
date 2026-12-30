@@ -40,6 +40,7 @@ import { useMenuCanMessage } from '../hooks/useMenuCanMessage'
 import { useStandardUserMenuModel } from '../hooks/useStandardUserMenuModel'
 import CastigoMenuItems from '../../castigo/components/CastigoMenuItems'
 import NotifyUserMenuItem from '../../announcements/components/NotifyUserMenuItem'
+import ModerateUserMenuItem from '../../moderacao/components/ModerateUserMenuItem'
 import ReportUserMenuItem from '../../reports/components/ReportUserMenuItem'
 
 const itemClass = 'cursor-pointer rounded px-2 py-1.5 text-left hover:bg-fg/5 disabled:opacity-50'
@@ -222,6 +223,14 @@ function StandardUserMenu({
         name={target.name}
         username={username}
         avatarUrl={member?.avatar_url}
+        isBot={member?.is_bot}
+        itemClass={itemClass}
+        close={close}
+      />
+
+      <ModerateUserMenuItem
+        userId={target.userId}
+        name={target.name}
         isBot={member?.is_bot}
         itemClass={itemClass}
         close={close}

@@ -23,6 +23,8 @@ func Routes(api *gin.RouterGroup, h *Handler, authMiddleware gin.HandlerFunc, te
 	g.POST("/usuarios/:id/reativar", h.Reactivate)
 	g.PUT("/usuarios/:id/fundador", h.GrantFounder)
 	g.DELETE("/usuarios/:id/fundador", h.RevokeFounder)
+	g.PUT("/usuarios/:id/moderador", h.GrantModerator)
+	g.DELETE("/usuarios/:id/moderador", h.RevokeModerator)
 
 	g.GET("/servidores", h.SearchServers)
 	g.GET("/servidores/:id", h.ServerDetail)

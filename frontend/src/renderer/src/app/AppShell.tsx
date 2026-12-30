@@ -18,6 +18,7 @@ import ScreenSharePrompt from '../features/call/components/ScreenSharePrompt'
 import VideoBackgroundModal from '../features/call/components/VideoBackgroundModal'
 import JoinRequestsStack from '../features/call/components/JoinRequestsStack'
 import CastigoHost from '../features/castigo/components/CastigoHost'
+import ModerateUserHost from '../features/moderacao/components/ModerateUserHost'
 import LevelUpBanner from '../features/levels/components/LevelUpBanner'
 import BoostBanner from '../features/levels/components/BoostBanner'
 import LevelUpScreen from '../features/levels/components/LevelUpScreen'
@@ -103,6 +104,7 @@ function AppShell(): React.JSX.Element {
       <IncomingCallModal />
       <JoinRequestsStack />
       <CastigoHost />
+      <ModerateUserHost />
       <RenderProfiler id="CallOverlay">
         <CallOverlay />
       </RenderProfiler>

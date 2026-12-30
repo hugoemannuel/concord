@@ -46,6 +46,12 @@ type FounderGranter interface {
 	RevokeFounder(ctx context.Context, userID string) (bool, error)
 }
 
+// ModeratorGranter: moderacao.Moderators (ADR 0160).
+type ModeratorGranter interface {
+	GrantModerator(ctx context.Context, userID string) (bool, error)
+	RevokeModerator(ctx context.Context, userID string) (bool, error)
+}
+
 // Recorder: quem grava a auditoria (AuditLog).
 type Recorder interface {
 	Record(ctx context.Context, e Entry) error
@@ -61,6 +67,7 @@ type ActionOwners struct {
 	Sessions    SessionEnder
 	Suspensions Suspender
 	Founders    FounderGranter
+	Moderators  ModeratorGranter
 	Passwords   PasswordResetter
 	// TypingPhrases: a frase do "digitando" personalizado.
 	TypingPhrases TypingPhraseClearer
@@ -139,6 +146,15 @@ func (a *Actions) GrantFounder(ctx context.Context, actorID, targetID string) (A
 func (a *Actions) RevokeFounder(ctx context.Context, actorID, targetID string) (ActionResult, error) {
 	return a.do(ctx, actorID, targetID, action{name: ActionFounderRevoke, destructive: true,
 		run: ignoreTarget(a.owners.Founders.RevokeFounder)})
+}
+
+// GrantModerator: a conta passa a suspender e banir pelo perfil.
+func (a *Actions) GrantModerator(ctx context.Context, actorID, targetID string) (ActionResult, error) {
+	return a.do(ctx, actorID, targetID, action{name: ActionModeratorGrant, run: ignoreTarget(a.owners.Moderators.GrantModerator)})
+}
+
+func (a *Actions) RevokeModerator(ctx context.Context, actorID, targetID string) (ActionResult, error) {
+	return a.do(ctx, actorID, targetID, action{name: ActionModeratorRevoke, run: ignoreTarget(a.owners.Moderators.RevokeModerator)})
 }
 
 // ResetPassword: a senha da conta vira a provisória (auth.ProvisionalPassword)
