@@ -9,6 +9,7 @@ import type { MenuPoint } from '../lib/menuPoint'
 import { useRailMenuTrigger } from '../hooks/useRailMenuTrigger'
 import ServerHoverCard from './ServerHoverCard'
 import ServerRailBadges from './ServerRailBadges'
+import { RailIndicator } from './ServerRailButtons'
 import { RailDropIndicator, railShiftStyle } from './ServerRailItem'
 
 export function FolderGlyph(props: IconProps): React.JSX.Element {
@@ -56,11 +57,6 @@ interface ServerFolderItemProps {
   onToggle: () => void
   onContextMenu: (point: MenuPoint) => void
   children: React.ReactNode
-}
-
-function leftBarClass(collapsed: boolean, anyActive: boolean): string {
-  if (!collapsed) return 'h-0'
-  return anyActive ? 'h-10' : 'h-0 group-hover/folder:h-5'
 }
 
 function folderRingClass(dropZone?: RailDropZone | null): string {
@@ -121,10 +117,8 @@ function ServerFolderItem({
     >
       <RailDropIndicator zone={dropZone} />
       <div className={folderWrapperClass(collapsed, dropZone)}>
-        <div {...headerDragProps} className={`relative flex items-center justify-center ${touchLock}`}>
-          <span
-            className={`absolute -left-3.5 w-2 rounded-r-full bg-[var(--text-strong)] transition-all duration-200 ${leftBarClass(collapsed, anyActive)}`}
-          />
+        <div {...headerDragProps} className={`group/rail-item relative flex items-center justify-center ${touchLock}`}>
+          <RailIndicator active={anyActive} hidden={!collapsed} />
           <button
             type="button"
             onClick={onToggle}

@@ -1,6 +1,7 @@
 import { badgeText } from '../lib/serverRailBadge'
 import { railDmLabel } from '../lib/railDms'
 import RailVoiceBadge from './RailVoiceBadge'
+import { RailIndicator } from './ServerRailButtons'
 
 interface RailDmItemProps {
   /** Nome da pessoa (ou do grupo) que mandou. */
@@ -17,8 +18,8 @@ interface RailDmItemProps {
 function RailDmItem({ name, unread, inCall = false, onOpen, children }: RailDmItemProps): React.JSX.Element {
   const label = railDmLabel(name, unread, inCall)
   return (
-    <div className="group/dm relative flex items-center justify-center">
-      <span className="absolute -left-3.5 h-0 w-2 rounded-r-full bg-[var(--text-strong)] transition-all duration-200 group-hover/dm:h-5" />
+    <div className="group/rail-item relative flex items-center justify-center">
+      <RailIndicator />
       <button
         type="button"
         onClick={onOpen}

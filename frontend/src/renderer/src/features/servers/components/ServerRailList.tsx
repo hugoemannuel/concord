@@ -177,7 +177,7 @@ function ServerRailList(): React.JSX.Element {
     <>
       <div
         data-dnd="rail-list"
-        className="relative -my-1 flex min-h-0 flex-col items-center gap-2 overflow-y-auto no-scrollbar px-2 py-2"
+        className="relative -my-1 flex min-h-0 w-full flex-col items-center gap-2 overflow-y-auto no-scrollbar py-2"
       >
         {!serversLoaded && servers.length === 0 && <ServerRailSkeleton />}
         {entries.map((entry, topIndex) => {
