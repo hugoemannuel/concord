@@ -4,7 +4,7 @@ Gerencie a entrada de novas pessoas, configure boas-vindas e pedidos de entrada,
 
 ## Membros e apelidos
 
-A seção **Membros** (disponível para quem tem **Gerenciar cargos**, **Expulsar membros**, **Banir membros** ou **Gerenciar apelidos**) concentra a lista completa de pessoas no servidor.
+A seção **Membros** (disponível para quem tem **Gerenciar cargos**, **Expulsar membros**, **Banir membros** ou **Gerenciar apelidos**) concentra a lista completa de pessoas no servidor. Na própria coluna lateral de membros do servidor (ou na gaveta de membros no celular), você também pode usar o campo **Filtrar membros** para encontrar alguém rapidamente por nome, apelido ou `@usuario`.
 
 Por lá, conforme suas permissões e sua posição na hierarquia, você pode:
 
