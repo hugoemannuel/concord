@@ -119,7 +119,7 @@ qual motor saiu. Tudo nulo em versões anteriores do app; aí vale o `codec_esco
 
 | Evento | Detalhe |
 |---|---|
-| `motor_caiu` | `quando · motivo · há quanto tempo · erro do driver`: `no ar · encoder_failed · 40 s · …`. Quando: `ao iniciar`, `no ar`, `ao recomeçar` |
+| `motor_caiu` | `quando · motivo · há quanto tempo · erro do driver`: `no ar · encoder_failed · 40 s · …`. Quando: `ao iniciar`, `no ar`, `ao recomeçar`. Em `helper_exit` (o processo morreu), o erro é o código de saída: `saiu com código 3221225477` = violação de acesso |
 | `motor_nao_usado` | por que a live foi direto pelo Chromium: `falhou antes`, `consulta demorou`, `helper não respondeu`, `sem helper`, `windows antigo`. Só em versões antigas do app: `borda amarela`, `vp8`, `desligado` |
 | `motor_recomecou` | a sala caiu e a mesma live voltou pelo motor (rede, não motor) |
 | `encoder_recusado` | codificador tentado antes do que abriu: `NVENC H.264 1920x1080@60 · motivo` |
@@ -132,6 +132,7 @@ qual motor saiu. Tudo nulo em versões anteriores do app; aí vale o `codec_esco
   tela parada. Para saber o que a tela entregou, use `source_fps`.
 - `transport`, `rtt_ms` e `jitter_ms`: vinham vazios do motor nativo; voltaram a ser preenchidos.
 - `codec_escolhido`: `… | pediu: av1` só em versões antigas, que deixavam escolher o codec.
+- Live vista só pela camada extra de 720p sai a 30 fps com 60 escolhidos: o painel compara com 30.
 - O motor da sessão no painel é o da maior parte das amostras, não o do começo da live.
 
 ### O que o app Android manda (e o que não manda)
@@ -1096,6 +1097,9 @@ Como ler os números:
 - "Visível" e "com foco" vêm do estado da janela do app (no desktop o main
   avisa; em call a Page Visibility diz sempre visível): minimizada ou na
   bandeja = escondida; visível sem foco (atrás do jogo) = visível.
+- `speed_limit_pct` no Windows **não** diz que o sistema está freando a CPU: é uma
+  estimativa do Chromium pelos núcleos ocupados (100 com 21% de uso, 50 com 58%, 34 com 78%). Não
+  use para concluir calor ou bateria.
 - `heap_mb` é o maior heap do JS da linha (lido a cada 2 s com a janela
   visível e no fechamento).
 - `seconds` é a duração da linha; `at` é quando ela fechou.
