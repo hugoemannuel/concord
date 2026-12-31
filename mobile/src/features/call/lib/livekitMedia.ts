@@ -80,6 +80,13 @@ function dropStartBitrate(current: Room): void {
   if (!disableVideoStartBitrate(current as never)) console.warn('[call] livekit-client mudou: start bitrate não desligado')
 }
 
+/** Sala nova, com as conexões seladas (sealTransports.ts). */
+function openRoom(): Room {
+  const room = new Room(CALL_ROOM_OPTIONS)
+  if (!sealTransports(room as never)) console.warn('[call] livekit-client mudou: conexões não seladas')
+  return room
+}
+
 /** Saída pedida pelo servidor ou por mim, não queda de rede (a telemetria não conta como "caiu", ADR 0070). */
 const expectedDisconnect = (reason: DisconnectReason | undefined): boolean =>
   reason === DisconnectReason.PARTICIPANT_REMOVED || reason === DisconnectReason.ROOM_DELETED || reason === DisconnectReason.CLIENT_INITIATED
@@ -234,8 +241,7 @@ export function createLiveKitMedia(): CallMedia {
       const mine = ++session
       await AudioSession.startAudioSession()
       if (mine !== session) return
-      const next = new Room(CALL_ROOM_OPTIONS)
-      if (!sealTransports(next as never)) console.warn('[call] livekit-client mudou: conexões não seladas')
+      const next = openRoom()
       watch(next)
       room = next
       await next.connect(url, token)
