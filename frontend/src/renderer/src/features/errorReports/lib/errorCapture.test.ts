@@ -69,7 +69,15 @@ describe('isExpected (o que não vai)', () => {
       withStack(new Error('x'), 'Error: x\n    at f (chrome-extension://abc/content.js:1:2)\n    at g (https://app/assets/i.js:1:2)')
     ],
     ['pilha que começa em extensão (Firefox)', withStack(new Error('x'), 'f@moz-extension://abc/c.js:1:2\ng@https://app/i.js:1:2')],
-    ['pilha que começa em extensão (Safari)', withStack(new Error('x'), 'f@safari-web-extension://abc/c.js:1:2')]
+    ['pilha que começa em extensão (Safari)', withStack(new Error('x'), 'f@safari-web-extension://abc/c.js:1:2')],
+    // Os quatro grupos de produção (iPhone): script que o navegador injeta na página.
+    ['injetado pelo Firefox do iPhone', withStack(new Error("Can't find variable: __firefox__"), 'global code@https://app/register:1:12')],
+    ['injetado, sem endereço nenhum', withStack(new Error('x'), 'global code@:1:19')],
+    [
+      'injetado que se chama em laço',
+      withStack(new RangeError('Maximum call stack size exceeded.'), '@https://app/friends:199:68\nCk@https://app/friends:236:377\nAk@https://app/friends:236:70\nforEach@[native code]')
+    ],
+    ['injetado na raiz', withStack(new Error('Ma'), '@https://app/:522:352\nEi@https://app/:203:221')]
   ])('%s', (_name, value) => {
     expect(isExpected(value, rawError(value))).toBe(true)
     expect(captureError(value)).toBeNull()
@@ -81,6 +89,12 @@ describe('isExpected (o que não vai)', () => {
       'extensão só no meio da pilha',
       withStack(new Error('x'), 'Error: x\n    at g (https://app/assets/i.js:1:2)\n    at f (chrome-extension://abc/c.js:1:2)')
     ],
+    ['laço no nosso código', withStack(new RangeError('Maximum call stack size exceeded.'), 'a@https://app/assets/i.js:1:2\na@https://app/assets/i.js:1:2')],
+    ['nosso código chamado por script injetado', withStack(new Error('x'), 'f@https://app/friends:1:2\ng@https://app/assets/i.js:1:2')],
+    ['nosso código no servidor de desenvolvimento', withStack(new Error('x'), 'f@http://localhost:5173/src/main.tsx:1:2')],
+    ['desktop (arquivo local)', withStack(new Error('x'), 'Error: x\n    at f (file:///C:/Salinha/out/renderer/index.html:1:2)')],
+    ['worklet (blob)', withStack(new Error('x'), 'f@blob:https://app/3f2b8c1e-9a4d-4e7b-8c2a-1b2c3d4e5f60:1:2')],
+    ['sem pilha', withStack(new Error('x'), '')],
     ['string lançada', 'deu ruim']
   ])('%s vai', (_name, value) => {
     expect(isExpected(value, rawError(value))).toBe(false)
