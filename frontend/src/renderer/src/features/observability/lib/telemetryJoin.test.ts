@@ -64,6 +64,16 @@ describe('createJoinTracker', () => {
     ).toEqual([{ type: 'entrada_abandonada', detail: 'saiu · sinal · 8 s' }])
   })
 
+  it('trocar de canal durante uma entrada normal não é abandono', () => {
+    expect(
+      run([
+        [at('connecting', 0, 'token'), 0],
+        [at('connecting', 0, 'media'), 700],
+        [at('idle', 0), 1100]
+      ])
+    ).toEqual([])
+  })
+
   it('falhou durante a entrada não é abandono (já vira conexao_falhou)', () => {
     expect(run([[at('connecting', 0, 'token'), 0], [at('failed', 9000), 9000]])).toEqual([])
   })
