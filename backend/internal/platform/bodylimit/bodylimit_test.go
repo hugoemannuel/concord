@@ -27,6 +27,7 @@ func newEngine(cfg Config) *gin.Engine {
 	api := r.Group("/api", Middleware(cfg))
 	api.POST("/json", readAll)
 	api.POST("/users/me/entrance-sound", readAll)
+	api.POST("/channels/:channelId/attachments/", readAll)
 	return r
 }
 
@@ -38,7 +39,27 @@ func post(r *gin.Engine, path, contentType string, size int) *httptest.ResponseR
 	return w
 }
 
-var testCfg = Config{Default: 10, Upload: 100, LargeRoutes: []string{"POST /api/users/me/entrance-sound"}}
+var testCfg = Config{
+	Default: 10, Upload: 100, Attachment: 1000,
+	LargeRoutes:      []string{"POST /api/users/me/entrance-sound"},
+	AttachmentRoutes: []string{"POST /api/channels/:channelId/attachments"},
+}
+
+func TestAnexoTemTetoProprioSoEmMultipart(t *testing.T) {
+	r := newEngine(testCfg)
+	for _, tc := range []struct {
+		contentType string
+		size, want  int
+	}{
+		{"multipart/form-data; boundary=x", 1000, http.StatusOK},
+		{"multipart/form-data; boundary=x", 1001, http.StatusRequestEntityTooLarge},
+		{"application/json", 11, http.StatusRequestEntityTooLarge},
+	} {
+		if w := post(r, "/api/channels/c1/attachments/", tc.contentType, tc.size); w.Code != tc.want {
+			t.Errorf("%s com %d bytes: status %d, want %d", tc.contentType, tc.size, w.Code, tc.want)
+		}
+	}
+}
 
 func TestJSONAcimaDoPadraoECortado(t *testing.T) {
 	r := newEngine(testCfg)

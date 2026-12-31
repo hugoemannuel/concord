@@ -50,9 +50,14 @@ type fakeAccess struct {
 func (a fakeAccess) CanRead(context.Context, Room, string) error  { return a.readErr }
 func (a fakeAccess) CanWrite(context.Context, Room, string) error { return a.writeErr }
 
-type fakeSpace struct{ ok bool }
+type fakeSpace struct {
+	ok bool
+	// lowForLarge: ainda cabe arquivo pequeno, grande não.
+	lowForLarge bool
+}
 
-func (s fakeSpace) HasRoom(int64) bool { return s.ok }
+func (s fakeSpace) HasRoom(int64) bool      { return s.ok }
+func (s fakeSpace) HasLargeRoom(int64) bool { return s.ok && !s.lowForLarge }
 
 type fakeTokens struct{}
 
@@ -86,7 +91,7 @@ func newAttachmentEnv(t *testing.T, access fakeAccess, space fakeSpace) *attachm
 		t.Fatal(err)
 	}
 	repo := &fakeAttachmentRepo{rows: map[string]*storedAttachment{}}
-	h := NewAttachmentHandler(repo, store, space, access, fakeTokens{})
+	h := NewAttachmentHandler(repo, store, space, NewLargeUploads(), access, fakeTokens{})
 	router := gin.New()
 	fakeAuth := func(c *gin.Context) {
 		c.Set("userID", "u1")

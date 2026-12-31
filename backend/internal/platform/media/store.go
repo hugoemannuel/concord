@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -86,6 +87,28 @@ func (s *Store) Open(id string) (*os.File, error) {
 		return nil, ErrInvalidName
 	}
 	return os.Open(filepath.Join(s.dir, id))
+}
+
+// Copy dá ao arquivo de from também o nome to, sem ocupar mais disco (hard link: apagar um não
+// apaga o outro). Vale porque arquivo guardado nunca é alterado no lugar.
+func (s *Store) Copy(from, to string) error {
+	if _, err := uuid.Parse(to); err != nil {
+		return ErrInvalidName
+	}
+	source, err := s.Open(from)
+	if err != nil {
+		return err
+	}
+	defer source.Close()
+	dest := filepath.Join(s.dir, to)
+	if os.Link(source.Name(), dest) == nil {
+		// A limpeza conta a idade do arquivo: a cópia é de agora.
+		now := time.Now()
+		return os.Chtimes(dest, now, now)
+	}
+	// Disco sem hard link: copia de verdade.
+	_, _, err = s.Save(to, source, math.MaxInt64-1)
+	return err
 }
 
 // Remove apaga "<uuid>" ou ".tmp-<uuid>"; arquivo que já não existe não é erro.

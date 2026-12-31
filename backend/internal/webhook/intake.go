@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	// maxUpload: o multipart inteiro (o maior arquivo é de media.MaxFileBytes).
+	// maxUpload: o multipart inteiro (cada arquivo vai até 25 MB, message.AttachmentIntake).
 	maxUpload = 30 << 20
 	// maxJSON: o corpo JSON ou, num formulário, todo o texto somado.
 	maxJSON = 1 << 20

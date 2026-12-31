@@ -39,6 +39,13 @@ func TestSpaceUsesMeasuredFree(t *testing.T) {
 	if s.HasRoom(2 << 30) {
 		t.Fatal("2 GB não cabem acima da reserva")
 	}
+	if s.HasLargeRoom(100 << 20) {
+		t.Fatal("arquivo grande precisa do dobro da reserva")
+	}
+	s.free = func(string) (uint64, error) { return 11 << 30, nil }
+	if !s.HasLargeRoom(100 << 20) {
+		t.Fatal("11 GB livres deveriam caber um arquivo grande")
+	}
 	s.free = func(string) (uint64, error) { return 0, errors.New("statfs falhou") }
 	if s.HasRoom(1) {
 		t.Fatal("erro ao medir o disco deveria recusar")

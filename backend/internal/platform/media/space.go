@@ -35,7 +35,13 @@ func NewSpace(dir string, reserve uint64) *Space {
 	return &Space{dir: dir, reserve: reserve, free: freeBytes}
 }
 
-func (s *Space) HasRoom(incoming int64) bool {
+func (s *Space) HasRoom(incoming int64) bool { return s.fits(incoming, s.reserve) }
+
+// HasLargeRoom é o HasRoom do arquivo grande, com o dobro da reserva: quando o disco aperta,
+// ele para antes e a foto de todo dia continua entrando.
+func (s *Space) HasLargeRoom(incoming int64) bool { return s.fits(incoming, 2*s.reserve) }
+
+func (s *Space) fits(incoming int64, reserve uint64) bool {
 	free, err := s.free(s.dir)
 	if err != nil {
 		log.Printf("media: failed to measure free space in %s: %v", s.dir, err)
@@ -44,7 +50,7 @@ func (s *Space) HasRoom(incoming int64) bool {
 	if incoming < 0 {
 		incoming = 0
 	}
-	return hasRoom(free, uint64(incoming), s.reserve)
+	return hasRoom(free, uint64(incoming), reserve)
 }
 
 func hasRoom(free, incoming, reserve uint64) bool {

@@ -197,7 +197,7 @@ func TestServeFileNoCanalViewOnce(t *testing.T) {
 	}
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
-	h := NewAttachmentHandler(repo, store, fakeSpace{ok: true}, NewServiceRoomAccess(nil, perms, nil, nil), mediaTokenOf{userID: caio})
+	h := NewAttachmentHandler(repo, store, fakeSpace{ok: true}, NewLargeUploads(), NewServiceRoomAccess(nil, perms, nil, nil), mediaTokenOf{userID: caio})
 	AttachmentRoutes(router.Group("/api"), h, func(c *gin.Context) {})
 	get := func(tok, rangeHeader string) *httptest.ResponseRecorder {
 		req := httptest.NewRequest(http.MethodGet, "/api/media/"+att+"?token="+tok, nil)
