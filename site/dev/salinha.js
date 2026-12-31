@@ -53,7 +53,8 @@ export const PERMISSIONS = Object.freeze({
   ADD_STICKERS: 2 ** 29,
   SEND_TTS_MESSAGES: 2 ** 30,
   USE_EXTERNAL_EMOJIS: 2 ** 31,
-  LOCK_VOICE_CHANNEL: 2 ** 32
+  LOCK_VOICE_CHANNEL: 2 ** 32,
+  START_CASTIGO: 2 ** 33
 })
 
 /** hasPermission(i.member.permissions, 'BAN_MEMBERS'). Administrador pode tudo. */
