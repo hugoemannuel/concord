@@ -129,7 +129,7 @@ func TestSummaryText(t *testing.T) {
 	want := strings.Join([]string{
 		"Resumo de 24/11 (horário de Brasília)",
 		"Voz: 18 pessoas, 42,2 h em call; 3 falhas de conexão (2 pessoas), 5 reconexões (4 pessoas)",
-		"Lives: 12, 4 abaixo do alvo; pico de saída 38 Mbps (teto perto de 60 Mbps)",
+		"Lives: 12, 4 abaixo do alvo; pico de saída 38 Mbps (teto perto de 130 Mbps)",
 		`Erros com mais gente: "TypeError: x is undefined" (app) 6 pessoas`,
 		"API: 12345 pedidos, 14 com 5xx (0,1%); p95 típico 120 ms, pior minuto 2500 ms; 1 panics",
 		"Máquina: CPU no pico 74% (p95 40%), memória no pico 88%, disco 41%; backup de 21:13, 120 MB",

@@ -15,6 +15,7 @@ import (
 	"gin-quickstart/backend/internal/platform/database"
 	"gin-quickstart/backend/internal/platform/lifecycle"
 
+	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -39,6 +40,11 @@ func main() {
 	}
 
 	loadEnv()
+	// Sem GIN_MODE, o gin sobe em modo de desenvolvimento e escreve no journal
+	// cada uma das ~700 rotas a cada início.
+	if os.Getenv(gin.EnvGinMode) == "" {
+		gin.SetMode(gin.ReleaseMode)
+	}
 
 	// SIGTERM (systemctl restart/stop) ou Ctrl+C: desliga com calma (ver lifecycle.Run).
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
