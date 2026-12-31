@@ -27,6 +27,7 @@ import MessageActionsBar from './MessageActionsBar'
 import ReactionChips from './ReactionChips'
 import TopicCard from '../../topics/components/TopicCard'
 import ForwardedFrame from './forward/ForwardedFrame'
+import DeleteMessageModal from './DeleteMessageModal'
 import MessageContent from './MessageContent'
 import MessageHeader from './MessageHeader'
 import { BlockedMessageNotice, MessageGutter, MessageReplyReference } from './MessageParts'
@@ -103,11 +104,14 @@ function rowContextMenu(
 function MessageActions({
   item,
   author,
-  actions
+  actions,
+  onAskDelete
 }: {
   item: MessageItemProps
   author: MessageAuthorView
   actions: MessageActionsState
+  /** Excluir pelo menu: pergunta antes. */
+  onAskDelete: () => void
 }): React.JSX.Element {
   const { message } = item
   const favorite = useMessageFavorite(message.id, actions.showBar)
@@ -154,7 +158,8 @@ function MessageActions({
           onToggleFavorite={favorite.toggle}
           hasReminder={reminder.hasReminder}
           onRemind={reminder.open}
-          onDelete={bar.onDelete}
+          onDelete={bar.onDelete && onAskDelete}
+          onDeleteNow={bar.onDelete}
           deleteTitle={bar.deleteTitle}
           onReport={bar.onReport}
           expanded={actions.expanded}
@@ -189,77 +194,82 @@ function MessageRow({
   // Autor bloqueado e revelado: sem agrupar, para a linha não ficar sem nome.
   const compact = Boolean(item.grouped) && !author.blocked
   const rolePing = useRolePingsMe(message)
+  const [asking, setAsking] = useState(false)
   return (
-    <div
-      id={`msg-${message.id}`}
-      data-message-row=""
-      className={messageRowClass(
-        compact,
-        messageMentionsMe(message, author.me) || rolePing,
-        item.isHighlighted
-      )}
-      {...actions.rowProps}
-      onContextMenu={rowContextMenu(actions, author.onMenu)}
-    >
-      {hasReplyReference(message) && (
-        <MessageReplyReference
-          message={message}
-          serverId={item.serverId}
-          onJumpToMessage={item.onJumpToMessage}
-        />
-      )}
+    <>
+      <div
+        id={`msg-${message.id}`}
+        data-message-row=""
+        className={messageRowClass(
+          compact,
+          messageMentionsMe(message, author.me) || rolePing,
+          item.isHighlighted
+        )}
+        {...actions.rowProps}
+        onContextMenu={rowContextMenu(actions, author.onMenu)}
+      >
+        {hasReplyReference(message) && (
+          <MessageReplyReference
+            message={message}
+            serverId={item.serverId}
+            onJumpToMessage={item.onJumpToMessage}
+          />
+        )}
 
-      <InteractionLine interaction={message.interaction} serverId={item.serverId} />
+        <InteractionLine interaction={message.interaction} serverId={item.serverId} />
 
-      <div className="flex gap-3">
-        <MessageGutter
-          compact={compact}
-          message={message}
-          name={author.name}
-          avatarUrl={author.avatarUrl}
-          active={actions.showBar}
-          onOpenProfile={author.openProfile}
-        />
-        <div className="min-w-0 flex-1">
-          <MessageHeader
+        <div className="flex gap-3">
+          <MessageGutter
             compact={compact}
             message={message}
             name={author.name}
-            nickname={author.nickname}
-            paint={author.paint}
-            iconRole={author.iconRole}
+            avatarUrl={author.avatarUrl}
+            active={actions.showBar}
             onOpenProfile={author.openProfile}
           />
-          <ForwardedFrame from={message.forwarded_from}>
-            <MessageContent
+          <div className="min-w-0 flex-1">
+            <MessageHeader
+              compact={compact}
               message={message}
-              mentionLabels={item.mentionLabels}
-              isEditing={item.isEditing}
-              savingEdit={item.savingEdit}
-              onSaveEdit={item.onSaveEdit}
-              onCancelEdit={item.onCancelEdit}
-              canEndPoll={author.isMine || item.canModerate}
-              onVote={item.onVote}
-              onEndPoll={item.onEndPoll}
+              name={author.name}
+              nickname={author.nickname}
+              paint={author.paint}
+              iconRole={author.iconRole}
+              onOpenProfile={author.openProfile}
             />
-          </ForwardedFrame>
-          <ReactionChips
-            reactions={message.reactions ?? []}
-            meId={author.me?.id}
-            canReact={item.canReact}
-            serverId={item.serverId}
-            pickerAnchor={actions.pickerAnchor}
-            onReact={(emoji) => item.onReact(emoji)}
-            onOpenPicker={(anchor) => actions.togglePicker(anchor)}
-          />
-          {message.topic && item.onTopic && (
-            <TopicCard topic={message.topic} onOpen={item.onTopic} />
-          )}
-        </div>
+            <ForwardedFrame from={message.forwarded_from}>
+              <MessageContent
+                message={message}
+                mentionLabels={item.mentionLabels}
+                isEditing={item.isEditing}
+                savingEdit={item.savingEdit}
+                onSaveEdit={item.onSaveEdit}
+                onCancelEdit={item.onCancelEdit}
+                canEndPoll={author.isMine || item.canModerate}
+                onVote={item.onVote}
+                onEndPoll={item.onEndPoll}
+              />
+            </ForwardedFrame>
+            <ReactionChips
+              reactions={message.reactions ?? []}
+              meId={author.me?.id}
+              canReact={item.canReact}
+              serverId={item.serverId}
+              pickerAnchor={actions.pickerAnchor}
+              onReact={(emoji) => item.onReact(emoji)}
+              onOpenPicker={(anchor) => actions.togglePicker(anchor)}
+            />
+            {message.topic && item.onTopic && (
+              <TopicCard topic={message.topic} onOpen={item.onTopic} />
+            )}
+          </div>
 
-        <MessageActions item={item} author={author} actions={actions} />
+          <MessageActions item={item} author={author} actions={actions} onAskDelete={() => setAsking(true)} />
+        </div>
       </div>
-    </div>
+      {/* Fora da linha: o foco e o toque na janela não contam como na mensagem. */}
+      {asking && <DeleteMessageModal onConfirm={item.onDelete} onClose={() => setAsking(false)} />}
+    </>
   )
 }
 

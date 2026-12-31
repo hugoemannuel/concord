@@ -11,6 +11,7 @@ vi.mock('react-dom', async (importOriginal) => ({
 
 import { QUICK_EMOTES } from '../lib/emotes'
 import { messageMenuGroups } from '../lib/messageMenu'
+import { runMenuAction, runShiftAction } from '../lib/messageMenuRun'
 import MessageActionsBar from './MessageActionsBar'
 import ActionMenu from '../../../shared/ui/ActionMenu'
 
@@ -130,6 +131,26 @@ describe('MessageActionsBar com o Shift apertado', () => {
       <MessageActionsBar {...full} expanded onDelete={undefined} onEdit={undefined} canPin={false} canReact={false} />
     )
     expect(labels(html)).toEqual(['Ações da mensagem', 'Copiar texto', 'Favoritar', 'Responder', 'Encaminhar'])
+  })
+})
+
+describe('runMenuAction', () => {
+  it('excluir pelo menu pede confirmação; pelo atalho do Shift, exclui direto', () => {
+    const onDelete = vi.fn()
+    const onDeleteNow = vi.fn()
+    const props = { canReact: true, onReact: noop, onTogglePicker: noop, onReply: noop, onDelete, onDeleteNow }
+    runMenuAction('delete', props)
+    expect(onDelete).toHaveBeenCalledOnce()
+    expect(onDeleteNow).not.toHaveBeenCalled()
+    runShiftAction('delete', props)
+    expect(onDelete).toHaveBeenCalledOnce()
+    expect(onDeleteNow).toHaveBeenCalledOnce()
+  })
+
+  it('nos outros atalhos do Shift, a mesma ação do menu', () => {
+    const onReply = vi.fn()
+    runShiftAction('reply', { canReact: true, onReact: noop, onTogglePicker: noop, onReply })
+    expect(onReply).toHaveBeenCalledOnce()
   })
 })
 
