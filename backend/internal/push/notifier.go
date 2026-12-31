@@ -353,27 +353,6 @@ func (n *Notifier) deliver(ctx context.Context, userID string, m fcm.Message) {
 	n.sendTo(ctx, userID, tokens, m)
 }
 
-// deliverAll manda a mesma notificação a todos.
-func (n *Notifier) deliverAll(ctx context.Context, userIDs []string, m fcm.Message) {
-	n.deliverEach(ctx, userIDs, func(string) fcm.Message { return m })
-}
-
-// deliverEach: os tokens de todos numa consulta, e um envio por aparelho com a
-// notificação de cada pessoa.
-func (n *Notifier) deliverEach(ctx context.Context, userIDs []string, messageFor func(userID string) fcm.Message) {
-	if len(userIDs) == 0 {
-		return
-	}
-	tokens, err := n.Tokens.TokensForUsers(ctx, userIDs)
-	if err != nil {
-		log.Printf("[push] tokens de %d pessoas: %v", len(userIDs), err)
-		return
-	}
-	for _, id := range userIDs {
-		n.sendTo(ctx, id, tokens[id], messageFor(id))
-	}
-}
-
 // sendTo manda m a cada aparelho; token que o FCM não reconhece mais é apagado.
 func (n *Notifier) sendTo(ctx context.Context, userID string, tokens []string, m fcm.Message) {
 	for _, token := range tokens {
