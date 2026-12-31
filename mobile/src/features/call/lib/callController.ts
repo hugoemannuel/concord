@@ -9,7 +9,7 @@ import { useParticipantsStore, voiceOf } from '../store/participantsStore'
 import { usePublishStore } from '../store/publishStore'
 import { useConnectionQualityStore } from '../store/connectionQualityStore'
 import { useSpeakingStore } from '../store/speakingStore'
-import { callErrorMessage, groupCallErrorMessage, refusalMessage } from './callErrors'
+import { callErrorMessage, dmCallErrorMessage, groupCallErrorMessage, refusalMessage } from './callErrors'
 import type { MediaConnection } from './callMedia'
 import { resyncCall } from './callResync'
 import { createCallTeardown } from './callTeardown'
@@ -254,7 +254,7 @@ export function createCallController(deps: ControllerDeps) {
     } catch (err) {
       if (previousCallId) deps.ws.send('call:leave', { call_id: previousCallId })
       if (!still()) return
-      notice(callErrorMessage(err))
+      notice(dmCallErrorMessage(err))
       exit()
     }
   }
@@ -266,16 +266,24 @@ export function createCallController(deps: ControllerDeps) {
   async function joinGroup(group: DmTarget, callId?: string): Promise<void> {
     const before = session()
     if (isInCall(before) && before.kind === 'group' && before.conversationId === group.id) return
+    await enterRegistered({ kind: 'group', phase: 'connecting', conversationId: group.id, name: group.name }, () => enterGroup(group.id, callId), groupCallErrorMessage)
+  }
+
+  /**
+   * O servidor me registra na chamada (`register` devolve o id dela) e só então a sessão ganha o id e a mídia conecta:
+   * com o id antes, o useCallLifecycle pediria o token de uma chamada em que ainda não estou.
+   */
+  async function enterRegistered(info: EntryInfo, register: () => Promise<string>, explain: (err: unknown) => string): Promise<void> {
     // O servidor me tira da call antiga ao entrar; se ele recusar, a saída vai por aqui (como no callDm).
-    const previousCallId = before.phase !== 'idle' ? before.callId : ''
-    const still = await enter({ kind: 'group', phase: 'connecting', conversationId: group.id, name: group.name }, leaveNow(false))
+    const previousCallId = session().phase !== 'idle' ? session().callId : ''
+    const still = await enter(info, leaveNow(false))
     if (!still) return
     try {
-      await goInside(await enterGroup(group.id, callId), still)
+      await goInside(await register(), still)
     } catch (err) {
       if (previousCallId) deps.ws.send('call:leave', { call_id: previousCallId })
       if (!still()) return
-      notice(groupCallErrorMessage(err))
+      notice(explain(err))
       exit()
     }
   }
@@ -295,7 +303,7 @@ export function createCallController(deps: ControllerDeps) {
       await connectMedia(callId, still)
     } catch (err) {
       if (!still()) return
-      notice(callErrorMessage(err))
+      notice(dmCallErrorMessage(err))
       exit()
     }
   }
@@ -305,17 +313,16 @@ export function createCallController(deps: ControllerDeps) {
     if (!incoming) return
     useIncomingCallStore.getState().clear()
     if (incoming.group && incoming.conversationId) return joinGroup({ id: incoming.conversationId, name: incoming.group.name }, incoming.callId)
-    // O aceite vai pelo WS, que entrega em ordem: sair antes deixa o servidor livre para o aceite e,
-    // se o aceite falhar (a chamada acabou), não sobro de fantasma na call antiga.
-    const still = await enter(
-      { callId: incoming.callId, kind: 'dm', phase: 'connecting', conversationId: incoming.conversationId, name: friendName(incoming.initiator, friendNicknames()) },
-      leaveNow(true)
+    // Pela rota HTTP: ela só responde com a entrada feita. Pelo WebSocket, o token chegava antes do aceite (403).
+    await enterRegistered(
+      { kind: 'dm', phase: 'connecting', conversationId: incoming.conversationId, name: friendName(incoming.initiator, friendNicknames()) },
+      async () => {
+        useParticipantsStore.getState().upsert(incoming.initiator)
+        await deps.api.acceptCall(incoming.callId)
+        return incoming.callId
+      },
+      dmCallErrorMessage
     )
-    if (!still) return
-    useParticipantsStore.getState().upsert(incoming.initiator)
-    deps.ws.send('call:accept', { call_id: incoming.callId })
-    deps.ws.subscribe(`call:${incoming.callId}`)
-    await connectIfNeeded()
   }
 
   function declineIncoming(): void {
