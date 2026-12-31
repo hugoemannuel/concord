@@ -28,6 +28,13 @@ export class ResizeDrag {
     return a.last
   }
 
+  /** A alça sumiu com o dedo nela. true = o tamanho já tinha mudado (há o que desfazer). */
+  abandon(): boolean {
+    const changed = this.active !== null && this.active.last !== null
+    this.active = null
+    return changed
+  }
+
   /** Soltou: o tamanho final se houve arrasto. */
   end(pointerId: number): number | null {
     const a = this.active

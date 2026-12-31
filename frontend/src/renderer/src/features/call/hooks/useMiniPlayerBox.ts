@@ -16,7 +16,7 @@ import {
 import { useLiveSizeStore } from '../store/liveSizeStore'
 import { useAppViewport } from './useAppViewport'
 import { useFloatingDrag } from './useFloatingDrag'
-import { useResizeGesture } from './useResizeGesture'
+import { useResizeGesture, type ResizeActions } from './useResizeGesture'
 
 interface MiniPlayerBox {
   drag: ReturnType<typeof useFloatingDrag>
@@ -56,7 +56,7 @@ export function useMiniPlayerBox(visible: boolean): MiniPlayerBox {
     setResizing(null)
   }
 
-  const handlers = useResizeGesture({
+  const actions: ResizeActions = {
     begin: (from) => {
       const at = { box: now, grip }
       start.current = at
@@ -80,7 +80,8 @@ export function useMiniPlayerBox(visible: boolean): MiniPlayerBox {
       resetSize('mini')
     },
     keyStep: (key) => sizeKeyStep(width, key, { ...range, step: MINI_STEP })
-  })
+  }
+  const handlers = useResizeGesture(actions, visible)
 
   const percent = (px: number): number => Math.round((px / range.max) * 100)
   return {

@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { useRef, type CSSProperties, type ReactNode } from 'react'
 import { useResizeGesture } from '../hooks/useResizeGesture'
 import { dragScale, STAGE_MIN, stageKeyStep, stageScale, type Point } from '../lib/liveSize'
 import { useLiveSizeStore } from '../store/liveSizeStore'
@@ -51,13 +51,19 @@ export function LiveSizeHandle(): React.JSX.Element {
   const setSize = useLiveSizeStore((s) => s.setSize)
   const resetSize = useLiveSizeStore((s) => s.resetSize)
 
+  // Do último arrasto ou tecla: a caixa continua na tela se a alça sair (entrou outra live).
+  const box = useRef<HTMLElement | null>(null)
+
   const show = (size: number, handle: HTMLElement): void => {
-    boxOf(handle)?.style.setProperty(SCALE, String(size))
-    handle.setAttribute('aria-valuenow', String(Math.round(size * 100)))
+    box.current = boxOf(handle) ?? box.current
+    box.current?.style.setProperty(SCALE, String(size))
+    const percent = Math.round(size * 100)
+    handle.setAttribute('aria-valuenow', String(percent))
+    handle.setAttribute('aria-valuetext', `${percent}%`)
   }
   const settle = (size: number, handle: HTMLElement): void => {
     show(size, handle)
-    boxOf(handle)?.removeAttribute('data-resizing')
+    box.current?.removeAttribute('data-resizing')
   }
 
   const handlers = useResizeGesture({

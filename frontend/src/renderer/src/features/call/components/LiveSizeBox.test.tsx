@@ -27,8 +27,14 @@ const render = (): string =>
     </LiveSizeBox>
   )
 
+interface FakeHandle {
+  closest: () => object | null
+  setAttribute: ReturnType<typeof vi.fn>
+  setPointerCapture: ReturnType<typeof vi.fn>
+}
+
 /** A caixa da live no DOM: 800×400, com o centro em (500, 300). */
-function fakeHandle(): { vars: Record<string, string>; attrs: Set<string>; handle: object } {
+function fakeHandle(): { vars: Record<string, string>; attrs: Set<string>; handle: FakeHandle } {
   const vars: Record<string, string> = {}
   const attrs = new Set<string>()
   const box = {
@@ -37,7 +43,7 @@ function fakeHandle(): { vars: Record<string, string>; attrs: Set<string>; handl
     removeAttribute: (k: string) => void attrs.delete(k),
     getBoundingClientRect: () => ({ x: 100, y: 100, width: 800, height: 400 })
   }
-  const handle = { closest: () => box, setAttribute: vi.fn(), setPointerCapture: vi.fn() }
+  const handle: FakeHandle = { closest: () => box, setAttribute: vi.fn(), setPointerCapture: vi.fn() }
   return { vars, attrs, handle }
 }
 
@@ -65,6 +71,7 @@ describe('tamanho da live no palco', () => {
     h.onPointerMove(at(700, 400))
     expect(vars['--live-scale']).toBe('0.5')
     expect(attrs.has('data-resizing')).toBe(true)
+    expect(handle.setAttribute).toHaveBeenCalledWith('aria-valuetext', '50%')
     expect(useLiveSizeStore.getState().stage).toBeNull()
     h.onPointerUp(at(700, 400))
     expect(attrs.has('data-resizing')).toBe(false)
@@ -79,6 +86,8 @@ describe('tamanho da live no palco', () => {
       ({ pointerId: 1, button: 0, clientX, clientY: 500, currentTarget: handle, stopPropagation: () => {} }) as never
     h.onPointerDown(at(900))
     h.onPointerMove(at(600))
+    // A alça já saiu da tela (outra live entrou): a caixa, que ficou, volta mesmo assim.
+    handle.closest = () => null
     h.onPointerCancel(at(600))
     expect(vars['--live-scale']).toBe('1')
     expect(useLiveSizeStore.getState().stage).toBeNull()

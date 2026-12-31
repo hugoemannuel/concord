@@ -1,6 +1,6 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useMediaQuery } from '../../../shared/hooks/useMediaQuery'
-import { useResizeGesture } from '../hooks/useResizeGesture'
+import { useResizeGesture, type ResizeActions } from '../hooks/useResizeGesture'
 import { CALL_MIN_PX, CHAT_MIN_PX, SPLIT_QUERY, splitKeyStep, splitShare } from '../lib/callSplit'
 import { useLiveSizeStore } from '../store/liveSizeStore'
 import SplitHandle from './SplitHandle'
@@ -38,7 +38,7 @@ export default function CallChatSplit({
     handle.setAttribute('aria-valuenow', String(percent(size)))
   }
 
-  const handlers = useResizeGesture({
+  const actions: ResizeActions = {
     begin: (from) => {
       const start = share * total()
       return (p) => splitShare(start + p.y - from.y, total())
@@ -58,7 +58,8 @@ export default function CallChatSplit({
     },
     reset: () => resetSize('split'),
     keyStep: (key) => splitKeyStep(share, key, total())
-  })
+  }
+  const handlers = useResizeGesture(actions, roomy)
 
   return (
     <div

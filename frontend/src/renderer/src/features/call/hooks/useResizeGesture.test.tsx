@@ -1,4 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+// O render de servidor não roda efeitos: ficam aqui, e o teste faz a vez do React.
+type Effect = { run: () => void | (() => void); deps?: readonly unknown[] }
+const effects = vi.hoisted((): Effect[] => [])
+vi.mock('react', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('react')>()),
+  useEffect: (run: Effect['run'], deps?: Effect['deps']) => void effects.push({ run, deps }),
+  useEffectEvent: <T,>(fn: T): T => fn
+}))
+
 import { renderToStaticMarkup } from 'react-dom/server'
 import { useResizeGesture } from './useResizeGesture'
 
@@ -12,12 +21,13 @@ const actions = {
 }
 
 /** Os handlers da alça (o render de servidor não dispara eventos). */
-function handlers(): ReturnType<typeof useResizeGesture> {
+function handlers(active?: boolean): ReturnType<typeof useResizeGesture> {
   let out: ReturnType<typeof useResizeGesture> | null = null
   const Probe = (): null => {
-    out = useResizeGesture(actions)
+    out = useResizeGesture(actions, active)
     return null
   }
+  effects.length = 0
   renderToStaticMarkup(<Probe />)
   return out!
 }
@@ -82,5 +92,29 @@ describe('useResizeGesture', () => {
     const escape = { key: 'Escape', stopPropagation: vi.fn(), preventDefault: vi.fn() }
     h.onKeyDown(event(escape))
     expect(escape.stopPropagation).not.toHaveBeenCalled()
+  })
+
+  it('a alça sai da tela no meio do arrasto (a live acabou): volta ao que era, sem guardar', () => {
+    const h = handlers(true)
+    const [{ run, deps }] = effects
+    expect(deps).toContain(true) // sumir sem desmontar (active vira false) também limpa
+    const leave = run() as () => void
+    h.onPointerDown(event())
+    h.onPointerMove(event({ clientX: 40 }))
+    leave()
+    expect(actions.cancel).toHaveBeenCalledTimes(1)
+    expect(actions.cancel).toHaveBeenCalledWith(handle)
+    // Passar o mouse na alça seguinte não continua o arrasto antigo.
+    actions.preview.mockClear()
+    h.onPointerMove(event({ clientX: 90 }))
+    h.onPointerUp(event())
+    expect(actions.preview).not.toHaveBeenCalled()
+    expect(actions.commit).not.toHaveBeenCalled()
+  })
+
+  it('sair da tela sem arrasto em andamento não mexe em nada', () => {
+    handlers()
+    ;(effects[0].run() as () => void)()
+    expect(actions.cancel).not.toHaveBeenCalled()
   })
 })
