@@ -53,11 +53,11 @@ jest.mock('react-native-worklets', () => ({ scheduleOnRN: (fn, ...args) => fn(..
 
 // Áudio nativo não existe no Jest; o player de sons é testado com uma porta falsa (soundPlayer.test.ts).
 jest.mock('expo-audio', () => {
-  const recorder = { uri: 'file:///gravacao.m4a', prepareToRecordAsync: jest.fn(() => Promise.resolve()), record: jest.fn(), stop: jest.fn(() => Promise.resolve()) }
+  const recorder = { uri: 'file:///gravacao.m4a', prepareToRecordAsync: jest.fn(() => Promise.resolve()), record: jest.fn(), stop: jest.fn(() => Promise.resolve()), release: jest.fn() }
   return {
     createAudioPlayer: jest.fn(() => ({ seekTo: jest.fn(), play: jest.fn(), pause: jest.fn(), remove: jest.fn(), addListener: jest.fn(() => ({ remove: jest.fn() })) })),
     // Gravação do áudio do chat: o mesmo gravador falso em todo teste (`__recorder` para conferir).
-    useAudioRecorder: jest.fn(() => recorder),
+    AudioModule: { AudioRecorder: jest.fn(() => recorder) },
     __recorder: recorder,
     useAudioRecorderState: jest.fn(() => ({ metering: undefined })),
     RecordingPresets: { HIGH_QUALITY: { extension: '.m4a' } },
