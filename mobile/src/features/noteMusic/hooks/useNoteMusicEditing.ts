@@ -1,9 +1,8 @@
 // Cópia adaptada do desktop (frontend/src/renderer/src/features/noteMusic/hooks/useNoteMusicEditing.ts): o corte roda na ClipPage.
 import * as DocumentPicker from 'expo-document-picker'
 import { useEffect, useRef, useState } from 'react'
-import { charCount, MAX_STATUS_TEXT } from '../../profile/lib/profileValidation'
 import type { ClipBridge } from '../lib/clipBridge'
-import { fitRange, MAX_CLIP_MS, musicTitleError, SONG_TYPES, type ClipRange } from '../lib/noteMusic'
+import { canSaveDraft, draftErrors, fitRange, MAX_CLIP_MS, SONG_TYPES, type ClipRange } from '../lib/noteMusic'
 import { openSong, saveSong, type Song } from '../lib/songFile'
 import type { NoteMusicTarget } from '../lib/target'
 import { useNoteMusicPlayer } from '../store/noteMusicPlayerStore'
@@ -56,9 +55,8 @@ export function useNoteMusicEditing(target: NoteMusicTarget, onSaved: () => void
     if (song) useNoteMusicPlayer.getState().toggle(PREVIEW, { src: song.uri, ...range })
   }
 
-  const titleError = song ? musicTitleError(title) : null
-  const textError = charCount(text.trim()) > MAX_STATUS_TEXT ? `Até ${MAX_STATUS_TEXT} caracteres.` : null
-  const canSave = Boolean(song) && !titleError && !textError && !step
+  const errors = draftErrors(song !== null, title, text)
+  const canSave = canSaveDraft(song !== null, errors, step !== null)
 
   const save = async (): Promise<void> => {
     const page = bridge.current
@@ -72,7 +70,7 @@ export function useNoteMusicEditing(target: NoteMusicTarget, onSaved: () => void
     else onSaved()
   }
 
-  return { bridge, song, title, setTitle, titleError, text, setText, textError, range, move, pick, preview, previewing, step, error, canSave, save }
+  return { bridge, song, title, setTitle, titleError: errors.title, text, setText, textError: errors.text, range, move, pick, preview, previewing, step, error, canSave, save }
 }
 
 export type NoteMusicEditing = ReturnType<typeof useNoteMusicEditing>

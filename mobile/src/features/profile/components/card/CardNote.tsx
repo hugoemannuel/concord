@@ -10,46 +10,70 @@ const LIGHT_BUBBLE_BOX = { backgroundColor: '#ffffff', borderColor: 'rgba(0,0,0,
 const LIGHT_BUBBLE_TEXT = { color: '#1f2937' }
 const LIGHT_MUTED = '#4e5058'
 
+/** A minha nota: tocar abre a edição; vazia, vira o convite. */
+function EditableNote({ text, light, onPress }: { text?: string; light: boolean; onPress: () => void }) {
+  const mutedColor = light ? LIGHT_MUTED : colors.textMuted
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={text ? 'Editar nota' : 'Adicionar uma nota'}
+      onPress={onPress}
+      style={({ pressed }) => [styles.bubbleBox, styles.pressable, light && LIGHT_BUBBLE_BOX, pressed && styles.pressed]}
+    >
+      {text ? (
+        <View style={styles.row}>
+          <Text testID="card-status" style={[styles.bubbleText, light && LIGHT_BUBBLE_TEXT]} numberOfLines={4}>
+            {text}
+          </Text>
+          <Ionicons name="pencil" size={12} color={mutedColor} />
+        </View>
+      ) : (
+        <View style={styles.row}>
+          <Ionicons name="add-circle" size={14} color={mutedColor} />
+          <Text style={[styles.placeholder, light && { color: LIGHT_MUTED }]}>Adicionar uma nota</Text>
+        </View>
+      )}
+    </Pressable>
+  )
+}
+
+function NoteBubble({ text, light, onPress }: { text?: string; light: boolean; onPress?: () => void }) {
+  if (onPress) return <EditableNote text={text} light={light} onPress={onPress} />
+  if (!text) return null
+  return (
+    <Text testID="card-status" style={[styles.bubbleBox, styles.bubbleText, light && LIGHT_BUBBLE_BOX, light && LIGHT_BUBBLE_TEXT]} numberOfLines={4}>
+      {text}
+    </Text>
+  )
+}
+
+function MusicBubble({ music, light }: { music?: NoteMusic | null; light: boolean }) {
+  if (!music) return null
+  return (
+    <View style={[styles.bubbleBox, styles.music, light && LIGHT_BUBBLE_BOX]}>
+      <NoteMusicPlayer music={music} tint={light ? LIGHT_BUBBLE_TEXT.color : undefined} />
+    </View>
+  )
+}
+
+interface CardNoteProps {
+  note?: string
+  music?: NoteMusic | null
+  ink?: Ink
+  onPress?: () => void
+}
+
 /** A nota (status) no balão ao lado da foto, como no desktop e no Discord: duas bolinhas apontando para o avatar. */
-export function CardNote({ note, music, ink = 'light', onPress }: { note?: string; music?: NoteMusic | null; ink?: Ink; onPress?: () => void }) {
+export function CardNote({ note, music, ink = 'light', onPress }: CardNoteProps) {
   const text = note?.trim()
-  if (!text && !music && !onPress) return null
+  if (![text, music, onPress].some(Boolean)) return null
   const light = ink === 'dark'
   return (
     <View style={styles.wrap}>
       <View style={[styles.dot, styles.big, light && LIGHT_BUBBLE_BOX]} />
       <View style={[styles.dot, styles.small, light && LIGHT_BUBBLE_BOX]} />
-      {onPress ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={text ? 'Editar nota' : 'Adicionar uma nota'}
-          onPress={onPress}
-          style={({ pressed }) => [styles.bubbleBox, styles.pressable, light && LIGHT_BUBBLE_BOX, pressed && styles.pressed]}
-        >
-          {text ? (
-            <View style={styles.row}>
-              <Text testID="card-status" style={[styles.bubbleText, light && LIGHT_BUBBLE_TEXT]} numberOfLines={4}>
-                {text}
-              </Text>
-              <Ionicons name="pencil" size={12} color={light ? LIGHT_MUTED : colors.textMuted} />
-            </View>
-          ) : (
-            <View style={styles.row}>
-              <Ionicons name="add-circle" size={14} color={light ? LIGHT_MUTED : colors.textMuted} />
-              <Text style={[styles.placeholder, light && { color: LIGHT_MUTED }]}>Adicionar uma nota</Text>
-            </View>
-          )}
-        </Pressable>
-      ) : text ? (
-        <Text testID="card-status" style={[styles.bubbleBox, styles.bubbleText, light && LIGHT_BUBBLE_BOX, light && LIGHT_BUBBLE_TEXT]} numberOfLines={4}>
-          {text}
-        </Text>
-      ) : null}
-      {music ? (
-        <View style={[styles.bubbleBox, styles.music, light && LIGHT_BUBBLE_BOX]}>
-          <NoteMusicPlayer music={music} tint={light ? LIGHT_BUBBLE_TEXT.color : undefined} />
-        </View>
-      ) : null}
+      <NoteBubble text={text} light={light} onPress={onPress} />
+      <MusicBubble music={music} light={light} />
     </View>
   )
 }

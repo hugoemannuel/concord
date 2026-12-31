@@ -1,4 +1,5 @@
-import { MIN_CLIP_MS, type ClipRange } from '../noteMusic'
+import type { ClipRange } from '../noteMusic'
+import { MIN_CLIP_MS } from './limits'
 import { canEncodeOpus, encodeOpus } from './opus'
 import { sliceChannel, toMono } from './pcm'
 import { monoWav } from './wav'

@@ -1,5 +1,7 @@
 import {
+  canSaveDraft,
   clock,
+  draftErrors,
   fitRange,
   MAX_SONG_BYTES,
   musicTitleError,
@@ -53,6 +55,24 @@ describe('nome da música', () => {
     expect(musicTitleError('  ')).toBe('Dê um nome à música.')
     expect(musicTitleError('a'.repeat(81))).toBe('Até 80 caracteres.')
     expect(musicTitleError('a\u202eb')).toContain('invisíveis')
+  })
+})
+
+describe('rascunho', () => {
+  it('sem música, o nome vazio ainda não é erro, mas não dá para salvar', () => {
+    const errors = draftErrors(false, '', 'oi')
+    expect(errors).toEqual({ title: null, text: null })
+    expect(canSaveDraft(false, errors, false)).toBe(false)
+  })
+
+  it('com música, salva se nome e nota estão certos e nada está em andamento', () => {
+    const ok = draftErrors(true, 'Uma', '')
+    expect(canSaveDraft(true, ok, false)).toBe(true)
+    expect(canSaveDraft(true, ok, true)).toBe(false)
+    expect(canSaveDraft(true, draftErrors(true, ' ', ''), false)).toBe(false)
+    const long = draftErrors(true, 'Uma', 'x'.repeat(129))
+    expect(long.text).toBe('Até 128 caracteres.')
+    expect(canSaveDraft(true, long, false)).toBe(false)
   })
 })
 

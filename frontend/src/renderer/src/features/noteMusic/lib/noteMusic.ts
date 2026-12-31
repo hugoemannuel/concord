@@ -1,5 +1,9 @@
 import { fileTooLarge } from '../../../shared/lib/fileTooLarge'
 import { nameCharsError } from '../../profile/lib/nameChars'
+import { charCount, MAX_STATUS_TEXT } from '../../profile/lib/profileValidation'
+import { MAX_CLIP_MS, MIN_CLIP_MS } from './clip/limits'
+
+export { MAX_CLIP_MS, MIN_CLIP_MS }
 
 // Música da nota (ADR 0165): o trecho de até 30 s que toca no balão do perfil.
 // Os limites são os do backend (internal/user/note_music.go).
@@ -10,8 +14,6 @@ export interface NoteMusic {
   duration_ms: number
 }
 
-export const MIN_CLIP_MS = 1_000
-export const MAX_CLIP_MS = 30_000
 export const MAX_MUSIC_TITLE = 80
 /** O arquivo escolhido só é lido aqui no aparelho; isto protege a memória dele. */
 export const MAX_SONG_BYTES = 50 * 1024 * 1024
@@ -56,6 +58,19 @@ export function musicTitleError(raw: string): string | null {
   if (!title) return 'Dê um nome à música.'
   if (Array.from(title).length > MAX_MUSIC_TITLE) return `Até ${MAX_MUSIC_TITLE} caracteres.`
   return nameCharsError(title) ? 'Sem caracteres invisíveis ou de controle.' : null
+}
+
+/** O que impede de salvar: o nome (só depois de escolher a música) e o tamanho da nota. */
+export function draftErrors(hasSong: boolean, title: string, text: string): { title: string | null; text: string | null } {
+  return {
+    title: hasSong ? musicTitleError(title) : null,
+    text: charCount(text.trim()) > MAX_STATUS_TEXT ? `Até ${MAX_STATUS_TEXT} caracteres.` : null
+  }
+}
+
+/** Dá para salvar: há música, nada está errado e nada está em andamento. */
+export function canSaveDraft(hasSong: boolean, errors: ReturnType<typeof draftErrors>, busy: boolean): boolean {
+  return hasSong && !errors.title && !errors.text && !busy
 }
 
 /** O nome sugerido: o dos metadados ou o do arquivo, sem a extensão. */

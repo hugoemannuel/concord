@@ -97,6 +97,15 @@ function BubbleContent({
   )
 }
 
+function MusicBubble({ music }: { music?: NoteMusic | null }): React.JSX.Element | null {
+  if (!music) return null
+  return (
+    <div className={MUSIC_CLASS}>
+      <NoteMusicPlayer music={music} />
+    </div>
+  )
+}
+
 /**
  * Nota: o balão ao lado da foto, como no Discord. No próprio perfil sem nota,
  * o convite para adicionar uma; com `quickNote`, clica e edita direto ali.
@@ -120,7 +129,8 @@ export default function CardNote({
     triggerRef.current?.focus()
   }
 
-  if (!note && !music && !onAdd && !canQuickEdit) return null
+  const visible = [note, music, onAdd, canQuickEdit].some(Boolean)
+  if (!visible) return null
 
   return (
     <div className="pointer-events-auto relative mt-[38px] flex min-w-0 flex-col items-start gap-1">
@@ -144,11 +154,7 @@ export default function CardNote({
             : undefined
         }
       />
-      {music && (
-        <div className={MUSIC_CLASS}>
-          <NoteMusicPlayer music={music} />
-        </div>
-      )}
+      <MusicBubble music={music} />
       {editing && quickNote && (
         <CardNoteEditor
           key={scopeKey}

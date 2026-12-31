@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-import { charCount, MAX_STATUS_TEXT } from '../../profile/lib/profileValidation'
-import { fitRange, MAX_CLIP_MS, musicTitleError, type ClipRange } from '../lib/noteMusic'
+import { canSaveDraft, draftErrors, fitRange, MAX_CLIP_MS, type ClipRange } from '../lib/noteMusic'
 import { openSong, saveSong, type Song } from '../lib/songFile'
 import type { NoteMusicTarget } from '../lib/target'
 import { useNoteMusicPlayer } from '../store/noteMusicPlayerStore'
@@ -51,9 +50,8 @@ export function useNoteMusicEditing(target: NoteMusicTarget, onSaved: () => void
     if (song) useNoteMusicPlayer.getState().toggle(PREVIEW, { src: song.url, ...range })
   }
 
-  const titleError = song ? musicTitleError(title) : null
-  const textError = charCount(text.trim()) > MAX_STATUS_TEXT ? `Até ${MAX_STATUS_TEXT} caracteres.` : null
-  const canSave = Boolean(song) && !titleError && !textError && !step
+  const errors = draftErrors(song !== null, title, text)
+  const canSave = canSaveDraft(song !== null, errors, step !== null)
 
   const save = async (): Promise<void> => {
     if (!song) return
@@ -70,10 +68,10 @@ export function useNoteMusicEditing(target: NoteMusicTarget, onSaved: () => void
     song,
     title,
     setTitle,
-    titleError,
+    titleError: errors.title,
     text,
     setText,
-    textError,
+    textError: errors.text,
     range,
     move,
     pick,
