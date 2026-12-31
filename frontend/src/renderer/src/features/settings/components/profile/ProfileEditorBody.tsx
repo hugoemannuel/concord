@@ -3,6 +3,7 @@ import { PROFILE_IMAGE_TYPES } from '../../../profile/lib/profileValidation'
 import ImageCropModal from '../ImageCropModal'
 import type { ProfileImageKind as ImageKind } from '../../../profile/api/users'
 import type { CosmeticsTarget } from '../../hooks/useCosmeticsEditor'
+import type { NoteMusicSource } from './modals/NoteMusicSetting'
 import type { DecorationTarget } from './decorations/DecorationEditor'
 import type { ProfileApply } from '../../hooks/useProfileEditing'
 import { spotOpensFile, type CardSpot } from '../../../profile/lib/cardSpots'
@@ -97,6 +98,7 @@ export default function ProfileEditorBody({
   profile,
   cosmetics,
   decoration,
+  noteMusic,
   nameLocked,
   mediaControls
 }: {
@@ -105,6 +107,8 @@ export default function ProfileEditorBody({
   cosmetics?: CosmeticsTarget
   /** Perfil de servidor: moldura salva nele. */
   decoration?: DecorationTarget
+  /** Perfil de servidor: música da nota salva nele. */
+  noteMusic?: NoteMusicSource
   /** Sem permissão para mudar o nome aqui. */
   nameLocked?: boolean
   /** Perfil de servidor: "Voltar ao padrão" no lugar de "Remover". */
@@ -150,6 +154,7 @@ export default function ProfileEditorBody({
         busy={profile.saving}
         cosmetics={cosmetics}
         decoration={decoration}
+        noteMusic={noteMusic}
         onClose={() => setModal(null)}
         onApply={(fields) => profile.apply({ fields })}
       />

@@ -1,6 +1,7 @@
 import type { ProfileLink, User } from '../../auth/store/authStore'
 import type { NameplateMode } from '../../profile/lib/cosmetics'
 import { DECORATION_NONE_ID } from '../../profile/lib/decorationCatalog'
+import type { NoteMusic } from '../../noteMusic/lib/noteMusic'
 import type { NameStyle } from '../../profile/lib/nameStyle'
 import { resolveNameStyle } from '../../profile/lib/nameStyle'
 import type { ProfileTheme } from '../../profile/lib/profileTheme'
@@ -19,6 +20,8 @@ export interface MemberProfile {
   pronouns?: string | null
   bio?: string | null
   status_text?: string | null
+  /** A música da nota deste servidor: só vale com status_text sobrescrito. */
+  note_music?: NoteMusic | null
   links?: ProfileLink[] | null
   name_style?: NameStyle | null
   profile_theme?: ProfileTheme | null
@@ -72,6 +75,15 @@ export function overlayLook(look: UserLook, o: MemberProfile | null | undefined)
   }
 }
 
+/** A nota vale inteira: com texto próprio no servidor (vazio conta), a música é a de lá. */
+export function overlayNoteMusic(
+  globalMusic: NoteMusic | null | undefined,
+  o: Pick<MemberProfile, 'status_text' | 'note_music'>
+): NoteMusic | null {
+  const own = o.status_text !== undefined && o.status_text !== null
+  return (own ? o.note_music : globalMusic) ?? null
+}
+
 interface ProfileFields {
   avatar_url?: string | null
   banner_url?: string | null
@@ -79,6 +91,7 @@ interface ProfileFields {
   pronouns?: string
   bio?: string
   status_text?: string
+  note_music?: NoteMusic | null
   links?: ProfileLink[]
   name_style?: NameStyle
   profile_theme?: ProfileTheme
@@ -101,6 +114,7 @@ export function overlayProfile<T extends ProfileFields>(
     pronouns: o.pronouns ?? source.pronouns,
     bio: o.bio ?? source.bio,
     status_text: o.status_text ?? source.status_text,
+    note_music: overlayNoteMusic(source.note_music, o),
     links: o.links ?? source.links,
     name_style: o.name_style ?? source.name_style,
     profile_theme: o.profile_theme ?? source.profile_theme,

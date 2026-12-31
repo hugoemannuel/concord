@@ -2,6 +2,8 @@ import { useId, useState } from 'react'
 import Button from '../../../../shared/ui/Button'
 import CloseButton from '../../../../shared/ui/CloseButton'
 import { TrashIcon, UndoIcon } from '../../../../shared/ui/icons'
+import NoteMusicRow from '../../../noteMusic/components/NoteMusicRow'
+import type { NoteMusic } from '../../../noteMusic/lib/noteMusic'
 import { useThemeStore } from '../../../settings/store/themeStore'
 import { MAX_STATUS_TEXT } from '../../lib/profileValidation'
 import {
@@ -12,8 +14,17 @@ import {
   type NoteScope
 } from '../../lib/noteEditor'
 
+/** O que dá para fazer com a música da nota (o texto digitado vai junto). */
+export interface CardNoteMusicProps {
+  onPick: (draft: string) => void
+  onRemove: () => Promise<void>
+}
+
 export interface CardNoteEditorProps {
   initialNote: string
+  music?: NoteMusic | null
+  /** Ausente = o editor não mexe na música. */
+  musicActions?: CardNoteMusicProps
   scope: NoteScope
   onSave: (text: string) => Promise<boolean>
   onResetToGlobal?: () => Promise<boolean>
@@ -117,6 +128,8 @@ function NoteEditorActions({
 /** Editor inline/popover da nota, ancorado ao balão do cartão de perfil. */
 export default function CardNoteEditor({
   initialNote,
+  music,
+  musicActions,
   scope,
   onSave,
   onResetToGlobal,
@@ -202,6 +215,17 @@ export default function CardNoteEditor({
         <p id={errorId} role="alert" className="mt-1 text-ds-xs text-danger">
           {state.error}
         </p>
+      )}
+
+      {musicActions && (
+        <div className="mt-2">
+          <NoteMusicRow
+            music={music}
+            disabled={busy}
+            onPick={() => musicActions.onPick(draft)}
+            onRemove={musicActions.onRemove}
+          />
+        </div>
       )}
 
       <NoteEditorActions

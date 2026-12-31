@@ -1,5 +1,6 @@
 import type { ProfileLink, User } from '../../auth/store/authStore'
 import { NAME_CHARS_MESSAGE, nameCharsError } from '../../profile/lib/nameChars'
+import type { NoteMusic } from '../../noteMusic/lib/noteMusic'
 import type { NameStyle } from '../../profile/lib/nameStyle'
 import type { ProfileTheme } from '../../profile/lib/profileTheme'
 import { charCount, draftFromProfile } from '../../profile/lib/profileValidation'
@@ -32,6 +33,7 @@ export interface SavedProfile {
   banner_url: string | null
   avatar_decoration_id?: string | null
   avatar_decoration_url?: string | null
+  note_music?: NoteMusic | null
   created_at: string
   updated_at: string
 }
@@ -60,7 +62,8 @@ function lookKey(
   fields: Parameters<typeof draftFromProfile>[0],
   avatar: string | null | undefined,
   banner: string | null | undefined,
-  decorationId: string | null | undefined
+  decorationId: string | null | undefined,
+  music: NoteMusic | null | undefined
 ): string {
   const d = draftFromProfile(fields)
   const look = [d.display_name, d.pronouns, d.bio, d.status_text, d.banner_color, d.links]
@@ -70,17 +73,18 @@ function lookKey(
     d.profile_theme,
     avatar ?? null,
     banner ?? null,
-    decorationId ?? null
+    decorationId ?? null,
+    music?.url ?? null
   ])
 }
 
 /** O perfil salvo igual ao perfil de agora (o "Em uso"), ou null. */
 export function currentSavedProfileId(list: SavedProfile[], user: User | null): string | null {
   if (!user) return null
-  const current = lookKey(user, user.avatar_url, user.banner_url, user.avatar_decoration_id)
+  const current = lookKey(user, user.avatar_url, user.banner_url, user.avatar_decoration_id, user.note_music)
   return (
     list.find(
-      (s) => lookKey(s.fields, s.avatar_url, s.banner_url, s.avatar_decoration_id) === current
+      (s) => lookKey(s.fields, s.avatar_url, s.banner_url, s.avatar_decoration_id, s.note_music) === current
     )?.id ?? null
   )
 }

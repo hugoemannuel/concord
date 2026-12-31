@@ -1,3 +1,5 @@
+import { overlayNoteMusic } from '../../memberProfiles/lib/memberProfile'
+import NoteMusicPlayer from '../../noteMusic/components/NoteMusicPlayer'
 import { useState } from 'react'
 import { showToast } from '../../../shared/store/toastStore'
 import Button from '../../../shared/ui/Button'
@@ -76,6 +78,12 @@ function MessageEvidence({
   )
 }
 
+/** A música da nota no retrato: a do servidor, quando a nota de lá é própria. */
+function EvidenceMusic({ profile }: { profile: ProfileSnapshot }): React.JSX.Element | null {
+  const music = overlayNoteMusic(profile.note_music, profile.server_profile ?? {})
+  return music && <NoteMusicPlayer music={music} />
+}
+
 function ProfileEvidence({
   profile,
   sensitive
@@ -97,6 +105,7 @@ function ProfileEvidence({
         <span className="text-muted">@{profile.username}</span>
       </div>
       {statusText && <p className="break-words text-ds-xs text-muted">Nota: {statusText}</p>}
+      <EvidenceMusic profile={profile} />
       {profile.typing_text && (
         <p className="break-words text-ds-xs text-muted">Quando digita: {profile.typing_text}</p>
       )}

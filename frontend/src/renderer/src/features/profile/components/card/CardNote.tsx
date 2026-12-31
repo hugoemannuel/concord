@@ -2,17 +2,23 @@ import { useRef, useState, type Ref } from 'react'
 import { PencilIcon, PlusIcon } from '../../../../shared/ui/icons'
 import type { CardSpot } from '../../lib/cardSpots'
 import { noteScopeKey, type NoteScope } from '../../lib/noteEditor'
-import CardNoteEditor from './CardNoteEditor'
+import NoteMusicPlayer from '../../../noteMusic/components/NoteMusicPlayer'
+import type { NoteMusic } from '../../../noteMusic/lib/noteMusic'
+import CardNoteEditor, { type CardNoteMusicProps } from './CardNoteEditor'
 import EditableSpot from './EditableSpot'
 
 export interface CardNoteQuickProps {
   scope: NoteScope
   onSave: (text: string) => Promise<boolean>
   onResetToGlobal?: () => Promise<boolean>
+  /** Adicionar, trocar ou tirar a música da nota. */
+  music?: CardNoteMusicProps
 }
 
 interface CardNoteProps {
   note?: string
+  /** A música da nota: o botão de tocar fica embaixo do texto. */
+  music?: NoteMusic | null
   onAdd?: () => void
   /** O convite do balão vazio (no editor: "No que você está pensando?"). */
   placeholder?: string
@@ -31,6 +37,9 @@ const NOTE_TEXT_CLASS =
 const EDITABLE_NOTE_CLASS =
   'group/note focus-ring relative flex max-w-[170px] cursor-pointer items-start gap-1.5 rounded-xl border border-subtle bg-primary px-3 py-2 text-left text-ds-xs leading-snug text-normal shadow-lg transition-colors hover:border-normal'
 
+const MUSIC_CLASS =
+  'relative max-w-[170px] rounded-xl border border-subtle bg-primary px-2.5 py-1.5 shadow-lg'
+
 function BubbleContent({
   note,
   placeholder,
@@ -45,7 +54,7 @@ function BubbleContent({
   onEdit?: (spot: CardSpot) => void
   onQuickOpen?: () => void
   triggerRef?: Ref<HTMLButtonElement>
-}): React.JSX.Element {
+}): React.JSX.Element | null {
   if (onQuickOpen) {
     if (note) {
       return (
@@ -79,6 +88,7 @@ function BubbleContent({
       </EditableSpot>
     )
   }
+  if (!onAdd) return null
   return (
     <button type="button" onClick={onAdd} className={EMPTY_BUBBLE_CLASS}>
       <PlusIcon size={12} className="shrink-0 text-muted" />
@@ -93,6 +103,7 @@ function BubbleContent({
  */
 export default function CardNote({
   note,
+  music,
   onAdd,
   onEdit,
   quickNote,
@@ -109,10 +120,10 @@ export default function CardNote({
     triggerRef.current?.focus()
   }
 
-  if (!note && !onAdd && !canQuickEdit) return null
+  if (!note && !music && !onAdd && !canQuickEdit) return null
 
   return (
-    <div className="pointer-events-auto relative mt-[38px] min-w-0">
+    <div className="pointer-events-auto relative mt-[38px] flex min-w-0 flex-col items-start gap-1">
       <span
         aria-hidden="true"
         className="absolute -left-2.5 top-1 h-3 w-3 rounded-full border border-subtle bg-primary"
@@ -133,10 +144,17 @@ export default function CardNote({
             : undefined
         }
       />
+      {music && (
+        <div className={MUSIC_CLASS}>
+          <NoteMusicPlayer music={music} />
+        </div>
+      )}
       {editing && quickNote && (
         <CardNoteEditor
           key={scopeKey}
           initialNote={note ?? ''}
+          music={music}
+          musicActions={quickNote.music}
           scope={quickNote.scope}
           onSave={quickNote.onSave}
           onResetToGlobal={quickNote.onResetToGlobal}

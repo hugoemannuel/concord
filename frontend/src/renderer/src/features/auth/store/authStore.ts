@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware'
 import { AUTH_STORAGE_KEY } from '../lib/authRefresh'
 import { isNewSession } from '../lib/sessionEpoch'
 import type { ChosenStatus } from '../../friends/lib/presenceStatus'
+import type { NoteMusic } from '../../noteMusic/lib/noteMusic'
 import type { NameStyle } from '../../profile/lib/nameStyle'
 import type { ProfileTheme } from '../../profile/lib/profileTheme'
 import type { NameplateMode } from '../../profile/lib/cosmetics'
@@ -33,6 +34,8 @@ export interface PublicUser {
   pronouns?: string
   bio?: string
   status_text?: string
+  /** A música da nota (ausente = sem música). */
+  note_music?: NoteMusic | null
   links?: ProfileLink[]
   status?: ChosenStatus
   /** Fonte e efeito do nome de exibição (ausente = padrão). */

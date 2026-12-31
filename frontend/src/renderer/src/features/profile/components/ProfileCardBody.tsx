@@ -12,6 +12,7 @@ import CardBanner from './card/CardBanner'
 import CardNames from './card/CardNames'
 import CardNote, { type CardNoteQuickProps } from './card/CardNote'
 import { CardBio, CardLinks, MaestroHowto } from './card/CardSections'
+import type { NoteMusic } from '../../noteMusic/lib/noteMusic'
 import type { NameStyle } from '../lib/nameStyle'
 import { SPOT_PLACEHOLDER, type CardSpot } from '../lib/cardSpots'
 import EditableSpot from './card/EditableSpot'
@@ -36,6 +37,7 @@ export interface CardProfile {
   pronouns?: string
   bio?: string
   status_text?: string
+  note_music?: NoteMusic | null
   links?: string[]
   /** Bot (Maestro, Salinha Bot): selo BOT; o Maestro tem banner animado próprio. */
   is_bot?: boolean
@@ -152,6 +154,7 @@ function ProfileCardBody({
             />
             <CardNote
               note={profile.status_text?.trim()}
+              music={profile.note_music}
               onAdd={addNote(isMe, onEditProfile, onEdit)}
               onEdit={onEdit}
               quickNote={onEdit ? undefined : quickNote}

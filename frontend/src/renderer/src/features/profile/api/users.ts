@@ -4,6 +4,7 @@ import { uploadTo, type UploadFile, type UploadMessages } from '../../../shared/
 import type { ProfileLink, PublicUser, User } from '../../auth/store/authStore'
 import type { ChosenStatus, PresenceStatus } from '../../friends/lib/presenceStatus'
 import { MAX_PROFILE_IMAGE_BYTES, type ProfileFields } from '../lib/profileValidation'
+import type { NoteMusic } from '../../noteMusic/lib/noteMusic'
 import type { NameStyle } from '../lib/nameStyle'
 import type { ProfileTheme } from '../lib/profileTheme'
 import type { ProfileRelationship } from '../lib/profileRelationship'
@@ -28,6 +29,8 @@ export interface PublicProfile {
   pronouns: string
   bio: string
   status_text: string
+  /** A música da nota; ausente = sem música. */
+  note_music?: NoteMusic | null
   links: ProfileLink[]
   status: PresenceStatus
   is_bot?: boolean

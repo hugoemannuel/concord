@@ -70,7 +70,7 @@ export function reportedItems(report: ReportItem): ProfileItem[] {
   const filled: Record<ProfileItem, unknown> = {
     avatar: sp?.avatar_url || p.avatar_url,
     banner: sp?.banner_url || p.banner_url,
-    nota: sp?.status_text || p.status_text,
+    nota: sp?.status_text || sp?.note_music || p.status_text || p.note_music,
     digitando: p.typing_text,
     bio: sp?.bio || p.bio
   }
