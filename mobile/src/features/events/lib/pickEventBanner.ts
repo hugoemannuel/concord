@@ -1,4 +1,4 @@
-import * as ImagePicker from 'expo-image-picker'
+import { pickFromGallery } from '../../../shared/lib/pickFromGallery'
 import { useCropStore } from '../../profile/store/cropStore'
 import { uploadEventBanner } from '../api/events'
 import { eventErrorMessage } from './eventErrors'
@@ -10,8 +10,7 @@ export type BannerPick = { ok: true; bannerId: string; uri: string } | { ok: fal
 
 /** Abre a galeria e o recorte 16:9 do app, e já envia o banner; null se a pessoa desistiu. */
 export async function pickEventBanner(serverId: string): Promise<BannerPick | null> {
-  const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 1 })
-  const asset = result.canceled ? undefined : result.assets[0]
+  const [asset] = await pickFromGallery()
   if (!asset) return null
   const mimeType = asset.mimeType ?? 'image/jpeg'
   if (!ACCEPTED.includes(mimeType)) return { ok: false, error: 'Use uma imagem PNG, JPEG ou WEBP.' }

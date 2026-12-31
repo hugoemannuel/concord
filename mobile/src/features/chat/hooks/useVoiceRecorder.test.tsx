@@ -4,7 +4,8 @@ import { useToastStore } from '../../../shared/store/toastStore'
 import { RECORD_MIN_MS } from '../lib/voiceRecord'
 import { MIC_FAILED, useVoiceRecorder } from './useVoiceRecorder'
 
-const recorder = (ExpoAudio as unknown as { __recorder: { record: jest.Mock; stop: jest.Mock } }).__recorder
+const recorder = (ExpoAudio as unknown as { __recorder: { record: jest.Mock; stop: jest.Mock; release: jest.Mock } }).__recorder
+const openRecorder = jest.mocked(ExpoAudio.AudioModule.AudioRecorder)
 
 beforeEach(() => {
   jest.useFakeTimers()
@@ -20,6 +21,47 @@ async function setup() {
 }
 
 describe('useVoiceRecorder', () => {
+  // Regressão: o app acordado por um aviso monta a conversa sem Activity, e abrir o gravador ali lança ("The current
+  // activity is no longer available"): a tela inteira virava "Algo deu errado".
+  it('abrir a conversa não abre o gravador: ele só nasce ao segurar o botão e é solto no fim', async () => {
+    const { hook } = await setup()
+    expect(openRecorder).not.toHaveBeenCalled()
+    await act(async () => hook.result.current.press())
+    expect(openRecorder).toHaveBeenCalledTimes(1)
+    await act(async () => jest.advanceTimersByTime(2000))
+    await act(async () => hook.result.current.release())
+    expect(recorder.release).toHaveBeenCalledTimes(1)
+  })
+
+  it('gravador que o Android não deixa abrir: avisa, sem derrubar a tela', async () => {
+    openRecorder.mockImplementationOnce(() => {
+      throw new Error('The current activity is no longer available')
+    })
+    const { hook } = await setup()
+    await act(async () => hook.result.current.press())
+    expect(useToastStore.getState().current?.text).toBe(MIC_FAILED)
+    expect(hook.result.current.recording).toBe(false)
+  })
+
+  it('sair da conversa gravando solta o gravador, mesmo com o microfone ainda abrindo', async () => {
+    const { hook } = await setup()
+    await act(async () => hook.result.current.press())
+    await hook.unmount()
+    expect(recorder.release).toHaveBeenCalledTimes(1)
+
+    let allow: (p: unknown) => void = () => {}
+    jest.mocked(ExpoAudio.requestRecordingPermissionsAsync).mockReturnValueOnce(new Promise((r) => (allow = r)) as never)
+    const other = await setup()
+    await act(async () => other.hook.result.current.press())
+    await other.hook.unmount()
+    openRecorder.mockClear()
+    jest.mocked(ExpoAudio.setAudioModeAsync).mockClear()
+    await act(async () => allow({ granted: true }))
+    expect(openRecorder).not.toHaveBeenCalled()
+    // Nem deixa o som do aparelho em modo de gravação: ninguém mais o desligaria.
+    expect(ExpoAudio.setAudioModeAsync).not.toHaveBeenCalled()
+  })
+
   it('segurar grava; soltar em cima envia o m4a com a duração', async () => {
     const { hook, onRecorded } = await setup()
     await act(async () => hook.result.current.press())

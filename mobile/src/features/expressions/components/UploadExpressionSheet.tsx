@@ -1,6 +1,6 @@
-import * as ImagePicker from 'expo-image-picker'
 import { useState } from 'react'
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
+import { pickFromGallery } from '../../../shared/lib/pickFromGallery'
 import { showToast } from '../../../shared/store/toastStore'
 import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
 import { Button } from '../../../shared/ui/Button'
@@ -28,8 +28,7 @@ async function prepare(kind: ManagedKind, picked: PickedImage): Promise<{ file: 
 
 /** Abre a galeria sem cortar (o corte tiraria a animação do GIF). */
 async function pickImage(): Promise<PickedImage | null> {
-  const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 1 })
-  const asset = result.canceled ? undefined : result.assets[0]
+  const [asset] = await pickFromGallery()
   return asset ? { uri: asset.uri, name: asset.fileName ?? 'imagem.png', mimeType: asset.mimeType ?? 'image/png', size: asset.fileSize } : null
 }
 

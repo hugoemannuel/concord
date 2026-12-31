@@ -18,6 +18,7 @@ import { createScreenAudioShare } from './screenAudioShare'
 import { mediaOwner } from './screenIdentity'
 import { DEFAULT_SCREEN_QUALITY, tuneScreenTrack } from './screenQuality'
 import { createScreenTracks } from './screenTracks'
+import { sealTransports } from './sealTransports'
 import { disableVideoStartBitrate } from './startBitrate'
 import { peerVolumes, type RemoteVolumes } from './userVolume'
 
@@ -77,6 +78,13 @@ async function closeRoom(current: Room | null): Promise<void> {
 /** Antes de publicar vídeo: sem isso a segunda faixa de vídeo derruba a transmissão (startBitrate.ts). */
 function dropStartBitrate(current: Room): void {
   if (!disableVideoStartBitrate(current as never)) console.warn('[call] livekit-client mudou: start bitrate não desligado')
+}
+
+/** Sala nova, com as conexões seladas (sealTransports.ts). */
+function openRoom(): Room {
+  const room = new Room(CALL_ROOM_OPTIONS)
+  if (!sealTransports(room as never)) console.warn('[call] livekit-client mudou: conexões não seladas')
+  return room
 }
 
 /** Saída pedida pelo servidor ou por mim, não queda de rede (a telemetria não conta como "caiu", ADR 0070). */
@@ -233,7 +241,7 @@ export function createLiveKitMedia(): CallMedia {
       const mine = ++session
       await AudioSession.startAudioSession()
       if (mine !== session) return
-      const next = new Room(CALL_ROOM_OPTIONS)
+      const next = openRoom()
       watch(next)
       room = next
       await next.connect(url, token)

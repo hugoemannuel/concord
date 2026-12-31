@@ -1,5 +1,6 @@
 import type { LinkClick } from '../../guests/lib/guestLink'
 import { INVITE_WEB_ORIGIN } from '../../servers/lib/inviteLink'
+import { parseUrl } from '../../../shared/lib/parseUrl'
 
 // O link para pôr um bot num servidor: /bots/<id>/adicionar.
 
@@ -18,15 +19,15 @@ export function addBotLink(botId: string, origin: string): string {
 
 const idFromPath = (pathname: string): string | null => PATH.exec(pathname)?.[1]?.toLowerCase() ?? null
 
-const originOf = (raw: string | undefined): string | null => (raw && URL.canParse(raw) ? new URL(raw).origin : null)
+const originOf = (raw: string | undefined): string | null => (raw ? (parseUrl(raw)?.origin ?? null) : null)
 
 const isPlain = (c: LinkClick): boolean =>
   c.button === 0 && !c.ctrlKey && !c.metaKey && !c.shiftKey && !c.defaultPrevented
 
 /** Clique num link de bot nosso → o id (o app abre a tela aqui); senão, null. */
 export function botIdFromClick(click: LinkClick, origins: readonly (string | undefined)[]): string | null {
-  if (!isPlain(click) || !click.href || !URL.canParse(click.href)) return null
-  const url = new URL(click.href)
+  const url = isPlain(click) && click.href ? parseUrl(click.href) : null
+  if (!url) return null
   const ours = [INVITE_WEB_ORIGIN, ...origins].some((o) => originOf(o) === url.origin)
   return ours && !url.username && !url.password ? idFromPath(url.pathname) : null
 }
@@ -34,5 +35,6 @@ export function botIdFromClick(click: LinkClick, origins: readonly (string | und
 /** O que a pessoa colou: o link inteiro ou só o id. */
 export function botIdFromInput(text: string): string | null {
   const raw = text.trim()
-  return parseBotId(raw) ?? (URL.canParse(raw) ? idFromPath(new URL(raw).pathname) : null)
+  const url = parseUrl(raw)
+  return parseBotId(raw) ?? (url && idFromPath(url.pathname))
 }

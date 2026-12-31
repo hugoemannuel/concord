@@ -126,7 +126,8 @@ export function soundContext(): AudioContext | null {
     ctx = new AudioContext()
     if (outputId) setSoundOutput(outputId)
   }
-  void ctx.resume()
+  // Recusado (iPhone com ligação ou outro app usando o áudio): este som não toca e o próximo tenta de novo.
+  void ctx.resume().catch(() => {})
   return ctx
 }
 
