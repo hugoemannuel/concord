@@ -68,6 +68,22 @@ Além de texto, você pode enriquecer a conversa pelo menu do campo de mensagem:
 - **Emojis**: abra o seletor de emojis para usar emojis padrão ou personalizados do servidor.
 - **Figurinhas e GIFs**: envie figurinhas animadas ou pesquise GIFs para reagir rápido na conversa.
 
+### Editar a foto antes de enviar
+
+Depois de anexar uma foto, clique no lápis em cima da miniatura (no celular, toque na miniatura). O editor abre em tela cheia:
+
+- **Recortar e girar**: puxe os cantos e os lados, ou escolha uma proporção (1:1, 4:3 ou 16:9). Tocar de novo na proporção escolhida troca deitado por em pé. **Girar** vira 90° e **Espelhar** inverte os lados.
+- **Figurinhas e emojis**: ponha por cima da foto as figurinhas e os emojis que você já usa na Salinha.
+- **Texto**: escreva, escolha a cor e, se quiser, ligue o **Fundo**. Toque de novo no texto para mudar o que está escrito.
+- **Desenhar**: risque à mão com a cor e a espessura que escolher.
+- **Baixar**: salva a foto editada no seu aparelho, sem enviar.
+
+Para mexer num texto ou numa figurinha, arraste. No celular, use dois dedos para aumentar e girar; no computador, puxe a bolinha do canto.
+
+**Desfazer** volta um passo de cada vez, e **Voltar ao original** tira tudo. Quando terminar, clique em **Concluir** e envie a mensagem. Até lá, dá para abrir o editor de novo e continuar de onde parou.
+
+A foto editada sai sem os dados escondidos do arquivo, como o local onde foi tirada. GIFs e imagens animadas não abrem no editor, nem imagens de mais de 25 MB. No celular, fotos de mais de 52 megapixels também não.
+
 ### Abrir, salvar e compartilhar no celular
 
 - **Arquivos**: toque no nome para abrir em outro app do aparelho. Arquivos de texto abrem na própria Salinha. O botão de baixar salva o arquivo onde você escolher.
