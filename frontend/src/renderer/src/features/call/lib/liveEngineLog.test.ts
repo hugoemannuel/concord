@@ -52,6 +52,16 @@ describe('EngineRun', () => {
     expect(capture.length).toBeLessThan(120)
   })
 
+  // Regressão: 15 lives caíram com helper_exit e nenhuma dizia o código de saída do processo.
+  it('o processo morreu: leva só o código de saída', () => {
+    const run = new EngineRun(false, () => 0)
+    run.error('helper_failed', 'saiu com código 3221225477')
+    run.fell('helper_exit')
+    expect(details()).toEqual([
+      'motor_caiu: ao iniciar · helper_exit · 0 s · saiu com código 3221225477'
+    ])
+  })
+
   it('a sala caiu e a live recomeçou sozinha', () => {
     let now = 0
     const run = new EngineRun(false, () => now)
