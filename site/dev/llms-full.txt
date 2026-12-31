@@ -365,7 +365,7 @@ Precisa ter ao menos um destes: `title`, `description`, `fields`, `author`, `foo
 | `bot.start()`, `bot.stop()` | Liga (e reconecta sozinho) e desliga |
 | `bot.send(lugar, mensagem)`, `bot.dm(pessoaId, mensagem)` | Manda. Devolve a mensagem |
 | `bot.edit(msg, mudança)`, `bot.delete(msg)`, `bot.react(msg, emoji)`, `bot.unreact(msg, emoji)` | Mexe numa mensagem |
-| `bot.upload(lugar, nome, dados)` | Envia um arquivo de até 25 MB |
+| `bot.upload(lugar, nome, dados)` | Envia um arquivo de até 100 MB (acima de 25 MB, no máximo 20 por dia) |
 | `bot.addRole(servidorId, pessoaId, cargoId)`, `bot.removeRole(...)` | Dá ou tira um cargo |
 | `bot.member(servidorId, pessoaId)` | A pessoa no servidor: `username`, `display_name`, `nickname`, `role_ids`, `is_bot`. `null` se ela não está lá |
 | `bot.api(método, caminho, corpo?)` | Qualquer rota da [referência](https://salinha.bhrx.com.br/dev/api/): `bot.api('GET', '/servers/ID/channels')` |
@@ -1903,7 +1903,7 @@ Aqui estão as rotas que um bot (ou quem tem o endereço) chama. As que só serv
 #### Mensagens
 
 - `POST /api/channels/{channelId}/attachments` (bot ou pessoa (mensagens.enviar)): Envia um arquivo para anexar a uma mensagem do canal. Mande o id em attachment_ids na mensagem.
-  - formulário (multipart): `{ file: string /* Até 25 MB. */ }`
+  - formulário (multipart): `{ file: string /* Até 100 MB. Acima de 25 MB, no máximo 20 por dia, e imagem vira arquivo para baixar. */ }`
   - devolve 201: `Anexo`
 - `GET /api/channels/{channelId}/messages` (bot ou pessoa (mensagens.ler)): Lista as mensagens de um canal. Da mais nova para a mais antiga. O bot precisa ter a leitura de mensagens ligada neste servidor.
   - busca: `{ limit?: integer /* Padrão 50. */, before?: string /* Só as anteriores a esta mensagem (id). */, after?: string /* Só as posteriores. */, around?: string /* Em volta desta mensagem. */ }`
