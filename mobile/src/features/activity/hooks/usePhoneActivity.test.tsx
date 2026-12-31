@@ -46,12 +46,12 @@ beforeEach(() => {
 
 async function mounted() {
   const view = await renderHook(() => usePhoneActivity())
-  await act(async () => usePhoneActivityPrefsStore.getState().set({ music: true }))
+  await act(async () => {})
   return view
 }
 
 describe('atividade deste celular', () => {
-  it('ligar mostra; sair para outro app sem chamada para tudo', async () => {
+  it('com o acesso do Android já aparece; sair para outro app sem chamada para tudo', async () => {
     await mounted()
     expect(types()).toEqual(['activity:set'])
     await appState('background')

@@ -38,4 +38,10 @@ describe('fila de anúncios por idade da conta', () => {
   it('a retrospectiva só some para conta criada a partir de 27/12', () => {
     expect(queue('2026-12-27T02:59:59Z')).toEqual(['retrospectiva-2026', 'servidores-de-jogos', 'salinhas-em-jogo-v2', 'ia-cria-servidores'])
   })
+
+  it('a atividade do celular vem antes de todos, só onde ela existe', () => {
+    const ctx = { natalOn: true, apoioOpen: true, retrospectivaOpen: true, accountId: 'u1' }
+    expect(nextAnnouncement(ANNOUNCEMENTS, [], { ...ctx, phoneActivity: true, accountCreatedAt: '2027-05-01T12:00:00Z' })?.id).toBe('atividade-no-celular')
+    expect(nextAnnouncement(ANNOUNCEMENTS, [], { ...ctx, phoneActivity: false })?.id).toBe('tema-natal-2026')
+  })
 })

@@ -1,4 +1,4 @@
-import { nextAnnouncement } from './nextAnnouncement'
+import { nextAnnouncement, seenIdOf } from './nextAnnouncement'
 
 const a = { id: 'a' }
 const b = { id: 'b' }
@@ -35,5 +35,17 @@ describe('nextAnnouncement com data de novidade (news)', () => {
     expect(next(undefined)).toBe(lancado)
     expect(next('')).toBe(lancado)
     expect(next('ontem')).toBe(lancado)
+  })
+})
+
+describe('anúncio por conta', () => {
+  const porConta = { id: 'p', perAccount: true as const }
+  const next = (seen: string[], accountId?: string) => nextAnnouncement([porConta, b], seen, { natalOn: false, apoioOpen: false, retrospectivaOpen: false, accountId })
+
+  it('visto por uma conta, ainda aparece uma vez para a outra', () => {
+    expect(seenIdOf(porConta, 'u1')).toBe('p:u1')
+    expect(seenIdOf(b, 'u1')).toBe('b')
+    expect(next(['p:u1'], 'u1')).toBe(b)
+    expect(next(['p:u1'], 'u2')).toBe(porConta)
   })
 })

@@ -1,11 +1,11 @@
-import { gamePayload, MAX_ITEMS, musicPayload, noteItem, PHONE_ACTIVITY_OFF, savedPhonePrefs, switchItem, type PhoneActivityPrefs } from './phoneActivityPrefs'
+import { gamePayload, MAX_ITEMS, musicPayload, noteItem, PHONE_ACTIVITY_DEFAULT, PHONE_ACTIVITY_OFF, savedPhonePrefs, switchItem, type PhoneActivityPrefs } from './phoneActivityPrefs'
 
-const ON: PhoneActivityPrefs = { ...PHONE_ACTIVITY_OFF, games: true, music: true }
+const ON: PhoneActivityPrefs = PHONE_ACTIVITY_DEFAULT
 const game = { name: 'Free Fire', startedAt: 500 }
 const track = { app: 'Spotify', title: 'Corcovado', artist: 'Tom Jobim', album: 'Wave', durationMs: 200_000, startedAt: 1_000 }
 
 describe('o que sai do celular', () => {
-  it('desligado de fábrica: nada', () => {
+  it('ninguém na conta: nada', () => {
     expect(gamePayload(game, PHONE_ACTIVITY_OFF)).toBeNull()
     expect(musicPayload(track, PHONE_ACTIVITY_OFF, 5_000)).toBeNull()
   })
@@ -57,13 +57,18 @@ describe('lista do que foi reconhecido', () => {
 })
 
 describe('o que estava guardado', () => {
-  const saved = { owner: 'u1', ...ON, showTrack: false, items: [{ kind: 'jogo', name: 'A', on: false, lastSeen: 1 }, { kind: 'app', name: 'Banco' }, null] }
-  it('volta para a mesma conta, sem o lixo', () => {
-    expect(savedPhonePrefs(saved, 'u1')).toEqual({ ...ON, showTrack: false, items: [{ kind: 'jogo', name: 'A', on: false, lastSeen: 1 }] })
+  it('conta sem nada guardado começa ligada, e o que é novo aparece na hora', () => {
+    for (const raw of [null, 'lixo', {}]) expect(savedPhonePrefs(raw)).toEqual({ games: true, music: true, showTime: true, showTrack: true, newItemsShown: true, items: [] })
   })
-  it('outra conta no mesmo celular começa desligada', () => {
-    expect(savedPhonePrefs(saved, 'u2')).toBe(PHONE_ACTIVITY_OFF)
-    expect(savedPhonePrefs(null, 'u1')).toBe(PHONE_ACTIVITY_OFF)
-    expect(savedPhonePrefs({ owner: 'u1', games: 'sim' }, 'u1')).toEqual(PHONE_ACTIVITY_OFF)
+
+  it('o que a pessoa desligou continua desligado', () => {
+    const off = { games: false, music: false, showTime: false, showTrack: false, newItemsShown: false, items: [] }
+    expect(savedPhonePrefs(off)).toEqual(off)
+    expect(savedPhonePrefs({ ...ON, music: false })).toEqual({ ...ON, music: false })
+  })
+
+  it('a lista volta sem o lixo', () => {
+    const hidden = { kind: 'jogo', name: 'A', on: false, lastSeen: 1 }
+    expect(savedPhonePrefs({ items: [hidden, { kind: 'app', name: 'Banco' }, null] }).items).toEqual([hidden])
   })
 })

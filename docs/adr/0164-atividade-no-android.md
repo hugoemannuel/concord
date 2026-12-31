@@ -54,11 +54,19 @@ usa Spotify e não quer dar o acesso; hoje seriam dois caminhos para manter e um
 
 - Módulo nativo `mobile/modules/phone-activity` (Kotlin, módulo do Expo, como o `screen-audio`), sem dependência nova. A
   regra fica em TypeScript puro (`mobile/src/features/activity/lib/phone*.ts`).
-- **Tudo desligado por padrão**, um interruptor por tipo, em Configurações → Atividade. As escolhas ficam no aparelho e
-  valem só para a conta que as fez: quem entra com outra começa desligado.
+- **Vem ligado, e a trava é o acesso do Android** (decisão do dono, 31/12/2026; a primeira versão vinha desligada). Um
+  interruptor por tipo, em Configurações → Atividade. Sem "Acesso ao uso" ou "Acesso a notificações", nada é lido nem
+  mostrado. "Mostrar na hora o que for novo" também vem ligado. Quem desligou continua desligado: as escolhas ficam no
+  aparelho, uma ficha por conta.
+- **Um convite explica, uma vez por conta** (`PhoneActivityAnnouncement`), pelos anúncios que já existem
+  ([ADR 0092](0092-anuncios-unicos-no-aparelho.md)): ligado sem acesso não faz nada, e a pessoa precisa saber. Vem antes dos
+  outros e também para conta nova. Não aparece para quem desligou os dois.
+- **Outra conta no mesmo celular** também começa ligada, e o acesso que o Android já deu vale para ela, porque é do
+  aparelho. Ela passaria a mostrar a atividade sem ter liberado nada, então o convite tem outro texto nesse caso ("Esta
+  conta já mostra..."). Para isso o visto dos anúncios ganhou `perAccount`: por aparelho, ela nunca seria avisada.
 - **Só jogo:** o app precisa estar no catálogo ou ter a categoria "jogo" do Android. O resto é descartado no Kotlin e nem
   chega ao JavaScript. Quem declara a categoria é o autor do app, então há a lista para esconder um a um e a opção de
-  começar escondido.
+  deixar os novos escondidos.
 - **Só player:** uma lista fechada de pacotes. A sessão de mídia de outro app nem é lida. O VLC, que o desktop aceita,
   fica de fora: no celular ele é usado para vídeo, e o título seria o nome do arquivo.
 - **Nenhuma notificação é lida.** O serviço existe porque o Android o exige para liberar as sessões de mídia. O manifest
@@ -97,8 +105,9 @@ conta do Spotify pela API dele.
 O plano de loja precisa resolver, para esta feature:
 
 - **Acesso ao uso e a notificações** são dados pessoais e sensíveis pela política de dados do usuário: pedem aviso em
-  destaque dentro do app, antes de mandar a pessoa às configurações, e consentimento por ação dela. A tela de hoje explica
-  o que é lido junto do interruptor desligado; falta conferir com a política do dia do envio.
+  destaque dentro do app, antes de mandar a pessoa às configurações, e consentimento por ação dela. O convite e a tela
+  explicam o que é lido, e a ação é liberar o acesso. O ponto fraco é a segunda conta num celular já liberado, que começa
+  a mostrar sem ação nenhuma. A versão da loja pode precisar vir desligada; conferir com a política do dia do envio.
 - **Formulário de segurança dos dados:** declarar o jogo e a música como atividade no app, compartilhada com outros
   usuários, opcional e não guardada em banco. A política de privacidade precisa dizer o mesmo.
 - **Visibilidade de apps:** a Play trata a lista de apps instalados como dado sensível. O `<queries>` restrito evita o

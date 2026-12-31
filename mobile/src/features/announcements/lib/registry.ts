@@ -1,3 +1,4 @@
+import { PHONE_ACTIVITY_ANNOUNCEMENT_ID, PhoneActivityAnnouncement } from '../../activity/components/PhoneActivityAnnouncement'
 import { ApoioAnnouncement } from '../../apoio/components/ApoioAnnouncement'
 import { CobbleverseAnnouncement } from '../../gameservers/components/CobbleverseAnnouncement'
 import { GameServersAnnouncement } from '../../gameservers/components/GameServersAnnouncement'
@@ -17,9 +18,11 @@ import type { Announcement } from './types'
  * `news` o que toda conta nova também precisa ver ao chegar.
  */
 export const ANNOUNCEMENTS: readonly Announcement[] = [
-  // Primeiro: o tema já chega ligado, e quem já usava o app precisa saber disso e poder desabilitar (ADR 0101).
+  // Antes de todos, para conta nova também e uma vez por conta: já vem ligado e mostra algo da pessoa aos outros (ADR 0164).
+  { id: PHONE_ACTIVITY_ANNOUNCEMENT_ID, Content: PhoneActivityAnnouncement, available: (ctx) => Boolean(ctx.phoneActivity), perAccount: true },
+  // Logo depois: o tema já chega ligado, e quem já usava o app precisa saber disso e poder desabilitar (ADR 0101).
   { id: NATAL_ANNOUNCEMENT_ID, Content: NatalAnnouncement, available: (ctx) => ctx.natalOn, news: '2026-12-15' },
-  // Logo depois: só fica aberta por alguns dias. Cada ano usa um id novo.
+  // Em seguida: só fica aberta por alguns dias. Cada ano usa um id novo.
   { id: 'retrospectiva-2026', Content: RetrospectivaAnnouncement, available: (ctx) => ctx.retrospectivaOpen, news: '2026-12-27' },
   { id: 'rank-global-servidores', Content: ServerRankingAnnouncement, news: '2026-12-10' },
   { id: 'campanha-apoio-coracao', Content: ApoioAnnouncement, available: (ctx) => ctx.apoioOpen },

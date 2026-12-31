@@ -2,8 +2,9 @@ import { create } from 'zustand'
 import { readSavedJson, writeSavedJson } from '../../../shared/lib/savedJson'
 import { noteItem, PHONE_ACTIVITY_OFF, savedPhonePrefs, switchItem, type PhoneActivityPrefs, type PhoneItemKind } from '../lib/phoneActivityPrefs'
 
-// Configurações → Atividade → Neste celular: as escolhas ficam só neste aparelho e só para a conta que as fez.
-const KEY = 'salinha-phone-activity'
+// Configurações → Atividade → Neste celular: as escolhas ficam só neste aparelho, uma ficha por conta. Numa ficha só,
+// entrar com outra conta apagaria o "desligado" da primeira, e ela voltaria ligada.
+const keyFor = (userId: string): string => `salinha-phone-activity.${userId}`
 
 interface PhoneActivityPrefsState {
   /** De quem são as escolhas; null = ninguém entrou, tudo desligado. */
@@ -22,13 +23,13 @@ export const usePhoneActivityPrefsStore = create<PhoneActivityPrefsState>()((set
     if (!owner) return
     const changed = next(prefs)
     set({ prefs: changed })
-    writeSavedJson(KEY, { owner, ...changed })
+    writeSavedJson(keyFor(owner), changed)
   }
   return {
     owner: null,
     prefs: PHONE_ACTIVITY_OFF,
     use: (owner) => {
-      if (owner !== get().owner) set({ owner, prefs: owner ? savedPhonePrefs(readSavedJson(KEY), owner) : PHONE_ACTIVITY_OFF })
+      if (owner !== get().owner) set({ owner, prefs: owner ? savedPhonePrefs(readSavedJson(keyFor(owner))) : PHONE_ACTIVITY_OFF })
     },
     set: (patch) => change((prefs) => ({ ...prefs, ...patch })),
     noteItem: (kind, name) => change((prefs) => noteItem(prefs, kind, name, Date.now())),

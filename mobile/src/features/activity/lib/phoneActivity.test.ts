@@ -1,6 +1,6 @@
 import { PUBLISH_GAP_MS } from './activityPublisher'
 import { createPhoneActivity, GAME_POLL_MS, MUSIC_IDLE_MS, type PhoneAccess } from './phoneActivity'
-import { PHONE_ACTIVITY_OFF, type PhoneActivityPrefs } from './phoneActivityPrefs'
+import { PHONE_ACTIVITY_DEFAULT, PHONE_ACTIVITY_OFF, type PhoneActivityPrefs } from './phoneActivityPrefs'
 import { GAME_GRACE_MS, type GameEvent } from './phoneGames'
 import type { PlayerState } from './phoneMusic'
 
@@ -42,7 +42,8 @@ describe('jogo do celular', () => {
   it('desligado, sem acesso ou com o app sem vida: nem lê', async () => {
     const off = phone({})
     off.activity.sync(true)
-    const denied = phone({ games: true }, { games: false, music: false })
+    // O padrão é ligado: quem segura é o acesso do Android.
+    const denied = phone(PHONE_ACTIVITY_DEFAULT, { games: false, music: false })
     denied.activity.sync(true)
     const asleep = phone({ games: true })
     asleep.activity.sync(false)
@@ -52,6 +53,20 @@ describe('jogo do celular', () => {
       expect(p.nowPlaying).not.toHaveBeenCalled()
       expect(p.received()).toEqual([])
     }
+  })
+
+  it('ligado de fábrica: liberar um acesso liga só o tipo dele, sem mexer em nada na Salinha', async () => {
+    const p = phone(PHONE_ACTIVITY_DEFAULT, { games: false, music: false })
+    p.openGame()
+    p.world.states = [song]
+    p.activity.sync(true)
+    await wait(GAME_POLL_MS)
+    expect(p.received()).toEqual([])
+    p.world.access = { games: true, music: false }
+    p.activity.sync(true)
+    await wait()
+    expect(p.received()).toEqual(['Free Fire'])
+    expect(p.nowPlaying).not.toHaveBeenCalled()
   })
 
   it('mostra o jogo aberto uma vez e para quando ele fecha', async () => {

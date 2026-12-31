@@ -57,13 +57,13 @@ function Choices() {
   )
 }
 
-/** Configurações → Atividade → Neste celular (ADR 0164): tudo desligado até a pessoa ligar. */
+/** Configurações → Atividade → Neste celular (ADR 0164): vem ligado, mas só vale com o acesso do Android. */
 export function PhoneActivitySettings() {
   const access = usePhoneAccess()
   if (!access) return null
   return (
     <>
-      <SettingsBlock title="Neste celular" hint="Tudo começa desligado. Quem vê são seus amigos e quem está nos mesmos servidores que você, menos quem você bloqueou. No status Invisível, ninguém vê.">
+      <SettingsBlock title="Neste celular" hint="Vem ligado, mas só funciona depois que você liberar o acesso no Android. Desligue o que não quiser mostrar. Quem vê são seus amigos e quem está nos mesmos servidores que você, menos quem você bloqueou. No status Invisível, ninguém vê.">
         <KindBlock
           kind="games"
           title="Mostrar o jogo que estou jogando"

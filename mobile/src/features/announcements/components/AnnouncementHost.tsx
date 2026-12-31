@@ -10,7 +10,7 @@ import { useScreenTaken } from '../hooks/useScreenTaken'
 import { avisoSeenId, nextAviso } from '../lib/avisos'
 import { canShowAnnouncement } from '../lib/canShowAnnouncement'
 import { NameVoteFirstTime } from '../../namevote/components/NameVoteHost'
-import { nextAnnouncement } from '../lib/nextAnnouncement'
+import { nextAnnouncement, seenIdOf } from '../lib/nextAnnouncement'
 import { ANNOUNCEMENTS } from '../lib/registry'
 import { markAnnouncementSeen, readSeenAnnouncements } from '../lib/seenAnnouncements'
 import { useAvisosStore } from '../store/avisosStore'
@@ -67,5 +67,5 @@ export function AnnouncementHost() {
   const announcement = nextAnnouncement(ANNOUNCEMENTS, seen, context)
   if (!announcement) return typing ? null : <NameVoteFirstTime seen={seen} />
   const { Content } = announcement
-  return <Content {...handlers(announcement.id)} />
+  return <Content {...handlers(seenIdOf(announcement, account.id))} />
 }

@@ -27,8 +27,11 @@ export interface PhoneActivityPrefs {
   items: PhoneItem[]
 }
 
-/** Nada é lido nem mostrado até a pessoa ligar. */
-export const PHONE_ACTIVITY_OFF: PhoneActivityPrefs = { games: false, music: false, showTime: true, showTrack: true, newItemsShown: true, items: [] }
+/** Como toda conta começa (decisão do dono, ADR 0164). A trava é o acesso do Android: sem ele, nada é lido nem mostrado. */
+export const PHONE_ACTIVITY_DEFAULT: PhoneActivityPrefs = { games: true, music: true, showTime: true, showTrack: true, newItemsShown: true, items: [] }
+
+/** Sem ninguém na conta: nada. */
+export const PHONE_ACTIVITY_OFF: PhoneActivityPrefs = { ...PHONE_ACTIVITY_DEFAULT, games: false, music: false }
 
 /** Quantos itens guardar. Os escondidos nunca saem da lista: esquecer um seria voltar a mostrá-lo. */
 export const MAX_ITEMS = 20
@@ -80,12 +83,12 @@ function savedItem(raw: unknown): PhoneItem[] {
   return [{ kind: raw.kind, name: raw.name, on: raw.on === true, lastSeen: typeof raw.lastSeen === 'number' ? raw.lastSeen : 0 }]
 }
 
-/** O que estava guardado, só se é desta conta: quem entra com outra no mesmo celular começa com tudo desligado. */
-export function savedPhonePrefs(raw: unknown, userId: string): PhoneActivityPrefs {
-  if (!isRecord(raw) || raw.owner !== userId) return PHONE_ACTIVITY_OFF
+/** O que a conta tinha guardado: o que ela desligou continua desligado; o resto segue o padrão. */
+export function savedPhonePrefs(raw: unknown): PhoneActivityPrefs {
+  if (!isRecord(raw)) return PHONE_ACTIVITY_DEFAULT
   return {
-    games: raw.games === true,
-    music: raw.music === true,
+    games: raw.games !== false,
+    music: raw.music !== false,
     showTime: raw.showTime !== false,
     showTrack: raw.showTrack !== false,
     newItemsShown: raw.newItemsShown !== false,

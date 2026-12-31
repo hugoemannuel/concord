@@ -77,7 +77,7 @@ No aplicativo desktop, acesse **Configurações de usuário** → **Atividade** 
 
 ## Atividade (celular Android)
 
-No app Android, acesse **Configurações de usuário** → **Atividade** e procure **Neste celular**. Tudo começa desligado:
+No app Android, acesse **Configurações de usuário** → **Atividade** e procure **Neste celular**. As duas opções já vêm ligadas, mas só funcionam depois que você liberar o acesso no Android. Se não quiser mostrar nada, é só não liberar, ou desligar aqui:
 
 - **Mostrar o jogo que estou jogando:** os outros veem o nome do jogo e há quanto tempo você joga. O Android pede para você ligar o **Acesso ao uso** da Salinha.
 - **Mostrar a música que estou ouvindo:** os outros veem a música, o artista e o player (Spotify, YouTube Music, Deezer, Apple Music, Amazon Music, TIDAL, SoundCloud ou Samsung Music). O Android pede para você ligar o **Acesso a notificações**.
@@ -85,10 +85,12 @@ No app Android, acesse **Configurações de usuário** → **Atividade** e procu
 O botão que aparece embaixo de cada opção abre a tela certa do Android. Com algo ligado, você também escolhe:
 
 - **Mostrar o tempo** e **Mostrar a música e o artista** (desligado, aparece só "Ouvindo Spotify");
-- **Mostrar na hora o que for novo:** desligado, um jogo ou player novo fica escondido até você ligar;
+- **Mostrar na hora o que for novo:** vem ligado; desligado, um jogo ou player novo fica escondido até você ligar;
 - **Reconhecidos neste celular:** ligue ou desligue cada jogo e cada player.
 
 > **Privacidade:** a Salinha só procura jogos e players de música. Os outros apps, como banco, conversas e namoro, são descartados no próprio celular. O acesso às notificações é a única forma que o Android dá de ver a música tocando: a Salinha não lê, não guarda e não envia nenhuma notificação.
+
+O acesso liberado no Android vale para o celular inteiro. Se outra pessoa entrar com a conta dela no mesmo aparelho, a atividade dela também aparece até ela desligar; a Salinha avisa na primeira vez.
 
 Funciona só com a Salinha aberta na tela ou durante uma chamada, mesmo com outro app por cima. Com ela fechada, nada é lido e a sua atividade some, para não gastar bateria.
 
