@@ -54,7 +54,7 @@ const doneDraftIds = (drafts: DraftAttachment[]): string[] =>
 const voiceErrorText = (err: unknown): string => {
   const retryAfter = slowmodeRetryAfter(err)
   if (retryAfter !== null) return slowmodeErrorText(retryAfter)
-  return uploadErrorMessage(err instanceof ApiError ? err.status : 0)
+  return err instanceof ApiError ? uploadErrorMessage(err.status, err.code) : uploadErrorMessage(0)
 }
 
 /** Envio do campo de mensagem (texto, anexos, resposta) e do áudio gravado. */

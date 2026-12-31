@@ -156,7 +156,7 @@ function CommentComposer({
     } catch (err) {
       showToast.error(
         err instanceof ApiError && err.status !== 400
-          ? uploadErrorMessage(err.status)
+          ? uploadErrorMessage(err.status, err.code, 'media')
           : commentError(err)
       )
     } finally {

@@ -20,10 +20,29 @@ async function fetchWithToken(
   attachmentId: string,
   init: RequestInit,
   deps: MediaFileDeps
-): Promise<{ res: Response; token: string }> {
+): Promise<{ res: Response; token: string; url: string }> {
   const token = await deps.token()
-  const res = await deps.fetch(mediaFileUrl(deps.baseUrl, attachmentId, token), init)
-  return { res, token }
+  const url = mediaFileUrl(deps.baseUrl, attachmentId, token)
+  return { res: await deps.fetch(url, init), token, url }
+}
+
+/** O pedido com o token atual e, se ele venceu (401), mais um com outro. */
+async function withFreshToken(
+  attachmentId: string,
+  init: RequestInit,
+  deps: MediaFileDeps
+): Promise<{ res: Response; url: string }> {
+  const first = await fetchWithToken(attachmentId, init, deps)
+  if (first.res.status !== 401) return first
+  deps.invalidate(first.token)
+  return fetchWithToken(attachmentId, init, deps)
+}
+
+/** Endereço para baixar o anexo, com um token que o servidor acabou de aceitar (pede só 1 byte). */
+export async function freshMediaUrl(attachmentId: string, deps: MediaFileDeps = DEFAULT_DEPS): Promise<string> {
+  const { res, url } = await withFreshToken(attachmentId, { headers: { Range: 'bytes=0-0' } }, deps)
+  if (!res.ok) throw new Error(`arquivo indisponível (${res.status})`)
+  return url
 }
 
 /**
@@ -36,8 +55,5 @@ export async function fetchMediaFile(
   init: RequestInit = {},
   deps: MediaFileDeps = DEFAULT_DEPS
 ): Promise<Response> {
-  const first = await fetchWithToken(attachmentId, init, deps)
-  if (first.res.status !== 401) return first.res
-  deps.invalidate(first.token)
-  return (await fetchWithToken(attachmentId, init, deps)).res
+  return (await withFreshToken(attachmentId, init, deps)).res
 }

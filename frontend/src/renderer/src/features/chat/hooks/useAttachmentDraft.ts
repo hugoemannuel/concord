@@ -103,7 +103,8 @@ export function useAttachmentDraft(
             update(draft.localId, { status: 'done', progress: 1, attachment })
           } catch (err) {
             if (controller.signal.aborted) return
-            const error = uploadErrorMessage(err instanceof ApiError ? err.status : 0)
+            const { status, code } = err instanceof ApiError ? err : { status: 0, code: undefined }
+            const error = uploadErrorMessage(status, code, accept)
             update(draft.localId, { status: 'error', error })
             showToast.error(`"${draft.file.name}": ${error}`)
           } finally {

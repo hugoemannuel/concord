@@ -4,6 +4,12 @@ import { FileIcon, MicIcon, PlayIcon } from '../../../shared/ui/icons'
 import CloseButton from '../../../shared/ui/CloseButton'
 import ViewOnceToggle, { ViewOnceBadge } from '../../viewOnce/components/ViewOnceToggle'
 
+const percentOf = (d: DraftAttachment): number => Math.round(d.progress * 100)
+
+/** "80 MB"; subindo, "40% de 80 MB" (arquivo grande demora: a barra sozinha parece parada). */
+const sizeLabel = (d: DraftAttachment): string =>
+  d.status === 'uploading' ? `${percentOf(d)}% de ${formatBytes(d.file.size)}` : formatBytes(d.file.size)
+
 /** Fileira de anexos acima do campo de texto, com progresso e erro. */
 function ComposerAttachments({
   drafts,
@@ -48,13 +54,20 @@ function ComposerAttachments({
           <p className="truncate text-ds-xs text-normal" title={d.file.name}>
             {d.file.name}
           </p>
-          <p className="text-ds-xxs text-faint">{formatBytes(d.file.size)}</p>
+          <p className="text-ds-xxs text-faint">{sizeLabel(d)}</p>
           {viewOnce?.on && <ViewOnceBadge />}
           {d.status === 'uploading' && (
-            <div className="h-1 overflow-hidden rounded-full bg-fg/10">
+            <div
+              role="progressbar"
+              aria-label={`Enviando ${d.file.name}`}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={percentOf(d)}
+              className="h-1 overflow-hidden rounded-full bg-fg/10"
+            >
               <div
                 className="h-full rounded-full bg-brand transition-[width]"
-                style={{ width: `${Math.round(d.progress * 100)}%` }}
+                style={{ width: `${percentOf(d)}%` }}
               />
             </div>
           )}
@@ -65,7 +78,7 @@ function ComposerAttachments({
             </div>
           )}
           <CloseButton
-            label="Remover anexo"
+            label={d.status === 'uploading' ? 'Cancelar envio' : 'Remover anexo'}
             size="xs"
             variant="media"
             className="absolute right-1 top-1"
