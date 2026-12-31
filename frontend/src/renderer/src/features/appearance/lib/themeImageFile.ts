@@ -18,11 +18,18 @@ export function imageFileProblem(file: { type: string; size: number }): string |
   return null
 }
 
-/** Reduz para caber em 2560×1440 (sem ampliar) e devolve um JPEG. */
-export async function shrinkImage(file: Blob): Promise<Blob> {
+/**
+ * Reduz para caber no tamanho pedido (sem ampliar) e devolve um JPEG novo: na
+ * rotação certa e sem os dados da câmera (lugar, aparelho).
+ */
+export async function shrinkImage(
+  file: Blob,
+  maxWidth = THEME_IMAGE_MAX_W,
+  maxHeight = THEME_IMAGE_MAX_H
+): Promise<Blob> {
   const bitmap = await createImageBitmap(file)
   try {
-    const { width, height } = fitWithin(bitmap.width, bitmap.height, THEME_IMAGE_MAX_W, THEME_IMAGE_MAX_H)
+    const { width, height } = fitWithin(bitmap.width, bitmap.height, maxWidth, maxHeight)
     const canvas = document.createElement('canvas')
     canvas.width = width
     canvas.height = height
