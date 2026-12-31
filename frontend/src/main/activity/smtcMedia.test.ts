@@ -191,6 +191,25 @@ describe('watchSmtc', () => {
     expect(shells).toHaveLength(2)
   })
 
+  // Regressão ("spawn EPERM" em produção): o antivírus barra o exe e o spawn lança.
+  it('sistema que não deixa abrir o helper: vai de PowerShell, sem lançar', () => {
+    const { sources, shells } = fakeSources(true)
+    const blocked = (): never => {
+      throw new Error('spawn EPERM')
+    }
+    watchSmtc(vi.fn(), { ...sources, helper: blocked })
+    expect(shells).toHaveLength(1)
+  })
+
+  it('nem o PowerShell abre: tenta de novo depois e desiste, sem lançar', () => {
+    const powershell = vi.fn((): never => {
+      throw new Error('spawn EPERM')
+    })
+    watchSmtc(vi.fn(), { helper: null, powershell })
+    vi.advanceTimersByTime(10 * 60_000)
+    expect(powershell).toHaveBeenCalledTimes(3)
+  })
+
   it('helper que funcionou e caiu abre de novo depois de um tempo, sem trocar de fonte', async () => {
     const { sources, helpers, shells } = fakeSources(true)
     watchSmtc(() => {}, sources)
