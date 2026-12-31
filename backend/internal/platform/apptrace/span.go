@@ -5,6 +5,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"gin-quickstart/backend/internal/platform/clientwait"
 )
 
 // Kind identifica a camada do span na sequência de eventos (waterfall).
@@ -69,7 +71,9 @@ func (q *queryTally) repeated() bool {
 
 // Trace acumula spans de um único pedido HTTP de forma segura para goroutines.
 type Trace struct {
-	start      time.Time
+	start time.Time
+	// waits: o tempo esperando a internet do cliente, que não conta no pedido.
+	waits      *clientwait.Waits
 	mu         sync.Mutex
 	done       bool
 	spans      []Span
@@ -77,6 +81,12 @@ type Trace struct {
 	dbMs       float64
 	otherMs    float64
 	queries    []queryTally
+}
+
+// at é o instante t contado do começo do pedido, sem a espera pelo cliente até
+// agora. Ela costuma vir antes de tudo (o corpo chegando).
+func (t *Trace) at(now time.Time) float64 {
+	return max(0, msSince(t.start, now)-float64(t.waits.Total())/float64(time.Millisecond))
 }
 
 // NewTrace inicia o rastreio de um pedido no instante informado.
@@ -105,7 +115,7 @@ func StartSpan(ctx context.Context, kind Kind, name string) func(err error) {
 		return func(error) {}
 	}
 	started := time.Now()
-	offset := msSince(tr.start, started)
+	offset := tr.at(started)
 	return func(err error) {
 		tr.RecordSpan(Span{
 			Kind:       kind,
@@ -204,7 +214,7 @@ func (t *Trace) RecordSpan(s Span) {
 // N+1. Depois dele o trace não muda mais (goroutine que passou do pedido não
 // entra na conta), então os spans e as consultas podem ser lidos sem cópia.
 func (t *Trace) Finish(route string, status int, contentType string, now time.Time) Summary {
-	totalMs := msSince(t.start, now)
+	totalMs := t.at(now)
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.done = true

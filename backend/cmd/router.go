@@ -9,6 +9,7 @@ import (
 
 	"gin-quickstart/backend/internal/platform/clientgone"
 	"gin-quickstart/backend/internal/platform/clientip"
+	"gin-quickstart/backend/internal/platform/clientwait"
 	"gin-quickstart/backend/internal/platform/health"
 	"gin-quickstart/backend/internal/platform/httplog"
 	"gin-quickstart/backend/internal/platform/lifecycle"
@@ -35,6 +36,9 @@ func newRouter(db *pgxpool.Pool) (*gin.Engine, *lifecycle.Streams, *health.Readi
 	// Pedido que o cliente abandonou é 499, não 5xx: antes de todos os que leem o
 	// status ou trocam o contexto do pedido.
 	router.Use(clientgone.Middleware())
+	// A espera pela internet do cliente não conta como tempo do servidor: antes de
+	// quem mede a latência.
+	router.Use(clientwait.Middleware())
 
 	// Downloads longos não seguram o desligamento (ver isLongDownload).
 	streams := lifecycle.NewStreams()

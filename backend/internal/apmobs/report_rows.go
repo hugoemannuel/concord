@@ -7,7 +7,10 @@ import "gin-quickstart/backend/internal/platform/apptrace"
 func endpointRows(rows []routeAggregate, before map[string]aggregate, server aggregate) []EndpointRow {
 	maxRequests := 0
 	for _, r := range rows {
-		maxRequests = max(maxRequests, r.requests)
+		// A soma das demais rotas não é a rota mais usada.
+		if r.route != apptrace.OtherRoutes {
+			maxRequests = max(maxRequests, r.requests)
+		}
 	}
 	out := make([]EndpointRow, 0, len(rows))
 	for _, r := range rows {
