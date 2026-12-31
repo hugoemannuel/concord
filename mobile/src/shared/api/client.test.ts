@@ -26,6 +26,22 @@ describe('rawRequest', () => {
     expect(init.headers).toMatchObject({ 'Content-Type': 'application/json', Authorization: 'Bearer tok' })
   })
 
+  // Regressão: o fetch do Expo cancela com TypeError ("Fetch request has been canceled"), não AbortError, e o prazo
+  // esgotado passava como erro cru (40 entradas em chamada, 25 pessoas, de 23 a 31/12/2026).
+  it('servidor que não responde em 15 s: prazo esgotado, com qualquer nome de erro', async () => {
+    jest.useFakeTimers()
+    fetchMock.mockImplementationOnce(
+      (_url: string, init: RequestInit) =>
+        new Promise((_, reject) => {
+          init.signal?.addEventListener('abort', () => reject(new TypeError('fetch failed: Fetch request has been canceled')))
+        })
+    )
+    const failed = expect(rawRequest('/x')).rejects.toMatchObject({ status: 0, message: 'Request timed out' })
+    jest.advanceTimersByTime(15_000)
+    await failed
+    jest.useRealTimers()
+  })
+
   it('204 devolve undefined', async () => {
     fetchMock.mockReturnValueOnce(json(204))
     expect(await rawRequest('/x')).toBeUndefined()

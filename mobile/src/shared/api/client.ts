@@ -31,7 +31,8 @@ async function fetchWithTimeout(url: string, init: RequestInit): Promise<Respons
   try {
     return await fetch(url, { ...init, signal: controller.signal })
   } catch (err) {
-    if (err instanceof Error && err.name === 'AbortError') throw new ApiError(0, 'Request timed out')
+    // Só o prazo cancela aqui; o nome do erro muda entre versões do fetch do Expo.
+    if (controller.signal.aborted) throw new ApiError(0, 'Request timed out')
     throw err
   } finally {
     clearTimeout(timeout)
