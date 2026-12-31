@@ -3,7 +3,7 @@ import { showToast } from '../../../shared/store/toastStore'
 import { ApiError } from '../../../shared/api/client'
 import { useAttachmentDraft, type DraftUploader } from '../../chat/hooks/useAttachmentDraft'
 import { useComposerText } from '../../chat/hooks/useComposerText'
-import { canSubmit, draftStatus, uploadErrorMessage, type PickedFile } from '../../chat/lib/attachments'
+import { canSubmit, draftStatus, LARGE_FILE_BYTES, uploadErrorMessage, type PickedFile } from '../../chat/lib/attachments'
 import { mentionQuery, type MentionSuggestion } from '../../chat/lib/mentions'
 import { searchUsers, type FoundUser } from '../../profile/api/searchUsers'
 import { uploadCommentAttachment, type ProposalComment } from '../api/proposals'
@@ -38,7 +38,7 @@ function usePeopleSearch(term: string): FoundUser[] {
 }
 
 /** O áudio não subiu, ou subiu e o comentário foi recusado: cada um com o seu aviso. */
-const voiceError = (err: unknown): string => (err instanceof ApiError && err.status !== 400 ? uploadErrorMessage(err.status) : commentError(err))
+const voiceError = (err: unknown): string => (err instanceof ApiError && err.status !== 400 ? uploadErrorMessage(err.status, err.code, LARGE_FILE_BYTES) : commentError(err))
 
 /**
  * Campo de comentário: texto com "@", resposta, anexos e áudio, como no chat. As pessoas escolhidas ficam
@@ -50,7 +50,7 @@ export function useCommentComposer(proposalId: string, replyingTo: ProposalComme
   const directory = useMemo(() => ({ people: found.map(({ username, display_name }) => ({ username, display_name })), labels: {}, roles: [], roleColors: {} }), [found])
   // Ninguém vê "digitando" numa proposta.
   const composer = useComposerText({ room: null, directory })
-  const attachments = useAttachmentDraft(proposalId, uploadForComment)
+  const attachments = useAttachmentDraft(proposalId, uploadForComment, LARGE_FILE_BYTES)
   const picked = useRef(new Map<string, string>())
   const [sending, setSending] = useState(false)
   const replyToId = replyingTo?.id ?? null
