@@ -266,34 +266,41 @@ aberto) fica em `alert_incidents`: reiniciar o backend não repete o aviso.
 | Backend subiu / ficou fora (`backend_down`) | alertas | a cada boot: versão e, sem parada limpa, de quando a quando ficou fora (pelo último minuto do `livekit_metrics`) | — | (evento) |
 | Backend reiniciando sem parar (`restart_loop`) | alertas | — | 3 boots sem parada limpa em 10 min (os "backend no ar" de cada volta não saem) | menos de 3 em 10 min |
 | CPU da máquina (`host_cpu`) | alertas | ≥ 85% por 5 min | ≥ 95% por 10 min | abaixo por 3 min |
-| Memória da máquina (`host_mem`) | alertas | ≥ 90% por 5 min | ≥ 95% por 5 min | abaixo por 3 min |
+| Memória da máquina (`host_mem`) | alertas | ≥ 85% por 5 min (sem swap, o kernel mata um processo quando ela acaba) | ≥ 93% por 2 min | abaixo por 3 min |
+| Processo morto por falta de memória (`oom_kill`) | alertas | o kernel matou 1+ processo em 15 min (`oom_kill` do `/proc/vmstat`) | — | 1 h sem |
 | LiveKit fora do ar (`livekit_down`) | alertas | `up = false` por 3 min | por 5 min | respondeu por 1 min |
 | CPU do LiveKit (`livekit_cpu`) | alertas | ≥ 150% de uma vCPU por 5 min | — | abaixo por 3 min |
 | Banco fora do ar (`database_down`) | alertas | quando volta: de quando a quando (3 pings de 15 s sem resposta) | — | (evento) |
 | Serviço do systemd falhou (`unit_failed`) | alertas | `OnFailure=` de `concord-*`/`salinha-*` (backup, yt-dlp, firewall); a mesma unidade de novo em 1 h só vai para o histórico | — | (evento) |
-| Voz sem conectar (`call_failures`) | qualidade | — | 3+ pessoas com `conexao_falhou` na etapa de mídia em 5 min | abaixo por 10 min |
-| Voz reconectando em massa (`call_reconnects`) | qualidade | 4+ pessoas com `reconectou` em 3 min | — | abaixo por 10 min |
+| Voz sem conectar (`call_failures`) | qualidade | — | 3+ pessoas, e 10% de quem está em call, com `conexao_falhou` na etapa de mídia em 5 min | abaixo por 10 min |
+| Voz reconectando em massa (`call_reconnects`) | qualidade | 4+ pessoas, e 10% de quem está em call, com `reconectou` em 3 min | — | abaixo por 10 min |
 | Máquina congelada (`host_frozen`) | alertas | — | relógio de hardware mais de 1 min à frente do sistema (a VM foi pausada e voltou sem reiniciar), ou o relógio de parede saltou mais de 1 min sobre o monotônico; uma vez por congelamento, com início e fim estimados | (evento) |
 | Disco da máquina (`host_disk`) | alertas | ≥ 80% por 15 min | ≥ 90% por 10 min | abaixo por 30 min |
 | Inodes do disco (`host_inodes`) | alertas | ≥ 80% por 15 min | ≥ 90% por 10 min | abaixo por 30 min |
 | Backup do banco (`backup_late`) | alertas | arquivo mais novo com mais de 26 h, ou com menos da metade do anterior (anterior ≥ 1 MB), por 10 min | — | em dia por 10 min |
 | API com erro 5xx (`api_errors`) | alertas | ≥ 5% dos pedidos em 5 min (mín. 10 erros) por 8 min seguidos (erros se estendendo por 4 min ou mais), com a rota que mais errou | ≥ 25% (mín. 50 erros) por 10 min | abaixo por 10 min |
+| Rajada de erros 5xx (`api_burst`) | alertas | 100+ respostas 5xx em 5 min, na hora (a queda de um ou dois minutos que a regra de cima não vê), com a rota que mais errou | — | abaixo por 30 min |
 | Panic no backend (`api_panics`) | alertas | 1+ panic em 15 min | — | 30 min sem |
 | API lenta (`api_slow`) | alertas | p95 do minuto ≥ 2 s (com 20+ pedidos; com menos, sem dado) por 5 min, com a rota mais lenta | ≥ 5 s por 10 min | abaixo por 5 min |
-| Pool do banco no limite (`db_pool`) | alertas | 30+ esperas por conexão ou 3 s esperando no minuto, ou o pool cheio com fila, por 5 min | — | abaixo por 5 min |
+| Pool do banco no limite (`db_pool`) | alertas | os pedidos dos últimos 5 min (mín. 500) esperaram em média 200 ms por uma conexão | — | abaixo por 30 min |
+| Conexões do Postgres (`db_connections`) | alertas | ≥ 80% do `max_connections` por 3 min | — | abaixo por 10 min |
+| Certificado do site (`cert_expiring`) | alertas | o certificado https de `APP_URL`, `API_PUBLIC_URL` ou `PUBLIC_URL` vence em menos de 14 dias (o Caddy renova com 30); uma leitura por hora | menos de 3 dias | renovado |
 | Swap crescendo (`host_swap`) | alertas | ≥ 512 MB e +256 MB em 30 min, por 10 min | — | parado por 30 min |
 | CPU roubada pelo provedor (`host_steal`) | alertas | `steal` ≥ 10% por 10 min | — | abaixo por 10 min |
 | Buffer de UDP estourando (`udp_buffer`) | alertas | 100+ `RcvbufErrors`+`SndbufErrors` em 5 min, por 8 min | — | abaixo por 15 min |
 | Coleta parada (`collector_stalled`) | alertas | `api_metrics`, `host_metrics` ou `livekit_metrics` sem linha há 5 min, por 10 min (com o backend no ar) | — | em dia por 2 min |
-| Capacidade das lives (`live_capacity`) | alertas | pico de saída do LiveKit nos últimos 7 dias ≥ 45 Mbps (teto de CPU perto de 60); lembra a cada 7 dias | — | pico da semana abaixo |
+| Capacidade das lives (`live_capacity`) | alertas | pico de saída do LiveKit nos últimos 7 dias ≥ 100 Mbps (teto de CPU perto de 130, medido na VPS de Dallas de 28 a 31/12/2026); lembra a cada 7 dias | — | pico da semana abaixo |
 | Erro novo (`error_new`) | erros | cada grupo visto pela primeira vez (tipo, origem, versão, link da aba Erros), até 5 por hora; o resto numa mensagem só por hora | — | (evento) |
-| Pico de erro (`error_spike`) | erros | um grupo atingindo 5+ pessoas em 15 min | 8+ pessoas | abaixo por 30 min |
-| Decodificador falhando em massa (`decoder_failing`) | qualidade | 4+ pessoas com `decoder_software` em 10 min | — | abaixo por 15 min |
+| Pico de erro (`error_spike`) | erros | um grupo atingindo 5+ pessoas, e 5% das conectadas, em 15 min | 8+ pessoas, e 15% das conectadas | abaixo por 30 min |
+| Decodificador falhando em massa (`decoder_failing`) | qualidade | 4+ pessoas, e metade de quem está assistindo live, com `decoder_software` em 10 min | — | abaixo por 15 min |
 | Live sem começar (`live_start_failures`) | qualidade | 2+ pessoas com `live_falhou` em 24 h (uma delas nas últimas 6 h), ou a mesma pessoa 5+ vezes em 1 h; não contam a falha que o Chromium assumiu, cancelar o seletor, parar no meio nem a janela que sumiu (`seletor · AbortError`) | — | abaixo por 10 min |
 | Motor da live caindo (`live_engine`) | qualidade | em 24 h, 3+ pessoas com `motor_caiu` (uma delas nas últimas 6 h), ≥ 10% de quem usou o motor e ≥ 2× a fração por dia dos 7 dias anteriores a essas 24 h (se eles tiverem uso para comparar: 10+, cada pessoa contando uma vez por dia); conexão e token não contam | — | abaixo por 30 min |
 | Lives muito abaixo do fps escolhido (`live_slow`) | qualidade | 2+ pessoas e ≥ 25% das medidas com a mediana abaixo de 45% do escolhido em 2 h (2 min medidos por live), por 10 min; tela parada, jogo lento e live sem ninguém assistindo não contam | — | abaixo por 20 min |
 
 Os números estão em constantes no começo de cada `backend/internal/alert/rule_*.go`.
+Os que contam pessoas são "um mínimo **e** uma fração de quem está usando"
+([ADR 0167](adr/0167-medicoes-certas-e-alertas-que-acompanham-o-tamanho.md)): número fixo vira
+rotina quando a Salinha cresce.
 Os das três regras da live vêm do público real (de 22 a 26/12/2026, em média 16 pessoas
 transmitindo por dia pelo app no Windows, e 1,2 em cada janela de 15 min):
 [ADR 0136](adr/0136-observabilidade-do-motor-da-live.md). Regra com janela de 24 h
@@ -779,7 +786,9 @@ GROUP BY s.id, u.username, s.os ORDER BY 3 NULLS LAST LIMIT 30;
 **Na VPS, se a perda na subida subir com lives pesadas:** o LiveKit avisa no
 boot que o buffer de UDP é pequeno (425 984 × 5 000 000 sugeridos); confira
 `grep -A1 '^Udp:' /proc/net/snmp` (coluna `RcvbufErrors`). Em 30/10/2026
-eram 10 em 5 dias (sem efeito).
+eram 10 em 5 dias (sem efeito). Em 29/12/2026, das 22h às 23h, foram **735 mil
+pacotes, 1,8% de tudo o que chegou**: voz picotando para todo mundo, por causa
+da VPS. Como aumentar: [HOSPEDAGEM.md](HOSPEDAGEM.md#ajustes-da-máquina-vps).
 
 ## Servidor: API e VPS
 
@@ -791,8 +800,8 @@ do gin, `runtime`, `pgxpool.Stat`, `/proc` e `statfs`), 14 dias de retenção.
 | Tabela | De quanto em quanto | O quê |
 |---|---|---|
 | `api_metrics` | 1 min | pedidos, por classe (2xx, 3xx, 4xx, 5xx), latência p50/p95/p99/máx (ms, por baldes; o máx é exato), pedidos em andamento (agora e o máximo do minuto), **panics**, WebSockets abertos e quantos entraram/saíram, goroutines, heap e `Sys` do Go, ciclos e pausa de GC, pool do Postgres (em uso, ociosas, total, máximo, esperas por conexão e quanto tempo esperaram) |
-| `api_route_metrics` | 5 min, até 20 rotas | por rota (método + padrão do gin, ex. `GET /api/channels/:id/messages`, nunca a URL): pedidos, 4xx, 5xx, p50, p95, máx e tempo total; as com 5xx primeiro, depois as que mais gastaram tempo |
-| `host_metrics` | 1 min | CPU (uso, `iowait`, `steal`), carga 1/5/15, RAM usada (%) e disponível, swap, disco da pasta de dados (usado/livre, %, inodes, leitura/escrita por segundo, % ocupado), rede da interface principal (bytes e pacotes por segundo, erros, descartes), erros UDP do kernel (`InErrors`, `RcvbufErrors`, `SndbufErrors`), CPU e memória do backend e do Postgres, tamanho do banco e conexões, idade e tamanho do backup mais novo, hora do boot |
+| `api_route_metrics` | 5 min, até 20 rotas e a soma das outras em `(demais rotas)` | por rota (método + padrão do gin, ex. `GET /api/channels/:id/messages`, nunca a URL): pedidos, 4xx, 5xx, p50, p95, máx e tempo total; as com 5xx primeiro, depois as que mais gastaram tempo |
+| `host_metrics` | 1 min | CPU (uso, `iowait`, `steal`), carga 1/5/15, RAM usada (%) e disponível, swap, disco da pasta de dados (usado/livre, %, inodes, leitura/escrita por segundo, % ocupado), rede da interface principal (bytes e pacotes por segundo, erros, descartes), erros UDP do kernel (`InErrors`, `RcvbufErrors`, `SndbufErrors`), CPU e memória do backend e do Postgres, tamanho do banco, conexões abertas e o `max_connections`, processos mortos por falta de memória (`oom_kills`), idade e tamanho do backup mais novo, hora do boot |
 | `db_table_sizes` | 1 h | as 10 maiores tabelas (com índices) |
 
 Fora da conta da API: `/healthz`, os downloads longos (`/updates/*`, mídia do chat) e
@@ -801,6 +810,18 @@ minuto da coleta (os números são do minuto anterior a ele); nas rotas, o fim d
 janela de 5 min. Nulo = não deu para ler (ex.: Windows em dev). CPU de processo
 em % da máquina inteira (100% = as 2 vCPUs). Um buraco nas duas tabelas = o
 backend estava fora; `boot_at` mudou = a máquina reiniciou.
+
+A **latência é a do servidor**: o tempo esperando a internet da pessoa (o corpo de um
+envio chegando, uma resposta grande saindo) fica de fora (`internal/platform/clientwait`,
+desde o ADR 0167). Antes, uma foto enviada por 4G lento aparecia como rota de 123 s.
+
+**Percentil de um período** sai da soma das faixas de latência (`buckets`, 15 contagens por
+linha), nunca da média ou do maior p95. No JSON do painel, `p50_ms` e `p95_period_ms` são os
+de todos os pedidos do ponto; `p95_ms` continua sendo o do pior minuto. Linhas de antes da
+migration 000327 não têm as faixas: nelas vale o que havia.
+
+No **deploy**, o processo antigo grava o pedaço que faltava depois do último pedido, no mesmo
+minuto (e janela de 5 min) em que o novo grava, e as linhas se somam.
 
 Pedido que o cliente abandonou (fechou o app no meio) sai como **499** e conta como
 4xx, não como erro do servidor; prazo esgotado e panic continuam 5xx
