@@ -96,20 +96,27 @@ func TestAbaixoDoEscolhidoNaoContaTelaParadaNemJogoLento(t *testing.T) {
 	}
 	tests := []struct {
 		name    string
+		target  string
 		samples []Sample
 		want    *float64
 	}{
-		{"metade no escolhido, metade perdida", []Sample{native(base(60, 60, 8000)), native(base(30, 60, 4000))}, fp(0.5)},
-		{"tela parada não entra", []Sample{native(base(60, 60, 8000)), native(base(2, 2, 10))}, fp(0)},
-		{"jogo a 30 no motor nativo não é defeito", []Sample{native(base(60, 60, 8000)), native(base(30, 30, 4000))}, fp(0)},
-		{"no Chromium a captura lenta conta", []Sample{{Seconds: 20, FPS: fp(30), CaptureFPS: fp(30), TargetFPS: intp(60), BitrateKbps: intp(4000)}}, fp(1)},
-		{"ninguém assistindo: sem dado", []Sample{{Seconds: 20, FPS: fp(0), TargetFPS: intp(60)}}, nil},
+		{"metade no escolhido, metade perdida", "desktop", []Sample{native(base(60, 60, 8000)), native(base(30, 60, 4000))}, fp(0.5)},
+		{"tela parada não entra", "desktop", []Sample{native(base(60, 60, 8000)), native(base(2, 2, 10))}, fp(0)},
+		{"jogo a 30 no motor nativo não é defeito", "desktop", []Sample{native(base(60, 60, 8000)), native(base(30, 30, 4000))}, fp(0)},
+		{"no Chromium a captura lenta conta", "desktop", []Sample{{Seconds: 20, FPS: fp(30), CaptureFPS: fp(30), TargetFPS: intp(60), BitrateKbps: intp(4000)}}, fp(1)},
+		{"a tela do celular só manda quadro quando muda", "android", []Sample{
+			{Seconds: 20, FPS: fp(29), CaptureFPS: fp(30), TargetFPS: intp(30), BitrateKbps: intp(3000)},
+			{Seconds: 20, FPS: fp(12), CaptureFPS: fp(12), TargetFPS: intp(30), BitrateKbps: intp(2000)},
+		}, fp(0)},
+		{"ninguém assistindo: sem dado", "desktop", []Sample{{Seconds: 20, FPS: fp(0), TargetFPS: intp(60)}}, nil},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			db := newTelemetryDB(t)
 			for _, s := range tt.samples {
-				if err := NewTelemetryRepository(db).Save(context.Background(), userAna, share(sessionA, s)); err != nil {
+				r := share(sessionA, s)
+				r.Context.Target = tt.target
+				if err := NewTelemetryRepository(db).Save(context.Background(), userAna, r); err != nil {
 					t.Fatal(err)
 				}
 			}

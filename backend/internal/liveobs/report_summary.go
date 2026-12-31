@@ -29,14 +29,18 @@ const statsNames = `seconds, codec, transport, fps, target_fps, height, hardware
 	cam_fps, cam_freezes, cam_seconds`
 
 // belowRatioSQL: a fração do tempo medido abaixo do escolhido (engineGapSQL). Fora da
-// conta: tela parada, live sem ninguém assistindo e, no motor nativo, o jogo que desenha
-// menos quadros que o escolhido (o Chromium não separa isso da captura dele, então conta).
-const belowRatioSQL = `SUM(x.seconds) FILTER (WHERE x.gap IN ('captura', 'encoder', 'rede', 'outro')
-		OR (x.gap = 'fonte' AND x.engine IS DISTINCT FROM 'nativo')) `
+// conta: tela parada, live sem ninguém assistindo e a fonte lenta (slowSourceSQL).
+const belowRatioSQL = `SUM(x.seconds) FILTER (WHERE x.gap IN ('captura', 'encoder', 'rede', 'outro', 'fonte')
+		AND NOT ` + slowSourceSQL + `)`
+
+// slowSourceSQL: a fonte entregou menos quadros que o escolhido e não é defeito: o jogo, no
+// motor nativo; a tela do celular, que só manda quadro quando muda (89% do tempo no Android).
+// No Chromium não dá para separar isso da captura dele, então conta como abaixo.
+const slowSourceSQL = `(x.gap = 'fonte' AND (x.engine IS NOT DISTINCT FROM 'nativo' OR s.target = 'android'))`
 
 // measuredSQL: o tempo que entra na conta de belowRatioSQL (o divisor).
 const measuredSQL = `SUM(x.seconds) FILTER (WHERE x.gap <> 'parada'
-		AND NOT (x.gap = 'fonte' AND x.engine IS NOT DISTINCT FROM 'nativo'))`
+		AND NOT ` + slowSourceSQL + `)`
 
 // accessFailurePrefix: a falha na etapa de acesso (o token: chamada encerrada,
 // sem permissão) não é queda de rede (telemetryConnection.ts, wherePhase).

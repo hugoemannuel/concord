@@ -72,7 +72,8 @@ describe('observeDevicePerformance', () => {
     byType('event').emit({ interactionId: 5, duration: 240 }, { duration: 300 })
     const resource = { name: 'https://srv/api/me', duration: 80, initiatorType: 'fetch' }
     byType('resource').emit(resource)
-    expect(meter.longFrame.mock.calls).toEqual([[120]])
+    expect(meter.longFrame).toHaveBeenCalledTimes(1)
+    expect(meter.longFrame).toHaveBeenCalledWith(120)
     expect(meter.interaction).toHaveBeenCalledWith(5, 240)
     expect(meter.interaction).toHaveBeenCalledWith(0, 300)
     expect(meter.resource).toHaveBeenCalledWith(resource)
