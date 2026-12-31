@@ -19,6 +19,7 @@ it('manda o trecho como corpo, com o nome na URL, e apaga o arquivo temporário'
   expect(mockFile.write).toHaveBeenCalledWith('AQL/', { encoding: 'base64' })
   expect(request).toHaveBeenCalledWith('/users/me/note-music?duration_ms=30000&title=P%C3%A3o%20%26%20Circo', {
     method: 'POST',
+    timeoutMs: 90_000,
     headers: { 'Content-Type': 'audio/webm' },
     body: 'corpo'
   })

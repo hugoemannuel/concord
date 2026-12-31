@@ -4,6 +4,9 @@ import type { User } from '../../auth/store/authStore'
 import type { MemberProfileView } from '../../memberProfiles/lib/memberProfile'
 import type { CutClip } from '../lib/clipBridge'
 
+/** Até 1 MB: numa conexão lenta passa do limite de um pedido comum. */
+const UPLOAD_TIMEOUT_MS = 90_000
+
 const GLOBAL = '/users/me/note-music'
 const inServer = (serverId: string): string => `/servers/${encodeURIComponent(serverId)}/my-profile/note-music`
 
@@ -16,6 +19,7 @@ async function upload<T>(path: string, clip: CutClip, title: string): Promise<T>
     const body = await (await fetch(file.uri)).blob()
     return await request<T>(`${path}?duration_ms=${clip.durationMs}&title=${encodeURIComponent(title)}`, {
       method: 'POST',
+      timeoutMs: UPLOAD_TIMEOUT_MS,
       headers: { 'Content-Type': clip.mimeType },
       body
     })
