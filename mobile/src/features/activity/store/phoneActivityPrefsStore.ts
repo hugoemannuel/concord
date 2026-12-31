@@ -12,7 +12,9 @@ interface PhoneActivityPrefsState {
   prefs: PhoneActivityPrefs
   /** Quem está na conta agora (null = saiu). */
   use: (userId: string | null) => void
-  set: (change: Partial<Omit<PhoneActivityPrefs, 'items'>>) => void
+  set: (change: Partial<Omit<PhoneActivityPrefs, 'items' | 'told'>>) => void
+  /** Respondeu ao convite, com qualquer botão ou dispensando. */
+  answer: () => void
   noteItem: (kind: PhoneItemKind, name: string) => void
   switchItem: (kind: PhoneItemKind, name: string, on: boolean) => void
 }
@@ -32,6 +34,7 @@ export const usePhoneActivityPrefsStore = create<PhoneActivityPrefsState>()((set
       if (owner !== get().owner) set({ owner, prefs: owner ? savedPhonePrefs(readSavedJson(keyFor(owner))) : PHONE_ACTIVITY_OFF })
     },
     set: (patch) => change((prefs) => ({ ...prefs, ...patch })),
+    answer: () => change((prefs) => ({ ...prefs, told: true })),
     noteItem: (kind, name) => change((prefs) => noteItem(prefs, kind, name, Date.now())),
     switchItem: (kind, name, on) => change((prefs) => switchItem(prefs, kind, name, on))
   }

@@ -99,7 +99,7 @@ Decisão, alternativas e o que a Google Play exigiria: [ADR 0164](adr/0164-ativi
 1. **Leitura.** `mobile/modules/phone-activity` (Kotlin): o jogo pelo `UsageStatsManager` ("Acesso ao uso") e a música
    pelas sessões de mídia ("Acesso a notificações", sem ler notificação nenhuma). O Kotlin só entrega jogos (catálogo
    `PHONE_GAMES` ou categoria "jogo" do Android) e players da lista `PHONE_PLAYERS`.
-2. **Quando.** Só com o interruptor ligado (vem ligado), o acesso do Android dado e o app vivo: na tela ou em chamada (`usePhoneActivity`). Não há
+2. **Quando.** Só com o convite respondido, o interruptor ligado (vem ligado), o acesso do Android dado e o app vivo: na tela ou em chamada (`usePhoneActivity`). Não há
    serviço próprio: com o app fechado ou em segundo plano fora de chamada, nada é lido nem mostrado.
 3. **Regra.** `mobile/src/features/activity/lib/`: `phoneGames.ts` (qual jogo e desde quando; 1 min de folga ao sair),
    `phoneMusic.ts` (qual faixa), `phoneActivityPrefs.ts` (o filtro, antes de enviar) e `phoneActivity.ts` (liga, desliga
@@ -111,7 +111,8 @@ Decisão, alternativas e o que a Google Play exigiria: [ADR 0164](adr/0164-ativi
 ## Privacidade (Configurações → Atividade)
 
 No celular os dois tipos vêm ligados, mas nada é lido até a pessoa liberar o acesso no Android; as escolhas valem só
-naquele aparelho e naquela conta. Um anúncio (`PhoneActivityAnnouncement`) explica isso uma vez por conta. O resto desta seção é do
+naquele aparelho e naquela conta. Um anúncio (`PhoneActivityAnnouncement`) explica isso uma vez por conta, e antes da resposta
+a conta não mostra nada. O resto desta seção é do
 desktop.
 
 - Quem vê: amigos aceitos + servidores em comum, menos bloqueios.

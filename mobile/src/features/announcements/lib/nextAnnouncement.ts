@@ -9,17 +9,14 @@ const NOTHING: AnnouncementContext = { natalOn: false, apoioOpen: false, retrosp
 const bornWithIt = (news: string | undefined, accountCreatedAt: string | undefined): boolean =>
   Date.parse(accountCreatedAt ?? '') >= Date.parse(`${news}T00:00:00-03:00`)
 
-/** O que fica gravado como visto: o id, com a conta junto nos anúncios que cada uma precisa ver. */
-export const seenIdOf = ({ id, perAccount }: Pick<Announcement, 'id' | 'perAccount'>, accountId: string | undefined): string => (perAccount && accountId ? `${id}:${accountId}` : id)
-
 /**
  * O primeiro anúncio da lista (na ordem) que ainda não foi visto, que é novidade para esta conta e cuja condição vale
  * agora, ou null. Um fora da condição não trava os seguintes e continua pendente.
  */
-export function nextAnnouncement<T extends Pick<Announcement, 'id' | 'available' | 'news' | 'perAccount'>>(
+export function nextAnnouncement<T extends Pick<Announcement, 'id' | 'available' | 'news' | 'ownSeen'>>(
   list: readonly T[],
   seen: readonly string[],
   ctx: AnnouncementContext = NOTHING
 ): T | null {
-  return list.find((a) => !seen.includes(seenIdOf(a, ctx.accountId)) && !bornWithIt(a.news, ctx.accountCreatedAt) && (a.available?.(ctx) ?? true)) ?? null
+  return list.find((a) => (a.ownSeen || !seen.includes(a.id)) && !bornWithIt(a.news, ctx.accountCreatedAt) && (a.available?.(ctx) ?? true)) ?? null
 }

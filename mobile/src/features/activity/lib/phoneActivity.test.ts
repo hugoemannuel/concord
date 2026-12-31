@@ -11,7 +11,7 @@ const song: PlayerState = { app: 'com.spotify.music', title: 'Corcovado', artist
 
 /** Um celular falso: o que o Android responde e o que chegou ao servidor. */
 function phone(prefs: Partial<PhoneActivityPrefs>, access: PhoneAccess = { games: true, music: true }) {
-  const world = { prefs: { ...PHONE_ACTIVITY_OFF, ...prefs }, access, events: [] as GameEvent[], states: [] as PlayerState[], musicChanged: null as null | (() => void) }
+  const world = { prefs: { ...PHONE_ACTIVITY_OFF, told: true, ...prefs }, access, events: [] as GameEvent[], states: [] as PlayerState[], musicChanged: null as null | (() => void) }
   const gameEvents = jest.fn(async (since: number) => world.events.filter((e) => e.at >= since))
   const nowPlaying = jest.fn(async () => world.states)
   const sent: [string, Record<string, unknown>][] = []
@@ -43,7 +43,7 @@ describe('jogo do celular', () => {
     const off = phone({})
     off.activity.sync(true)
     // O padrão é ligado: quem segura é o acesso do Android.
-    const denied = phone(PHONE_ACTIVITY_DEFAULT, { games: false, music: false })
+    const denied = phone({ ...PHONE_ACTIVITY_DEFAULT, told: true }, { games: false, music: false })
     denied.activity.sync(true)
     const asleep = phone({ games: true })
     asleep.activity.sync(false)
@@ -55,8 +55,24 @@ describe('jogo do celular', () => {
     }
   })
 
+  it('conta nova com o acesso já liberado: nada é lido até o convite ser respondido', async () => {
+    const p = phone(PHONE_ACTIVITY_DEFAULT)
+    p.openGame()
+    p.world.states = [song]
+    p.activity.sync(true)
+    p.activity.reopened()
+    await wait(GAME_POLL_MS * 2)
+    expect(p.gameEvents).not.toHaveBeenCalled()
+    expect(p.nowPlaying).not.toHaveBeenCalled()
+    expect(p.received()).toEqual([])
+    p.world.prefs = { ...p.world.prefs, told: true }
+    p.activity.sync(true)
+    await wait()
+    expect(p.received().sort()).toEqual(['Corcovado', 'Free Fire'])
+  })
+
   it('ligado de fábrica: liberar um acesso liga só o tipo dele, sem mexer em nada na Salinha', async () => {
-    const p = phone(PHONE_ACTIVITY_DEFAULT, { games: false, music: false })
+    const p = phone({ ...PHONE_ACTIVITY_DEFAULT, told: true }, { games: false, music: false })
     p.openGame()
     p.world.states = [song]
     p.activity.sync(true)

@@ -1,4 +1,5 @@
-import { nextAnnouncement, seenIdOf } from './nextAnnouncement'
+import { nextAnnouncement } from './nextAnnouncement'
+import type { AnnouncementContext } from './types'
 
 const a = { id: 'a' }
 const b = { id: 'b' }
@@ -38,14 +39,9 @@ describe('nextAnnouncement com data de novidade (news)', () => {
   })
 })
 
-describe('anúncio por conta', () => {
-  const porConta = { id: 'p', perAccount: true as const }
-  const next = (seen: string[], accountId?: string) => nextAnnouncement([porConta, b], seen, { natalOn: false, apoioOpen: false, retrospectivaOpen: false, accountId })
-
-  it('visto por uma conta, ainda aparece uma vez para a outra', () => {
-    expect(seenIdOf(porConta, 'u1')).toBe('p:u1')
-    expect(seenIdOf(b, 'u1')).toBe('b')
-    expect(next(['p:u1'], 'u1')).toBe(b)
-    expect(next(['p:u1'], 'u2')).toBe(porConta)
-  })
+it('com `ownSeen`, a lista do aparelho não esconde: quem decide é a condição', () => {
+  const own = { id: 'p', ownSeen: true as const, available: (ctx: AnnouncementContext) => Boolean(ctx.phoneActivity) }
+  const next = (phoneActivity: boolean) => nextAnnouncement([own, b], ['p'], { natalOn: false, apoioOpen: false, retrospectivaOpen: false, phoneActivity })
+  expect(next(true)).toBe(own)
+  expect(next(false)).toBe(b)
 })

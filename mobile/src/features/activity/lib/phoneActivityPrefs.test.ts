@@ -58,11 +58,11 @@ describe('lista do que foi reconhecido', () => {
 
 describe('o que estava guardado', () => {
   it('conta sem nada guardado começa ligada, e o que é novo aparece na hora', () => {
-    for (const raw of [null, 'lixo', {}]) expect(savedPhonePrefs(raw)).toEqual({ games: true, music: true, showTime: true, showTrack: true, newItemsShown: true, items: [] })
+    for (const raw of [null, 'lixo', {}]) expect(savedPhonePrefs(raw)).toEqual({ games: true, music: true, showTime: true, showTrack: true, newItemsShown: true, told: false, items: [] })
   })
 
   it('o que a pessoa desligou continua desligado', () => {
-    const off = { games: false, music: false, showTime: false, showTrack: false, newItemsShown: false, items: [] }
+    const off = { games: false, music: false, showTime: false, showTrack: false, newItemsShown: false, told: true, items: [] }
     expect(savedPhonePrefs(off)).toEqual(off)
     expect(savedPhonePrefs({ ...ON, music: false })).toEqual({ ...ON, music: false })
   })

@@ -46,12 +46,14 @@ beforeEach(() => {
 
 async function mounted() {
   const view = await renderHook(() => usePhoneActivity())
-  await act(async () => {})
+  // O acesso do Android já está dado: falta responder ao convite.
+  expect(types()).toEqual([])
+  await act(async () => usePhoneActivityPrefsStore.getState().answer())
   return view
 }
 
 describe('atividade deste celular', () => {
-  it('com o acesso do Android já aparece; sair para outro app sem chamada para tudo', async () => {
+  it('respondido o convite, aparece; sair para outro app sem chamada para tudo', async () => {
     await mounted()
     expect(types()).toEqual(['activity:set'])
     await appState('background')

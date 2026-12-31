@@ -24,11 +24,13 @@ export interface PhoneActivityPrefs {
   showTrack: boolean
   /** O que for reconhecido pela primeira vez já aparece. */
   newItemsShown: boolean
+  /** A pessoa respondeu ao convite desta conta. Antes disso nada é lido nem mostrado, mesmo com o acesso já liberado. */
+  told: boolean
   items: PhoneItem[]
 }
 
-/** Como toda conta começa (decisão do dono, ADR 0164). A trava é o acesso do Android: sem ele, nada é lido nem mostrado. */
-export const PHONE_ACTIVITY_DEFAULT: PhoneActivityPrefs = { games: true, music: true, showTime: true, showTrack: true, newItemsShown: true, items: [] }
+/** Como toda conta começa (decisão do dono, ADR 0164). As travas são o convite respondido e o acesso do Android. */
+export const PHONE_ACTIVITY_DEFAULT: PhoneActivityPrefs = { games: true, music: true, showTime: true, showTrack: true, newItemsShown: true, told: false, items: [] }
 
 /** Sem ninguém na conta: nada. */
 export const PHONE_ACTIVITY_OFF: PhoneActivityPrefs = { ...PHONE_ACTIVITY_DEFAULT, games: false, music: false }
@@ -92,6 +94,7 @@ export function savedPhonePrefs(raw: unknown): PhoneActivityPrefs {
     showTime: raw.showTime !== false,
     showTrack: raw.showTrack !== false,
     newItemsShown: raw.newItemsShown !== false,
+    told: raw.told === true,
     items: Array.isArray(raw.items) ? raw.items.flatMap(savedItem) : []
   }
 }

@@ -8,10 +8,10 @@ import { usePhoneActivityPrefsStore } from '../store/phoneActivityPrefsStore'
 
 export const PHONE_ACTIVITY_ANNOUNCEMENT_ID = 'atividade-no-celular'
 
-/** Celular em que outra conta já liberou o acesso: esta já aparece, e precisa saber. */
+/** Celular em que outra conta já liberou o acesso: esta começa a mostrar assim que o aviso fecha. */
 const ALREADY = {
-  title: 'Esta conta já mostra o que você joga ou ouve neste celular',
-  start: 'O acesso já estava liberado no Android deste celular, então vale também para esta conta. Você pode desligar quando quiser.',
+  title: 'Esta conta vai mostrar o que você joga ou ouve neste celular',
+  start: 'O acesso já está liberado no Android deste celular. Ao fechar este aviso, ele passa a valer também para esta conta. Para não mostrar, toque em “Ver e escolher” e desligue.',
   open: 'Ver e escolher',
   close: 'Entendi'
 }
@@ -23,14 +23,23 @@ const ASK = {
   close: 'Agora não'
 }
 
-/** O convite, uma vez por conta (ADR 0164): o que os outros veem, o que é lido e onde liberar ou desligar. */
+/** O convite, uma vez por conta (ADR 0164): o que os outros veem, o que é lido e onde liberar ou desligar. Só depois de respondido a conta começa a mostrar. */
 export function PhoneActivityAnnouncement({ onClose, onOpen }: AnnouncementContentProps) {
   const access = usePhoneAccess()
   const prefs = usePhoneActivityPrefsStore((s) => s.prefs)
   const showing = Boolean((prefs.games && access?.games) || (prefs.music && access?.music))
   const copy = showing ? ALREADY : ASK
+  const answer = usePhoneActivityPrefsStore((s) => s.answer)
+  const close = (): void => {
+    answer()
+    onClose()
+  }
+  const open = (): void => {
+    answer()
+    onOpen('/configuracoes/activity')
+  }
   return (
-    <ModalSheet title="Novidade" onClose={onClose}>
+    <ModalSheet title="Novidade" onClose={close}>
       <Text accessibilityRole="header" style={styles.title}>
         {copy.title}
       </Text>
@@ -38,8 +47,8 @@ export function PhoneActivityAnnouncement({ onClose, onOpen }: AnnouncementConte
       <Text style={styles.body}>A Salinha procura só jogos e players de música, e descarta os outros apps no próprio celular. Ela não lê as suas notificações.</Text>
       <Text style={styles.body}>{copy.start}</Text>
       <View style={styles.actions}>
-        <Button title={copy.open} variant="contrast" onPress={() => onOpen('/configuracoes/activity')} />
-        <Button title={copy.close} variant="secondary" onPress={onClose} />
+        <Button title={copy.open} variant="contrast" onPress={open} />
+        <Button title={copy.close} variant="secondary" onPress={close} />
       </View>
     </ModalSheet>
   )

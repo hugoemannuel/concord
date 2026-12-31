@@ -9,7 +9,6 @@ import type { AnnouncementContext } from '../lib/types'
 export function useAnnouncementContext(accountCreatedAt?: string): AnnouncementContext {
   const apoioOpen = useApoioStore((s) => Boolean(s.view?.open))
   const retrospectivaOpen = useRetrospectivaStore(announcesRetro)
-  const accountId = useAuthStore((s) => s.user?.id)
-  const phoneActivity = usePhoneActivityOffered(accountId)
-  return { natalOn: isNatalTheme, apoioOpen, retrospectivaOpen, accountCreatedAt, accountId, phoneActivity }
+  const phoneActivity = usePhoneActivityOffered(useAuthStore((s) => s.user?.id))
+  return { natalOn: isNatalTheme, apoioOpen, retrospectivaOpen, accountCreatedAt, phoneActivity }
 }

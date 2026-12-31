@@ -3,7 +3,7 @@ import { gamePayload, musicPayload, type PhoneActivityPrefs, type PhoneItemKind 
 import { currentGame, foldGames, GAME_LOOKBACK_MS, PHONE_GAMES, type GameEvent, type GameSessions, type PhoneGame } from './phoneGames'
 import { PHONE_PLAYERS, playingTrack, trackChanged, type PhoneTrack, type PlayerState } from './phoneMusic'
 
-// A atividade deste celular (ADR 0164): lê o jogo e a música só com o interruptor ligado, o acesso do Android dado e
+// A atividade deste celular (ADR 0164): lê o jogo e a música só com o convite respondido, o interruptor ligado, o acesso do Android dado e
 // o app vivo (aberto ou em chamada), e manda ao servidor. O Android entra por uma porta, para testar sem ele.
 
 export interface PhoneAccess {
@@ -163,7 +163,7 @@ export function createPhoneActivity(deps: PhoneActivityDeps): PhoneActivity {
   return {
     sync: (alive) => {
       const prefs = deps.prefs()
-      const access = alive && (prefs.games || prefs.music) ? deps.port.access() : { games: false, music: false }
+      const access = alive && prefs.told && (prefs.games || prefs.music) ? deps.port.access() : { games: false, music: false }
       run({ games: prefs.games && access.games, music: prefs.music && access.music })
       publish()
     },

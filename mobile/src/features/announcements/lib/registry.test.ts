@@ -40,7 +40,7 @@ describe('fila de anúncios por idade da conta', () => {
   })
 
   it('a atividade do celular vem antes de todos, só onde ela existe', () => {
-    const ctx = { natalOn: true, apoioOpen: true, retrospectivaOpen: true, accountId: 'u1' }
+    const ctx = { natalOn: true, apoioOpen: true, retrospectivaOpen: true }
     expect(nextAnnouncement(ANNOUNCEMENTS, [], { ...ctx, phoneActivity: true, accountCreatedAt: '2027-05-01T12:00:00Z' })?.id).toBe('atividade-no-celular')
     expect(nextAnnouncement(ANNOUNCEMENTS, [], { ...ctx, phoneActivity: false })?.id).toBe('tema-natal-2026')
   })

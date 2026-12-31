@@ -90,7 +90,7 @@ O botão que aparece embaixo de cada opção abre a tela certa do Android. Com a
 
 > **Privacidade:** a Salinha só procura jogos e players de música. Os outros apps, como banco, conversas e namoro, são descartados no próprio celular. O acesso às notificações é a única forma que o Android dá de ver a música tocando: a Salinha não lê, não guarda e não envia nenhuma notificação.
 
-O acesso liberado no Android vale para o celular inteiro. Se outra pessoa entrar com a conta dela no mesmo aparelho, a atividade dela também aparece até ela desligar; a Salinha avisa na primeira vez.
+O acesso liberado no Android vale para o celular inteiro. Se outra pessoa entrar com a conta dela no mesmo aparelho, a Salinha avisa primeiro; só depois de ela fechar o aviso a atividade dela começa a aparecer, até ela desligar.
 
 Funciona só com a Salinha aberta na tela ou durante uma chamada, mesmo com outro app por cima. Com ela fechada, nada é lido e a sua atividade some, para não gastar bateria.
 

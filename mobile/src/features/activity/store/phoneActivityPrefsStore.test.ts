@@ -30,6 +30,7 @@ describe('escolhas da atividade deste celular', () => {
 
   it('quem desligou continua desligado, mesmo depois de outra conta usar o celular', () => {
     store().use('u1')
+    store().answer()
     store().set({ games: false, music: false })
     store().noteItem('jogo', 'Free Fire')
     store().switchItem('jogo', 'Free Fire', false)
@@ -37,6 +38,6 @@ describe('escolhas da atividade deste celular', () => {
     expect(store().prefs).toEqual(PHONE_ACTIVITY_DEFAULT)
     store().set({ showTime: false })
     store().use('u1')
-    expect(store().prefs).toMatchObject({ games: false, music: false, showTime: true, items: [{ name: 'Free Fire', on: false }] })
+    expect(store().prefs).toMatchObject({ told: true, games: false, music: false, showTime: true, items: [{ name: 'Free Fire', on: false }] })
   })
 })

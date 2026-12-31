@@ -56,14 +56,16 @@ usa Spotify e não quer dar o acesso; hoje seriam dois caminhos para manter e um
   regra fica em TypeScript puro (`mobile/src/features/activity/lib/phone*.ts`).
 - **Vem ligado, e a trava é o acesso do Android** (decisão do dono, 31/12/2026; a primeira versão vinha desligada). Um
   interruptor por tipo, em Configurações → Atividade. Sem "Acesso ao uso" ou "Acesso a notificações", nada é lido nem
-  mostrado. "Mostrar na hora o que for novo" também vem ligado. Quem desligou continua desligado: as escolhas ficam no
+  mostrado, e a conta só começa depois de responder ao convite. "Mostrar na hora o que for novo" também vem ligado. Quem desligou continua desligado: as escolhas ficam no
   aparelho, uma ficha por conta.
 - **Um convite explica, uma vez por conta** (`PhoneActivityAnnouncement`), pelos anúncios que já existem
   ([ADR 0092](0092-anuncios-unicos-no-aparelho.md)): ligado sem acesso não faz nada, e a pessoa precisa saber. Vem antes dos
-  outros e também para conta nova. Não aparece para quem desligou os dois.
+  outros e também para conta nova. Não aparece para quem desligou os dois. **Enquanto não for respondido** (qualquer botão, ou
+  dispensado), a conta não lê nem mostra nada, mesmo com o acesso já liberado; se houver outra coisa na frente, espera a vez.
 - **Outra conta no mesmo celular** também começa ligada, e o acesso que o Android já deu vale para ela, porque é do
-  aparelho. Ela passaria a mostrar a atividade sem ter liberado nada, então o convite tem outro texto nesse caso ("Esta
-  conta já mostra..."). Para isso o visto dos anúncios ganhou `perAccount`: por aparelho, ela nunca seria avisada.
+  aparelho. Por isso o convite tem outro texto nesse caso ("Esta conta vai mostrar...") e vem antes de qualquer coisa
+  aparecer. A resposta fica na ficha da conta, e não na lista de anúncios vistos, que é do aparelho (`ownSeen`): por ela, a
+  segunda conta nunca seria avisada.
 - **Só jogo:** o app precisa estar no catálogo ou ter a categoria "jogo" do Android. O resto é descartado no Kotlin e nem
   chega ao JavaScript. Quem declara a categoria é o autor do app, então há a lista para esconder um a um e a opção de
   deixar os novos escondidos.
@@ -106,8 +108,8 @@ O plano de loja precisa resolver, para esta feature:
 
 - **Acesso ao uso e a notificações** são dados pessoais e sensíveis pela política de dados do usuário: pedem aviso em
   destaque dentro do app, antes de mandar a pessoa às configurações, e consentimento por ação dela. O convite e a tela
-  explicam o que é lido, e a ação é liberar o acesso. O ponto fraco é a segunda conta num celular já liberado, que começa
-  a mostrar sem ação nenhuma. A versão da loja pode precisar vir desligada; conferir com a política do dia do envio.
+  explicam o que é lido, e a ação é liberar o acesso. O ponto fraco é a segunda conta num celular já liberado, que é
+  avisada, mas começa a mostrar também se só dispensar o aviso. A versão da loja pode precisar vir desligada; conferir com a política do dia do envio.
 - **Formulário de segurança dos dados:** declarar o jogo e a música como atividade no app, compartilhada com outros
   usuários, opcional e não guardada em banco. A política de privacidade precisa dizer o mesmo.
 - **Visibilidade de apps:** a Play trata a lista de apps instalados como dado sensível. O `<queries>` restrito evita o
