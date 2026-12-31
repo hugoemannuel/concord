@@ -1,3 +1,4 @@
+import type { EditRequest, EditResult } from '../../imageEditor/store/imageEditorStore'
 import type { Attachment, AttachmentKind } from '../api/messages'
 
 /**
@@ -182,7 +183,12 @@ export interface DraftAttachment {
   progress: number
   attachment?: Attachment
   error?: string
+  /** Foto editada antes de enviar: o original e a edição, para continuar mexendo. */
+  edit?: EditRequest
 }
+
+/** Troca o arquivo do anexo pelo que saiu do editor de foto. */
+export type ReplaceDraft = (localId: string, result: EditResult) => void
 
 type DraftLike = Pick<DraftAttachment, 'status' | 'attachment'>
 

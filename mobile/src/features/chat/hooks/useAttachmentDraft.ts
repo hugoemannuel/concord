@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError } from '../../../shared/api/client'
 import type { Attachment } from '../api/messages'
 import { uploadAttachment, type UploadOptions } from '../api/upload'
-import { acceptFiles, MAX_ATTACHMENT_BYTES, uploadErrorMessage, type DraftAttachment, type PickedFile } from '../lib/attachments'
+import { acceptFiles, MAX_ATTACHMENT_BYTES, uploadErrorMessage, type DraftAttachment, type PickedFile, type ReplaceDraft } from '../lib/attachments'
 
 export type DraftUploader = (room: string, file: PickedFile, opts?: UploadOptions) => Promise<Attachment>
 
@@ -41,7 +41,7 @@ export function useAttachmentDraft(room: string, upload: DraftUploader = uploadA
       const controller = new AbortController()
       uploads.current.set(draft.localId, controller)
       try {
-        const attachment = await upload(room, draft.file, { signal: controller.signal, onProgress: (progress) => update(draft.localId, { progress }) })
+        const attachment = await upload(room, draft.file, { signal: controller.signal, onProgress: (progress) => !controller.signal.aborted && update(draft.localId, { progress }) })
         if (!controller.signal.aborted) update(draft.localId, { status: 'done', progress: 1, attachment })
       } catch (err) {
         if (controller.signal.aborted) return
@@ -76,6 +76,19 @@ export function useAttachmentDraft(room: string, upload: DraftUploader = uploadA
     if (ids.current.delete(localId)) setDrafts((ds) => ds.filter((d) => d.localId !== localId))
   }, [])
 
+  /** Põe a foto editada no lugar do arquivo (o anexo continua o mesmo) e sobe de novo. */
+  const replace = useCallback<ReplaceDraft>(
+    (localId, { file, edit }) => {
+      // Trocou de sala ou tirou o anexo com o editor aberto: não há mais o que trocar.
+      if (!ids.current.has(localId)) return
+      uploads.current.get(localId)?.abort()
+      const fresh: DraftAttachment = { localId, file, edit, kind: 'image', status: 'uploading', progress: 0 }
+      setDrafts((ds) => ds.map((d) => (d.localId === localId ? fresh : d)))
+      void start(fresh)
+    },
+    [start]
+  )
+
   /** Sobe de novo o que falhou. */
   const retry = useCallback(
     (draft: DraftAttachment) => {
@@ -86,5 +99,5 @@ export function useAttachmentDraft(room: string, upload: DraftUploader = uploadA
     [start, update]
   )
 
-  return { drafts, errors, addFiles, remove, retry }
+  return { drafts, errors, addFiles, replace, remove, retry }
 }

@@ -1,0 +1,142 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { BackHandler } from 'react-native'
+import { saveLocalFile } from '../../chat/lib/chatFiles'
+import { ORIGINAL, type EditState } from '../lib/editState'
+import { exportPhoto, openPhoto, TOO_BIG } from '../lib/photo'
+import { useImageEditorStore, type EditResult } from '../store/imageEditorStore'
+import { ImageEditorHost } from './ImageEditorHost'
+
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
+jest.mock('../../chat/lib/chatFiles', () => ({ saveLocalFile: jest.fn().mockResolvedValue(true) }))
+jest.mock('../lib/photo', () => ({ ...jest.requireActual('../lib/photo'), openPhoto: jest.fn(), exportPhoto: jest.fn() }))
+
+const original = { uri: 'file:///a.jpg', name: 'a.jpg', mimeType: 'image/jpeg', size: 10 }
+const made = { ...original, uri: 'file:///editada.jpg' }
+const photo = { file: original, type: 'image/jpeg' as const, natural: { width: 400, height: 200 } }
+const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }))
+const at = (x: number, y: number) => ({ nativeEvent: { locationX: x, locationY: y, pageX: x, pageY: y } })
+const exported = (): EditState => jest.mocked(exportPhoto).mock.calls.at(-1)![1]
+
+let backs: (() => boolean)[] = []
+const goBack = () => act(async () => void backs.at(-1)?.())
+
+async function open(state = ORIGINAL): Promise<{ answer: Promise<EditResult | null> }> {
+  await render(<ImageEditorHost />)
+  let answer!: Promise<EditResult | null>
+  await act(async () => {
+    answer = useImageEditorStore.getState().open({ original, state })
+  })
+  // Palco de 200x200: a foto 2:1 ocupa 200x100.
+  const room = screen.getByTestId('palco').children[0]
+  await fireEvent(room as never, 'layout', { nativeEvent: { layout: { width: 200, height: 200 } } })
+  return { answer }
+}
+
+beforeEach(() => {
+  jest.clearAllMocks()
+  backs = []
+  jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, fn) => {
+    backs.push(fn as () => boolean)
+    return { remove: () => void (backs = backs.filter((b) => b !== fn)) } as never
+  })
+  jest.mocked(openPhoto).mockResolvedValue(photo)
+  jest.mocked(exportPhoto).mockResolvedValue(made)
+  useImageEditorStore.getState().finish(null)
+})
+
+describe('ImageEditor', () => {
+  it('gira, espelha, trava a proporção e entrega o arquivo com a edição guardada', async () => {
+    const { answer } = await open()
+    await press('Recortar e girar')
+    await press('Girar')
+    await press('Espelhar')
+    await press('1:1')
+    await press('Concluir')
+    const result = await answer
+    expect(result).toEqual({ file: made, edit: { original, state: exported() } })
+    expect(exported()).toMatchObject({ turns: 3, flip: true, ratio: 1, crop: { w: 1, h: 0.5 } })
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Concluir' })).toBeNull())
+  })
+
+  it('arrasta o canto e a caixa do recorte; o leitor de tela ajusta por ações', async () => {
+    const { answer } = await open()
+    await press('Recortar e girar')
+    const corner = () => screen.getByLabelText('Canto de baixo à direita do recorte')
+    await fireEvent(corner(), 'responderGrant', at(200, 100))
+    await fireEvent(corner(), 'responderMove', at(100, 50))
+    await fireEvent(corner(), 'responderRelease', at(100, 50))
+    const box = screen.getByLabelText('Recorte')
+    await fireEvent(box, 'responderGrant', at(0, 0))
+    await fireEvent(box, 'responderMove', at(50, 0))
+    await fireEvent(box, 'responderRelease', at(50, 0))
+    await fireEvent(screen.getByLabelText('Recorte'), 'accessibilityAction', { nativeEvent: { actionName: 'down' } })
+    await fireEvent(corner(), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } })
+    await press('Concluir')
+    await answer
+    const { crop } = exported()
+    expect(crop.x).toBeCloseTo(0.25)
+    expect(crop.y).toBeCloseTo(0.05)
+    expect(crop.w).toBeCloseTo(0.45)
+    expect(crop.h).toBeCloseTo(0.45)
+  })
+
+  it('risca com a cor e a espessura escolhidas; desfazer tira o último passo', async () => {
+    const { answer } = await open()
+    await press('Desenhar')
+    await press('Azul')
+    await press('Grossa')
+    const area = screen.getByTestId('area-de-risco')
+    for (const y of [25, 75]) {
+      await fireEvent(area, 'responderGrant', at(0, y))
+      await fireEvent(area, 'responderMove', at(100, y))
+      await fireEvent(area, 'responderRelease', at(100, y))
+    }
+    await press('Desfazer')
+    await press('Concluir')
+    await answer
+    expect(exported().layers).toEqual([{ kind: 'stroke', color: '#38bdf8', width: 0.02, points: [{ x: 0, y: 0.25 }, { x: 0.5, y: 0.25 }] }])
+  })
+
+  it('voltar ao original devolve o próprio arquivo, sem regravar', async () => {
+    const { answer } = await open({ ...ORIGINAL, turns: 1 })
+    await press('Voltar ao original')
+    await press('Concluir')
+    expect(await answer).toEqual({ file: original })
+    expect(exportPhoto).not.toHaveBeenCalled()
+  })
+
+  it('o Voltar do Android fecha a ferramenta, depois pergunta antes de perder a edição', async () => {
+    const { answer } = await open()
+    await press('Recortar e girar')
+    await press('Girar')
+    await goBack()
+    expect(screen.queryByRole('button', { name: 'Girar' })).toBeNull()
+    await goBack()
+    await press('Descartar')
+    expect(await answer).toBeNull()
+  })
+
+  it('sem mudança, fechar não pergunta nada', async () => {
+    const { answer } = await open()
+    await press('Fechar')
+    expect(await answer).toBeNull()
+  })
+
+  it('baixar salva a versão editada e continua no editor', async () => {
+    await open({ ...ORIGINAL, turns: 1 })
+    await press('Baixar')
+    await waitFor(() => expect(saveLocalFile).toHaveBeenCalledWith(made.uri, 'a.jpg', 'image/jpeg'))
+    expect(screen.getByRole('button', { name: 'Concluir' })).toBeOnTheScreen()
+  })
+
+  it('falha ao gravar avisa e deixa tentar de novo; foto que não abre diz por quê', async () => {
+    await open({ ...ORIGINAL, turns: 1 })
+    jest.mocked(exportPhoto).mockRejectedValueOnce(new Error('memória'))
+    await press('Concluir')
+    expect(await screen.findByText('Não foi possível gerar a imagem.')).toBeOnTheScreen()
+    jest.mocked(openPhoto).mockRejectedValueOnce(new Error(TOO_BIG))
+    await act(async () => useImageEditorStore.getState().finish(null))
+    await act(async () => void useImageEditorStore.getState().open({ original, state: ORIGINAL }))
+    expect(await screen.findByText(TOO_BIG)).toBeOnTheScreen()
+  })
+})

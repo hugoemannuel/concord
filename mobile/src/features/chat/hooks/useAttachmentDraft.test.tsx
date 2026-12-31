@@ -85,4 +85,31 @@ describe('useAttachmentDraft', () => {
     await act(async () => result.current.remove(result.current.drafts[0].localId))
     expect(result.current.errors).toEqual([])
   })
+
+  it('a foto editada entra no lugar do arquivo, cancela o envio antigo e sobe de novo', async () => {
+    const signals: AbortSignal[] = []
+    let late: ((p: number) => void) | undefined
+    const upload = jest.fn().mockImplementation((_r, file: PickedFile, opts) => {
+      signals.push(opts.signal)
+      if (file.name === 'editada.png') return Promise.resolve(att('a2'))
+      late = opts.onProgress
+      return new Promise(() => {})
+    })
+    const { result } = await renderHook(() => useAttachmentDraft('channel:c1', upload))
+    await act(async () => result.current.addFiles([pic()]))
+    const { localId, file } = result.current.drafts[0]
+    const edit = { original: file, state: { turns: 1 } as never }
+    await act(async () => result.current.replace(localId, { file: pic('editada.png'), edit }))
+    expect(signals[0].aborted).toBe(true)
+    await act(async () => late?.(0.3))
+    expect(result.current.drafts).toEqual([expect.objectContaining({ localId, status: 'done', progress: 1, attachment: att('a2'), edit })])
+  })
+
+  it('anexo que já saiu do rascunho não volta pela edição', async () => {
+    const upload = jest.fn().mockResolvedValue(att('a1'))
+    const { result } = await renderHook(() => useAttachmentDraft('channel:c1', upload))
+    await act(async () => result.current.replace('d-sumiu', { file: pic() }))
+    expect(result.current.drafts).toEqual([])
+    expect(upload).not.toHaveBeenCalled()
+  })
 })
