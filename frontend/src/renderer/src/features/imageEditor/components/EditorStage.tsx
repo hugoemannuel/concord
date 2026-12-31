@@ -3,21 +3,13 @@ import { useRoom } from '../hooks/useRoom'
 import type { EditState } from '../lib/editState'
 import { dropLayer } from '../lib/layers'
 import type { Photo } from '../lib/photo'
-import { renderScene } from '../lib/renderScene'
-import { viewportOf, viewScale, type Viewport } from '../lib/viewport'
+import { paintStage } from '../lib/renderScene'
+import { viewportOf, type Viewport } from '../lib/viewport'
 
 function StageCanvas({ photo, state, viewport }: { photo: Photo; state: EditState; viewport: Viewport }): React.JSX.Element {
   const ref = useRef<HTMLCanvasElement>(null)
-  const { stage, view, image } = viewport
   useLayoutEffect(() => {
-    const canvas = ref.current
-    const ctx = canvas?.getContext('2d')
-    if (!canvas || !ctx) return
-    const dpr = window.devicePixelRatio || 1
-    canvas.width = Math.round(stage.width * dpr)
-    canvas.height = Math.round(stage.height * dpr)
-    const scale = viewScale(viewport) * dpr
-    renderScene(ctx, { source: photo.preview, natural: photo.natural, image, state, view, scale })
+    if (ref.current) paintStage(ref.current, photo, state, viewport, window.devicePixelRatio)
   })
   return <canvas ref={ref} role="img" aria-label="Prévia da foto" className="absolute inset-0 h-full w-full" />
 }

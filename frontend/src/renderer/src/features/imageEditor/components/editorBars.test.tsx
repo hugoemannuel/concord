@@ -52,7 +52,7 @@ describe('barras do editor de foto', () => {
   it('com a proporção travada só os cantos puxam', () => {
     const grips = (ratio: number | null): number =>
       renderToStaticMarkup(
-        <CropOverlay stage={natural} natural={natural} history={history({ ...ORIGINAL, ratio })} />
+        <CropOverlay viewport={{ image: natural, view: { x: 0, y: 0, w: 400, h: 200 }, stage: natural }} history={history({ ...ORIGINAL, ratio })} />
       ).match(/use as setas para ajustar/g)!.length
     expect(grips(null)).toBe(8)
     expect(grips(1)).toBe(4)

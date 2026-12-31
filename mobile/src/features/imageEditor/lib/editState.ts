@@ -103,6 +103,7 @@ const MAX_UNDO = 100
 export const startHistory = (now: EditState): History => ({ past: [], now, tag: null })
 
 export function commit(h: History, next: EditState, tag: string | null = null): History {
+  if (next === h.now) return h
   if (tag !== null && tag === h.tag) return { ...h, now: next }
   return { past: [...h.past, h.now].slice(-MAX_UNDO), now: next, tag }
 }

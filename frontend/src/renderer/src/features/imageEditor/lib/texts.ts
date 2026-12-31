@@ -55,6 +55,14 @@ export function newText(crop: Box, view: Box, image: Size, style: Pick<TextLayer
   }
 }
 
+/** O texto como entra na foto ao fechar o campo (cabendo na largura à vista), ou null se ficou vazio. */
+export function writtenText(draft: TextLayer, measure: (layer: TextLayer) => Size, view: Box): TextLayer | null {
+  const text = draft.text.trim()
+  if (!text) return null
+  const written = { ...draft, text }
+  return fitText(written, measure(written), view)
+}
+
 /** O texto que não cabe na largura à vista encolhe até caber. */
 export function fitText(layer: TextLayer, box: Size, view: Box): TextLayer {
   const room = view.w * 0.92

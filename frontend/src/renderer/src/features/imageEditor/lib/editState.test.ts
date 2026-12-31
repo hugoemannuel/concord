@@ -103,4 +103,9 @@ describe('desfazer', () => {
     expect(commit(one, ORIGINAL, 'puxar').past).toHaveLength(2)
     expect(commit(undo(one), edited, 'mover').past).toHaveLength(1)
   })
+
+  it('o que não muda nada não vira passo', () => {
+    const h = startHistory(ORIGINAL)
+    expect(commit(h, ORIGINAL)).toBe(h)
+  })
 })

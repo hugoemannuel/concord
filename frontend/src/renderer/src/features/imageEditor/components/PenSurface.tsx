@@ -4,12 +4,15 @@ import type { Point } from '../lib/cropBox'
 import { extendStroke, type Pen } from '../lib/strokes'
 import { toImagePoint, type Viewport } from '../lib/viewport'
 
-/** Os pontos do movimento, inclusive os que o navegador juntou num evento só. */
+/** Inclusive os movimentos que o navegador juntou num evento só (nem todo navegador conta). */
+function eventsOf(e: React.PointerEvent): { clientX: number; clientY: number }[] {
+  const joined = e.nativeEvent.getCoalescedEvents?.()
+  return joined?.length ? joined : [e]
+}
+
 function pointsOf(e: React.PointerEvent, viewport: Viewport): Point[] {
   const { left, top } = e.currentTarget.getBoundingClientRect()
-  const joined = e.nativeEvent.getCoalescedEvents?.() ?? []
-  const events = joined.length > 0 ? joined : [e]
-  return events.map((p) => toImagePoint(viewport, { x: p.clientX - left, y: p.clientY - top }))
+  return eventsOf(e).map((p) => toImagePoint(viewport, { x: p.clientX - left, y: p.clientY - top }))
 }
 
 /** Onde a mão, a caneta ou o mouse riscam a foto. */

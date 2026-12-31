@@ -2,8 +2,8 @@ import { useState } from 'react'
 import type { Size } from '../lib/cropBox'
 import type { EditState } from '../lib/editState'
 import { itemSize } from '../lib/itemCanvas'
-import { findLayer, type TextLayer } from '../lib/layers'
-import { fitText, newText } from '../lib/texts'
+import type { TextLayer } from '../lib/layers'
+import { newText, writtenText } from '../lib/texts'
 import { viewportOf } from '../lib/viewport'
 import type { Items } from './useItems'
 
@@ -29,13 +29,10 @@ export function useTextTool(natural: Size | undefined, now: EditState, items: It
   const finish = (): void => {
     if (!draft) return
     setDraft(null)
-    const text = draft.text.trim()
-    const old = findLayer(now.layers, draft.id)
-    if (text) {
-      const written = { ...draft, text }
-      items.put(fitText(written, itemSize(written, image), view))
-      items.select(draft.id)
-    } else if (old) items.remove(old.id)
+    const written = writtenText(draft, (layer) => itemSize(layer, image), view)
+    if (!written) return items.remove(draft.id)
+    items.put(written)
+    items.select(written.id)
   }
   return {
     draft,

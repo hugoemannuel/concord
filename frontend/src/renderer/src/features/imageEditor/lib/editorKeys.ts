@@ -54,7 +54,7 @@ const ITEM_KEYS: Record<string, (item: PlacedLayer) => PlacedLayer> = {
 }
 
 /** A peça em foco: setas movem, + e - mudam o tamanho e R gira. */
-export function itemKey(
+function adjusted(
   e: { key: string; shiftKey: boolean; ctrlKey: boolean; metaKey: boolean },
   item: PlacedLayer,
   bounds: Box
@@ -62,4 +62,18 @@ export function itemKey(
   if (e.ctrlKey || e.metaKey) return null
   const by = arrowDelta(e)
   return by ? moveItem(item, by, bounds) : (ITEM_KEYS[e.key]?.(item) ?? null)
+}
+
+export type ItemAction = { kind: 'put'; item: PlacedLayer } | { kind: 'open' } | { kind: 'remove' }
+
+const ITEM_ACTIONS: Record<string, ItemAction> = {
+  Enter: { kind: 'open' },
+  Delete: { kind: 'remove' },
+  Backspace: { kind: 'remove' }
+}
+
+/** O que a tecla faz com a peça em foco: ajusta, abre o texto (Enter) ou apaga (Delete). */
+export function itemKey(...args: Parameters<typeof adjusted>): ItemAction | null {
+  const item = adjusted(...args)
+  return item ? { kind: 'put', item } : (ITEM_ACTIONS[args[0].key] ?? null)
 }

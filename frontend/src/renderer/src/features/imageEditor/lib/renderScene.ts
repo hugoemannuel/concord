@@ -4,6 +4,7 @@ import type { EditState } from './editState'
 import { drawItem } from './itemCanvas'
 import { isPlaced, type StrokeLayer } from './layers'
 import { strokePath, strokeWidth } from './strokes'
+import { viewScale, type Viewport } from './viewport'
 
 export interface Scene {
   /** A foto (ou uma cópia menor dela, na prévia). */
@@ -49,4 +50,20 @@ export function renderScene(ctx: Ctx, scene: Scene): void {
     if (isPlaced(layer)) drawItem(ctx, layer, image, scale)
     else drawStroke(ctx, layer, image)
   }
+}
+
+/** A prévia no palco, na resolução da tela. */
+export function paintStage(
+  canvas: HTMLCanvasElement,
+  photo: { preview: CanvasImageSource; natural: Size },
+  state: EditState,
+  viewport: Viewport,
+  density: number
+): void {
+  const { stage, view, image } = viewport
+  canvas.width = Math.round(stage.width * density)
+  canvas.height = Math.round(stage.height * density)
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  renderScene(ctx, { source: photo.preview, natural: photo.natural, image, state, view, scale: viewScale(viewport) * density })
 }

@@ -2,29 +2,13 @@ import { useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { trapTab } from '../../../shared/lib/focusTrap'
 import { useModalBehavior } from '../../../shared/hooks/useModalBehavior'
-import Spinner from '../../../shared/ui/Spinner'
 import ConfirmModal from '../../friends/components/ConfirmModal'
-import { useEditor, type Editor } from '../hooks/useEditor'
-import type { Photo } from '../lib/photo'
-import type { Viewport } from '../lib/viewport'
+import { useEditor } from '../hooks/useEditor'
 import type { EditRequest, EditResult } from '../store/imageEditorStore'
-import CropOverlay from './CropOverlay'
 import EditorFooter from './EditorFooter'
-import EditorStage from './EditorStage'
 import EditorTopBar from './EditorTopBar'
-import ItemsSurface from './ItemsSurface'
-import PenSurface from './PenSurface'
 import PicturePicker from './PicturePicker'
-import TextWriter from './TextWriter'
-
-/** A ferramenta em uso, por cima da foto. */
-function ActiveTool({ editor, photo, viewport }: { editor: Editor; photo: Photo; viewport: Viewport }): React.JSX.Element | null {
-  const { mode, history } = editor
-  if (mode === 'crop') return <CropOverlay stage={viewport.stage} history={history} natural={photo.natural} />
-  if (mode === 'pen') return <PenSurface viewport={viewport} history={history} pen={editor.pen} />
-  if (mode === 'text') return null
-  return <ItemsSurface viewport={viewport} history={history} items={editor.items} onOpen={editor.openItem} />
-}
+import Workspace from './Workspace'
 
 /** Editor de foto em tela cheia: a foto no meio, as ferramentas em cima e as opções embaixo. */
 function ImageEditor({
@@ -36,7 +20,6 @@ function ImageEditor({
 }): React.JSX.Element {
   const root = useRef<HTMLDivElement>(null)
   const editor = useEditor(request, onDone, root)
-  const { photo, problem, history, mode, text } = editor
   useModalBehavior(true, editor.busy ? undefined : editor.back, root)
 
   return (
@@ -56,18 +39,12 @@ function ImageEditor({
           style={{ top: 'var(--titlebar-height, 0px)' }}
         >
           <EditorTopBar editor={editor} />
-          <div className="relative flex min-h-0 flex-1 flex-col">
-            <EditorStage photo={photo} state={history.shown} whole={mode === 'crop'} hidden={text.draft?.id}>
-              {(viewport) => photo && <ActiveTool editor={editor} photo={photo} viewport={viewport} />}
-            </EditorStage>
-            {text.draft && <TextWriter draft={text.draft} tool={text} onReady={editor.confirm} />}
-            {!photo && !problem && <Spinner className="absolute inset-0 m-auto" />}
-          </div>
+          <Workspace editor={editor} />
           <EditorFooter editor={editor} />
         </div>,
         document.body
       )}
-      {mode === 'sticker' && <PicturePicker onPick={editor.addPicture} onClose={editor.back} />}
+      {editor.mode === 'sticker' && <PicturePicker onPick={editor.addPicture} onClose={editor.back} />}
       <ConfirmModal
         open={editor.leaving}
         title="Descartar a edição?"

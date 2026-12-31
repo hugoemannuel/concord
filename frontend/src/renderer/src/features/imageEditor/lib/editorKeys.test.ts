@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { FULL_BOX } from './cropBox'
-import { arrowDelta, editorKey, itemKey } from './editorKeys'
+import { arrowDelta, editorKey, itemKey, type ItemAction } from './editorKeys'
 import type { PlacedLayer, TextLayer } from './layers'
 
 const key = (k: string, over = {}): { key: string; ctrlKey: boolean; metaKey: boolean } => ({
@@ -35,19 +35,26 @@ describe('arrowDelta', () => {
 
 describe('itemKey', () => {
   const item: TextLayer = { kind: 'text', id: 'a', text: 'oi', color: '#fff', filled: false, x: 0.5, y: 0.5, size: 0.1, angle: 0 }
-  const press = (k: string, over = {}): PlacedLayer | null =>
+  const act = (k: string, over = {}): ItemAction | null =>
     itemKey({ key: k, shiftKey: false, ctrlKey: false, metaKey: false, ...over }, item, FULL_BOX)
+  const press = (k: string): PlacedLayer => (act(k) as { item: PlacedLayer }).item
 
   it('setas movem, + e - mudam o tamanho, R gira', () => {
-    expect(press('ArrowRight')!.x).toBeCloseTo(0.51)
-    expect(press('+')!.size).toBeCloseTo(0.11)
-    expect(press('-')!.size).toBeCloseTo(0.0909)
-    expect(press('r')!.angle).toBeCloseTo(Math.PI / 12)
-    expect(press('R')!.angle).toBeCloseTo(-Math.PI / 12)
+    expect(press('ArrowRight').x).toBeCloseTo(0.51)
+    expect(press('+').size).toBeCloseTo(0.11)
+    expect(press('-').size).toBeCloseTo(0.0909)
+    expect(press('r').angle).toBeCloseTo(Math.PI / 12)
+    expect(press('R').angle).toBeCloseTo(-Math.PI / 12)
   })
 
   it('outra tecla, ou com Ctrl, não é da peça', () => {
-    expect(press('x')).toBeNull()
-    expect(press('r', { ctrlKey: true })).toBeNull()
+    expect(act('x')).toBeNull()
+    expect(act('r', { ctrlKey: true })).toBeNull()
+  })
+
+  it('Enter abre e Delete ou Backspace apagam', () => {
+    expect(act('Enter')).toEqual({ kind: 'open' })
+    expect(act('Delete')).toEqual({ kind: 'remove' })
+    expect(act('Backspace')).toEqual({ kind: 'remove' })
   })
 })

@@ -1,11 +1,12 @@
 import { useId, useRef } from 'react'
 import CloseButton from '../../../shared/ui/CloseButton'
 import type { EditHistory } from '../hooks/useEditHistory'
-import { useItemGesture, type Grabbed } from '../hooks/useItemGesture'
+import { useItemGesture } from '../hooks/useItemGesture'
 import type { Items } from '../hooks/useItems'
 import { itemKey } from '../lib/editorKeys'
+import { grabItem, type TapEffect } from '../lib/grabItem'
 import { itemSize } from '../lib/itemCanvas'
-import { findLayer, isPlaced, layerName, type PlacedLayer } from '../lib/layers'
+import { isPlaced, layerName, type PlacedLayer } from '../lib/layers'
 import { itemOnStage } from '../lib/placing'
 import type { Viewport } from '../lib/viewport'
 
@@ -71,51 +72,45 @@ function ItemsSurface({
   onOpen: (item: PlacedLayer) => void
 }): React.JSX.Element {
   const hintId = useId()
-  /** O que um toque parado faz com a peça que o ponteiro pegou. */
-  const tap = useRef<'select' | 'open' | 'remove'>('select')
+  const tap = useRef<TapEffect>('select')
   const surface = useRef<HTMLDivElement>(null)
   const { now, shown, settle } = history
   const bounds = now.crop
 
-  const grab = (e: React.PointerEvent): Grabbed | null => {
-    const target = e.target as Element
-    const id = target.closest<HTMLElement>('[data-item]')?.dataset.item ?? null
-    const item = findLayer(now.layers, id)
-    // Em peça pequena o dedo cai no X sem querer: arrastar dali ainda move, só o toque parado apaga.
-    const again = items.selected?.id === id ? 'open' : 'select'
-    tap.current = target.closest('[data-remove]') ? 'remove' : again
-    items.select(id)
-    if (!item) return null
-    const pivot = target.closest('[data-grip]') ? itemOnStage(item, itemSize(item, viewport.image), viewport) : null
-    return { item, pivot }
-  }
   const remove = (id: string): void => {
-    if (!findLayer(now.layers, id)) return
     items.remove(id)
     surface.current?.focus()
   }
+  const act: Record<TapEffect, (item: PlacedLayer) => void> = {
+    select: () => {},
+    open: onOpen,
+    remove: (item) => remove(item.id)
+  }
+
   const handlers = useItemGesture({
     viewport,
     bounds,
-    grab,
+    grab: (e) => {
+      const hit = grabItem(e.target as Element, now.layers, items.selected?.id)
+      items.select(hit?.item.id ?? null)
+      if (!hit) return null
+      tap.current = hit.tap
+      const { item } = hit
+      return { item, pivot: hit.grip ? itemOnStage(item, itemSize(item, viewport.image), viewport) : null }
+    },
     onDrag: items.preview,
     onDrop: settle,
-    onTap: (item) => {
-      if (tap.current === 'remove') remove(item.id)
-      if (tap.current === 'open') onOpen(item)
-    }
+    onTap: (item) => act[tap.current](item)
   })
 
   const onItemKey = (e: React.KeyboardEvent, item: PlacedLayer): void => {
     // O X da peça é um botão dentro dela: o teclado dele não é o da peça.
-    if (e.target !== e.currentTarget) return
-    const next = itemKey(e, item, bounds)
-    if (next) items.put(next, `teclado:${item.id}`)
-    else if (e.key === 'Enter') onOpen(item)
-    else if (e.key === 'Delete' || e.key === 'Backspace') remove(item.id)
-    else return
+    const action = e.target === e.currentTarget ? itemKey(e, item, bounds) : null
+    if (!action) return
     e.preventDefault()
     e.stopPropagation()
+    if (action.kind === 'put') items.put(action.item, `teclado:${item.id}`)
+    else act[action.kind](item)
   }
 
   return (

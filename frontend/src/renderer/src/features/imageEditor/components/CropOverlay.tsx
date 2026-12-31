@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { usePointerDrag } from '../hooks/usePointerDrag'
-import { moveBox, resizeBox, type Box, type Handle, type Point, type Size } from '../lib/cropBox'
-import { orientedSize, type EditState } from '../lib/editState'
+import { moveBox, resizeBox, type Box, type Handle, type Point } from '../lib/cropBox'
+import type { EditState } from '../lib/editState'
 import { arrowDelta } from '../lib/editorKeys'
+import type { Viewport } from '../lib/viewport'
 import type { EditHistory } from '../hooks/useEditHistory'
 
 interface Grip extends Handle {
@@ -28,13 +29,13 @@ const EDGES: Grip[] = [
 const pct = (v: number): string => `${v * 100}%`
 
 interface PartProps {
-  stage: Size
+  viewport: Viewport
   history: EditHistory
 }
 
 /** Liga o arrasto e as setas a uma mudança do recorte. */
 function useCropPart(
-  { stage, history }: PartProps,
+  { viewport: { stage }, history }: PartProps,
   tag: string,
   change: (box: Box, delta: Point) => Box
 ): ReturnType<typeof usePointerDrag> & { onKeyDown: (e: React.KeyboardEvent) => void } {
@@ -51,9 +52,9 @@ function useCropPart(
   return { ...drag, onKeyDown }
 }
 
-function CropGrip({ grip, natural, ...part }: PartProps & { grip: Grip; natural: Size }): React.JSX.Element {
-  const { ratio, turns } = part.history.now
-  const image = orientedSize(natural, turns)
+function CropGrip({ grip, ...part }: PartProps & { grip: Grip }): React.JSX.Element {
+  const { ratio } = part.history.now
+  const { image } = part.viewport
   const handlers = useCropPart(part, `alca:${grip.label}`, (box, delta) => resizeBox(box, grip, delta, ratio, image))
   return (
     <div
@@ -69,7 +70,7 @@ function CropGrip({ grip, natural, ...part }: PartProps & { grip: Grip; natural:
 }
 
 /** A caixa do recorte por cima da foto inteira: arrastar move, as alças ajustam, as setas fazem os dois. */
-function CropOverlay({ natural, ...part }: PartProps & { natural: Size }): React.JSX.Element {
+function CropOverlay(part: PartProps): React.JSX.Element {
   const { crop, ratio } = part.history.shown
   const frame = useRef<HTMLDivElement>(null)
   // O teclado começa na caixa: as setas já movem e o Enter confirma.
@@ -95,7 +96,7 @@ function CropOverlay({ natural, ...part }: PartProps & { natural: Size }): React
           <span aria-hidden className="absolute inset-x-0 top-1/3 h-1/3 border-y border-white/40" />
         </div>
         {grips.map((grip) => (
-          <CropGrip key={grip.label} grip={grip} natural={natural} {...part} />
+          <CropGrip key={grip.label} grip={grip} {...part} />
         ))}
       </div>
     </div>

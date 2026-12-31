@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fitText, fontPx, newText, readableOn, textBox, textLines } from './texts'
+import { fitText, fontPx, newText, readableOn, textBox, textLines, writtenText } from './texts'
 
 const image = { width: 1000, height: 500 }
 const view = { x: 500, y: 0, w: 500, h: 500 }
@@ -31,5 +31,13 @@ describe('textos da foto', () => {
     expect(readableOn('#eab308')).toBe('#000000')
     expect(readableOn('#ef4444')).toBe('#ffffff')
     expect(readableOn('#000000')).toBe('#ffffff')
+  })
+
+  it('ao fechar o campo entra sem espaço sobrando e cabendo na largura; vazio não entra', () => {
+    const measure = (): { width: number; height: number } => ({ width: 920, height: 50 })
+    const written = writtenText({ ...fresh, text: ' oi ' }, measure, view)!
+    expect(written.text).toBe('oi')
+    expect(written.size).toBeCloseTo(0.02)
+    expect(writtenText({ ...fresh, text: ' \n ' }, measure, view)).toBeNull()
   })
 })
