@@ -71,8 +71,10 @@ func Middleware(cfg Config) gin.HandlerFunc {
 		// As rotas de upload existem com e sem a barra no fim.
 		route := c.Request.Method + " " + strings.TrimSuffix(c.FullPath(), "/")
 		limit := cfg.limitOf(route, c.ContentType() == "multipart/form-data")
-		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, limit)
+		body := &trackedBody{ReadCloser: c.Request.Body}
+		c.Request.Body = http.MaxBytesReader(c.Writer, body, limit)
 		c.Next()
+		body.linger(c.Writer)
 	}
 }
 

@@ -1,12 +1,15 @@
 package bodylimit
 
 import (
+	"bufio"
 	"bytes"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 )
@@ -119,5 +122,36 @@ func TestAPIConfigCobreOsUploadsCrus(t *testing.T) {
 		if !strings.Contains(got, route) {
 			t.Fatalf("LargeRoutes = %v, falta %q", cfg.LargeRoutes, route)
 		}
+	}
+}
+
+// A recusa que vem antes de ler o corpo (sem espaço, sem permissão) precisa chegar a quem ainda
+// está mandando o arquivo. O Caddy manda "Connection: close" (keepalive off, deploy/Caddyfile),
+// e aí o net/http fecha na hora: o Caddy lia "connection reset" e respondia 502.
+func TestRecusaAntesDeLerOCorpoChegaAoCliente(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	r.Group("/api", Middleware(APIConfig())).POST("/json", func(c *gin.Context) { c.String(http.StatusInsufficientStorage, "sem espaço") })
+	srv := httptest.NewServer(r)
+	t.Cleanup(srv.Close)
+	conn, err := net.Dial("tcp", srv.Listener.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	io.WriteString(conn, "POST /api/json HTTP/1.1\r\nHost: x\r\nConnection: close\r\nContent-Type: multipart/form-data; boundary=x\r\nContent-Length: 50000000\r\n\r\n")
+	for range 5 {
+		if _, err := conn.Write(make([]byte, 256<<10)); err != nil {
+			t.Fatalf("a conexão fechou antes da hora: %v", err)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	res, err := http.ReadResponse(bufio.NewReader(conn), nil)
+	if err != nil {
+		t.Fatalf("a recusa não chegou: %v", err)
+	}
+	res.Body.Close()
+	if res.StatusCode != http.StatusInsufficientStorage {
+		t.Fatalf("status = %d", res.StatusCode)
 	}
 }
