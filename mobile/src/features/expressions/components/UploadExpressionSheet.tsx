@@ -7,17 +7,24 @@ import { Button } from '../../../shared/ui/Button'
 import { Input } from '../../../shared/ui/Input'
 import { ModalSheet } from '../../../shared/ui/ModalSheet'
 import type { ExpressionImageKind as ManagedKind } from './ExpressionImage'
-import { emojiFileError, emojiNameError, emojiNameFromFile, ERROR_FORMAT, stickerFileError, stickerFormError, stickerNameFromFile, uploadErrorMessage, type PickedImage } from '../lib/expressionUpload'
+import { emojiFileError, emojiNameError, emojiNameFromFile, ERROR_FORMAT, prepareSticker, stickerFileError, stickerFormError, stickerNameFromFile, uploadErrorMessage, type PickedImage } from '../lib/expressionUpload'
 
 // Os textos dos dois formulários do desktop (EmojiUploadModal e StickerUploadModal).
 const COPY: Record<ManagedKind, { title: string; hint: string; label: string; placeholder: string }> = {
   emoji: { title: 'Novo emoji', hint: 'PNG, JPEG, WEBP, AVIF ou GIF, até 256 KB. O ideal é 128×128.', label: 'Nome', placeholder: 'nome_do_emoji' },
-  sticker: { title: 'Nova figurinha', hint: 'PNG, WebP ou GIF (máx. 1 MB)', label: 'Nome da figurinha', placeholder: 'ex: risada, valeu, gato' }
+  sticker: { title: 'Nova figurinha', hint: 'PNG, JPG, WebP ou GIF (máx. 1 MB)', label: 'Nome da figurinha', placeholder: 'ex: risada, valeu, gato' }
 }
 
 const fileErrorOf = (kind: ManagedKind, file: PickedImage): string | null => (kind === 'emoji' ? emojiFileError(file) : stickerFileError(file))
 const nameFrom = (kind: ManagedKind, filename: string): string => (kind === 'emoji' ? emojiNameFromFile(filename) : stickerNameFromFile(filename))
 const formErrorOf = (kind: ManagedKind, file: PickedImage | null, name: string): string | null => (kind === 'emoji' ? (emojiNameError(name) ?? (file ? null : ERROR_FORMAT)) : stickerFormError(file, name))
+
+/** A imagem pronta para enviar, ou por que ela não serve. */
+async function prepare(kind: ManagedKind, picked: PickedImage): Promise<{ file: PickedImage } | { error: string }> {
+  const error = fileErrorOf(kind, picked)
+  if (error) return { error }
+  return kind === 'sticker' ? prepareSticker(picked) : { file: picked }
+}
 
 /** Abre a galeria sem cortar (o corte tiraria a animação do GIF). */
 async function pickImage(): Promise<PickedImage | null> {
@@ -36,10 +43,10 @@ export function UploadExpressionSheet({ kind, upload, onClose }: { kind: Managed
   const choose = async (): Promise<void> => {
     const picked = await pickImage()
     if (!picked) return
-    const fileError = fileErrorOf(kind, picked)
-    setError(fileError)
-    if (fileError) return
-    setFile(picked)
+    const ready = await prepare(kind, picked)
+    if ('error' in ready) return setError(ready.error)
+    setError(null)
+    setFile(ready.file)
     setName((current) => current || nameFrom(kind, picked.name))
   }
   const send = async (): Promise<void> => {
