@@ -2,7 +2,7 @@ import { WrenchIcon } from '../../../shared/ui/icons'
 import { useAvisosStore } from '../../announcements/store/avisosStore'
 import { RailNavButton } from '../../servers/components/ServerRailButtons'
 
-/** Botão da área do time no trilho, abaixo de Melhorias: só existe para o time tech. */
+/** Botão da área do time no rodapé do trilho: só existe para o time tech. */
 function TeamRailButton({
   active,
   onClick
