@@ -568,7 +568,7 @@ Quase todo erro é um JSON com `error`, um texto para gente (alguns ainda em ing
 - `GET /api/servers/{id}/stickers` (bot ou pessoa (servidores.ler)): Lista as figurinhas de um servidor.
   - devolve 200: `Sticker[]`
 - `POST /api/servers/{id}/stickers` (bot ou pessoa (servidores.gerenciar)): Envia uma figurinha. Pede Adicionar figurinhas. Até 60 por servidor.
-  - formulário (multipart): `{ file: string /* PNG, WebP ou GIF, até 1 MB. */, name: string /* até 32 letras */ }`
+  - formulário (multipart): `{ file: string /* PNG, JPG, WebP ou GIF, até 1 MB. */, name: string /* até 32 letras */ }`
   - devolve 201: `Sticker`
 - `PATCH /api/servers/{id}/stickers/{stickerId}` (bot ou pessoa (servidores.gerenciar)): Muda o nome de uma figurinha. Quem enviou pode; de outra pessoa, pede Gerenciar mesa de áudio (MANAGE_EXPRESSIONS).
   - corpo: `{ name: string /* até 32 letras */ }`

@@ -19,18 +19,18 @@ export function imageFileProblem(file: { mimeType: string; size: number }): stri
 }
 
 /** O tamanho reduzido para caber, sem ampliar. */
-export function fitted({ width, height }: Size): Size {
-  const scale = Math.min(1, MAX_LONG / Math.max(width, height), MAX_SHORT / Math.min(width, height))
+export function fitted({ width, height }: Size, maxLong = MAX_LONG, maxShort = MAX_SHORT): Size {
+  const scale = Math.min(1, maxLong / Math.max(width, height), maxShort / Math.min(width, height))
   return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) }
 }
 
-/** Reduz a imagem e guarda na pasta temporária, de onde o envio lê. */
-export async function shrinkImage(uri: string): Promise<UploadFile> {
+/** Redesenha a imagem reduzida (sem os dados da câmera) e guarda na pasta temporária, de onde o envio lê. */
+export async function shrinkImage(uri: string, maxLong?: number, maxShort?: number): Promise<UploadFile> {
   const image = await openImage(uri)
   const { width, height } = sizeOf(image)
   const name = `fundo-${Date.now()}.webp`
   const file = new File(Paths.cache, name)
   file.create({ overwrite: true })
-  file.write(cropToWebp(image, { sx: 0, sy: 0, sw: width, sh: height }, fitted({ width, height })))
+  file.write(cropToWebp(image, { sx: 0, sy: 0, sw: width, sh: height }, fitted({ width, height }, maxLong, maxShort)))
   return { uri: file.uri, name, mimeType: 'image/webp' }
 }

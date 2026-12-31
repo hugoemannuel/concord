@@ -1,7 +1,12 @@
 import { errorMessage } from '../../../shared/lib/errorMessage'
+import { shrinkImage } from '../../appearance/lib/themeImageFile'
 import { MAX_STICKER_BYTES, MAX_STICKER_NAME_LEN } from '../api/stickers'
 
-const STICKER_TYPES = new Set(['image/png', 'image/webp', 'image/gif'])
+export const STICKER_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif'
+/** Teto da foto JPG, que é reduzida antes de enviar. */
+const MAX_PHOTO_BYTES = 20 * 1024 * 1024
+/** Maior lado da foto reduzida: sobra até em tela densa. */
+const PHOTO_SIDE = 512
 
 export interface PickedSticker {
   error: string | null
@@ -10,17 +15,34 @@ export interface PickedSticker {
   name: string
 }
 
-/** Imagem escolhida em "Nova figurinha": aceita ou explica por que não; sem arquivo, null (nada muda). */
-export function pickStickerFile(selected: File | undefined, currentName: string): PickedSticker | null {
+const isPhoto = (file: File): boolean => file.type === 'image/jpeg'
+
+/** O motivo de recusar o arquivo; null = serve. */
+function stickerFileError(file: File): string | null {
+  if (!STICKER_ACCEPT.split(',').includes(file.type)) {
+    return 'Apenas imagens PNG, JPG, WebP ou GIF são suportadas.'
+  }
+  if (isPhoto(file)) return file.size > MAX_PHOTO_BYTES ? 'A foto é grande demais (máx. 20 MB).' : null
+  return file.size > MAX_STICKER_BYTES ? 'A imagem deve ter no máximo 1 MB.' : null
+}
+
+/**
+ * Imagem escolhida em "Nova figurinha": aceita ou explica por que não; sem arquivo, null (nada muda).
+ * A foto JPG passa fácil de 1 MB e traz onde foi tirada: vai sempre redesenhada, menor.
+ */
+export async function pickStickerFile(selected: File | undefined, currentName: string): Promise<PickedSticker | null> {
   if (!selected) return null
-  if (selected.size > MAX_STICKER_BYTES) {
-    return { error: 'A imagem deve ter no máximo 1 MB.', file: null, name: currentName }
-  }
-  if (!STICKER_TYPES.has(selected.type)) {
-    return { error: 'Apenas imagens PNG, WebP ou GIF são suportadas.', file: null, name: currentName }
-  }
+  const error = stickerFileError(selected)
+  if (error) return { error, file: null, name: currentName }
   const suggested = selected.name.replace(/\.[^/.]+$/, '').slice(0, MAX_STICKER_NAME_LEN)
-  return { error: null, file: selected, name: currentName || suggested }
+  try {
+    const file = isPhoto(selected)
+      ? new File([await shrinkImage(selected, PHOTO_SIDE, PHOTO_SIDE)], selected.name, { type: 'image/jpeg' })
+      : selected
+    return { error: null, file, name: currentName || suggested }
+  } catch {
+    return { error: 'Não foi possível ler a imagem.', file: null, name: currentName }
+  }
 }
 
 /** O que o formulário "Nova figurinha" faz com o resultado do envio. */

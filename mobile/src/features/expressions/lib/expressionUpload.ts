@@ -1,4 +1,5 @@
 import { ApiError } from '../../../shared/api/client'
+import { shrinkImage } from '../../appearance/lib/themeImageFile'
 
 // Adaptado do desktop: emojis/lib/emojiUpload.ts e chat/lib/stickerUpload.ts (as regras e os textos aprovados do
 // envio). No app o arquivo vem da galeria (uri, tipo e tamanho), não de um File. Mudou lá, mude aqui.
@@ -7,6 +8,10 @@ export const MAX_EMOJIS_PER_SERVER = 250
 export const MAX_EMOJI_BYTES = 256 * 1024
 export const MAX_STICKER_BYTES = 1024 * 1024
 export const MAX_STICKER_NAME_LEN = 32
+/** Teto da foto JPG, que é reduzida antes de enviar. */
+const MAX_PHOTO_BYTES = 20 * 1024 * 1024
+/** Maior lado da foto reduzida: sobra até em tela densa. */
+const PHOTO_SIDE = 512
 
 export const ERROR_TOO_LARGE = 'Arquivo grande demais (máx. 256 KB).'
 export const ERROR_FORMAT = 'Só imagens PNG, JPEG, WEBP, AVIF ou GIF.'
@@ -14,7 +19,7 @@ export const ERROR_NAME = 'O nome precisa ter de 2 a 32 letras, números ou _.'
 export const ERROR_GENERIC = 'Não foi possível enviar o emoji.'
 
 const EMOJI_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/avif', 'image/gif'])
-const STICKER_TYPES = new Set(['image/png', 'image/webp', 'image/gif'])
+const STICKER_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif'])
 const NAME_RE = /^[A-Za-z0-9_]{2,32}$/
 
 /** A imagem escolhida na galeria. */
@@ -71,9 +76,20 @@ export function emojiFileError(file: PickedImage): string | null {
 
 /** Erro do arquivo escolhido para figurinha, ou null. */
 export function stickerFileError(file: PickedImage): string | null {
-  if (file.size !== undefined && file.size > MAX_STICKER_BYTES) return 'A imagem deve ter no máximo 1 MB.'
-  if (!STICKER_TYPES.has(file.mimeType)) return 'Apenas imagens PNG, WebP ou GIF são suportadas.'
-  return null
+  if (!STICKER_TYPES.has(file.mimeType)) return 'Apenas imagens PNG, JPG, WebP ou GIF são suportadas.'
+  const size = file.size ?? 0
+  if (file.mimeType === 'image/jpeg') return size > MAX_PHOTO_BYTES ? 'A foto é grande demais (máx. 20 MB).' : null
+  return size > MAX_STICKER_BYTES ? 'A imagem deve ter no máximo 1 MB.' : null
+}
+
+/** A foto JPG passa fácil de 1 MB e traz onde foi tirada: vai sempre redesenhada, menor. O resto vai como veio. */
+export async function prepareSticker(file: PickedImage): Promise<{ file: PickedImage } | { error: string }> {
+  if (file.mimeType !== 'image/jpeg') return { file }
+  try {
+    return { file: await shrinkImage(file.uri, PHOTO_SIDE, PHOTO_SIDE) }
+  } catch {
+    return { error: 'Não foi possível ler a imagem.' }
+  }
 }
 
 /** Por que a figurinha ainda não pode ser enviada (null: pode). */
