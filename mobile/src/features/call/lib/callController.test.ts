@@ -17,6 +17,7 @@ jest.mock('./sounds/soundPlayer', () => ({ playSound: jest.fn() }))
 
 const ana = { id: 'u1', username: 'ana', display_name: 'Ana' }
 const session = () => useCallSessionStore.getState()
+const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
 
 beforeEach(resetCallStores)
 
@@ -178,27 +179,56 @@ describe('callDm / accept / decline', () => {
     expect(session().phase).toBe('active')
   })
 
-  it('atender: avisa o servidor, assina a sala e conecta', async () => {
+  it('atender: só pede o token depois de o servidor registrar a entrada', async () => {
     const { controller, deps, media } = rig()
+    let registered = (): void => {}
+    jest.mocked(deps.api.acceptCall).mockReturnValue(new Promise((resolve) => (registered = resolve)))
     useIncomingCallStore.getState().ring({ callId: 'd9', conversationId: 'cv1', initiator: ana })
-    await controller.acceptIncoming()
-    expect(deps.ws.send).toHaveBeenCalledWith('call:accept', { call_id: 'd9' })
+    const accepting = controller.acceptIncoming()
+    await flush()
+    expect(deps.api.acceptCall).toHaveBeenCalledWith('d9')
+    expect(deps.api.getCallToken).not.toHaveBeenCalled()
+    registered()
+    await accepting
     expect(deps.ws.subscribe).toHaveBeenCalledWith('call:d9')
     expect(media.connect).toHaveBeenCalled()
     expect(useIncomingCallStore.getState().call).toBeNull()
-    expect(session()).toMatchObject({ callId: 'd9', kind: 'dm', name: 'Ana', phase: 'active' })
+    expect(useParticipantsStore.getState().people).toEqual([ana])
+    expect(session()).toMatchObject({ callId: 'd9', kind: 'dm', conversationId: 'cv1', name: 'Ana', phase: 'active' })
   })
 
-  it('aceitar em call sai da antiga antes do aceite (o WS entrega em ordem: sem fantasma se o aceite falhar)', async () => {
+  it('atender em outra call: o servidor me tira da antiga ao registrar a entrada', async () => {
     const { controller, deps } = rig()
     await controller.joinChannel({ id: 'ch1', name: 'Geral', serverId: 's1' })
     useIncomingCallStore.getState().ring({ callId: 'd9', conversationId: 'cv1', initiator: ana })
-    ;(deps.ws.send as jest.Mock).mockClear()
     await controller.acceptIncoming()
-    const sent = (deps.ws.send as jest.Mock).mock.calls.map((c) => c[0])
-    expect(sent.slice(0, 2)).toEqual(['call:leave', 'call:accept'])
-    expect(deps.ws.send).toHaveBeenCalledWith('call:leave', { call_id: 'c1' })
+    expect(deps.ws.send).not.toHaveBeenCalledWith('call:leave', expect.anything())
     expect(session()).toMatchObject({ callId: 'd9', kind: 'dm' })
+  })
+
+  it('atender uma DM que já acabou: diz isso e sai de verdade da call antiga', async () => {
+    const { controller, deps } = rig()
+    await controller.joinChannel({ id: 'ch1', name: 'Geral', serverId: 's1' })
+    jest.mocked(deps.api.acceptCall).mockRejectedValue(new ApiError(404, 'x'))
+    useIncomingCallStore.getState().ring({ callId: 'd9', conversationId: 'cv1', initiator: ana })
+    await controller.acceptIncoming()
+    expect(deps.ws.send).toHaveBeenCalledWith('call:leave', { call_id: 'c1' })
+    expect(useCallNoticeStore.getState().message).toBe('Essa chamada já acabou.')
+    expect(session().phase).toBe('idle')
+  })
+
+  it('desistir enquanto o servidor registra a entrada: sai dela, sem virar fantasma', async () => {
+    const { controller, deps, media } = rig()
+    let registered = (): void => {}
+    jest.mocked(deps.api.acceptCall).mockReturnValue(new Promise((resolve) => (registered = resolve)))
+    useIncomingCallStore.getState().ring({ callId: 'd9', conversationId: 'cv1', initiator: ana })
+    const accepting = controller.acceptIncoming()
+    await flush()
+    await controller.leave()
+    registered()
+    await accepting
+    expect(deps.ws.send).toHaveBeenLastCalledWith('call:leave', { call_id: 'd9' })
+    expect(media.connect).not.toHaveBeenCalled()
   })
 
   it('ligar em call e o servidor recusar: sai de verdade da call antiga (sem fantasma no canal)', async () => {
