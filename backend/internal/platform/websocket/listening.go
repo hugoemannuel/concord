@@ -102,12 +102,13 @@ func sameListening(prev, next Listening) bool {
 	return prev == next && drift < listeningStartTolerance
 }
 
-// SetListening guarda (ou limpa, com nil) a música e avisa o público.
-func (h *Hub) SetListening(userID string, l *Listening) {
-	h.changeActivity(userID, func(r *richPresence, now time.Time) bool {
+// setListening guarda (ou limpa, com nil) a música do aparelho from e avisa o público.
+func (h *Hub) setListening(from activityDevice, userID string, l *Listening) {
+	h.changeActivity(userID, func(r *richPresence, now time.Time) {
 		if l == nil {
-			return r.listening.clear(userID)
+			r[from].listening.clear(userID)
+			return
 		}
-		return r.listening.set(userID, *l, now)
+		r[from].listening.set(userID, *l, now)
 	})
 }
