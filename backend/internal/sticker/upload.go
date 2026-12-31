@@ -2,9 +2,11 @@ package sticker
 
 import (
 	"context"
+	"errors"
 	"gin-quickstart/backend/internal/audit"
 	"log"
 	"net/http"
+	"slices"
 
 	"gin-quickstart/backend/internal/expression"
 	"gin-quickstart/backend/internal/permission"
@@ -61,7 +63,7 @@ func (h *Handler) receiveSticker(c *gin.Context, sticker *Sticker) *uploadErr {
 	if e != nil {
 		return e
 	}
-	if e := fillSticker(sticker, form); e != nil {
+	if e := h.fillSticker(sticker, form); e != nil {
 		_ = h.store.Remove(sticker.ID)
 		return e
 	}
@@ -130,22 +132,38 @@ func formError(err error) *uploadErr {
 	return fail(http.StatusInternalServerError, "failed to save file")
 }
 
-// fillSticker valida o nome e o tipo da imagem e preenche a figurinha.
-func fillSticker(sticker *Sticker, form media.Form) *uploadErr {
+// fillSticker valida o nome e o tipo da imagem, limpa o JPEG e preenche a figurinha.
+func (h *Handler) fillSticker(sticker *Sticker, form media.Form) *uploadErr {
 	name, err := sanitizeName(form.Fields["name"])
 	if err != nil {
 		return fail(http.StatusBadRequest, err.Error())
 	}
 	kind, contentType, ok := media.Sniff(form.Head, form.Declared)
 	if !ok || kind != media.KindImage || !allowedImage(contentType) {
-		return fail(http.StatusUnsupportedMediaType, "only image files (png, webp, gif) are allowed for stickers")
+		return fail(http.StatusUnsupportedMediaType, "only image files (png, jpg, webp, gif) are allowed for stickers")
 	}
 	sticker.Name = name
 	sticker.ContentType = contentType
 	sticker.SizeBytes = form.Size
+	if contentType == "image/jpeg" {
+		return h.cleanPhoto(sticker)
+	}
+	return nil
+}
+
+// cleanPhoto: foto de celular traz onde foi tirada, e a figurinha é de quem quiser ver.
+func (h *Handler) cleanPhoto(sticker *Sticker) *uploadErr {
+	size, err := h.store.CleanJPEG(sticker.ID)
+	if errors.Is(err, media.ErrBadJPEG) {
+		return fail(http.StatusUnsupportedMediaType, "invalid jpeg image")
+	}
+	if err != nil {
+		return formError(err)
+	}
+	sticker.SizeBytes = size
 	return nil
 }
 
 func allowedImage(contentType string) bool {
-	return contentType == "image/png" || contentType == "image/webp" || contentType == "image/gif"
+	return slices.Contains([]string{"image/png", "image/jpeg", "image/webp", "image/gif"}, contentType)
 }

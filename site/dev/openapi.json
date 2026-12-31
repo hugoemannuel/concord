@@ -20464,7 +20464,7 @@
        "schema": {
         "properties": {
          "file": {
-          "description": "PNG, WebP ou GIF, até 1 MB.",
+          "description": "PNG, JPG, WebP ou GIF, até 1 MB.",
           "format": "binary",
           "type": "string"
          },
