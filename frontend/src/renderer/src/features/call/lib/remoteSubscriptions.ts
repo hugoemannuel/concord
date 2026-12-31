@@ -12,7 +12,8 @@ import { samePause, videoEnabled, type VideoPauseState } from './screenVideoPaus
 // não pausa (ver screenVideoPause.ts). A live pelo helper nativo
 // (`<id>:screen`) conta como a do dono; a minha, só o vídeo (a minha prévia).
 // Quando o meu decodificador não dá conta da live de alguém, ela vem na camada
-// de baixo (screenReceiveWatch, docs/adr/0073).
+// de baixo (screenReceiveWatch, docs/adr/0073). Também vem nela a live que está
+// pequena na minha tela (liveLayer).
 
 export interface RemotePublicationLike {
   source: string
@@ -36,6 +37,10 @@ export class RemoteSubscriptions {
   private pause: VideoPauseState = { windowHidden: false, offscreen: new Set(), pip: null }
   /** Identidade → a live dela na camada de baixo (true) ou de volta à de cima (false). */
   private decodeLimited = new Map<string, boolean>()
+  /** Lives (userId) pequenas na minha tela: a camada de baixo basta. */
+  private small: ReadonlySet<string> = new Set()
+  /** Lives que já foram pequenas: ao crescer, a de cima precisa ser pedida de volta. */
+  private resized = new Set<string>()
   /** Identidades com o vídeo da live solto para ser assinado de novo (screenReception). */
   private renewing = new Set<string>()
 
@@ -57,6 +62,12 @@ export class RemoteSubscriptions {
   /** O meu decodificador não dá conta da live dessa identidade (ou voltou a dar). */
   setDecodeLimited(identity: string, low: boolean): void {
     this.decodeLimited.set(identity, low)
+  }
+
+  /** Quem está com a live pequena na minha tela agora. */
+  setSmall(userIds: ReadonlySet<string>): void {
+    this.small = userIds
+    for (const id of userIds) this.resized.add(id)
   }
 
   /** Solta o vídeo da live dessa identidade (true) ou libera a assinatura nova; true se mudou. */
@@ -96,8 +107,10 @@ export class RemoteSubscriptions {
   /** O SDK só aceita pausar (e escolher a camada d)o que está assinado; repetir o mesmo valor é no-op. */
   private applyVideo(identity: string, owner: string, publication: RemotePublicationLike): void {
     publication.setEnabled(videoEnabled(publication.source, owner, this.pause))
-    const low = this.decodeLimited.get(identity)
-    if (publication.source !== 'screen_share' || low === undefined) return
+    if (publication.source !== 'screen_share') return
+    // Ninguém pediu a de baixo até agora: fica a escolha do servidor.
+    if (!this.decodeLimited.has(identity) && !this.resized.has(owner)) return
+    const low = this.decodeLimited.get(identity) || this.small.has(owner)
     publication.setVideoQuality?.(low ? VideoQuality.LOW : VideoQuality.HIGH)
   }
 
