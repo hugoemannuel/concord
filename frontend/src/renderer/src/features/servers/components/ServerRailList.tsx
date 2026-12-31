@@ -133,7 +133,7 @@ function resolveGhostContent(
   return { folderServers: folder?.kind === 'folder' ? folder.servers : [] }
 }
 
-/** Lista rolável dos servidores e pastas do usuário, com arrasto por ponteiro, selos de não lidas, voz e hover. */
+/** Servidores e pastas do usuário (quem rola é o trilho, `data-rail-scroll`), com arrasto por ponteiro, selos de não lidas, voz e hover. */
 function ServerRailList(): React.JSX.Element {
   const location = useLocation()
   const navigate = useNavigate()
@@ -177,7 +177,7 @@ function ServerRailList(): React.JSX.Element {
     <>
       <div
         data-dnd="rail-list"
-        className="relative -my-1 flex min-h-0 w-full flex-col items-center gap-2 overflow-y-auto no-scrollbar py-2"
+        className="relative flex w-full flex-col items-center gap-2"
       >
         {!serversLoaded && servers.length === 0 && <ServerRailSkeleton />}
         {entries.map((entry, topIndex) => {
