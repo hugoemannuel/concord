@@ -1,8 +1,10 @@
 package apmobs
 
 import (
+	"cmp"
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	"gin-quickstart/backend/internal/platform/apptrace"
@@ -50,13 +52,25 @@ func (a renderAggregate) totals() RenderTotals {
 // por hora, na mesma tela/tipo/versão do app.
 func (r *Repository) UpsertRenderWindows(ctx context.Context, rows []RenderWindow) error {
 	batch := &pgx.Batch{}
+	rows = inLockOrder(rows)
 	for _, row := range rows {
 		batch.Queue(upsertRenderSQL, row.WindowAt, row.Screen, row.Phase, row.Renders, row.SlowRenders,
 			row.TotalMs, row.BaseTotalMs, row.MaxMs, row.Buckets)
+	}
+	for _, row := range rows {
 		batch.Queue(upsertVersionSQL, row.WindowAt.Truncate(time.Hour), row.Screen, row.Target, row.AppVersion,
 			row.Renders, row.SlowRenders, row.TotalMs, row.MaxMs, row.Buckets)
 	}
 	return execBatch(ctx, r.db, batch, "gravar render window")
+}
+
+// inLockOrder: todos os lotes travam as linhas na mesma ordem. Na ordem que o app
+// mandava, dois lotes juntos travavam um ao outro ("deadlock detected", 51 vezes
+// em três dias) e um deles se perdia.
+func inLockOrder(rows []RenderWindow) []RenderWindow {
+	return slices.SortedStableFunc(slices.Values(rows), func(a, b RenderWindow) int {
+		return cmp.Or(a.WindowAt.Compare(b.WindowAt), cmp.Compare(a.Screen, b.Screen), cmp.Compare(a.Phase, b.Phase))
+	})
 }
 
 func addRenderSQL(table string) string {

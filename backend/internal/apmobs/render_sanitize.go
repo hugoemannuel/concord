@@ -13,8 +13,12 @@ import (
 const (
 	maxWindowsBatch = 30
 	maxSamplesBatch = 10
-	maxRoutePatLen  = 80
-	maxSegmentLen   = 32
+	// minSampleMs: só o desenho que perde um quadro vira exemplo. Os rápidos eram
+	// 96% das linhas (480 mil por dia, 287 MB em 4 dias) e o painel só mostra os
+	// mais lentos.
+	minSampleMs    = 16.0
+	maxRoutePatLen = 80
+	maxSegmentLen  = 32
 	// maxVersions: versões diferentes gravadas por dia. A versão é texto que o
 	// app manda; passou do teto, tudo o mais vira otherVersion.
 	maxVersions = 40
@@ -99,7 +103,7 @@ func sanitizeSamples(in []RenderSampleInput, target, version string, now time.Ti
 		if len(out) >= maxSamplesBatch {
 			break
 		}
-		if !isKnownRender(s.Screen, s.Phase) {
+		if !isKnownRender(s.Screen, s.Phase) || s.ActualMs < minSampleMs {
 			continue
 		}
 		out = append(out, RenderSample{
