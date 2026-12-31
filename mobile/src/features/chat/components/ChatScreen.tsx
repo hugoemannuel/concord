@@ -41,6 +41,8 @@ export interface ChatScreenProps {
   /** Só na DM 1 a 1: a outra pessoa (o nome do cabeçalho abre o perfil dela). */
   peerId?: string
   onOpenProfile?: (userId: string) => void
+  /** Só no grupo: o nome do cabeçalho abre os detalhes, com os membros. */
+  onOpenDetails?: () => void
   /** Liga para a outra pessoa ou para o grupo (canal não liga). */
   onCall?: () => void
   /** Resultado da busca em outro canal do servidor: abre esse canal (ou tópico). */
@@ -67,7 +69,7 @@ const PRESENTATION: Record<ChatVariant, { prefix: string; label: (title: string)
 }
 
 /** Chat em tela cheia de um canal de texto, de um tópico, de uma DM ou de um grupo: cabeçalho, histórico e campo de envio. */
-export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile, onCall, onOpenChannel, onBack, headerTools, banner, topic }: ChatScreenProps) {
+export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile, onOpenDetails, onCall, onOpenChannel, onBack, headerTools, banner, topic }: ChatScreenProps) {
   const { prefix, label, target: kind } = PRESENTATION[variant]
   const target = useMemo<ChatTarget>(() => ({ kind, id }), [kind, id])
 
@@ -94,7 +96,7 @@ export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile
         prefix={prefix}
         serverId={serverId}
         onBack={onBack}
-        onPressName={peerId && onOpenProfile ? () => onOpenProfile(peerId) : undefined}
+        onPressName={peerId && onOpenProfile ? () => onOpenProfile(peerId) : onOpenDetails}
         onCall={kind === 'conversation' ? onCall : undefined}
         onOpenProfile={onOpenProfile}
         onOpenChannel={onOpenChannel}

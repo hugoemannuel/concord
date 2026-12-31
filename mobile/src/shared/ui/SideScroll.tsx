@@ -25,6 +25,7 @@ function Claiming({ contentContainerStyle, testID, children }: SideScrollProps) 
     <GestureDetector gesture={gesture}>
       <ScrollView
         horizontal
+        keyboardShouldPersistTaps="handled"
         testID={testID}
         contentContainerStyle={contentContainerStyle}
         showsHorizontalScrollIndicator={false}
@@ -46,7 +47,7 @@ export function SideScroll(props: SideScrollProps) {
   return useHasSheetHost() ? (
     <Claiming {...props} />
   ) : (
-    <ScrollView horizontal testID={props.testID} contentContainerStyle={props.contentContainerStyle} showsHorizontalScrollIndicator={false}>
+    <ScrollView horizontal keyboardShouldPersistTaps="handled" testID={props.testID} contentContainerStyle={props.contentContainerStyle} showsHorizontalScrollIndicator={false}>
       {props.children}
     </ScrollView>
   )

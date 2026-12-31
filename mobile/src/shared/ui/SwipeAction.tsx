@@ -4,12 +4,12 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 import { GestureDetector } from 'react-native-gesture-handler'
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
 import { usePull } from '../hooks/usePull'
-import { PULL_TRIGGER, type SwipeDirection } from '../lib/swipeAction'
+import { PULL_TRIGGER, type SwipeSide } from '../lib/swipeAction'
 import { colors, radius, spacing } from '../theme/tokens'
 import { useHasSheetHost } from './sheet/sheetHost'
 
 interface SwipeActionProps {
-  direction: SwipeDirection
+  direction: SwipeSide
   /** Aparece no espaço que o conteúdo abre. */
   icon: keyof typeof Ionicons.glyphMap
   onTrigger: () => void

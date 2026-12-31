@@ -9,7 +9,15 @@ Você pode conversar por voz de duas maneiras:
 - **Em um servidor**: clique em qualquer canal de voz na lista à esquerda. Você entra imediatamente e pode continuar navegando pelos canais de texto enquanto fala.
 - **Em uma mensagem direta (DM)**: abra a conversa com um amigo e clique no ícone de chamada no topo da tela.
 
-No celular é igual: toque no canal de voz ou no telefone no topo da conversa. A seta **Minimizar chamada** deixa você usar o resto do app, e uma barra acima do painel de baixo leva de volta à chamada.
+No celular é igual: toque no canal de voz ou no telefone no topo da conversa. A seta **Minimizar chamada** deixa você usar o resto do app, e uma barra pequena leva de volta à chamada. No início ela fica acima do painel de baixo; nas conversas e nas outras telas, fica no topo. Nela você também silencia o microfone e sai da chamada.
+
+No app Android, a tela da chamada também aceita gestos, pelo topo ou pela área das pessoas:
+
+- **Arrastar para baixo**: minimiza a chamada.
+- **Arrastar para a direita**: vai direto para a lista de canais e conversas.
+- **Arrastar para a esquerda**: abre o chat do canal de voz.
+
+Em nenhum deles você sai da chamada. Se houver tanta gente que a lista role, arraste para baixo pelo topo.
 
 Se um amigo já estiver em um canal de voz de um servidor em comum, você também pode entrar direto na chamada dele a partir do perfil ou da lista de amigos.
 

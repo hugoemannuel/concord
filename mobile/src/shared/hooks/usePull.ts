@@ -18,6 +18,13 @@ const FAIL_ACROSS = 12
 
 const tick = (): void => Vibration.vibrate(TICK_MS)
 
+/** Quanto o gesto anda no sentido dele e quando desiste. */
+function panToward(direction: SwipeDirection): PanGesture {
+  if (direction === 'down') return Gesture.Pan().activeOffsetY(ACTIVE).failOffsetY(-FAIL_BACK).failOffsetX([-FAIL_ACROSS, FAIL_ACROSS])
+  const sign = direction === 'left' ? -1 : 1
+  return Gesture.Pan().activeOffsetX(sign * ACTIVE).failOffsetX(-sign * FAIL_BACK).failOffsetY([-FAIL_ACROSS, FAIL_ACROSS])
+}
+
 interface PullOptions {
   direction: SwipeDirection
   /** Quanto o conteúdo saiu do lugar: quem chama desenha. */
@@ -32,24 +39,24 @@ export function usePull({ direction, offset, onTrigger, enabled = true, testID }
   const armed = useSharedValue(false)
   const trigger = useStableCallback(onTrigger)
   return useMemo(() => {
-    const sign = direction === 'left' ? -1 : 1
+    const vertical = direction === 'down'
     // O construtor `Gesture`, e não o usePanGesture: no Android só ele é cancelado quando uma rolagem nativa toma o dedo.
-    const gesture = Gesture.Pan()
+    const gesture = panToward(direction)
       .enabled(enabled)
       .maxPointers(1)
-      .activeOffsetX(sign * ACTIVE)
-      .failOffsetX(-sign * FAIL_BACK)
-      .failOffsetY([-FAIL_ACROSS, FAIL_ACROSS])
       .onUpdate((e) => {
         'worklet'
-        offset.value = pullOf(e.translationX, direction)
-        const now = pullTriggers(e.translationX, 0, direction)
+        const moved = vertical ? e.translationY : e.translationX
+        offset.value = pullOf(moved, direction)
+        const now = pullTriggers(moved, 0, direction)
         if (now && !armed.value) scheduleOnRN(tick)
         armed.value = now
       })
       .onEnd((e, success) => {
         'worklet'
-        if (success && pullTriggers(e.translationX, e.velocityX, direction)) scheduleOnRN(trigger)
+        const moved = vertical ? e.translationY : e.translationX
+        const speed = vertical ? e.velocityY : e.velocityX
+        if (success && pullTriggers(moved, speed, direction)) scheduleOnRN(trigger)
       })
       .onFinalize(() => {
         'worklet'

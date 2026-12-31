@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import type { ForumSort, ForumTag } from '../api/forum'
+import { SideScroll } from '../../../shared/ui/SideScroll'
 import { IconButton } from '../../../shared/ui/IconButton'
 import { useForumLayoutStore } from '../store/forumLayoutStore'
 import { TagChip } from './TagChip'
@@ -54,11 +55,11 @@ export function ForumFilters({ sort, onSort, tags, tagId, onTag, onSearch }: For
         <LayoutToggle />
       </View>
       {tags.length > 0 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.row}>
+        <SideScroll contentContainerStyle={styles.row}>
           {tags.map((tag) => (
             <TagChip key={tag.id} role="radio" tag={tag} selected={tag.id === tagId} onPress={() => onTag(tag.id === tagId ? undefined : tag.id)} />
           ))}
-        </ScrollView>
+        </SideScroll>
       ) : null}
     </View>
   )

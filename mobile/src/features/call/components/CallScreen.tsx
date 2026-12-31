@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet } from 'react-native'
 import { colors } from '../../../shared/theme/tokens'
 import { CastigoCallLayer } from '../../castigo/components/CastigoCallLayer'
 import { XpBar } from '../../levels/components/XpBar'
@@ -7,6 +7,7 @@ import { useMyXpPauseReason } from '../../levels/hooks/useMyXpPause'
 import { MusicPanel } from '../../music/components/MusicPanel'
 import { useSoundboardSheet } from '../../soundboard/hooks/useSoundboardSheet'
 import { useCallRoster } from '../hooks/useCallRoster'
+import { useOpenCallChat } from '../hooks/useOpenCallChat'
 import { useCameraToggle } from '../hooks/useCameraToggle'
 import type { CallUser } from '../lib/callTypes'
 import { useCallSessionStore } from '../store/callSessionStore'
@@ -16,13 +17,17 @@ import { CallControls } from './CallControls'
 import { CallHeader } from './CallHeader'
 import { CallNotice } from './CallNotice'
 import { CallPeopleGrid } from './CallPeopleGrid'
+import { CallSwipe, CallSwipeZone } from './CallSwipe'
 import { JoinRequests } from './JoinRequests'
 import { LiveStage } from './LiveStage'
 import { TalkButton } from './TalkButton'
 import { UserAudioSheet } from './UserAudioSheet'
 
 interface CallScreenProps {
+  /** Minimiza: volta para onde a pessoa estava, sem sair da chamada. */
   onBack: () => void
+  /** Vai direto para a lista de canais e conversas, também sem sair da chamada. */
+  onOpenList?: () => void
   onLeave: () => void
   onOpenSettings?: () => void
   /** Liga ou desliga a transmissão da minha tela. */
@@ -41,7 +46,7 @@ interface CallScreenProps {
 }
 
 /** Tela cheia da chamada, no estilo do Discord no celular: tiles grandes de quem está nela, quem fala com anel verde e a barra redonda de controles. */
-export function CallScreen({ onBack, onLeave, onOpenSettings, onToggleShare, onWatch, onStopWatching, onFullscreen, renderScreen, onToggleCamera, onFlipCamera, renderCamera }: CallScreenProps) {
+export function CallScreen({ onBack, onOpenList, onLeave, onOpenSettings, onToggleShare, onWatch, onStopWatching, onFullscreen, renderScreen, onToggleCamera, onFlipCamera, renderCamera }: CallScreenProps) {
   const people = useCallRoster()
   const serverId = useCallSessionStore((s) => s.serverId)
   const callId = useCallSessionStore((s) => s.callId)
@@ -51,10 +56,13 @@ export function CallScreen({ onBack, onLeave, onOpenSettings, onToggleShare, onW
   const [audioFor, setAudioFor] = useState<CallUser | null>(null)
   const soundboard = useSoundboardSheet()
   const cameraButton = useCameraToggle(onToggleCamera)
+  const openChat = useOpenCallChat()
 
   return (
-    <View style={styles.screen}>
-      <CallHeader people={people.length} onBack={onBack} />
+    <CallSwipe onMinimize={onBack} onOpenList={onOpenList} onOpenChat={openChat} style={styles.screen}>
+      <CallSwipeZone name="topo">
+        <CallHeader people={people.length} onBack={onBack} />
+      </CallSwipeZone>
       <CallNotice onOpenSettings={onOpenSettings} />
       <JoinRequests />
       {serverId ? <CastigoCallLayer serverId={serverId} callId={callId} /> : null}
@@ -69,7 +77,7 @@ export function CallScreen({ onBack, onLeave, onOpenSettings, onToggleShare, onW
       {soundboard.sheet}
       {cameraButton.sheet}
       {audioFor ? <UserAudioSheet user={audioFor} serverId={serverId} callId={callId} onClose={() => setAudioFor(null)} /> : null}
-    </View>
+    </CallSwipe>
   )
 }
 

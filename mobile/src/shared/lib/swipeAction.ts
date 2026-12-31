@@ -1,7 +1,8 @@
-// Arrastar para o lado e soltar para agir (responder, voltar): quanto o conteúdo anda e quando vale.
+// Arrastar e soltar para agir (responder, voltar, minimizar): quanto o conteúdo anda e quando vale.
 
 /** Arrastar o conteúdo para a esquerda ou para a direita. */
-export type SwipeDirection = 'left' | 'right'
+export type SwipeSide = 'left' | 'right'
+export type SwipeDirection = SwipeSide | 'down'
 
 /** Daqui em diante (dp), soltar dispara a ação. */
 export const PULL_TRIGGER = 56

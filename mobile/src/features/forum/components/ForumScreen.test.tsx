@@ -1,3 +1,7 @@
+import { Vibration } from 'react-native'
+import { GestureHandlerRootView, State } from 'react-native-gesture-handler'
+import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils'
+import { SheetProvider } from '../../../shared/ui/sheet/sheetHost'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import type { WsEvent } from '../../../shared/api/ws'
 import { useActiveRoomStore } from '../../chat/store/activeRoomStore'
@@ -189,5 +193,20 @@ describe('ForumScreen', () => {
       expect(await screen.findByText(/^Confira os ajustes: até 20 etiquetas/)).toBeOnTheScreen()
       expect(screen.getByLabelText('Diretrizes').props.value).toBe('Seja claro.')
     })
+  })
+})
+
+describe('ForumScreen: gestos (#1038)', () => {
+  it('arrastar a lista de posts para a direita volta para os canais', async () => {
+    jest.spyOn(Vibration, 'vibrate').mockImplementation(() => {})
+    await render(
+      <GestureHandlerRootView>
+        <SheetProvider>
+          <ForumScreen {...base} />
+        </SheetProvider>
+      </GestureHandlerRootView>
+    )
+    await act(async () => fireGestureHandler(getByGestureTestId('forum-voltar'), [{ state: State.BEGAN, translationX: 0, velocityX: 0 }, { state: State.ACTIVE, translationX: 90, velocityX: 0 }, { state: State.END, translationX: 90, velocityX: 0 }]))
+    expect(base.onBack).toHaveBeenCalledTimes(1)
   })
 })
