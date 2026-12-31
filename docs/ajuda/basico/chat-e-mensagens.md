@@ -25,8 +25,9 @@ Se uma mensagem não sair, no celular ela aparece como **Não enviada**, com as 
 ### Gestos no app Android
 
 - **Arrastar a mensagem para a esquerda**: responde. O celular vibra de leve quando já dá para soltar.
-- **Arrastar a conversa para a direita**: volta para a lista de canais ou de conversas.
-- **Tocar no nome do canal**, no topo: mostra os membros.
+- **Arrastar a conversa para a direita**: volta para a lista de canais ou de conversas. Também vale na lista de posts de um fórum.
+- **Arrastar o topo da conversa para a esquerda**: mostra os membros do canal ou do grupo. Na conversa direta, abre o perfil da pessoa.
+- **Tocar no nome do canal ou do grupo**, no topo: também mostra os membros.
 - **Tocar e segurar a mensagem**: abre todas as ações.
 
 Se você começou a arrastar sem querer, leve o dedo de volta antes de soltar.

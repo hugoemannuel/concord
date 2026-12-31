@@ -18,8 +18,10 @@ import { OfficialIntroHost } from '../../src/features/oficial/components/Officia
 import { RetrospectivaHost } from '../../src/features/retrospectiva/components/RetrospectivaHost'
 import { PublishMatchHost } from '../../src/features/salinhasEmJogo/components/PublishMatchHost'
 import { ReportsSync } from '../../src/features/reports/components/ReportsSync'
+import { CallDock } from '../../src/features/call/components/CallDock'
 import { LiveMini } from '../../src/features/call/components/LiveMini'
 import { IncomingCallBanner } from '../../src/features/call/components/IncomingCallBanner'
+import { callController } from '../../src/features/call/lib/callRuntime'
 import { ConnectionBanner } from '../../src/features/connection/components/ConnectionBanner'
 import { QuietWhileAuthorizing } from '../../src/features/oauth/components/QuietWhileAuthorizing'
 import { EmailVerifyBanner } from '../../src/features/auth/components/EmailVerifyBanner'
@@ -51,6 +53,8 @@ export default function AppLayout() {
       <AppUpdateBanner />
       <EmailVerifyBanner />
       <XpEventBanner />
+      {/* A chamada minimizada, em cima das outras telas (o início tem a barra dele). */}
+      <CallDock onLeave={() => void callController.leave()} />
       <View style={{ flex: 1 }}>
         <Stack screenLayout={screenShell} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bgPrimary } }} />
         <SeasonalLights />
