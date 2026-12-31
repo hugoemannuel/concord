@@ -11,6 +11,13 @@ import (
 
 // As leituras do painel "motor novo × Chromium" (ADR 0136).
 
+// targetFPSSQL: o fps que esta leitura podia entregar. Com gente assistindo só pela camada
+// extra de 720p, o servidor pausa a principal e o que sai é ela, que vai a 30 no máximo: não é
+// defeito (1 586 leituras de 43 pessoas de 26/12 a 31/12/2026 contavam como fps perdido).
+const targetFPSSQL = `(CASE WHEN x.layers = 1 AND COALESCE(x.step, 0) = 0 AND x.limitation NOT IN ('cpu', 'bandwidth')
+	AND x.target_height > 720 AND COALESCE(x.source_height, x.target_height) > 720
+	AND LEAST(x.width, x.height) BETWEEN 1 AND 720 THEN LEAST(x.target_fps, 30) ELSE x.target_fps END)`
+
 // engineGapSQL: por que a leitura x ficou abaixo do fps escolhido (gapReasons). Nula = não
 // diz nada: a base (sem intervalo) ou a live sem ninguém assistindo (o envio pausa).
 //
@@ -21,13 +28,13 @@ import (
 //   - fonte: o jogo ou o vídeo entregou menos quadros que o escolhido.
 const engineGapSQL = `CASE
 	WHEN x.seconds <= 0 OR COALESCE(x.target_fps, 0) = 0 OR COALESCE(x.fps, 0) = 0 OR COALESCE(x.bitrate_kbps, 0) = 0 THEN NULL
-	WHEN x.fps >= 0.8 * x.target_fps AND COALESCE(x.step, 0) = 0 THEN 'ok'
-	WHEN x.fps < 0.8 * x.target_fps AND (COALESCE(x.source_fps, x.capture_fps) < 5
+	WHEN x.fps >= 0.8 * ` + targetFPSSQL + ` AND COALESCE(x.step, 0) = 0 THEN 'ok'
+	WHEN x.fps < 0.8 * ` + targetFPSSQL + ` AND (COALESCE(x.source_fps, x.capture_fps) < 5
 		OR x.bitrate_kbps * 125.0 / x.fps < ` + staticFrameSQL + `) THEN 'parada'
-	WHEN x.drop_capture >= 0.05 * x.target_fps * x.seconds THEN 'captura'
-	WHEN x.drop_encode >= 0.05 * x.target_fps * x.seconds OR x.limitation = 'cpu' THEN 'encoder'
+	WHEN x.drop_capture >= 0.05 * ` + targetFPSSQL + ` * x.seconds THEN 'captura'
+	WHEN x.drop_encode >= 0.05 * ` + targetFPSSQL + ` * x.seconds OR x.limitation = 'cpu' THEN 'encoder'
 	WHEN x.limitation = 'bandwidth' OR x.step > 0 THEN 'rede'
-	WHEN COALESCE(x.source_fps, x.capture_fps) < 0.8 * x.target_fps THEN 'fonte'
+	WHEN COALESCE(x.source_fps, x.capture_fps) < 0.8 * ` + targetFPSSQL + ` THEN 'fonte'
 	ELSE 'outro' END`
 
 // Só o app no Windows: é onde os dois motores existem (o helper do Linux é outro). Sem o
@@ -49,7 +56,7 @@ SELECT l.id, l.user_id, l.app_version, l.gpu, l.fell, COALESCE(x.engine, l.chose
 	COALESCE(mode() WITHIN GROUP (ORDER BY x.encoder), ''), COALESCE(mode() WITHIN GROUP (ORDER BY x.encoder_gpu), ''),
 	COALESCE(SUM(x.seconds), 0),
 	COALESCE(SUM(x.seconds) FILTER (WHERE x.gap NOT IN ('parada', 'fonte')), 0),
-	COALESCE(SUM(x.seconds * LEAST(x.fps / x.target_fps, 1)) FILTER (WHERE x.gap NOT IN ('parada', 'fonte')), 0),
+	COALESCE(SUM(x.seconds * LEAST(x.fps / ` + targetFPSSQL + `, 1)) FILTER (WHERE x.gap NOT IN ('parada', 'fonte')), 0),
 	AVG(x.start_ms), AVG(x.codec_ms), AVG(x.capture_ms), AVG(x.convert_ms),
 	AVG(x.bitrate_kbps::real / NULLIF(x.target_kbps, 0)) FILTER (WHERE x.gap IS NOT NULL AND x.gap <> 'parada'),
 	COALESCE(SUM(x.capture_fps * x.seconds) FILTER (WHERE x.drop_encode IS NOT NULL), 0),
