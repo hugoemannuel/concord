@@ -16,9 +16,9 @@ Ao passar o mouse sobre uma mensagem (ou tocar e segurar no celular), você aces
 - **Me lembrar**: agenda um lembrete pessoal para aquela mensagem.
 - **Copiar texto**: copia o conteúdo da mensagem.
 - **Fixar mensagem**: fixa no topo do canal (quando você tem permissão).
-- **Excluir mensagem**: remove a mensagem da conversa, depois de você confirmar.
+- **Excluir mensagem**: remove a mensagem da conversa.
 
-No computador, passe o mouse sobre a mensagem e segure `Shift`: a barra mostra lado a lado as ações que você pode usar nela, como copiar, favoritar, fixar, responder, editar, encaminhar e excluir. Com o `Shift` apertado, a lixeira exclui na hora, sem perguntar.
+No computador, passe o mouse sobre a mensagem e segure `Shift`: a barra mostra lado a lado as ações que você pode usar nela, como copiar, favoritar, fixar, responder, editar, encaminhar e excluir.
 
 Se uma mensagem não sair, no celular ela aparece como **Não enviada**, com as opções de tentar de novo, copiar o texto ou descartar.
 
