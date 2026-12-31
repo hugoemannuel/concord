@@ -27,6 +27,9 @@ describe('arquivo escolhido', () => {
   it('aceita áudio pelo tipo ou, sem tipo, pela extensão', () => {
     expect(songFileError({ name: 'a', type: 'audio/flac', size: 1 })).toBeNull()
     expect(songFileError({ name: 'a.M4A', type: '', size: 1 })).toBeNull()
+    // Alguns sistemas dão estes tipos a música em OGG e em contêiner MP4.
+    for (const type of ['application/ogg', 'video/mp4', 'video/webm']) expect(songFileError({ name: 'a', type, size: 1 })).toBeNull()
+    expect(songFileError({ name: 'a.mkv', type: 'video/x-matroska', size: 1 })).toContain('áudio')
     expect(songFileError({ name: 'a.mp3', type: 'image/png', size: 1 })).toContain('áudio')
     expect(songFileError({ name: 'a.txt', type: '', size: 1 })).toContain('áudio')
     expect(songFileError({ name: 'a.wav', type: 'audio/wav', size: MAX_SONG_BYTES + 1 })).toContain('50 MB')

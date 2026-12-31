@@ -3,7 +3,7 @@ import * as DocumentPicker from 'expo-document-picker'
 import { useEffect, useRef, useState } from 'react'
 import { charCount, MAX_STATUS_TEXT } from '../../profile/lib/profileValidation'
 import type { ClipBridge } from '../lib/clipBridge'
-import { fitRange, MAX_CLIP_MS, musicTitleError, type ClipRange } from '../lib/noteMusic'
+import { fitRange, MAX_CLIP_MS, musicTitleError, SONG_TYPES, type ClipRange } from '../lib/noteMusic'
 import { openSong, saveSong, type Song } from '../lib/songFile'
 import type { NoteMusicTarget } from '../lib/target'
 import { useNoteMusicPlayer } from '../store/noteMusicPlayerStore'
@@ -11,7 +11,7 @@ import { useNoteMusicPlayer } from '../store/noteMusicPlayerStore'
 const PREVIEW = 'previa'
 
 async function pickAudio(): Promise<DocumentPicker.DocumentPickerAsset | null> {
-  const result = await DocumentPicker.getDocumentAsync({ type: 'audio/*', copyToCacheDirectory: true }).catch(() => null)
+  const result = await DocumentPicker.getDocumentAsync({ type: SONG_TYPES, copyToCacheDirectory: true }).catch(() => null)
   return result?.canceled === false ? (result.assets[0] ?? null) : null
 }
 

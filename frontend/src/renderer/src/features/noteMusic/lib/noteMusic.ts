@@ -27,10 +27,17 @@ export function noteMusicSrc(url: string | null | undefined, apiBase: string): s
 
 const AUDIO_EXTENSION = /\.(mp3|wav|ogg|oga|opus|m4a|aac|flac|webm)$/i
 
+/** Música em OGG ou em contêiner MP4 e WebM que o sistema não chama de áudio. */
+const AUDIO_CONTAINERS = ['application/ogg', 'video/mp4', 'video/webm']
+
+function isAudioFile({ name, type }: { name: string; type: string }): boolean {
+  if (!type) return AUDIO_EXTENSION.test(name)
+  return type.startsWith('audio/') || AUDIO_CONTAINERS.includes(type)
+}
+
 /** Erro do arquivo escolhido (antes de abrir), ou null. */
 export function songFileError(file: { name: string; type: string; size: number }): string | null {
-  const isAudio = file.type ? file.type.startsWith('audio/') : AUDIO_EXTENSION.test(file.name)
-  if (!isAudio) return 'Use um arquivo de áudio (MP3, M4A, WAV, OGG ou FLAC).'
+  if (!isAudioFile(file)) return 'Use um arquivo de áudio (MP3, M4A, WAV, OGG ou FLAC).'
   return file.size > MAX_SONG_BYTES ? fileTooLarge(MAX_SONG_BYTES, 'essa música', file.size) : null
 }
 

@@ -1,4 +1,4 @@
-import type { ClipRange } from '../noteMusic'
+import { MIN_CLIP_MS, type ClipRange } from '../noteMusic'
 import { canEncodeOpus, encodeOpus } from './opus'
 import { sliceChannel, toMono } from './pcm'
 import { monoWav } from './wav'
@@ -27,7 +27,9 @@ export async function cutSong(file: ArrayBuffer, range: ClipRange, songMs: numbe
   const count = Math.min(2, song.numberOfChannels)
   const channels = Array.from({ length: count }, (_, i) => sliceChannel(song.getChannelData(i), rate, range))
   if (channels[0].length === 0) throw new Error('trecho vazio')
-  const durationMs = Math.min(range.lengthMs, Math.floor((channels[0].length / rate) * 1000))
+  // O som aberto pode ter uns milissegundos a menos que a duração lida do arquivo: o servidor pede 1 s.
+  const openedMs = Math.floor((channels[0].length / rate) * 1000)
+  const durationMs = Math.max(MIN_CLIP_MS, Math.min(range.lengthMs, openedMs))
   if (opus) return { data: await encodeOpus(channels, rate), type: 'audio/webm', durationMs }
   return { data: monoWav(toMono(channels), rate), type: 'audio/wav', durationMs }
 }

@@ -26,6 +26,9 @@ describe('arquivo escolhido', () => {
   it('aceita áudio (ou sem tipo: quem decide é a duração)', () => {
     expect(songFileError({ mimeType: 'audio/flac', size: 1 })).toBeNull()
     expect(songFileError({ mimeType: '', size: 1 })).toBeNull()
+    // O Android dá estes tipos a música em OGG e em contêiner MP4.
+    for (const mimeType of ['application/ogg', 'video/mp4', 'video/webm']) expect(songFileError({ mimeType, size: 1 })).toBeNull()
+    expect(songFileError({ mimeType: 'video/x-matroska', size: 1 })).toContain('áudio')
     expect(songFileError({ mimeType: 'image/png', size: 1 })).toContain('áudio')
     expect(songFileError({ mimeType: 'audio/wav', size: MAX_SONG_BYTES + 1 })).toContain('25 MB')
   })

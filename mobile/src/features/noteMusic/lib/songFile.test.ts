@@ -27,7 +27,7 @@ describe('openSong', () => {
 
   it('recusa antes de ler: tipo, tamanho e duração', async () => {
     const page = bridge()
-    expect(await openSong({ ...picked, mimeType: 'video/mp4' }, page)).toEqual({ error: expect.stringContaining('áudio') })
+    expect(await openSong({ ...picked, mimeType: 'image/png' }, page)).toEqual({ error: expect.stringContaining('áudio') })
     expect(await openSong({ uri: 'x', name: 'x', size: 26 * 1024 * 1024 }, page)).toEqual({ error: expect.stringContaining('25 MB') })
     duration.mockResolvedValue(11 * 60_000)
     expect(await openSong(picked, page)).toEqual({ error: 'Use uma música de até 10 minutos.' })

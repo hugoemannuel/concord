@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cutSong, decodeRate } from './cutSong'
 
-/** Web Audio de mentira: 10 s de som em dois canais. */
-function fakeAudio(opus: boolean | 'quebra'): { rates: number[] } {
+/** Web Audio de mentira: `seconds` de som em dois canais. */
+function fakeAudio(opus: boolean | 'quebra', seconds = 10): { rates: number[] } {
   const rates: number[] = []
   vi.stubGlobal(
     'OfflineAudioContext',
@@ -16,7 +16,7 @@ function fakeAudio(opus: boolean | 'quebra'): { rates: number[] } {
       }
       decodeAudioData = async (): Promise<unknown> => ({
         numberOfChannels: 2,
-        getChannelData: () => new Float32Array(this.rate * 10).fill(0.5)
+        getChannelData: () => new Float32Array(Math.round(this.rate * seconds)).fill(0.5)
       })
     }
   )
@@ -63,6 +63,13 @@ describe('cutSong', () => {
     expect(clip.data.length).toBe(44 + 5 * 16_000 * 2)
     expect(44 + 30 * 16_000 * 2).toBeLessThan(1024 * 1024)
     expect(rates).toEqual([16_000])
+  })
+
+  it('música de 1 s que abre um pouco mais curta ainda vale 1 s', async () => {
+    fakeAudio(true, 0.98)
+    expect((await cutSong(file, { startMs: 0, lengthMs: 1_000 }, 1_000)).durationMs).toBe(1_000)
+    fakeAudio(true, 3.2)
+    expect((await cutSong(file, { startMs: 0, lengthMs: 5_000 }, 5_000)).durationMs).toBe(3_200)
   })
 
   it('trecho depois do fim falha', async () => {

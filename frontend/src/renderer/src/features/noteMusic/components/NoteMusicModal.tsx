@@ -35,7 +35,7 @@ function SongPicker({ editing }: { editing: NoteMusicEditing }): React.JSX.Eleme
       <input
         ref={input}
         type="file"
-        accept="audio/*,.mp3,.m4a,.wav,.ogg,.opus,.flac"
+        accept="audio/*,application/ogg,.mp3,.m4a,.mp4,.aac,.wav,.ogg,.oga,.opus,.flac,.webm"
         className="hidden"
         aria-label="Arquivo da música"
         onChange={(e) => {

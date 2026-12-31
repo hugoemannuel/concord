@@ -24,9 +24,14 @@ export function noteMusicSrc(url: string | null | undefined, apiBase = API_BASE_
   return url && CLIP_PATH.test(url) ? `${apiBase.replace(/\/api\/?$/, '')}${url}` : null
 }
 
+/** O que o seletor mostra: áudio, e a música em OGG ou em contêiner MP4 e WebM que o Android não chama de áudio. */
+export const SONG_TYPES = ['audio/*', 'application/ogg', 'video/mp4', 'video/webm']
+
+const isAudioType = (type: string): boolean => type.startsWith('audio/') || SONG_TYPES.includes(type)
+
 /** Erro do arquivo escolhido (antes de abrir), ou null. */
 export function songFileError(file: { mimeType: string; size: number }): string | null {
-  if (file.mimeType && !file.mimeType.startsWith('audio/')) return 'Use um arquivo de áudio (MP3, M4A, WAV, OGG ou FLAC).'
+  if (file.mimeType && !isAudioType(file.mimeType)) return 'Use um arquivo de áudio (MP3, M4A, WAV, OGG ou FLAC).'
   return file.size > MAX_SONG_BYTES ? fileTooLarge(MAX_SONG_BYTES, 'essa música', file.size) : null
 }
 
