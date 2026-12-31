@@ -114,7 +114,7 @@ func TestLiveRowsJuntaQuemAssistiu(t *testing.T) {
 func TestReasonsDizPorQue(t *testing.T) {
 	s := session("x", KindShare, "ana", 0, 10)
 	s.CPURatio, s.BandwidthRatio, s.BackupRatio, s.HardwareRatio = 0.5, 0.4, 0.5, fp(0)
-	s.Transport, s.RTTMs, s.LossPct = "tcp", fp(200), fp(3)
+	s.Transport, s.RTTMs, s.LossPct = "tcp", fp(320), fp(3)
 	want := []string{
 		"PC de quem transmite no limite (CPU)",
 		"Conexão de quem transmite no limite (banda)",
@@ -137,7 +137,8 @@ func TestReasonsDizPorQue(t *testing.T) {
 	}
 
 	ok := session("z", KindWatch, "caio", 0, 10)
-	ok.HardwareRatio, ok.Transport = fp(1), "udp"
+	// 157 ms é o normal do Brasil até Dallas.
+	ok.HardwareRatio, ok.Transport, ok.RTTMs = fp(1), "udp", fp(190)
 	if got := reasons(ok); len(got) != 0 {
 		t.Errorf("sessão boa com motivos: %q", got)
 	}

@@ -3,7 +3,6 @@ package liveobs
 import (
 	"context"
 	"errors"
-	"log"
 	"time"
 )
 
@@ -37,10 +36,7 @@ func NewRetention(pruners ...Pruner) *Retention {
 
 // Run apaga já no boot e depois a cada hora, até ctx acabar.
 func (r *Retention) Run(ctx context.Context) {
-	if err := r.Prune(ctx); err != nil {
-		log.Printf("[liveobs] retenção: %v", err)
-	}
-	every(ctx, retentionInterval, "retenção", r.Prune)
+	runNow(ctx, retentionInterval, "retenção", r.Prune)
 }
 
 // Prune roda todos (um erro não impede os outros) e devolve os erros juntos;
