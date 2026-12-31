@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { BackHandler } from 'react-native'
 import { saveLocalFile } from '../../chat/lib/chatFiles'
 import { ORIGINAL, type EditState } from '../lib/editState'
+import type { TextLayer } from '../lib/layers'
 import { exportPhoto, openPhoto, TOO_BIG } from '../lib/photo'
 import { useImageEditorStore, type EditResult } from '../store/imageEditorStore'
 import { ImageEditorHost } from './ImageEditorHost'
@@ -138,5 +139,82 @@ describe('ImageEditor', () => {
     await act(async () => useImageEditorStore.getState().finish(null))
     await act(async () => void useImageEditorStore.getState().open({ original, state: ORIGINAL }))
     expect(await screen.findByText(TOO_BIG)).toBeOnTheScreen()
+  })
+
+  const palm = (...points: [number, number][]) => ({
+    nativeEvent: {
+      locationX: points[0]?.[0],
+      locationY: points[0]?.[1],
+      touches: points.map(([pageX, pageY], identifier) => ({ pageX, pageY, identifier }))
+    }
+  })
+  const surface = () => screen.getByTestId('area-das-pecas', { includeHiddenElements: true })
+  const text = () => exported().layers[0] as TextLayer
+
+  it('texto: escreve, arrasta com um dedo, aumenta e gira com dois, e um desfazer por gesto', async () => {
+    const { answer } = await open()
+    await press('Texto')
+    await fireEvent.changeText(screen.getByLabelText('Texto na foto'), 'oi gente')
+    await press('Amarelo')
+    await press('Fundo')
+    await press('Pronto')
+    expect(screen.getByLabelText('Texto: oi gente')).toBeOnTheScreen()
+    // A foto 2:1 ocupa 200x100: o meio é (100, 50).
+    await fireEvent(surface(), 'responderGrant', palm([100, 50]))
+    await fireEvent(surface(), 'responderMove', palm([120, 50]))
+    await fireEvent(surface(), 'responderRelease', palm())
+    await fireEvent(surface(), 'responderGrant', palm([120, 50]))
+    await fireEvent(surface(), 'responderMove', palm([100, 50], [140, 50]))
+    await fireEvent(surface(), 'responderMove', palm([120, 10], [120, 90]))
+    await fireEvent(surface(), 'responderRelease', palm())
+    await press('Concluir')
+    await answer
+    expect(text()).toMatchObject({ kind: 'text', text: 'oi gente', color: '#eab308', filled: true })
+    expect(text().x).toBeCloseTo(0.6)
+    expect(text().size).toBeCloseTo(0.16)
+    expect(text().angle).toBeCloseTo(Math.PI / 2)
+  })
+
+  it('tocar de novo no texto escolhido reabre o campo; os botões ajustam e apagam', async () => {
+    const { answer } = await open()
+    await press('Texto')
+    await fireEvent.changeText(screen.getByLabelText('Texto na foto'), 'oi')
+    await press('Pronto')
+    await fireEvent(surface(), 'responderGrant', palm([100, 50]))
+    await fireEvent(surface(), 'responderRelease', palm())
+    await fireEvent.changeText(screen.getByLabelText('Texto na foto'), 'tchau')
+    await press('Pronto')
+    await press('Aumentar')
+    await press('Girar')
+    // Tocar fora solta a peça; o leitor de tela a escolhe de volta.
+    await fireEvent(surface(), 'responderGrant', palm([1, 1]))
+    await fireEvent(surface(), 'responderRelease', palm())
+    expect(screen.queryByRole('button', { name: 'Apagar' })).toBeNull()
+    await fireEvent(screen.getByLabelText('Texto: tchau'), 'accessibilityAction', { nativeEvent: { actionName: 'activate' } })
+    await press('Diminuir')
+    await press('Apagar')
+    await press('Desfazer')
+    await press('Concluir')
+    await answer
+    expect(text()).toMatchObject({ text: 'tchau' })
+    expect(text().angle).toBeCloseTo(Math.PI / 12)
+  })
+
+  it('texto vazio não entra; esvaziar um que existe o apaga; Voltar cancela a escrita', async () => {
+    const { answer } = await open()
+    await press('Texto')
+    await press('Pronto')
+    await press('Texto')
+    await fireEvent.changeText(screen.getByLabelText('Texto na foto'), 'some')
+    await goBack()
+    expect(screen.queryByLabelText('Texto: some')).toBeNull()
+    await press('Texto')
+    await fireEvent.changeText(screen.getByLabelText('Texto na foto'), 'fica')
+    await press('Pronto')
+    await press('Editar texto')
+    await fireEvent.changeText(screen.getByLabelText('Texto na foto'), ' ')
+    await press('Pronto')
+    await press('Concluir')
+    expect(await answer).toEqual({ file: original })
   })
 })

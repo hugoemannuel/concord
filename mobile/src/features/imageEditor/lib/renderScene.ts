@@ -3,7 +3,8 @@ import { FilterMode, MipmapMode, PaintStyle, Skia, StrokeCap, StrokeJoin, type S
 import type { Size } from './cropBox'
 import type { EditState } from './editState'
 import type { OutputPlan } from './encodePlan'
-import type { Layer, StrokeLayer } from './layers'
+import { drawItem } from './itemSkia'
+import { isPlaced, type Layer, type StrokeLayer } from './layers'
 import { strokePath, strokeWidth } from './strokes'
 
 function drawStroke(canvas: SkCanvas, layer: StrokeLayer, image: Size): void {
@@ -21,7 +22,10 @@ function drawStroke(canvas: SkCanvas, layer: StrokeLayer, image: Size): void {
 
 /** Tudo o que está por cima da foto, em pixels da imagem inteira. */
 export function drawLayers(canvas: SkCanvas, layers: Layer[], image: Size): void {
-  for (const layer of layers) drawStroke(canvas, layer, image)
+  for (const layer of layers) {
+    if (isPlaced(layer)) drawItem(canvas, layer, image)
+    else drawStroke(canvas, layer, image)
+  }
 }
 
 function drawPhoto(canvas: SkCanvas, photo: SkImage, natural: Size, { image, scale }: OutputPlan, state: EditState): void {

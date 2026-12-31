@@ -39,4 +39,16 @@ describe('renderScene', () => {
   it('traço sem ponto não desenha nada', () => {
     expect(draw({ ...ORIGINAL, layers: [{ kind: 'stroke', color: '#fff', width: 0.01, points: [] }] }).at(-1)).toEqual({ op: 'restore' })
   })
+
+  it('o texto gira em volta do centro, com a caixa de fundo embaixo da letra legível', () => {
+    const text = { kind: 'text', id: 'a', text: 'oi', color: '#eab308', filled: true, x: 0.5, y: 0.5, size: 0.1, angle: Math.PI / 2 } as const
+    const calls = draw({ ...ORIGINAL, layers: [text] }).slice(-6)
+    expect(calls.map((c) => c.op)).toEqual(['save', 'translate', 'rotate', 'drawRRect', 'paragraph', 'restore'])
+    expect(calls[1]).toMatchObject({ x: 200, y: 100 })
+    expect(calls[2]).toMatchObject({ degrees: 90 })
+    expect(calls[4]).toMatchObject({ text: 'oi', style: { fontSize: 40, color: new Float32Array([0, 0, 0, 1]) } })
+    const plain = draw({ ...ORIGINAL, layers: [{ ...text, filled: false }] })
+    expect(plain.some((c) => c.op === 'drawRRect')).toBe(false)
+    expect((plain.at(-2) as { style?: { shadows?: unknown[] } }).style?.shadows).toHaveLength(1)
+  })
 })

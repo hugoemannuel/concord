@@ -4,16 +4,17 @@ import { Image, StyleSheet, View } from 'react-native'
 import { spacing } from '../../../shared/theme/tokens'
 import type { Size } from '../lib/cropBox'
 import type { EditState } from '../lib/editState'
+import { dropLayer, type Layer } from '../lib/layers'
 import type { Photo } from '../lib/photo'
 import { photoPlacement } from '../lib/photoPlacement'
 import { drawLayers } from '../lib/renderScene'
 import { viewportOf, viewScale, type Viewport } from '../lib/viewport'
 
 /** As camadas por cima da foto, com o mesmo desenho do arquivo final. */
-function LayersCanvas({ state, viewport }: { state: EditState; viewport: Viewport }) {
-  if (state.layers.length === 0) return null
+function LayersCanvas({ layers, viewport }: { layers: Layer[]; viewport: Viewport }) {
+  if (layers.length === 0) return null
   const { image, view } = viewport
-  const picture = createPicture((canvas) => drawLayers(canvas, state.layers, image), image)
+  const picture = createPicture((canvas) => drawLayers(canvas, layers, image), image)
   return (
     <Canvas pointerEvents="none" style={StyleSheet.absoluteFill}>
       <Group transform={[{ scale: viewScale(viewport) }, { translateX: -view.x }, { translateY: -view.y }]}>
@@ -28,11 +29,13 @@ interface EditorStageProps {
   state: EditState
   /** Mostra a foto inteira (recortando) em vez do pedaço que vai ser enviado. */
   whole: boolean
+  /** A peça que está no campo de texto não aparece na foto enquanto isso. */
+  hidden?: string
   children: (viewport: Viewport) => ReactNode
 }
 
 /** A foto no maior tamanho que cabe, com a ferramenta em uso por cima. */
-export function EditorStage({ photo, state, whole, children }: EditorStageProps) {
+export function EditorStage({ photo, state, whole, hidden, children }: EditorStageProps) {
   const [room, setRoom] = useState<Size | null>(null)
   const viewport = room && viewportOf(photo.natural, state, room, whole)
   return (
@@ -53,7 +56,7 @@ export function EditorStage({ photo, state, whole, children }: EditorStageProps)
                 fadeDuration={0}
                 style={[styles.image, photoPlacement(photo.natural, state, viewport, room)]}
               />
-              <LayersCanvas state={state} viewport={viewport} />
+              <LayersCanvas layers={hidden ? dropLayer(state.layers, hidden) : state.layers} viewport={viewport} />
             </View>
             {children(viewport)}
           </View>

@@ -2,12 +2,11 @@ import { Ionicons } from '@expo/vector-icons'
 import { StyleSheet, View } from 'react-native'
 import { darkColors, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { RIPPLE_ON_COLOR, Touchable } from '../../../shared/ui/Touchable'
-
-/** Ferramenta aberta; null = só vendo a foto. */
-export type EditorMode = 'crop' | 'pen' | null
+import type { Editor, EditorMode } from '../hooks/useEditor'
 
 const TOOLS: { mode: Exclude<EditorMode, null>; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
   { mode: 'crop', label: 'Recortar e girar', icon: 'crop' },
+  { mode: 'text', label: 'Texto', icon: 'text' },
   { mode: 'pen', label: 'Desenhar', icon: 'pencil' }
 ]
 
@@ -35,27 +34,16 @@ export function RoundButton({ icon, label, on, disabled = false, onPress }: Roun
   )
 }
 
-interface TopBarProps {
-  mode: EditorMode
-  onMode: (mode: EditorMode) => void
-  /** A foto abriu e nada está sendo gravado. */
-  ready: boolean
-  canUndo: boolean
-  onUndo: () => void
-  onDownload: () => void
-  onClose: () => void
-}
-
 /** A barra de cima: fechar e desfazer de um lado, as ferramentas do outro. */
-export function EditorTopBar({ mode, onMode, ready, canUndo, onUndo, onDownload, onClose }: TopBarProps) {
+export function EditorTopBar({ editor: { mode, show, ready, history, download, leave } }: { editor: Editor }) {
   return (
     <View style={styles.bar}>
-      <RoundButton icon="close" label="Fechar" onPress={onClose} />
-      <RoundButton icon="arrow-undo" label="Desfazer" disabled={!ready || !canUndo} onPress={onUndo} />
+      <RoundButton icon="close" label="Fechar" onPress={leave} />
+      <RoundButton icon="arrow-undo" label="Desfazer" disabled={!ready || !history.canUndo} onPress={history.undo} />
       <View style={styles.gap} />
-      <RoundButton icon="download-outline" label="Baixar" disabled={!ready} onPress={onDownload} />
+      <RoundButton icon="download-outline" label="Baixar" disabled={!ready} onPress={download} />
       {TOOLS.map((tool) => (
-        <RoundButton key={tool.mode} icon={tool.icon} label={tool.label} on={mode === tool.mode} disabled={!ready} onPress={() => onMode(mode === tool.mode ? null : tool.mode)} />
+        <RoundButton key={tool.mode} icon={tool.icon} label={tool.label} on={mode === tool.mode} disabled={!ready} onPress={() => show(mode === tool.mode ? null : tool.mode)} />
       ))}
     </View>
   )
