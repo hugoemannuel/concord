@@ -8,6 +8,9 @@ func hostRow(m hoststats.Machine) HostMinute {
 	fillCPU(&row, m)
 	fillDisk(&row, m)
 	fillNet(&row, m)
+	if m.OOMKills != nil {
+		row.OOMKills = i64(*m.OOMKills)
+	}
 	row.BackendCPUPct, row.BackendMemMB = processCols(m.Backend)
 	row.PostgresCPUPct, row.PostgresMemMB = processCols(m.Postgres)
 	return row

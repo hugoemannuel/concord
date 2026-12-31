@@ -74,6 +74,8 @@ func main() {
 		defer cancel()
 		a.closeSockets(wsCtx)
 	})
+	// Os últimos pedidos já terminaram (ou foram cortados): o que falta das métricas.
+	a.writeFinals()
 	// Os badges gravam o último minuto e as maratonas em andamento (o ctx já
 	// foi cancelado pelo SIGTERM); o db.Close do defer vem depois.
 	must(finishShutdown(err, a.badgeDone, badgeFlushTimeout), "")

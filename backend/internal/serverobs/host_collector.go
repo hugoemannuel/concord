@@ -64,7 +64,7 @@ func (c *HostCollector) fillDatabase(ctx context.Context, row *HostMinute) error
 	if err != nil {
 		return err
 	}
-	row.DBSizeBytes, row.DBConnections = &s.SizeBytes, &s.Connections
+	row.DBSizeBytes, row.DBConnections, row.DBMaxConnections = &s.SizeBytes, &s.Connections, &s.MaxConnections
 	return nil
 }
 

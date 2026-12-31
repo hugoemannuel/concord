@@ -17,7 +17,9 @@ func (a *app) wireApmObs() {
 	a.middlewares = append(a.middlewares, recorder.Middleware())
 
 	repo := apmobs.NewRepository(a.db)
-	go apmobs.NewCollector(recorder, repo).Run(a.ctx)
+	collector := apmobs.NewCollector(recorder, repo)
+	go collector.Run(a.ctx)
+	a.onExit("desempenho", collector.Flush)
 	go apmobs.NewRetention(repo).Run(a.ctx)
 
 	team := admin.NewTeam(envList("TECH_TEAM_USER_IDS"))
