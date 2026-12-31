@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { resetMyServerNote, saveMyNote } from '../../lib/myNote'
 import { noteScopeKey, type NoteScope } from '../../lib/noteEditor'
+import type { NoteMusic } from '../../../noteMusic/lib/noteMusic'
+import { noteMusicTarget } from '../../../noteMusic/lib/target'
 import { CardNoteEditor } from './CardNoteEditor'
 
 export interface NoteEditing {
@@ -26,13 +28,15 @@ export function useNoteEditing(scope: NoteScope | undefined): NoteEditing {
   }
 }
 
-export function QuickNote({ note, editing }: { note: string; editing: NoteEditing }) {
+export function QuickNote({ note, music, editing }: { note: string; music?: NoteMusic | null; editing: NoteEditing }) {
   if (!editing.open) return null
   const { scope } = editing
   return (
     <CardNoteEditor
       key={editing.key}
       initialNote={note.trim()}
+      music={music}
+      musicTarget={(draft) => noteMusicTarget(scope, draft, note)}
       scope={scope}
       onSave={(text) => saveMyNote(text, scope)}
       onResetToGlobal={scope.kind === 'server' ? () => resetMyServerNote(scope.serverId) : undefined}

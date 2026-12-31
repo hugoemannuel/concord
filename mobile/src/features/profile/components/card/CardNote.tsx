@@ -1,6 +1,8 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../../shared/theme/tokens'
+import { NoteMusicPlayer } from '../../../noteMusic/components/NoteMusicPlayer'
+import type { NoteMusic } from '../../../noteMusic/lib/noteMusic'
 import type { Ink } from '../../lib/profileInk'
 
 // Tinta escura (fundo claro) = balão claro, como o desktop no tema claro do cartão.
@@ -9,9 +11,9 @@ const LIGHT_BUBBLE_TEXT = { color: '#1f2937' }
 const LIGHT_MUTED = '#4e5058'
 
 /** A nota (status) no balão ao lado da foto, como no desktop e no Discord: duas bolinhas apontando para o avatar. */
-export function CardNote({ note, ink = 'light', onPress }: { note?: string; ink?: Ink; onPress?: () => void }) {
+export function CardNote({ note, music, ink = 'light', onPress }: { note?: string; music?: NoteMusic | null; ink?: Ink; onPress?: () => void }) {
   const text = note?.trim()
-  if (!text && !onPress) return null
+  if (!text && !music && !onPress) return null
   const light = ink === 'dark'
   return (
     <View style={styles.wrap}>
@@ -38,17 +40,23 @@ export function CardNote({ note, ink = 'light', onPress }: { note?: string; ink?
             </View>
           )}
         </Pressable>
-      ) : (
+      ) : text ? (
         <Text testID="card-status" style={[styles.bubbleBox, styles.bubbleText, light && LIGHT_BUBBLE_BOX, light && LIGHT_BUBBLE_TEXT]} numberOfLines={4}>
           {text}
         </Text>
-      )}
+      ) : null}
+      {music ? (
+        <View style={[styles.bubbleBox, styles.music, light && LIGHT_BUBBLE_BOX]}>
+          <NoteMusicPlayer music={music} tint={light ? LIGHT_BUBBLE_TEXT.color : undefined} />
+        </View>
+      ) : null}
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  wrap: { flexShrink: 1, marginTop: 40, marginLeft: spacing.md },
+  wrap: { flexShrink: 1, marginTop: 40, marginLeft: spacing.md, alignItems: 'flex-start', gap: spacing.xs },
+  music: { paddingVertical: 0, paddingHorizontal: spacing.sm },
   dot: { position: 'absolute', borderRadius: radius.pill, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: colors.bgPrimary },
   big: { width: 12, height: 12, left: -10, top: 4 },
   small: { width: 6, height: 6, left: -16, top: -2 },

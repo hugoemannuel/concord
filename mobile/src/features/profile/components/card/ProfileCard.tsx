@@ -145,7 +145,7 @@ export function ProfileCard({ profile, status, onOpenLink = openLink, serverId, 
       <CardBanner url={profile.banner_url} color={profile.banner_color} />
       <CardHeader profile={profile} look={look} name={names.shown} status={status} onEditNote={note.toggle} />
       <View style={styles.body}>
-        <QuickNote note={profile.status_text ?? ''} editing={note} />
+        <QuickNote note={profile.status_text ?? ''} music={profile.note_music} editing={note} />
         <Identity profile={profile} look={look} names={names} you={isMe} editable={!preview && !serverId} />
         <CardDetails profile={profile} look={look} serverId={serverId} preview={preview} voice={voice} live={live} onOpenLink={onOpenLink} />
       </View>

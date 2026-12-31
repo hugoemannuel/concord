@@ -29,6 +29,15 @@ describe('applyUserUpdate', () => {
     expect(useProfileCardStore.getState().cards.u2).toMatchObject({ display_name: 'Bia Nova', relationship: 'friend' })
   })
 
+  it('sem música no evento, a da nota sai da conta e do cartão', () => {
+    const note_music = { url: '/api/note-music/a', title: 'Uma', duration_ms: 9_000 }
+    useProfileCardStore.setState({ cards: { u2: { ...antiga, note_music } } })
+    applyUserUpdate(novo)
+    expect(useProfileCardStore.getState().cards.u2.note_music).toBeNull()
+    applyUserUpdate({ id: 'eu', username: 'eu', display_name: 'Eu', note_music })
+    expect(useAuthStore.getState().user?.note_music).toEqual(note_music)
+  })
+
   it('a própria conta muda, mas o e-mail e o status escolhido ficam', () => {
     applyUserUpdate({ id: 'eu', username: 'eu', display_name: 'Eu Novo', status: 'offline' } as never)
     expect(useAuthStore.getState().user).toMatchObject({ display_name: 'Eu Novo', email: 'e@x.com', status: 'invisible' })

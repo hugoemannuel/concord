@@ -6,6 +6,7 @@ import { Banner } from '../../../../shared/ui/Banner'
 import { ConfirmSheet } from '../../../../shared/ui/ConfirmSheet'
 import type { User } from '../../../auth/store/authStore'
 import type { MemberProfileField } from '../../../memberProfiles/lib/memberProfile'
+import type { NoteMusicTarget } from '../../../noteMusic/lib/target'
 import type { ProfileImageKind } from '../../../profile/api/profileImages'
 import { ProfileCard } from '../../../profile/components/card/ProfileCard'
 import { StyledName } from '../../../profile/components/name/StyledName'
@@ -34,6 +35,8 @@ export interface ServerProfileMode {
   /** A moldura gravada neste servidor (null = herda) e a do global. */
   decoration: { own: string | null; globalId: string | null }
   nameLocked: boolean
+  /** A música da nota deste servidor. */
+  noteMusic: (text: string) => NoteMusicTarget
 }
 
 type Open = ProfileModalId | 'decoration' | 'nameplate'
@@ -42,7 +45,7 @@ type Open = ProfileModalId | 'decoration' | 'nameplate'
 function EditorSheet({ id, user, editing, server, onClose }: { id: Open; user: User; editing: ProfileEditing; server?: ServerProfileMode; onClose: () => void }) {
   if (id === 'nameplate') return <NameplateSheet user={user} editing={editing} onClose={onClose} />
   if (id === 'decoration') return <DecorationEditor user={user} editing={editing} server={server} onClose={onClose} />
-  return <ProfileEditModal key={id} id={id} user={user} busy={editing.saving} nameLocked={server?.nameLocked} onApply={editing.apply} onClose={onClose} />
+  return <ProfileEditModal key={id} id={id} user={user} busy={editing.saving} nameLocked={server?.nameLocked} noteMusic={server?.noteMusic} onApply={editing.apply} onClose={onClose} />
 }
 
 function DecorationEditor({ user, editing, server, onClose }: { user: User; editing: ProfileEditing; server?: ServerProfileMode; onClose: () => void }) {

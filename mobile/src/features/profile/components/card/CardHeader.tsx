@@ -22,7 +22,7 @@ export function CardHeader({ profile, look, name, status, onEditNote }: CardHead
     <View style={styles.avatar}>
       <View style={styles.avatarLeft}>
         <CardAvatar name={name} uri={profile.avatar_url} status={status} cutout={look.backgroundColor} decorationUrl={profile.avatar_decoration_url} />
-        <CardNote note={profile.status_text} ink={look.ink} onPress={onEditNote} />
+        <CardNote note={profile.status_text} music={profile.note_music} ink={look.ink} onPress={onEditNote} />
       </View>
       <View style={styles.level}>{profile.is_bot ? null : <LevelBadge userId={profile.id} size="md" onPress={() => replayLevelUp(profile.id, name)} />}</View>
     </View>

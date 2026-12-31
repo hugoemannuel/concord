@@ -46,6 +46,15 @@ describe('ProfileCard', () => {
     expect(screen.getByLabelText('Online')).toBeOnTheScreen()
   })
 
+  it('música da nota: toca no cartão dos outros, com ou sem texto', async () => {
+    const note_music = { url: '/api/note-music/0b6e7a52-3c1f-4c47-9d0e-2f6a8b1c4d5e', title: 'Evidências', duration_ms: 9_000 }
+    const view = await render(<ProfileCard profile={{ ...FULL, note_music }} />)
+    expect(screen.getByRole('button', { name: 'Tocar Evidências' })).toBeOnTheScreen()
+    await view.rerender(<ProfileCard profile={{ ...FULL, status_text: '', note_music }} />)
+    expect(screen.queryByTestId('card-status')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Tocar Evidências' })).toBeOnTheScreen()
+  })
+
   it('o tema aplica fundo e borda no cartão', async () => {
     await render(<ProfileCard profile={FULL} />)
     expect(screen.getByTestId('profile-card')).toHaveStyle({

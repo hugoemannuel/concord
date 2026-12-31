@@ -5,12 +5,15 @@ import { Button } from '../../../../shared/ui/Button'
 import { Input } from '../../../../shared/ui/Input'
 import { ModalSheet } from '../../../../shared/ui/ModalSheet'
 import type { User } from '../../../auth/store/authStore'
+import { NoteMusicRow } from '../../../noteMusic/components/NoteMusicRow'
+import { globalNoteMusic, type NoteMusicTarget } from '../../../noteMusic/lib/target'
 import { ProfileCard } from '../../../profile/components/card/ProfileCard'
 import { surpriseNameStyle } from '../../../profile/lib/nameStylePicker'
 import { charCount, draftFromProfile, hasErrors, MAX_DISPLAY_NAME, type ProfileDraft } from '../../../profile/lib/profileValidation'
 import { patchedDraft, patchErrors, type DraftPatch } from '../../lib/draftPatch'
 import { previewProfile } from '../../lib/profilePreview'
 import { BannerColorField, BioField, LinksField, NoteField, PronounsField } from './FieldEditors'
+import { EditorSection } from './controls'
 import { NameStyleEditor } from './NameStyleEditor'
 import { ThemeEditor } from './ThemeEditor'
 
@@ -78,12 +81,24 @@ function Fields({ id, value, errors, nameLocked, onChange }: FieldsProps): React
   }
 }
 
+/** A música da nota: adicionar, trocar e tirar salvam na hora, sem o "Aplicar". */
+function NoteMusicSetting({ user, busy, source }: { user: User; busy: boolean; source?: (text: string) => NoteMusicTarget }) {
+  const text = user.status_text ?? ''
+  return (
+    <EditorSection title="Música" description="Toca quando alguém toca no seu balão.">
+      <NoteMusicRow music={user.note_music} disabled={busy} target={source ? source(text) : globalNoteMusic(text, text)} />
+    </EditorSection>
+  )
+}
+
 interface ProfileEditModalProps {
   id: ProfileModalId
   user: User
   busy: boolean
   /** Num servidor sem permissão de mudar o apelido: só o estilo do nome muda. */
   nameLocked?: boolean
+  /** Num servidor: a música da nota de lá (sem ele, a do perfil global). */
+  noteMusic?: (text: string) => NoteMusicTarget
   /** Devolve a mensagem de erro do servidor (null = salvou). */
   onApply: (patch: DraftPatch) => Promise<string | null>
   onClose: () => void
@@ -93,7 +108,7 @@ interface ProfileEditModalProps {
  * Edita um campo do cartão com a prévia ao vivo no topo (no celular a prévia vem antes dos controles, como
  * no desktop). "Aplicar" já salva; "Cancelar" e o X descartam.
  */
-export function ProfileEditModal({ id, user, busy, nameLocked, onApply, onClose }: ProfileEditModalProps) {
+export function ProfileEditModal({ id, user, busy, nameLocked, noteMusic, onApply, onClose }: ProfileEditModalProps) {
   const saved = draftFromProfile(user)
   const [patch, setPatch] = useState<DraftPatch>({})
   const [failure, setFailure] = useState<string | null>(null)
@@ -112,6 +127,7 @@ export function ProfileEditModal({ id, user, busy, nameLocked, onApply, onClose 
         <ProfileCard profile={previewProfile(user, draft)} preview />
       </View>
       <Fields id={id} value={draft} errors={errors} nameLocked={nameLocked} onChange={(next) => setPatch((p) => ({ ...p, ...next }))} />
+      {id === 'note' ? <NoteMusicSetting user={user} busy={busy} source={noteMusic} /> : null}
       {failure ? (
         <Text accessibilityRole="alert" style={styles.error}>
           {failure}

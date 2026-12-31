@@ -5,6 +5,8 @@ import { Platform, StyleSheet, Text, TextInput, View } from 'react-native'
 import { showToast } from '../../../shared/store/toastStore'
 import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
 import { Button } from '../../../shared/ui/Button'
+import { overlayNoteMusic } from '../../memberProfiles/lib/memberProfile'
+import { NoteMusicPlayer } from '../../noteMusic/components/NoteMusicPlayer'
 import { Tag } from '../../team/components/kit/Blocks'
 import type { MessageSnapshot, ProfileSnapshot, ReportItem } from '../api/reports'
 import { categoryLabel, isSensitiveCategory, REPORT_MAX_DETAILS, reportBadge } from '../lib/reportMeta'
@@ -64,6 +66,12 @@ function MessageEvidence({ msg, sensitive }: { msg: MessageSnapshot; sensitive: 
   )
 }
 
+/** A música da nota no retrato: a do servidor, quando a nota de lá é própria. */
+function EvidenceMusic({ profile }: { profile: ProfileSnapshot }) {
+  const music = overlayNoteMusic(profile.note_music, profile.server_profile ?? {})
+  return music ? <NoteMusicPlayer music={music} /> : null
+}
+
 function ProfileEvidence({ profile, sensitive }: { profile: ProfileSnapshot; sensitive: boolean }) {
   const sp = profile.server_profile
   const avatar = sp?.avatar_url ?? profile.avatar_url
@@ -79,6 +87,7 @@ function ProfileEvidence({ profile, sensitive }: { profile: ProfileSnapshot; sen
         <Text style={styles.mutedSmall}>@{profile.username}</Text>
       </View>
       {statusText ? <Text style={styles.mutedSmall}>Nota: {statusText}</Text> : null}
+      <EvidenceMusic profile={profile} />
       {profile.typing_text ? <Text style={styles.mutedSmall}>Quando digita: {profile.typing_text}</Text> : null}
       {bio ? <Text style={styles.normalBody}>{bio}</Text> : null}
       <SensitiveMedia url={avatar} label="Avatar denunciado" sensitive={sensitive} />
