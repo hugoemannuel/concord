@@ -11,6 +11,10 @@ const START_TIMEOUT_MS = 30_000
 
 const MEDIA_PATH = /^\/api\/media\/[0-9a-f-]{36}$/
 
+/** De onde dá para baixar: os servidores do build e, no dev, o backend local. */
+export const downloadServers = (servers: readonly string[], dev: boolean): readonly string[] =>
+  dev ? [...servers, 'http://localhost:8080'] : servers
+
 /** Só arquivo do chat, dos nossos servidores: o renderer não escolhe o que baixar. */
 export function attachmentUrl(raw: unknown, servers: readonly string[]): string | null {
   if (typeof raw !== 'string' || !URL.canParse(raw)) return null
