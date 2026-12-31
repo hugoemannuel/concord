@@ -1,10 +1,11 @@
 import type { ComponentType } from 'react'
 import IconButton from '../../../shared/ui/IconButton'
-import { CropIcon, DownloadIcon, PencilIcon, TextIcon, UndoIcon, XIcon, type IconProps } from '../../../shared/ui/icons'
+import { CropIcon, DownloadIcon, PencilIcon, StickerIcon, TextIcon, UndoIcon, XIcon, type IconProps } from '../../../shared/ui/icons'
 import type { Editor, EditorMode } from '../hooks/useEditor'
 
 const TOOLS: { mode: Exclude<EditorMode, null>; label: string; icon: ComponentType<IconProps> }[] = [
   { mode: 'crop', label: 'Recortar e girar', icon: CropIcon },
+  { mode: 'sticker', label: 'Figurinhas e emojis', icon: StickerIcon },
   { mode: 'text', label: 'Texto', icon: TextIcon },
   { mode: 'pen', label: 'Desenhar', icon: PencilIcon }
 ]

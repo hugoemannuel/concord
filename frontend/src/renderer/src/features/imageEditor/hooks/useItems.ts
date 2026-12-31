@@ -19,8 +19,8 @@ export function useItems({ now, shown, apply, preview }: EditHistory): Items {
   return {
     selected: findLayer(shown.layers, id),
     select,
-    put: (item, tag) => apply({ ...now, layers: putLayer(now.layers, item) }, tag),
+    put: (item, tag) => apply((s) => ({ ...s, layers: putLayer(s.layers, item) }), tag),
     preview: (item) => preview({ ...now, layers: putLayer(now.layers, item) }),
-    remove: (gone) => apply({ ...now, layers: dropLayer(now.layers, gone) })
+    remove: (gone) => apply((s) => ({ ...s, layers: dropLayer(s.layers, gone) }))
   }
 }

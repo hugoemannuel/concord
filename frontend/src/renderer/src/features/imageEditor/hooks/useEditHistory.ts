@@ -8,7 +8,8 @@ export interface EditHistory {
   now: EditState
   changed: boolean
   canUndo: boolean
-  apply: (next: EditState, tag?: string) => void
+  /** A função recebe o estado mais novo (para o que termina depois, como uma figurinha baixando). */
+  apply: (next: EditState | ((now: EditState) => EditState), tag?: string) => void
   /** Durante o gesto: mostra sem contar no desfazer. */
   preview: (next: EditState) => void
   /** Fim do gesto: o que estava à mostra passa a valer, como um passo só. */
@@ -27,7 +28,10 @@ export function useEditHistory(initial: EditState): EditHistory {
     current.current = next
     setLive(next)
   }, [])
-  const apply = useCallback((next: EditState, tag?: string) => setHistory((h) => commit(h, next, tag)), [])
+  const apply = useCallback<EditHistory['apply']>(
+    (next, tag) => setHistory((h) => commit(h, typeof next === 'function' ? next(h.now) : next, tag)),
+    []
+  )
   const settle = useCallback(() => {
     if (current.current) apply(current.current)
     preview(null)

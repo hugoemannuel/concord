@@ -1,6 +1,9 @@
 // O que fica por cima da foto. As posições vão de 0 a 1 dentro da imagem como ela aparece (já girada).
 import type { Point } from './cropBox'
 
+/** Figurinha ou emoji já aberto, pronto para o canvas. */
+export type Picture = ImageBitmap
+
 export interface StrokeLayer {
   kind: 'stroke'
   color: string
@@ -12,7 +15,7 @@ export interface StrokeLayer {
 /** Uma peça que se arrasta, aumenta e gira; `x` e `y` são o centro dela. */
 export interface Placed extends Point {
   id: string
-  /** Em relação ao lado maior da imagem: a altura da letra. */
+  /** Em relação ao lado maior da imagem: a altura da letra ou o lado maior da figurinha. */
   size: number
   /** Em radianos, no sentido horário. */
   angle: number
@@ -26,10 +29,22 @@ export interface TextLayer extends Placed {
   filled: boolean
 }
 
-export type PlacedLayer = TextLayer
+export interface PictureLayer extends Placed {
+  kind: 'picture'
+  picture: Picture
+  /** Largura dividida pela altura. */
+  aspect: number
+  label: string
+}
+
+export type PlacedLayer = TextLayer | PictureLayer
 export type Layer = StrokeLayer | PlacedLayer
 
 export const isPlaced = (layer: Layer): layer is PlacedLayer => layer.kind !== 'stroke'
+
+/** Como o leitor de tela chama a peça. */
+export const layerName = (item: PlacedLayer): string =>
+  item.kind === 'text' ? `Texto: ${item.text}` : `Figurinha: ${item.label}`
 
 let sequence = 0
 /** Identifica a peça enquanto o app está aberto. */

@@ -28,7 +28,7 @@ describe('barras do editor de foto', () => {
     expect(buttonOf(bar({ mode: 'crop' }), 'Desenhar')).toContain('aria-pressed="false"')
     const waiting = bar({ ready: false })
     expect(buttonOf(waiting, 'Fechar')).not.toContain('disabled=""')
-    for (const label of ['Desfazer', 'Baixar', 'Recortar e girar', 'Texto', 'Desenhar']) {
+    for (const label of ['Desfazer', 'Baixar', 'Recortar e girar', 'Figurinhas e emojis', 'Texto', 'Desenhar']) {
       expect(buttonOf(waiting, label), label).toContain('disabled=""')
     }
     expect(buttonOf(bar({}, false), 'Desfazer')).toContain('disabled=""')
@@ -63,5 +63,7 @@ describe('barras do editor de foto', () => {
     const item = { kind: 'text', id: 'a', text: 'oi', color: '#fff', filled: false, x: 0, y: 0, size: 1, angle: 0 } as const
     const html = renderToStaticMarkup(<ItemBar item={item} items={items} onOpen={noop} />)
     for (const label of ['Editar texto', 'Diminuir', 'Aumentar', 'Girar', 'Apagar']) expect(buttonOf(html, label)).toBeTruthy()
+    const sticker = { ...item, kind: 'picture', picture: {} as ImageBitmap, aspect: 1, label: 'gato' } as const
+    expect(renderToStaticMarkup(<ItemBar item={sticker} items={items} onOpen={noop} />)).not.toContain('Editar texto')
   })
 })

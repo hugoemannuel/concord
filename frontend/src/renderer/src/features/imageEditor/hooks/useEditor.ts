@@ -1,17 +1,19 @@
 import { useState, type RefObject } from 'react'
 import { editorKey, ownerOf } from '../lib/editorKeys'
 import type { PlacedLayer } from '../lib/layers'
+import type { Photo } from '../lib/photo'
+import type { PickedPicture } from '../lib/pictures'
 import { DEFAULT_PEN, type Pen } from '../lib/strokes'
 import type { EditRequest, EditResult } from '../store/imageEditorStore'
 import { useEditHistory, type EditHistory } from './useEditHistory'
 import { useEditOutput } from './useEditOutput'
 import { useItems, type Items } from './useItems'
+import { usePictureTool } from './usePictureTool'
 import { usePhoto } from './usePhoto'
 import { useTextTool, type TextTool } from './useTextTool'
-import type { Photo } from '../lib/photo'
 
 /** Ferramenta aberta; null = vendo a foto e mexendo nas peças. */
-export type EditorMode = 'crop' | 'pen' | 'text' | null
+export type EditorMode = 'crop' | 'pen' | 'text' | 'sticker' | null
 
 export interface Editor {
   photo: Photo | null
@@ -19,6 +21,8 @@ export interface Editor {
   history: EditHistory
   items: Items
   text: TextTool
+  /** Põe na foto a figurinha escolhida no seletor. */
+  addPicture: (picked: Promise<PickedPicture>) => void
   pen: Pen
   setPen: (pen: Pen) => void
   mode: EditorMode
@@ -49,6 +53,7 @@ export function useEditor(
   const history = useEditHistory(request.state)
   const items = useItems(history)
   const text = useTextTool(photo?.natural, history.now, items)
+  const putPicture = usePictureTool(photo?.natural, history.now, items)
   const output = useEditOutput(photo, history.now, onDone)
   const [tool, setTool] = useState<Exclude<EditorMode, 'text'>>(null)
   const [pen, setPen] = useState(DEFAULT_PEN)
@@ -90,11 +95,15 @@ export function useEditor(
     history,
     items,
     text,
+    addPicture: (picked) => {
+      show(null)
+      putPicture(picked)
+    },
     pen,
     setPen,
     mode,
     show,
-    openItem: (item) => text.start(item),
+    openItem: (item) => item.kind === 'text' && text.start(item),
     busy: output.busy,
     ready,
     confirm,

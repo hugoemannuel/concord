@@ -14,6 +14,7 @@ import EditorStage from './EditorStage'
 import EditorTopBar from './EditorTopBar'
 import ItemsSurface from './ItemsSurface'
 import PenSurface from './PenSurface'
+import PicturePicker from './PicturePicker'
 import TextWriter from './TextWriter'
 
 /** A ferramenta em uso, por cima da foto. */
@@ -60,6 +61,7 @@ function ImageEditor({
               {(viewport) => photo && <ActiveTool editor={editor} photo={photo} viewport={viewport} />}
             </EditorStage>
             {text.draft && <TextWriter draft={text.draft} tool={text} onReady={editor.confirm} />}
+            {mode === 'sticker' && <PicturePicker onPick={editor.addPicture} onClose={editor.back} />}
             {!photo && !problem && <Spinner className="absolute inset-0 m-auto" />}
           </div>
           <EditorFooter editor={editor} />

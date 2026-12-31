@@ -5,11 +5,9 @@ import { useItemGesture, type Grabbed } from '../hooks/useItemGesture'
 import type { Items } from '../hooks/useItems'
 import { itemKey } from '../lib/editorKeys'
 import { itemSize } from '../lib/itemCanvas'
-import { findLayer, isPlaced, type PlacedLayer } from '../lib/layers'
+import { findLayer, isPlaced, layerName, type PlacedLayer } from '../lib/layers'
 import { itemOnStage } from '../lib/placing'
 import type { Viewport } from '../lib/viewport'
-
-const nameOf = (item: PlacedLayer): string => `Texto: ${item.text}`
 
 interface ItemBoxProps {
   item: PlacedLayer
@@ -29,7 +27,7 @@ function ItemBox({ item, viewport, selected, hintId, onKeyDown, onFocus, onRemov
       data-item={item.id}
       role="button"
       tabIndex={0}
-      aria-label={nameOf(item)}
+      aria-label={layerName(item)}
       aria-describedby={hintId}
       onKeyDown={onKeyDown}
       onFocus={onFocus}
@@ -116,7 +114,7 @@ function ItemsSurface({
   return (
     <div ref={surface} tabIndex={-1} className="absolute inset-0 touch-none" {...handlers}>
       <p id={hintId} className="sr-only">
-        Setas movem, mais e menos mudam o tamanho, R gira, Enter edita e Delete apaga.
+        Setas movem, mais e menos mudam o tamanho, R gira, Enter edita o texto e Delete apaga.
       </p>
       {shown.layers.filter(isPlaced).map((item) => (
         <ItemBox

@@ -10,7 +10,9 @@ function ItemBar({ item, items, onOpen }: { item: PlacedLayer; items: Items; onO
   const adjust = (next: PlacedLayer): void => items.put(next, `botao:${item.id}`)
   return (
     <>
-      <IconButton size="lg" icon={PencilIcon} label="Editar texto" onClick={() => onOpen(item)} />
+      {item.kind === 'text' && (
+        <IconButton size="lg" icon={PencilIcon} label="Editar texto" onClick={() => onOpen(item)} />
+      )}
       <IconButton size="lg" icon={MinusIcon} label="Diminuir" onClick={() => adjust(resizeItem(item, 1 / GROW))} />
       <IconButton size="lg" icon={PlusIcon} label="Aumentar" onClick={() => adjust(resizeItem(item, GROW))} />
       <IconButton size="lg" icon={RotateRightIcon} label="Girar" onClick={() => adjust(turnItem(item, TURN))} />

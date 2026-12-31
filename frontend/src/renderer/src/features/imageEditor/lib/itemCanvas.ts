@@ -1,11 +1,12 @@
 // Mede e desenha no canvas as peças que ficam por cima da foto.
 import type { Size } from './cropBox'
 import type { PlacedLayer, TextLayer } from './layers'
+import { pictureBox } from './pictureLayer'
 import { fontPx, LINE_HEIGHT, readableOn, textBox, textLines } from './texts'
 
 type Ctx = CanvasRenderingContext2D
 
-const fontOf = (px: number): string => `600 ${px}px Outfit, 'Outfit Variable', system-ui, sans-serif`
+const fontOf = (px: number): string => `600 ${px}px 'Outfit Variable', 'Noto Sans', system-ui, sans-serif`
 
 let ruler: Ctx | null = null
 function rulerCtx(): Ctx {
@@ -17,8 +18,7 @@ function rulerCtx(): Ctx {
 /** Mede sempre no mesmo corpo de letra e escala: a caixa não treme ao aumentar. */
 const RULER_PX = 100
 
-/** O tamanho da peça sem girar, em pixels da imagem. */
-export function itemSize(layer: PlacedLayer, image: Size): Size {
+function textSize(layer: TextLayer, image: Size): Size {
   const ctx = rulerCtx()
   ctx.font = fontOf(RULER_PX)
   const px = fontPx(layer, image)
@@ -26,6 +26,10 @@ export function itemSize(layer: PlacedLayer, image: Size): Size {
   const width = (Math.max(...lines.map((l) => ctx.measureText(l).width)) * px) / RULER_PX
   return textBox({ width, height: lines.length * LINE_HEIGHT * px }, px)
 }
+
+/** O tamanho da peça sem girar, em pixels da imagem. */
+export const itemSize = (layer: PlacedLayer, image: Size): Size =>
+  layer.kind === 'text' ? textSize(layer, image) : pictureBox(layer, image)
 
 function drawText(ctx: Ctx, layer: TextLayer, image: Size, box: Size, scale: number): void {
   const px = fontPx(layer, image)
@@ -52,6 +56,8 @@ export function drawItem(ctx: Ctx, layer: PlacedLayer, image: Size, scale: numbe
   ctx.save()
   ctx.translate(layer.x * image.width, layer.y * image.height)
   ctx.rotate(layer.angle)
-  drawText(ctx, layer, image, itemSize(layer, image), scale)
+  const box = itemSize(layer, image)
+  if (layer.kind === 'text') drawText(ctx, layer, image, box, scale)
+  else ctx.drawImage(layer.picture, -box.width / 2, -box.height / 2, box.width, box.height)
   ctx.restore()
 }

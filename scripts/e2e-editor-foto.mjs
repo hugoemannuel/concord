@@ -23,12 +23,14 @@ import { useAttachmentDraft } from '/src/renderer/src/features/chat/hooks/useAtt
 import ComposerAttachments from '/src/renderer/src/features/chat/components/ComposerAttachments.tsx'
 import ImageEditorHost from '/src/renderer/src/features/imageEditor/components/ImageEditorHost.tsx'
 import { useImageEditorStore } from '/src/renderer/src/features/imageEditor/store/imageEditorStore.ts'
+import { useToastStore } from '/src/renderer/src/shared/store/toastStore.ts'
 import '/src/renderer/src/assets/main.css'
 
 const upload = async (_room, file, meta) => {
   window.sent.push({ file, meta })
   return { id: 'a' + window.sent.length }
 }
+window.toasts = useToastStore
 window.sent = []
 window.editor = useImageEditorStore
 function Fixture() {
@@ -395,6 +397,48 @@ const tests = {
     }))
     assert.deepEqual(boxes, { small: [], wide: false })
     await shot(page, '360-texto')
+    await page.close()
+  },
+
+  'figurinha e emoji: escolhe, põe, gira pelo teclado e sai no arquivo; a que não baixa avisa': async () => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+    page.on('pageerror', (e) => assert.fail(`erro na página: ${e.stack}`))
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }
+    const sticker = (id) => ({ id, server_id: '', uploader_id: 'u', name: id, content_type: 'image/png', size_bytes: 1, created_at: '' })
+    // PNG 1x1 magenta.
+    const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z/D/PwAG/gL+DHWJ3gAAAABJRU5ErkJggg==', 'base64')
+    const json = (route, body) => route.fulfill({ json: body, headers: cors })
+    await page.route(/\/media\/token/, (r) => json(r, { token: 't', expires_at: new Date(Date.now() + 3600_000).toISOString() }))
+    await page.route(/\/stickers$/, (r) => json(r, []))
+    await page.route(/\/stickers\/packs$/, (r) => json(r, [{ id: 'p', name: 'Pacote', stickers: [sticker('gato'), sticker('quebrada')] }]))
+    await page.route(/\/stickers\/gato\/file/, (r) => r.fulfill({ body: pixel, contentType: 'image/png', headers: cors }))
+    await page.route(/\/stickers\/quebrada\/file/, (r) => r.fulfill({ status: 404, headers: cors }))
+    await page.goto(url)
+    await page.waitForFunction(() => window.draft)
+    await page.evaluate(helpers)
+    await page.evaluate(async () => window.draft.addFiles([await window.make.jpeg(600, 600, 1)]))
+    await openEditor(page)
+    await button(page, 'Figurinhas e emojis').click()
+    await button(page, 'gato').first().click()
+    const item = page.getByRole('button', { name: 'Figurinha: gato' })
+    await item.waitFor()
+    await item.focus()
+    for (let i = 0; i < 6; i++) await page.keyboard.press('Shift+ArrowLeft')
+    await page.keyboard.press('r')
+    await button(page, 'Figurinhas e emojis').click()
+    await shot(page, 'seletor-1280')
+    await button(page, 'quebrada').first().click()
+    await page.waitForFunction(() => window.toasts.getState().toasts.some((t) => /figurinha/.test(t.message)))
+    await button(page, 'Figurinhas e emojis').click()
+    await page.getByRole('tab', { name: 'Emojis' }).click()
+    await page.getByPlaceholder('Buscar emoji…').fill('coração')
+    await page.getByRole('tabpanel').getByRole('button').last().click()
+    await page.getByRole('button', { name: /^Figurinha: (?!gato)/ }).waitFor()
+    await shot(page, 'figurinha-1280')
+    await finish(page)
+    const out = await sent(page, [[0.2, 0.45], [0.9, 0.1]])
+    near(out.colors[0], [255, 0, 255, 255], 'a figurinha magenta')
+    near(out.colors[1], GREEN, 'o resto da foto')
     await page.close()
   },
 
