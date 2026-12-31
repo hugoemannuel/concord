@@ -6,6 +6,8 @@ import (
 
 	"gin-quickstart/backend/internal/memberprofile"
 	"gin-quickstart/backend/internal/permission"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // Leitura dos membros de um servidor (a lista e um membro só), com o estilo do
@@ -89,62 +91,21 @@ func (r *Repository) ListMembers(ctx context.Context, serverID string) ([]Server
 	return r.members.List(ctx, serverID)
 }
 
+// readMembers: erro no meio da leitura (prazo esgotado) devolve o erro, nunca uma
+// lista pela metade; servidor sem ninguém é lista vazia, não nula.
 func (r *Repository) readMembers(ctx context.Context, serverID string) ([]ServerMember, error) {
-	rows, err := r.db.Query(ctx, listMembersSQL, serverID)
+	rows, _ := r.db.Query(ctx, listMembersSQL, serverID)
+	members, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (ServerMember, error) { return scanMember(row) })
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("ler membros: %w", err)
 	}
-	defer rows.Close()
-
-	var members []ServerMember
-	for rows.Next() {
-		var m ServerMember
-		if err := rows.Scan(
-			&m.ServerID,
-			&m.UserID,
-			&m.Username,
-			&m.DisplayName,
-			&m.AvatarURL,
-			&m.NameStyle,
-			&m.Look,
-			&m.IsBot,
-			&m.Nickname,
-			&m.Role,
-			&m.RoleIDs,
-			&m.JoinedAt,
-			&m.UpdatedAt,
-			&m.MemberProfile,
-		); err != nil {
-			return nil, err
-		}
-		members = append(members, m)
-	}
-
-	// Prazo esgotado no meio da leitura não pode virar uma lista pela metade.
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	if members == nil {
-		members = []ServerMember{}
-	}
-
 	return members, nil
 }
 
-func (r *Repository) IsMember(ctx context.Context, serverID string, userID string) (bool, error) {
-	var exists bool
-	err := r.db.QueryRow(
-		ctx,
-		`SELECT EXISTS(SELECT 1 FROM server_members WHERE server_id = $1 AND user_id = $2)`,
-		serverID,
-		userID,
-	).Scan(&exists)
-	return exists, err
-}
-
-func (r *Repository) FindMemberByUserID(ctx context.Context, serverID string, userID string) (*ServerMember, error) {
-	m := &ServerMember{}
-	err := r.db.QueryRow(ctx, findMemberSQL, serverID, userID).Scan(
+// scanMember lê as colunas de memberColumnsWith.
+func scanMember(row pgx.Row) (ServerMember, error) {
+	var m ServerMember
+	err := row.Scan(
 		&m.ServerID,
 		&m.UserID,
 		&m.Username,
@@ -160,8 +121,24 @@ func (r *Repository) FindMemberByUserID(ctx context.Context, serverID string, us
 		&m.UpdatedAt,
 		&m.MemberProfile,
 	)
+	return m, err
+}
+
+func (r *Repository) IsMember(ctx context.Context, serverID string, userID string) (bool, error) {
+	var exists bool
+	err := r.db.QueryRow(
+		ctx,
+		`SELECT EXISTS(SELECT 1 FROM server_members WHERE server_id = $1 AND user_id = $2)`,
+		serverID,
+		userID,
+	).Scan(&exists)
+	return exists, err
+}
+
+func (r *Repository) FindMemberByUserID(ctx context.Context, serverID string, userID string) (*ServerMember, error) {
+	m, err := scanMember(r.db.QueryRow(ctx, findMemberSQL, serverID, userID))
 	if err != nil {
 		return nil, err
 	}
-	return m, nil
+	return &m, nil
 }

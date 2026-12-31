@@ -40,11 +40,7 @@ func main() {
 	}
 
 	loadEnv()
-	// Sem GIN_MODE, o gin sobe em modo de desenvolvimento e escreve no journal
-	// cada uma das ~700 rotas a cada início.
-	if os.Getenv(gin.EnvGinMode) == "" {
-		gin.SetMode(gin.ReleaseMode)
-	}
+	quietGin(os.Getenv(gin.EnvGinMode))
 
 	// SIGTERM (systemctl restart/stop) ou Ctrl+C: desliga com calma (ver lifecycle.Run).
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
@@ -86,6 +82,14 @@ func main() {
 	// foi cancelado pelo SIGTERM); o db.Close do defer vem depois.
 	must(finishShutdown(err, a.badgeDone, badgeFlushTimeout), "")
 	log.Println("servidor desligado")
+}
+
+// quietGin: sem GIN_MODE, o gin sobe em modo de desenvolvimento e escreve no
+// journal cada uma das ~700 rotas a cada início.
+func quietGin(mode string) {
+	if mode == "" {
+		gin.SetMode(gin.ReleaseMode)
+	}
 }
 
 // isSubcommand: `concord-server <name>`.

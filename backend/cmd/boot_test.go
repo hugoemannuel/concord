@@ -14,6 +14,8 @@ import (
 	"gin-quickstart/backend/internal/message"
 	"gin-quickstart/backend/internal/proposal"
 	"gin-quickstart/backend/internal/server"
+
+	"github.com/gin-gonic/gin"
 )
 
 func TestIsSubcommand(t *testing.T) {
@@ -22,6 +24,20 @@ func TestIsSubcommand(t *testing.T) {
 	}
 	if isSubcommand([]string{"bin"}, "migrate") || isSubcommand([]string{"bin", "capabilities"}, "migrate") {
 		t.Error("sem argumento ou outro argumento não é migrate")
+	}
+}
+
+func TestGinSobeQuietoSemGinMode(t *testing.T) {
+	before := gin.Mode()
+	t.Cleanup(func() { gin.SetMode(before) })
+	gin.SetMode(gin.DebugMode)
+	quietGin("debug")
+	if gin.Mode() != gin.DebugMode {
+		t.Errorf("com GIN_MODE = %s; quem escolheu o modo manda", gin.Mode())
+	}
+	quietGin("")
+	if gin.Mode() != gin.ReleaseMode {
+		t.Errorf("sem GIN_MODE = %s, quer release", gin.Mode())
 	}
 }
 
