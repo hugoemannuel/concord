@@ -16,13 +16,14 @@ import android.os.Process
 internal class ForegroundGames(private val context: Context) {
   private val packages: PackageManager = context.packageManager
 
+  // As duas conferências aparecem como obsoletas no SDK 37.
+  @Suppress("DEPRECATION")
   fun allowed(): Boolean {
     val ops = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
     val op = AppOpsManager.OPSTR_GET_USAGE_STATS
     val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
       ops.unsafeCheckOpNoThrow(op, Process.myUid(), context.packageName)
     } else {
-      @Suppress("DEPRECATION")
       ops.checkOpNoThrow(op, Process.myUid(), context.packageName)
     }
     return mode == AppOpsManager.MODE_ALLOWED
