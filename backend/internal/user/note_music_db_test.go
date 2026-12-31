@@ -47,7 +47,7 @@ func TestDBNoteMusic(t *testing.T) {
 	if _, old, err = repo.SetNoteMusic(ctx, id, b); err != nil || old == nil || old.URL != a.URL {
 		t.Fatalf("antiga = %+v, %v", old, err)
 	}
-	snap := (&User{DisplayName: "Ana", NameStyle: namestyle.Default(), ProfileTheme: profiletheme.Default(), NoteMusic: a}).Snapshot()
+	snap := (&User{DisplayName: "Ana", Links: []ProfileLink{}, NameStyle: namestyle.Default(), ProfileTheme: profiletheme.Default(), NoteMusic: a}).Snapshot()
 	u, gone, err := repo.ApplySnapshot(ctx, id, snap)
 	if err != nil || u.NoteMusic == nil || u.NoteMusic.URL != a.URL {
 		t.Fatalf("perfil salvo = %+v, %v", u, err)

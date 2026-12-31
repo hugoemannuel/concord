@@ -73,6 +73,9 @@ try {
     const page = await (await browser.newContext({ viewport, hasTouch: viewport.width < 600 })).newPage()
     page.setDefaultNavigationTimeout(120_000)
     page.on('pageerror', (e) => errors.push(`${user.name}: ${e.message}`))
+    page.on('response', async (r) => {
+      if (r.status() >= 400 && r.url().includes('/api/')) console.log(`     ${user.name}: ${r.status()} ${r.request().method()} ${r.url()} ${await r.text().catch(() => '')}`)
+    })
     // Conta o que toca sem depender de placa de som.
     await page.addInitScript(() => {
       window.__plays = 0
@@ -121,7 +124,11 @@ try {
   await modal.getByRole('button', { name: 'Parar' }).waitFor()
   await shot(page, '2-janela')
   await modal.getByRole('button', { name: 'Salvar' }).click()
-  await modal.waitFor({ state: 'detached', timeout: 30_000 })
+  const closed = await modal.waitFor({ state: 'detached', timeout: 30_000 }).then(() => true, () => false)
+  if (!closed) {
+    await shot(page, 'erro-ao-salvar')
+    throw new Error(`a janela não fechou: ${await modal.innerText()}`)
+  }
   const saved = await music()
   check('salvou nome e 30 s', saved?.title === 'Evidências' && saved.duration_ms === 30_000, JSON.stringify(saved))
   check('só o trecho no servidor (menos de 1 MB)', clips().length === 1 && clips()[0] < 1024 * 1024 && clips()[0] < file.length / 2, `${clips()}`)
