@@ -7823,7 +7823,7 @@
        "schema": {
         "properties": {
          "file": {
-          "description": "Até 25 MB.",
+          "description": "Até 100 MB. Acima de 25 MB, no máximo 20 por dia, e imagem vira arquivo para baixar.",
           "format": "binary",
           "type": "string"
          }
@@ -9527,7 +9527,7 @@
        "schema": {
         "properties": {
          "file": {
-          "description": "Até 25 MB.",
+          "description": "Até 100 MB. Acima de 25 MB, no máximo 20 por dia, e imagem vira arquivo para baixar.",
           "format": "binary",
           "type": "string"
          }
@@ -11233,7 +11233,7 @@
        "schema": {
         "properties": {
          "file": {
-          "description": "Até 25 MB.",
+          "description": "Até 100 MB. Acima de 25 MB, no máximo 20 por dia, e imagem vira arquivo para baixar.",
           "format": "binary",
           "type": "string"
          }

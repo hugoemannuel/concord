@@ -324,7 +324,10 @@ Numa VPS com IP público não precisa de playit, e dá para ter HTTPS de graça.
      imagens de fora usadas por bots e webhooks (`external-images`, dentro de
      `UPLOADS_DIR`). Cada servidor da Salinha usa até 10% disso.
    - `UPLOADS_MIN_FREE_GB` (opcional; padrão 5): abaixo desse espaço livre no
-     disco o servidor recusa uploads novos.
+     disco o servidor recusa uploads novos. Anexo acima de 25 MB (o limite é
+     100 MB) já é recusado com o **dobro** disso livre (10 GB no padrão), para
+     as fotos do dia a dia continuarem entrando quando o disco aperta
+     ([ADR 0162](adr/0162-anexos-de-ate-100-mb.md)).
    - `KLIPY_API_KEY` (opcional): chave da aba de GIFs (partner.klipy.com →
      API Keys). Sem ela a aba mostra "GIFs indisponíveis". Os apps chamam a
      KLIPY direto; o servidor só entrega a chave (`GET /api/gifs/config`).
@@ -943,10 +946,12 @@ ficam como estão).
 > sem o domínio no ar, o botão leva a um erro. Confira com
 > `curl -sI https://app-salinha.bhrx.com.br/` antes do merge.
 
-1. **DNS:** no Cloudflare, registro `A` `app-salinha` → IP da VPS. Hoje está
-   com o proxy ligado (nuvem laranja) e funciona, inclusive WebSocket e `/rtc`;
-   o limite de upload do Cloudflare (100 MB no plano grátis) fica acima dos
-   25 MB do chat. Confira com `dig +short app-salinha.bhrx.com.br`.
+1. **DNS:** no Cloudflare, registro `A` `app-salinha` → IP da VPS, com o proxy
+   **desligado** (nuvem cinza). Não ligue: o plano grátis do Cloudflare recusa
+   pedido acima de 100 MB, e um anexo de 100 MB (o limite do chat, mais o
+   cabeçalho do envio) passa disso; além disso o Caddy deixaria de ver o IP de
+   quem conecta. Confira com `curl -sI https://app-salinha.bhrx.com.br/`: a
+   resposta traz `server: Caddy` e nenhum `cf-ray`.
 2. **Caddy:** o bloco `app-salinha.bhrx.com.br` está no
    [`deploy/Caddyfile`](../deploy/Caddyfile): `/rtc*` direto no LiveKit,
    `/api`, `/api/*` e `/ws` no backend, `/assets/*` com cache longo e o resto

@@ -100,11 +100,18 @@ try {
   const carlaUpload = await upload(carla.token, channelPath, 'x.png', 'image/png', PNG)
   check('carla não sobe arquivo no canal', carlaUpload.status === 403, carlaUpload.status)
 
-  // 5. Mais de 25 MB.
-  const big = Buffer.alloc(30 * 1024 * 1024)
+  // 5. Arquivo grande: 100 MB entra, um byte a mais não; imagem grande só baixa.
+  const MB = 1024 * 1024
+  const video = Buffer.alloc(100 * MB + 1)
+  Buffer.from('\x00\x00\x00\x18ftypisom\x00\x00\x00\x00isommp42', 'latin1').copy(video)
+  const full = await upload(ana.token, channelPath, 'grande.mp4', 'video/mp4', video.subarray(0, 100 * MB))
+  check('vídeo de 100 MB entra', full.status === 201 && full.body.kind === 'video', full.status)
+  const tooBig = await upload(ana.token, channelPath, 'grande.mp4', 'video/mp4', video)
+  check('100 MB + 1 byte é recusado (413)', tooBig.status === 413, tooBig)
+  const big = Buffer.alloc(30 * MB)
   PNG.copy(big)
-  const tooBig = await upload(ana.token, channelPath, 'grande.png', 'image/png', big)
-  check('arquivo de 30 MB é recusado (413)', tooBig.status === 413, tooBig.status)
+  const bigImage = await upload(ana.token, channelPath, 'grande.png', 'image/png', big)
+  check('imagem de 30 MB vira arquivo para baixar', bigImage.status === 201 && bigImage.body.kind === 'file', bigImage)
 
   // 6. HTML disfarçado de PNG.
   const html = Buffer.from('<!doctype html><script>alert(1)</script>')

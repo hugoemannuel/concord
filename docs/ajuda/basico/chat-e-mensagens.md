@@ -64,6 +64,7 @@ Use `@` para chamar a atenção de pessoas ou grupos específicos:
 Além de texto, você pode enriquecer a conversa pelo menu do campo de mensagem:
 
 - **Arquivos e imagens**: clique no botão de anexo ou arraste o arquivo direto para a janela do chat. Você também pode colar prints com `Ctrl + V`. No celular, toque no **`+`** ao lado do campo e escolha **Fotos e vídeos**, **Câmera** ou **Arquivos**. Se você copiou uma imagem, aparece também **Colar imagem**.
+- **Tamanho**: cada arquivo pode ter até **100 MB**, e cada mensagem leva até 10 arquivos. Enquanto sobe, o cartão mostra quanto já foi; o **X** cancela o envio. Acima de 25 MB, dá para mandar 20 arquivos a cada 24 horas, e a imagem vai como arquivo para baixar.
 - **Emojis**: abra o seletor de emojis para usar emojis padrão ou personalizados do servidor.
 - **Figurinhas e GIFs**: envie figurinhas animadas ou pesquise GIFs para reagir rápido na conversa.
 
