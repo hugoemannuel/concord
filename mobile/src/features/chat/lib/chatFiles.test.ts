@@ -7,6 +7,9 @@ import { attachmentFile, cachedChatFile, copyChatImage, openChatFile, remoteImag
 
 const mockDisk: Record<string, number> = {}
 const mockWrite = jest.fn()
+const mockClose = jest.fn()
+/** Os pedaços que o arquivo baixado devolve, um por leitura. */
+const mockSource: Uint8Array[] = []
 const mockPreview = jest.fn()
 let mockCanPreview = true
 jest.mock('expo-clipboard', () => ({ setImageAsync: jest.fn() }))
@@ -20,15 +23,19 @@ jest.mock('expo-file-system', () => {
       uri,
       exists: uri in mockDisk,
       size: mockDisk[uri],
-      bytes: async () => 'BYTES',
       base64: async () => 'QUJD',
-      write: (c: unknown) => mockWrite(uri, c),
+      open: () => ({
+        readBytes: async (max: number) => mockSource.splice(0, max > 0 ? 1 : 0)[0] ?? new Uint8Array(),
+        writeBytes: async (chunk: Uint8Array) => mockWrite(uri, [...chunk]),
+        close: mockClose
+      }),
       canPreview: async () => mockCanPreview,
       preview: mockPreview
     }
   })
   return {
     Paths: { cache: 'cache' },
+    FileMode: { ReadOnly: 'r', WriteOnly: 'w' },
     Directory: jest.fn().mockImplementation((...parts: string[]) => ({ uri: path(parts), create: jest.fn() })),
     File: Object.assign(File, { downloadFileAsync: jest.fn().mockResolvedValue({}) })
   }
@@ -91,12 +98,17 @@ describe('arquivos da conversa', () => {
     expect(await openChatFile(pdf)).toBe(false)
   })
 
-  it('salvar grava no lugar escolhido; desistir não é erro', async () => {
+  it('salvar grava no lugar escolhido, aos pedaços; desistir não é erro', async () => {
+    mockSource.push(Uint8Array.of(1, 2), Uint8Array.of(3))
     jest.mocked(startActivityAsync).mockResolvedValueOnce({ resultCode: -1, data: 'content://downloads/9' }).mockResolvedValueOnce({ resultCode: 0 })
     expect(await saveChatFile(pdf)).toBe(true)
-    expect(mockWrite).toHaveBeenCalledWith('content://downloads/9', 'BYTES')
+    expect(mockWrite.mock.calls).toEqual([
+      ['content://downloads/9', [1, 2]],
+      ['content://downloads/9', [3]]
+    ])
+    expect(mockClose).toHaveBeenCalledTimes(2)
     expect(await saveChatFile(pdf)).toBe(false)
-    expect(mockWrite).toHaveBeenCalledTimes(1)
+    expect(mockWrite).toHaveBeenCalledTimes(2)
   })
 
   it('compartilhar e copiar usam o arquivo baixado; imagem com endereço próprio não pede token', async () => {

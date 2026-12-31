@@ -23,9 +23,9 @@ describe('useAttachmentDraft', () => {
   it('arquivo recusado não sobe e deixa o motivo; passar de 10 também', async () => {
     const upload = jest.fn().mockResolvedValue(att('x'))
     const { result } = await renderHook(() => useAttachmentDraft('channel:c1', upload))
-    await act(async () => result.current.addFiles([pic('a.zip', { mimeType: 'application/zip', size: 26 * 1024 * 1024 })]))
+    await act(async () => result.current.addFiles([pic('a.zip', { mimeType: 'application/zip', size: 101 * 1024 * 1024 })]))
     expect(upload).not.toHaveBeenCalled()
-    expect(result.current.errors[0]).toBe('"a.zip" tem mais de 25 MB.')
+    expect(result.current.errors[0]).toBe('"a.zip" tem mais de 100 MB.')
     await act(async () => result.current.addFiles(Array.from({ length: 11 }, (_, i) => pic(`f${i}.png`))))
     expect(result.current.drafts).toHaveLength(10)
     expect(result.current.errors).toContain('Máximo de 10 arquivos por mensagem.')
@@ -36,8 +36,8 @@ describe('useAttachmentDraft', () => {
     const { result } = await renderHook(() => useAttachmentDraft('channel:c1', upload))
     await act(async () => result.current.addFiles([pic()]))
     await waitFor(() => expect(result.current.drafts[0].status).toBe('error'))
-    expect(result.current.drafts[0].error).toBe('Arquivo maior que 25 MB.')
-    expect(result.current.errors).toEqual(['"a.png": Arquivo maior que 25 MB.'])
+    expect(result.current.drafts[0].error).toBe('Arquivo maior que 100 MB.')
+    expect(result.current.errors).toEqual(['"a.png": Arquivo maior que 100 MB.'])
   })
 
   it('falhou: tentar de novo sobe o mesmo arquivo', async () => {

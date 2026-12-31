@@ -112,7 +112,7 @@ describe('Composer', () => {
     await attach('Fotos e vídeos')
     expect(await screen.findByRole('progressbar')).toBeOnTheScreen()
     expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled()
-    await fireEvent.press(screen.getByRole('button', { name: 'Remover anexo a.png' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar envio de a.png' }))
     expect(screen.queryByText('a.png')).toBeNull()
     expect(screen.getByRole('button', { name: 'Enviar' })).toBeEnabled()
   })
@@ -136,10 +136,10 @@ describe('Composer', () => {
   })
 
   it('anexo grande demais mostra o motivo; câmera cancelada não anexa nada', async () => {
-    jest.mocked(pickDocuments).mockResolvedValue([{ ...picked, name: 'x.zip', size: 30 * 1024 * 1024 }])
+    jest.mocked(pickDocuments).mockResolvedValue([{ ...picked, name: 'x.zip', size: 101 * 1024 * 1024 }])
     await setup(jest.fn())
     await attach('Arquivos')
-    expect(await screen.findByText('"x.zip" tem mais de 25 MB.')).toBeOnTheScreen()
+    expect(await screen.findByText('"x.zip" tem mais de 100 MB.')).toBeOnTheScreen()
     jest.mocked(pickFromCamera).mockResolvedValue([])
     await attach('Câmera')
     expect(screen.queryByRole('progressbar')).toBeNull()

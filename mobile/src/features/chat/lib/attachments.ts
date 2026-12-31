@@ -68,7 +68,9 @@ export function groupAttachments<T extends Pick<Attachment, 'kind'>>(attachments
 }
 
 // Limites iguais aos do backend (internal/platform/media e internal/message).
-export const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024
+export const MAX_ATTACHMENT_BYTES = 100 * 1024 * 1024
+/** Acima disto o servidor trata o anexo como grande (docs/adr/0162-anexos-de-ate-100-mb.md). */
+export const LARGE_FILE_BYTES = 25 * 1024 * 1024
 export const MAX_ATTACHMENTS_PER_MESSAGE = 10
 
 /** Um arquivo escolhido no aparelho (galeria, câmera ou seletor de arquivos). */
@@ -116,19 +118,22 @@ function kindOf(file: Pick<PickedFile, 'name' | 'mimeType'>): AttachmentKind {
   return KIND_BY_EXTENSION[ext] ?? 'file'
 }
 
-export function classifyFile(file: PickedFile): { ok: true; kind: AttachmentKind } | { ok: false; error: string } {
+/** maxBytes: o limite do campo (o comentário de proposta é público e continua em 25 MB). */
+export function classifyFile(file: PickedFile, maxBytes = MAX_ATTACHMENT_BYTES): { ok: true; kind: AttachmentKind } | { ok: false; error: string } {
   if (file.size <= 0) return { ok: false, error: `"${file.name}" está vazio.` }
-  if (file.size > MAX_ATTACHMENT_BYTES) return { ok: false, error: `"${file.name}" tem mais de 25 MB.` }
-  return { ok: true, kind: kindOf(file) }
+  if (file.size > maxBytes) return { ok: false, error: `"${file.name}" tem mais de ${formatBytes(maxBytes)}.` }
+  const kind = kindOf(file)
+  // Imagem grande vai como arquivo para baixar, igual no servidor: a conversa abre toda imagem sozinha.
+  return { ok: true, kind: kind === 'image' && file.size > LARGE_FILE_BYTES ? 'file' : kind }
 }
 
 /** Separa o que pode entrar no rascunho (que já tem currentCount anexos). */
-export function acceptFiles(currentCount: number, files: PickedFile[]): { accepted: { file: PickedFile; kind: AttachmentKind }[]; errors: string[] } {
+export function acceptFiles(currentCount: number, files: PickedFile[], maxBytes = MAX_ATTACHMENT_BYTES): { accepted: { file: PickedFile; kind: AttachmentKind }[]; errors: string[] } {
   const accepted: { file: PickedFile; kind: AttachmentKind }[] = []
   const errors: string[] = []
   let overLimit = false
   for (const file of files) {
-    const result = classifyFile(file)
+    const result = classifyFile(file, maxBytes)
     if (!result.ok) {
       errors.push(result.error)
       continue
@@ -143,10 +148,20 @@ export function acceptFiles(currentCount: number, files: PickedFile[]): { accept
   return { accepted, errors }
 }
 
-export function uploadErrorMessage(status: number): string {
+/** Recusas só do arquivo grande, pelo código que o servidor manda. */
+const LARGE_FILE_ERRORS: Record<string, string> = {
+  large_uploads_paused: 'O servidor está com pouco espaço. Por enquanto, só arquivos de até 25 MB.',
+  large_upload_limit: 'Você já enviou 20 arquivos grandes em 24 horas. Envie um de até 25 MB ou tente mais tarde.'
+}
+
+/** code: o que o servidor mandou junto; maxBytes: o limite do campo. */
+export function uploadErrorMessage(status: number, code = '', maxBytes = MAX_ATTACHMENT_BYTES): string {
+  if (LARGE_FILE_ERRORS[code]) return LARGE_FILE_ERRORS[code]
   switch (status) {
+    case 0:
+      return 'A conexão caiu durante o envio. Tente de novo.'
     case 413:
-      return 'Arquivo maior que 25 MB.'
+      return `Arquivo maior que ${formatBytes(maxBytes)}.`
     case 415:
       return 'Tipo de arquivo não aceito.'
     case 507:

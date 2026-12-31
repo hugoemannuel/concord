@@ -37,9 +37,14 @@ function Preview({ draft }: { draft: DraftAttachment }) {
   )
 }
 
+const percentOf = (draft: DraftAttachment): number => Math.round(draft.progress * 100)
+
+/** "80 MB"; subindo, "40% de 80 MB" (arquivo grande demora: a barra sozinha parece parada). */
+const sizeLabel = (draft: DraftAttachment): string => (draft.status === 'uploading' ? `${percentOf(draft)}% de ${formatBytes(draft.file.size)}` : formatBytes(draft.file.size))
+
 function UploadState({ draft, onRetry }: { draft: DraftAttachment; onRetry?: (draft: DraftAttachment) => void }) {
   if (draft.status === 'uploading') {
-    const percent = Math.round(draft.progress * 100)
+    const percent = percentOf(draft)
     return (
       <View accessible accessibilityRole="progressbar" accessibilityLabel={`Enviando ${draft.file.name}`} accessibilityValue={{ min: 0, max: 100, now: percent }} style={styles.bar}>
         <View style={[styles.barFill, { width: `${percent}%` }]} />
@@ -78,7 +83,7 @@ export function ComposerAttachments({ drafts, onRemove, onRetry, viewOnce }: Com
           <Text style={styles.name} numberOfLines={1}>
             {d.file.name}
           </Text>
-          <Text style={styles.size}>{formatBytes(d.file.size)}</Text>
+          <Text style={styles.size}>{sizeLabel(d)}</Text>
           <UploadState draft={d} onRetry={onRetry} />
           {viewOnce?.on ? (
             <View style={styles.badge}>
@@ -89,7 +94,7 @@ export function ComposerAttachments({ drafts, onRemove, onRetry, viewOnce }: Com
           {viewOnce ? (
             <CornerButton side="left" icon={viewOnce.on ? 'eye' : 'eye-outline'} active={viewOnce.on} accessibilityRole="switch" accessibilityLabel="Visualização única" accessibilityState={{ checked: viewOnce.on }} onPress={viewOnce.onToggle} />
           ) : null}
-          <CornerButton side="right" icon="close" accessibilityRole="button" accessibilityLabel={`Remover anexo ${d.file.name}`} onPress={() => onRemove(d.localId)} />
+          <CornerButton side="right" icon="close" accessibilityRole="button" accessibilityLabel={`${d.status === 'uploading' ? 'Cancelar envio de' : 'Remover anexo'} ${d.file.name}`} onPress={() => onRemove(d.localId)} />
         </View>
       ))}
     </ScrollView>
