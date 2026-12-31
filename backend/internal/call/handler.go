@@ -274,7 +274,7 @@ func endStatus(err error) int {
 }
 
 // Token emite o JWT do LiveKit para a sala da chamada. Só participantes
-// (quem já aceitou/entrou pelo fluxo call:*) recebem token.
+// (quem já entrou, ou o chamado de uma DM tocando: ver admitToMedia) recebem token.
 func (h *Handler) Token(c *gin.Context) {
 	callID := c.Param("id")
 
@@ -283,8 +283,8 @@ func (h *Handler) Token(c *gin.Context) {
 		return
 	}
 
-	if !h.service.IsParticipant(callID, userID) {
-		c.JSON(http.StatusForbidden, gin.H{"error": ErrNotAllowed.Error()})
+	if err := h.service.admitToMedia(c.Request.Context(), callID, userID); err != nil {
+		c.JSON(mapAcceptError(err), gin.H{"error": err.Error()})
 		return
 	}
 
