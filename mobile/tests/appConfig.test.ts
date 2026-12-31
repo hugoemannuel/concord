@@ -1,4 +1,5 @@
 import config from '../app.config'
+import { appVersion } from '../plugins/appVersion'
 import { incomingLink } from '../src/features/links/lib/incomingLink'
 
 describe('app.config (voz)', () => {
@@ -41,6 +42,13 @@ describe('app.config (voz)', () => {
     for (const { host, pathPrefix } of data) {
       expect(incomingLink(`https://${host}${pathPrefix}${rest[pathPrefix]}`, 'http://localhost:8080')).not.toBeNull()
     }
+  })
+
+  // Regressão: 4 735 sessões de chamada de 651 pessoas chegaram todas como 0.1.0.
+  it('a versão muda a cada build, com o versionCode', () => {
+    expect(appVersion('4346')).toBe('0.1.4346')
+    expect(appVersion(undefined)).toBe('0.1.0')
+    expect(config.version).toMatch(/^0\.1\.\d+$/)
   })
 
   it('carimba a hora do build (o "Você está aqui" das Novidades depende dela)', () => {
