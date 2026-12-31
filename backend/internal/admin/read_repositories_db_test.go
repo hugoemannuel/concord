@@ -62,14 +62,14 @@ func TestDBDetalheDaConta(t *testing.T) {
 	exec(t, db, `INSERT INTO dev_badge_users (user_id) VALUES ($1)`, ana)
 	exec(t, db, `INSERT INTO user_badges (user_id, category, tier) VALUES ($1, 'criador', 1)`, ana)
 	exec(t, db, `INSERT INTO device_sessions (id, user_id, app_version, os, target) VALUES ($1, $2, '1.2.3', 'linux', 'web')`, uuid.NewString(), ana)
-	exec(t, db, `UPDATE users SET avatar_url = '/a.png', banner_url = '/b.png', bio = 'minha bio', status_text = 'na call' WHERE id = $1`, ana)
+	exec(t, db, `UPDATE users SET avatar_url = '/a.png', banner_url = '/b.png', bio = 'minha bio', status_text = 'na call', note_music = '{"title": "Uma"}' WHERE id = $1`, ana)
 	exec(t, db, `INSERT INTO typing_styles (user_id, animation, phrase_id, custom_text) VALUES ($1, 'pontinhos', '', 'escrevendo')`, ana)
 
 	d, err := repo.Account(ctx, ana)
 	if err != nil || !d.Founder || d.Removed || d.Email == "" {
 		t.Fatalf("Account = %+v, %v", d, err)
 	}
-	wantProfile := UserProfileSummary{HasAvatar: true, HasBanner: true, Bio: "minha bio", StatusText: "na call", TypingPhrase: "escrevendo"}
+	wantProfile := UserProfileSummary{HasAvatar: true, HasBanner: true, Bio: "minha bio", StatusText: "na call", NoteMusic: "Uma", TypingPhrase: "escrevendo"}
 	if d.Profile != wantProfile {
 		t.Fatalf("Profile = %+v, quer %+v", d.Profile, wantProfile)
 	}

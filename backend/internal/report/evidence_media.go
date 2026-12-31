@@ -10,7 +10,7 @@ import (
 // As imagens que são prova: trocar o avatar, o ícone ou a capa depois da
 // denúncia não pode apagar a evidência.
 
-// MediaInUse: a imagem é prova de uma denúncia de perfil ou de servidor
+// MediaInUse: a imagem (ou a música da nota) é prova de uma denúncia de perfil ou de servidor
 // (user.MediaKeeper). O ícone do servidor mora junto das mídias de perfil.
 func (r *Repository) MediaInUse(ctx context.Context, url string) (bool, error) {
 	var used bool
@@ -21,6 +21,8 @@ func (r *Repository) MediaInUse(ctx context.Context, url string) (bool, error) {
 				evidence_snapshot->'profile'->>'banner_url',
 				evidence_snapshot->'profile'->'server_profile'->>'avatar_url',
 				evidence_snapshot->'profile'->'server_profile'->>'banner_url',
+				evidence_snapshot->'profile'->'note_music'->>'url',
+				evidence_snapshot->'profile'->'server_profile'->'note_music'->>'url',
 				evidence_snapshot->'server'->>'icon_url'))`, url).Scan(&used)
 	return used, err
 }

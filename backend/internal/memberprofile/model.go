@@ -18,12 +18,16 @@ var ErrNotMember = permission.ErrNotMember
 // Overrides são os campos sobrescritos (nil = herda). É o que os outros veem:
 // vai em cada membro da lista e no evento server:member:update.
 type Overrides struct {
-	AvatarURL    *string             `json:"avatar_url,omitempty"`
-	BannerURL    *string             `json:"banner_url,omitempty"`
-	BannerColor  *string             `json:"banner_color,omitempty"`
-	Pronouns     *string             `json:"pronouns,omitempty"`
-	Bio          *string             `json:"bio,omitempty"`
-	StatusText   *string             `json:"status_text,omitempty"`
+	AvatarURL   *string `json:"avatar_url,omitempty"`
+	BannerURL   *string `json:"banner_url,omitempty"`
+	BannerColor *string `json:"banner_color,omitempty"`
+	Pronouns    *string `json:"pronouns,omitempty"`
+	Bio         *string `json:"bio,omitempty"`
+	StatusText  *string `json:"status_text,omitempty"`
+	// NoteMusic: a música da nota deste servidor. A nota vale inteira: com
+	// status_text sobrescrito, a música é esta (ausente = sem música); sem ele,
+	// valem o texto e a música globais.
+	NoteMusic    *user.NoteMusic     `json:"note_music,omitempty"`
 	Links        *[]user.ProfileLink `json:"links,omitempty"`
 	NameStyle    *namestyle.Style    `json:"name_style,omitempty"`
 	ProfileTheme *profiletheme.Theme `json:"profile_theme,omitempty"`
@@ -50,7 +54,7 @@ type SelfOverrides struct {
 // (a linha é apagada e a pessoa volta a ser só o perfil global).
 func (o Overrides) Empty() bool {
 	return o.AvatarURL == nil && o.BannerURL == nil && o.BannerColor == nil &&
-		o.Pronouns == nil && o.Bio == nil && o.StatusText == nil && o.Links == nil &&
+		o.Pronouns == nil && o.Bio == nil && o.StatusText == nil && o.NoteMusic == nil && o.Links == nil &&
 		o.NameStyle == nil && o.ProfileTheme == nil && o.NameplateMode == nil &&
 		o.NameplateCustomURL == nil && o.AvatarDecorationID == nil
 }
@@ -94,11 +98,11 @@ func (f *Field[T]) UnmarshalJSON(raw []byte) error {
 // Patch é a edição dos campos de texto, cor, listas, estilo e tema. A mídia tem
 // rotas próprias (upload).
 type Patch struct {
-	BannerColor   Field[string]             `json:"banner_color"`
-	Pronouns      Field[string]             `json:"pronouns"`
-	Bio           Field[string]             `json:"bio"`
-	StatusText    Field[string]             `json:"status_text"`
-	Links         Field[[]user.ProfileLink] `json:"links"`
+	BannerColor        Field[string]             `json:"banner_color"`
+	Pronouns           Field[string]             `json:"pronouns"`
+	Bio                Field[string]             `json:"bio"`
+	StatusText         Field[string]             `json:"status_text"`
+	Links              Field[[]user.ProfileLink] `json:"links"`
 	NameStyle          Field[namestyle.Style]    `json:"name_style"`
 	ProfileTheme       Field[profiletheme.Theme] `json:"profile_theme"`
 	NameplateMode      Field[string]             `json:"nameplate_mode"`

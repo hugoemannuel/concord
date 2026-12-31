@@ -180,7 +180,10 @@ func TestDBEraseApagaContaEPassaMensagensParaUsuarioRemovido(t *testing.T) {
 	me, other := f.user(), f.user()
 	avatar, entrance, exit, live := uuid.NewString(), uuid.NewString(), uuid.NewString(), uuid.NewString()
 	appSound, sticker, emoji := uuid.NewString(), uuid.NewString(), uuid.NewString()
+	music, savedMusic := uuid.NewString(), uuid.NewString()
 	f.exec(`UPDATE users SET avatar_url = '/api/profile-media/a_' || $2, entrance_sound_url = '/api/entrance-sounds/' || $3, exit_sound_url = '/api/exit-sounds/' || $4, live_sound_url = '/api/live-sounds/' || $5 WHERE id = $1`, me, avatar, entrance, exit, live)
+	f.exec(`UPDATE users SET note_music = jsonb_build_object('url', '/api/note-music/' || $2::text, 'title', 'Uma', 'duration_ms', 9000) WHERE id = $1`, me, music)
+	f.exec(`INSERT INTO saved_profiles (user_id, name, fields, note_music) VALUES ($1, 'um', '{}', jsonb_build_object('url', '/api/note-music/' || $2::text))`, me, savedMusic)
 	f.exec(`INSERT INTO user_app_sound_files (user_id, event, file_id, duration_ms) VALUES ($1, 'message', $2, 500)`, me, appSound)
 
 	// Servidor só meu: vai junto, com a figurinha.
@@ -241,7 +244,7 @@ func TestDBEraseApagaContaEPassaMensagensParaUsuarioRemovido(t *testing.T) {
 	if !slices.Equal(got.DeletedServers, []string{mine}) {
 		t.Errorf("DeletedServers = %v, quer [%s]", got.DeletedServers, mine)
 	}
-	for _, want := range []File{{KindProfile, avatar}, {KindEntrance, entrance}, {KindExit, exit}, {KindLive, live}, {KindAppSound, appSound}, {KindSticker, sticker}, {KindEmoji, emoji}} {
+	for _, want := range []File{{KindProfile, avatar}, {KindEntrance, entrance}, {KindExit, exit}, {KindLive, live}, {KindNoteMusic, music}, {KindNoteMusic, savedMusic}, {KindAppSound, appSound}, {KindSticker, sticker}, {KindEmoji, emoji}} {
 		if !hasFile(got.Files, want.Kind, want.ID) {
 			t.Errorf("Files = %v, falta %v", got.Files, want)
 		}

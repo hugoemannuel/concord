@@ -40,7 +40,7 @@ func newModeracaoWorld(t *testing.T) *moderacaoWorld {
 	}
 	w.ids["time"], w.tokens["time"] = team, token
 	hash, _ := bcrypt.GenerateFromPassword([]byte(senhaAna), bcrypt.MinCost)
-	w.exec(`UPDATE users SET password_hash = $2, avatar_url = '/uploads/profiles/prova.png', bio = 'ruim', status_text = 'ruim' WHERE id = $1`, w.ids["ana"], string(hash))
+	w.exec(`UPDATE users SET password_hash = $2, avatar_url = '/uploads/profiles/prova.png', bio = 'ruim', status_text = 'ruim', note_music = '{"url": "/api/note-music/11111111-1111-4111-8111-111111111111", "title": "ruim", "duration_ms": 9000}' WHERE id = $1`, w.ids["ana"], string(hash))
 	w.report = w.must("bia", http.MethodPost, "/reports", map[string]any{
 		"target_type": "profile", "destination": "salinha", "category": "explicit_avatar", "reported_user_id": w.ids["ana"],
 	}, http.StatusCreated).field("id")
@@ -104,11 +104,13 @@ func TestDBModeracaoAvisoEExplicacao(t *testing.T) {
 
 	w.act("clean", map[string]any{"items": []string{"avatar", "bio", "nota"}}, http.StatusNoContent)
 	var left int
-	if err := w.db.QueryRow(context.Background(), `SELECT count(*) FROM users WHERE id = $1 AND avatar_url IS NULL AND bio = '' AND status_text = ''`, w.ids["ana"]).Scan(&left); err != nil || left != 1 {
+	if err := w.db.QueryRow(context.Background(), `SELECT count(*) FROM users WHERE id = $1 AND avatar_url IS NULL AND bio = '' AND status_text = '' AND note_music IS NULL`, w.ids["ana"]).Scan(&left); err != nil || left != 1 {
 		t.Fatalf("perfil não foi limpo: %v", err)
 	}
-	if used, err := report.NewRepository(w.db).MediaInUse(context.Background(), "/uploads/profiles/prova.png"); err != nil || !used {
-		t.Fatalf("a prova da denúncia seria apagada (%v)", err)
+	for _, proof := range []string{"/uploads/profiles/prova.png", "/api/note-music/11111111-1111-4111-8111-111111111111"} {
+		if used, err := report.NewRepository(w.db).MediaInUse(context.Background(), proof); err != nil || !used {
+			t.Fatalf("a prova da denúncia seria apagada (%s, %v)", proof, err)
+		}
 	}
 }
 

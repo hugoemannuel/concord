@@ -107,6 +107,7 @@ var catalog = []Feature{
 	{Key: "etiqueta_do_servidor", Source: FromServer},
 	{Key: "sons_do_app", Source: FromServer},
 	{Key: "som_de_entrada", Source: FromServer},
+	{Key: "musica_na_nota", Source: FromServer, Since: "2026-12-31"},
 	{Key: "tema", Source: FromApp, Android: true},
 	{Key: "tema_proprio", Source: FromApp, Android: true},
 	{Key: "icone_do_app", Source: FromApp, Limited: true, Since: "2026-12-21"},

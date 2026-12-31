@@ -71,6 +71,7 @@ func OverridesExpr(smp, u string) string {
 				'pronouns', %[1]s.pronouns,
 				'bio', %[1]s.bio,
 				'status_text', %[1]s.status_text,
+				'note_music', %[1]s.note_music,
 				'links', %[1]s.links,
 				'name_style', %[1]s.name_style,
 				'profile_theme', %[1]s.profile_theme,

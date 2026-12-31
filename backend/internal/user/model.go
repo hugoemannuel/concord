@@ -28,13 +28,15 @@ type User struct {
 	ExitSoundURL *string `json:"exit_sound_url,omitempty"`
 	// LiveSoundURL: som que toca para quem está na call quando a pessoa abre
 	// transmissão (nil = o som padrão do app).
-	LiveSoundURL *string         `json:"live_sound_url,omitempty"`
-	Pronouns     string          `json:"pronouns"`
-	Bio          string          `json:"bio"`
-	StatusText   string          `json:"status_text"`
-	Links        []ProfileLink   `json:"links"`
-	Status       string          `json:"status"`
-	NameStyle    namestyle.Style `json:"name_style"`
+	LiveSoundURL *string `json:"live_sound_url,omitempty"`
+	Pronouns     string  `json:"pronouns"`
+	Bio          string  `json:"bio"`
+	StatusText   string  `json:"status_text"`
+	// NoteMusic: a música da nota (nil = sem música).
+	NoteMusic *NoteMusic      `json:"note_music,omitempty"`
+	Links     []ProfileLink   `json:"links"`
+	Status    string          `json:"status"`
+	NameStyle namestyle.Style `json:"name_style"`
 	// ProfileTheme: borda, fundo e efeito do cartão de perfil.
 	ProfileTheme profiletheme.Theme `json:"profile_theme"`
 	// Look: a faixa efetiva e a moldura (o que os outros veem).
@@ -121,17 +123,19 @@ type ProfileLink struct {
 // PublicProfile é o que os outros veem no cartão de perfil: sem e-mail e com
 // o status efetivo (invisível aparece como offline).
 type PublicProfile struct {
-	ID          string        `json:"id"`
-	Username    string        `json:"username"`
-	DisplayName string        `json:"display_name"`
-	AvatarURL   *string       `json:"avatar_url,omitempty"`
-	BannerURL   *string       `json:"banner_url,omitempty"`
-	BannerColor *string       `json:"banner_color,omitempty"`
-	Pronouns    string        `json:"pronouns"`
-	Bio         string        `json:"bio"`
-	StatusText  string        `json:"status_text"`
-	Links       []ProfileLink `json:"links"`
-	Status      string        `json:"status"`
+	ID          string  `json:"id"`
+	Username    string  `json:"username"`
+	DisplayName string  `json:"display_name"`
+	AvatarURL   *string `json:"avatar_url,omitempty"`
+	BannerURL   *string `json:"banner_url,omitempty"`
+	BannerColor *string `json:"banner_color,omitempty"`
+	Pronouns    string  `json:"pronouns"`
+	Bio         string  `json:"bio"`
+	StatusText  string  `json:"status_text"`
+	// NoteMusic: a música da nota; ausente = sem música.
+	NoteMusic *NoteMusic    `json:"note_music,omitempty"`
+	Links     []ProfileLink `json:"links"`
+	Status    string        `json:"status"`
 	// IsBot: aparece com o selo BOT.
 	IsBot     bool            `json:"is_bot"`
 	NameStyle namestyle.Style `json:"name_style"`
@@ -159,6 +163,7 @@ func (u *User) Public(status string) PublicProfile {
 		Pronouns:     u.Pronouns,
 		Bio:          u.Bio,
 		StatusText:   u.StatusText,
+		NoteMusic:    u.NoteMusic,
 		Links:        links,
 		Status:       status,
 		IsBot:        u.IsBot,
