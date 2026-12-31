@@ -3,6 +3,7 @@ package call
 import (
 	"context"
 	"errors"
+	"slices"
 	"sort"
 )
 
@@ -87,16 +88,17 @@ func (ac *activeCall) screenWatcherIDs(sharerID string) []string {
 
 // resolveWatchersInfo busca os dados de perfil (nome, foto) de cada espectador.
 func (s *Service) resolveWatchersInfo(ctx context.Context, userIDs []string) []UserInfo {
+	return watchersInfo(userIDs, s.usersInfo(ctx, slices.Clone(userIDs)))
+}
+
+// watchersInfo: os dados de cada espectador, na ordem pedida (só o id de quem
+// não foi achado).
+func watchersInfo(userIDs []string, people map[string]UserInfo) []UserInfo {
 	watchers := make([]UserInfo, 0, len(userIDs))
-	for _, uid := range userIDs {
-		info, err := s.lookupUser(ctx, uid)
-		if err != nil {
-			watchers = append(watchers, UserInfo{
-				ID:          uid,
-				Username:    uid,
-				DisplayName: uid,
-			})
-			continue
+	for _, id := range userIDs {
+		info, ok := people[id]
+		if !ok {
+			info = UserInfo{ID: id, Username: id, DisplayName: id}
 		}
 		watchers = append(watchers, info)
 	}
