@@ -1,0 +1,33 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+
+  <!-- "Acesso ao uso": só vale depois que a pessoa liga nas configurações do Android (ADR 0164). -->
+  <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
+
+  <!-- Para perguntar ao Android se o app aberto é um jogo. Só os que têm ícone na tela inicial; sem QUERY_ALL_PACKAGES. -->
+  <queries>
+    <intent>
+      <action android:name="android.intent.action.MAIN" />
+      <category android:name="android.intent.category.LAUNCHER" />
+    </intent>
+  </queries>
+
+  <application>
+    <!--
+      O Android só mostra a música tocando a quem tem "Acesso a notificações", e para pedir esse acesso o app
+      precisa declarar este serviço. Ele não lê notificação: todos os tipos estão recusados aqui embaixo, ele pede
+      para não ser ligado e, se for, se desliga na hora (MediaAccessService.kt).
+    -->
+    <service
+      android:name=".MediaAccessService"
+      android:exported="false"
+      android:label="@string/salinha_media_access"
+      android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+      <intent-filter>
+        <action android:name="android.service.notification.NotificationListenerService" />
+      </intent-filter>
+      <meta-data android:name="android.service.notification.default_autobind_listenerservice" android:value="false" />
+      <meta-data android:name="android.service.notification.default_filter_types" android:value="" />
+      <meta-data android:name="android.service.notification.disabled_filter_types" android:value="conversations|alerting|ongoing|silent" />
+    </service>
+  </application>
+</manifest>

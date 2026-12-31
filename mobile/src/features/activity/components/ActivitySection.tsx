@@ -4,11 +4,12 @@ import { Avatar } from '../../../shared/ui/Avatar'
 import { SettingsBlock } from '../../../shared/ui/SettingsBlock'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useActivityStore } from '../store/activityStore'
+import { PhoneActivitySettings } from './PhoneActivitySettings'
 import { ProfileActivities } from './ProfileActivities'
 
 /**
- * Configurações → Atividade: o que os outros veem agora. Quem reconhece os jogos, os apps e a música é o aplicativo
- * do computador, e as escolhas ficam guardadas nele: aqui não há o que ligar ou desligar.
+ * Configurações → Atividade: o que os outros veem agora e o que este celular mostra (ADR 0164). O que o computador
+ * mostra se escolhe lá: as escolhas ficam em cada aparelho.
  */
 export function ActivitySection() {
   const user = useAuthStore((s) => s.user)
@@ -34,7 +35,8 @@ export function ActivitySection() {
           {active ? null : <Text style={styles.muted}>Nada aparece agora: para os outros você está só online.</Text>}
         </View>
       </SettingsBlock>
-      <Text style={styles.note}>Quem reconhece seus jogos, apps e músicas é a Salinha do computador. Para escolher o que mostrar ou esconder, abra lá Configurações, Atividade.</Text>
+      <PhoneActivitySettings />
+      <Text style={styles.note}>O que aparece quando você está no computador se escolhe lá, na Salinha do computador, em Configurações, Atividade.</Text>
     </View>
   )
 }

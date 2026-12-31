@@ -1,0 +1,4 @@
+<resources>
+  <!-- O nome na lista "Acesso a notificações" do Android. -->
+  <string name="salinha_media_access">Salinha (música tocando)</string>
+</resources>

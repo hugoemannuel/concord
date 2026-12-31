@@ -92,7 +92,26 @@ Decisão e alternativas: [ADR 0006](adr/0006-musica-em-atividade.md).
    mostra "Adicionando…" até o servidor responder. Fora de call de servidor o
    item fica desabilitado com o motivo (`lib/queueTarget.ts`).
 
+## No celular (Android)
+
+Decisão, alternativas e o que a Google Play exigiria: [ADR 0164](adr/0164-atividade-no-android.md).
+
+1. **Leitura.** `mobile/modules/phone-activity` (Kotlin): o jogo pelo `UsageStatsManager` ("Acesso ao uso") e a música
+   pelas sessões de mídia ("Acesso a notificações", sem ler notificação nenhuma). O Kotlin só entrega jogos (catálogo
+   `PHONE_GAMES` ou categoria "jogo" do Android) e players da lista `PHONE_PLAYERS`.
+2. **Quando.** Só com o interruptor ligado, o acesso dado e o app vivo: na tela ou em chamada (`usePhoneActivity`). Não há
+   serviço próprio: com o app fechado ou em segundo plano fora de chamada, nada é lido nem mostrado.
+3. **Regra.** `mobile/src/features/activity/lib/`: `phoneGames.ts` (qual jogo e desde quando; 1 min de folga ao sair),
+   `phoneMusic.ts` (qual faixa), `phoneActivityPrefs.ts` (o filtro, antes de enviar) e `phoneActivity.ts` (liga, desliga
+   e publica pelo mesmo `activity:set` / `activity:clear`).
+4. **Computador e celular juntos.** O servidor guarda um lugar por tipo de aparelho (`activity_device.go`) e o computador
+   ganha, tipo a tipo; um jogo no celular só passa na frente de um *aplicativo* no computador. Quando a última conexão
+   de um dos dois cai, some só o que era dele.
+
 ## Privacidade (Configurações → Atividade)
+
+No celular tudo começa desligado e as escolhas valem só naquele aparelho e naquela conta. O resto desta seção é do
+desktop.
 
 - Quem vê: amigos aceitos + servidores em comum, menos bloqueios.
 - **Seção Configurações → Atividade** (só no desktop; spec
@@ -117,6 +136,6 @@ Decisão e alternativas: [ADR 0006](adr/0006-musica-em-atividade.md).
 
 ## Fora do escopo (por enquanto)
 
-Streaks/"faixas", detecção no navegador/celular (web e mobile só exibem a
-atividade recebida do servidor) e jogos fora do catálogo que não sejam da Steam
+Streaks/"faixas", detecção no navegador (a web só exibe a atividade recebida do
+servidor), atividade do celular com o app fechado, capa do álbum e jogos fora do catálogo que não sejam da Steam
 (Epic, GOG, etc.).
