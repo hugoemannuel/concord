@@ -47,8 +47,11 @@ function SongFields({ editing }: { editing: NoteMusicEditing }) {
 }
 
 /** Escolher a música da nota: o arquivo, o trecho de até 30 s, o nome e o texto (a janela do desktop, numa folha). */
-export function NoteMusicSheet({ target, onClose }: { target: NoteMusicTarget; onClose: () => void }) {
-  const editing = useNoteMusicEditing(target, onClose)
+export function NoteMusicSheet({ target, onSaved, onClose }: { target: NoteMusicTarget; onSaved?: () => void; onClose: () => void }) {
+  const editing = useNoteMusicEditing(target, () => {
+    onSaved?.()
+    onClose()
+  })
   const { bridge, song, step, error, text, setText, textError, canSave } = editing
   return (
     <ModalSheet title="Música na nota" onClose={step ? undefined : onClose}>

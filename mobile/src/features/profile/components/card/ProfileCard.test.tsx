@@ -1,9 +1,12 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native'
+import * as DocumentPicker from 'expo-document-picker'
 import { useAuthStore } from '../../../auth/store/authStore'
 import { useLevelStore } from '../../../levels/store/levelStore'
 import { useLevelBannerStore } from '../../../levels/store/levelBannerStore'
 import { colors } from '../../../../shared/theme/tokens'
+import { readSoundDuration } from '../../../expressions/lib/soundUpload'
 import { patchMemberProfile } from '../../../memberProfiles/api/memberProfiles'
+import { uploadServerNoteMusic } from '../../../noteMusic/api/noteMusic'
 import { setMyStatusText } from '../../api/users'
 import type { ProfileData } from '../../lib/profileTypes'
 import { ProfileCard } from './ProfileCard'
@@ -11,6 +14,17 @@ import { fetchActivities } from '../../../activity/api/activities'
 
 jest.mock('../../api/users', () => ({ setMyStatusText: jest.fn() }))
 jest.mock('../../../memberProfiles/api/memberProfiles', () => ({ patchMemberProfile: jest.fn() }))
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
+jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }))
+jest.mock('expo-file-system', () => ({ File: jest.fn(() => ({ base64: async () => 'AAAA' })), Paths: { cache: '/cache' } }))
+jest.mock('../../../expressions/lib/soundUpload', () => ({ readSoundDuration: jest.fn() }))
+jest.mock('../../../noteMusic/api/noteMusic', () => ({ uploadServerNoteMusic: jest.fn() }))
+jest.mock('../../../noteMusic/components/ClipPage', () => ({
+  ClipPage: ({ onBridge }: { onBridge: (bridge: unknown) => void }) => {
+    onBridge({ open: async () => 'Evidências', cut: async () => ({ base64: 'AQL/', mimeType: 'audio/webm', durationMs: 30_000 }) })
+    return null
+  }
+}))
 
 const FULL: ProfileData = {
   id: 'u1',
@@ -157,6 +171,28 @@ describe('ProfileCard: edição rápida da nota', () => {
     expect(screen.getByText('Nota neste servidor')).toBeOnTheScreen()
     await fireEvent.press(screen.getByRole('button', { name: 'Usar nota global' }))
     await waitFor(() => expect(patchMemberProfile).toHaveBeenCalledWith('s1', { status_text: null }))
+  })
+
+  // Salvar grava antes o texto, e isso já troca o escopo do cartão (a nota do servidor passa a existir).
+  it('música na nota que herdava a global: a folha fica até o envio acabar e mostra o erro', async () => {
+    jest.mocked(readSoundDuration).mockResolvedValue(200_000)
+    jest.mocked(DocumentPicker.getDocumentAsync).mockResolvedValue({ canceled: false, assets: [{ uri: 'file:///a.mp3', name: 'a.mp3', mimeType: 'audio/mpeg', size: 1000 }] } as never)
+    let refuse: (err: unknown) => void = () => {}
+    jest.mocked(uploadServerNoteMusic).mockReturnValue(new Promise((_resolve, reject) => (refuse = reject)))
+    jest.mocked(patchMemberProfile).mockResolvedValue({ server_id: 's1', user_id: 'u1', has_profile: true, profile: { status_text: 'codando' } } as never)
+    const card = (hasOverride: boolean) => <ProfileCard profile={FULL} serverId="s1" noteScope={{ kind: 'server', serverId: 's1', hasOverride }} />
+
+    const view = await render(card(false))
+    await fireEvent.press(screen.getByRole('button', { name: 'Editar nota' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Adicionar música' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Escolher arquivo' }))
+    await screen.findByDisplayValue('Evidências')
+    await fireEvent.press(within(screen.getByTestId('folha')).getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(uploadServerNoteMusic).toHaveBeenCalled())
+    await view.rerender(card(true))
+    expect(screen.getByText('Enviando…')).toBeOnTheScreen()
+    await act(async () => refuse({ status: 507 }))
+    expect(screen.getByText(/sem espaço/)).toBeOnTheScreen()
   })
 
   it('sem noteScope (ex.: editores de perfil) não abre editor inline da nota', async () => {

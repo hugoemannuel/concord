@@ -5,7 +5,7 @@ import { Button } from '../../../../shared/ui/Button'
 import { Input } from '../../../../shared/ui/Input'
 import { ModalSheet } from '../../../../shared/ui/ModalSheet'
 import type { User } from '../../../auth/store/authStore'
-import { NoteMusicRow } from '../../../noteMusic/components/NoteMusicRow'
+import { NoteMusicField } from '../../../noteMusic/components/NoteMusicField'
 import { globalNoteMusic, type NoteMusicTarget } from '../../../noteMusic/lib/target'
 import { ProfileCard } from '../../../profile/components/card/ProfileCard'
 import { surpriseNameStyle } from '../../../profile/lib/nameStylePicker'
@@ -86,7 +86,7 @@ function NoteMusicSetting({ user, busy, source }: { user: User; busy: boolean; s
   const text = user.status_text ?? ''
   return (
     <EditorSection title="Música" description="Toca quando alguém toca no seu balão.">
-      <NoteMusicRow music={user.note_music} disabled={busy} target={source ? source(text) : globalNoteMusic(text, text)} />
+      <NoteMusicField music={user.note_music} disabled={busy} target={source ? source(text) : globalNoteMusic(text, text)} />
     </EditorSection>
   )
 }

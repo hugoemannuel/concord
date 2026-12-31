@@ -4,15 +4,15 @@ import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../../shared
 import { Button } from '../../../../shared/ui/Button'
 import { NoteMusicRow } from '../../../noteMusic/components/NoteMusicRow'
 import type { NoteMusic } from '../../../noteMusic/lib/noteMusic'
-import type { NoteMusicTarget } from '../../../noteMusic/lib/target'
 import { clearNoteAction, noteEditorState, sanitizeNoteInput, type NoteScope } from '../../lib/noteEditor'
 import { MAX_STATUS_TEXT } from '../../lib/profileValidation'
 
 export interface CardNoteEditorProps {
   initialNote: string
   music?: NoteMusic | null
-  /** A música desta nota, com o texto digitado até agora. */
-  musicTarget: (draft: string) => NoteMusicTarget
+  /** Escolher a música, com o texto digitado até agora. */
+  onPickMusic: (draft: string) => void
+  onRemoveMusic: () => Promise<void>
   scope: NoteScope
   onSave: (text: string) => Promise<boolean>
   onResetToGlobal?: () => Promise<boolean>
@@ -20,7 +20,7 @@ export interface CardNoteEditorProps {
 }
 
 /** Editor inline da nota dentro do cartão (100% da largura interna para não cortar). */
-export function CardNoteEditor({ initialNote, music, musicTarget, scope, onSave, onResetToGlobal, onClose }: CardNoteEditorProps) {
+export function CardNoteEditor({ initialNote, music, onPickMusic, onRemoveMusic, scope, onSave, onResetToGlobal, onClose }: CardNoteEditorProps) {
   const [draft, setDraft] = useState(initialNote)
   const [busy, setBusy] = useState(false)
   const state = noteEditorState(draft, initialNote, scope)
@@ -72,7 +72,7 @@ export function CardNoteEditor({ initialNote, music, musicTarget, scope, onSave,
         </Text>
       ) : null}
 
-      <NoteMusicRow music={music} disabled={busy} target={musicTarget(draft)} onSaved={onClose} />
+      <NoteMusicRow music={music} disabled={busy} onPick={() => onPickMusic(draft)} onRemove={onRemoveMusic} />
 
       <View style={styles.actions}>
         <Button title="Cancelar" variant="secondary" disabled={busy} onPress={onClose} />

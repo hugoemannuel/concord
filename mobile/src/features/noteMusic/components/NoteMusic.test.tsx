@@ -7,7 +7,7 @@ import { playSource } from '../lib/clipOutput'
 import type { NoteMusicTarget } from '../lib/target'
 import { useNoteMusicPlayer } from '../store/noteMusicPlayerStore'
 import { NoteMusicPlayer } from './NoteMusicPlayer'
-import { NoteMusicRow } from './NoteMusicRow'
+import { NoteMusicField } from './NoteMusicField'
 
 const mockBridge: jest.Mocked<ClipBridge> = {
   receive: jest.fn(),
@@ -77,13 +77,12 @@ describe('NoteMusicPlayer', () => {
   })
 })
 
-describe('NoteMusicRow', () => {
+describe('NoteMusicField', () => {
   const targetOf = (over: Partial<NoteMusicTarget> = {}): jest.Mocked<NoteMusicTarget> => ({ text: 'oi', save: jest.fn(async () => {}), remove: jest.fn(async () => {}), ...over }) as jest.Mocked<NoteMusicTarget>
 
   it('escolhe, ouve o trecho, muda o nome e salva só o trecho', async () => {
     const target = targetOf()
-    const onSaved = jest.fn()
-    await render(<NoteMusicRow target={target} onSaved={onSaved} />)
+    await render(<NoteMusicField target={target} />)
     await press('Adicionar música')
     await press('Escolher arquivo')
     expect(await screen.findByDisplayValue('Evidências - Dupla')).toBeOnTheScreen()
@@ -96,16 +95,15 @@ describe('NoteMusicRow', () => {
     await fireEvent.changeText(screen.getByLabelText('Nome da música'), 'Evidências')
     await fireEvent.changeText(screen.getByLabelText('Nota'), 'ouvindo')
     await press('Salvar')
-    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(screen.queryByText('Música na nota')).toBeNull())
     expect(mockBridge.cut).toHaveBeenCalledWith({ startMs: 500, lengthMs: 30_000 }, 200_000)
     expect(target.save).toHaveBeenCalledWith(clip, 'Evidências', 'ouvindo')
     expect(stopSound).toHaveBeenCalled()
-    expect(screen.queryByText('Música na nota')).toBeNull()
   })
 
   it('erro ao salvar fica na folha, que continua aberta', async () => {
     const target = targetOf({ save: jest.fn().mockRejectedValue({ status: 507 }) })
-    await render(<NoteMusicRow target={target} />)
+    await render(<NoteMusicField target={target} />)
     await press('Adicionar música')
     await press('Escolher arquivo')
     await screen.findByDisplayValue('Evidências - Dupla')
@@ -114,7 +112,7 @@ describe('NoteMusicRow', () => {
   })
 
   it('arquivo recusado diz por quê; desistir do seletor não muda nada', async () => {
-    await render(<NoteMusicRow target={targetOf()} />)
+    await render(<NoteMusicField target={targetOf()} />)
     await press('Adicionar música')
     jest.mocked(DocumentPicker.getDocumentAsync).mockResolvedValueOnce({ canceled: true, assets: null } as never)
     await press('Escolher arquivo')
@@ -126,7 +124,7 @@ describe('NoteMusicRow', () => {
 
   it('tirar chama o alvo', async () => {
     const target = targetOf()
-    await render(<NoteMusicRow music={music} target={target} />)
+    await render(<NoteMusicField music={music} target={target} />)
     expect(screen.getByRole('button', { name: 'Trocar música' })).toBeOnTheScreen()
     await act(async () => press('Tirar a música'))
     expect(target.remove).toHaveBeenCalledTimes(1)
