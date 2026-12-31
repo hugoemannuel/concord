@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Vibration } from 'react-native'
-import { Gesture, type PanGesture } from 'react-native-gesture-handler'
+import { Gesture, type LegacyPanGesture } from 'react-native-gesture-handler'
 import { useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { pullOf, pullTriggers, type SwipeDirection } from '../lib/swipeAction'
@@ -19,7 +19,7 @@ const FAIL_ACROSS = 12
 const tick = (): void => Vibration.vibrate(TICK_MS)
 
 /** Quanto o gesto anda no sentido dele e quando desiste. */
-function panToward(direction: SwipeDirection): PanGesture {
+function panToward(direction: SwipeDirection): LegacyPanGesture {
   if (direction === 'down') return Gesture.Pan().activeOffsetY(ACTIVE).failOffsetY(-FAIL_BACK).failOffsetX([-FAIL_ACROSS, FAIL_ACROSS])
   const sign = direction === 'left' ? -1 : 1
   return Gesture.Pan().activeOffsetX(sign * ACTIVE).failOffsetX(-sign * FAIL_BACK).failOffsetY([-FAIL_ACROSS, FAIL_ACROSS])
@@ -35,7 +35,7 @@ interface PullOptions {
 }
 
 /** O gesto de arrastar e soltar para agir: o conteúdo segue o dedo, o celular vibra quando já vale e ele volta ao lugar. */
-export function usePull({ direction, offset, onTrigger, enabled = true, testID }: PullOptions): PanGesture {
+export function usePull({ direction, offset, onTrigger, enabled = true, testID }: PullOptions): LegacyPanGesture {
   const armed = useSharedValue(false)
   const trigger = useStableCallback(onTrigger)
   return useMemo(() => {
