@@ -1,4 +1,4 @@
-import { LiveReportGate } from '../LiveReportGate'
+import { FilteredReportGate } from '../LiveReportGate'
 import { RecentEvents } from '../RecentEvents'
 
 /**
@@ -7,7 +7,7 @@ import { RecentEvents } from '../RecentEvents'
  */
 export default function EventsTab({ days }: { days: number }): React.JSX.Element {
   return (
-    <LiveReportGate days={days}>
+    <FilteredReportGate days={days}>
       {(report) => (
         <>
           {report.call_events && (
@@ -20,6 +20,6 @@ export default function EventsTab({ days }: { days: number }): React.JSX.Element
           <RecentEvents events={report.events} />
         </>
       )}
-    </LiveReportGate>
+    </FilteredReportGate>
   )
 }

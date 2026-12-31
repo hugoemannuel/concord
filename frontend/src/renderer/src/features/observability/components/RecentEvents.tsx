@@ -1,5 +1,5 @@
 import type { EventRow } from '../api/observability'
-import { eventLabel, kindLabel } from '../lib/reportFormat'
+import { eventLabel, kindLabel, platformName } from '../lib/reportFormat'
 import { Empty, Panel } from './Panel'
 
 const time = (iso: string): string =>
@@ -10,6 +10,10 @@ const time = (iso: string): string =>
     minute: '2-digit',
     second: '2-digit'
   })
+
+/** "Desktop 0.8.34"; vazio num backend de antes. */
+const appLabel = (e: EventRow): string =>
+  e.target ? [platformName(e.target), e.app_version].filter(Boolean).join(' ') : ''
 
 /** O que aconteceu nas lives (início/fim, qualidade caiu, reserva, congelamentos). */
 export function RecentEvents({
@@ -34,7 +38,9 @@ export function RecentEvents({
             >
               <span className="tabular-nums text-muted">{time(e.at)}</span>
               <span className="text-strong">{e.username || '—'}</span>
-              <span className="text-muted">{kindLabel(e.kind)}</span>
+              <span className="text-muted">
+                {[kindLabel(e.kind), appLabel(e)].filter(Boolean).join(' · ')}
+              </span>
               <span className="text-normal">{eventLabel(e.type, e.detail)}</span>
               {e.detail && <span className="min-w-0 break-words text-muted">{e.detail}</span>}
             </li>

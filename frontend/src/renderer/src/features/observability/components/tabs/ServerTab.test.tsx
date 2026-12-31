@@ -10,11 +10,13 @@ vi.mock('../../hooks/useServerReport', () => ({
   useServerReport: () => ({ state: serverState, reload: () => {} })
 }))
 
+const NO_FILTER = { filter: { target: '', version: '' }, setFilter: () => {} }
+
 const render = (server: ServerReportState, live: ReportState): string => {
   serverState = server
   return renderToStaticMarkup(
     <LiveReportContext.Provider
-      value={{ days: 7, state: live, reload: () => {}, request: () => {} }}
+      value={{ days: 7, state: live, reload: () => {}, request: () => {}, ...NO_FILTER }}
     >
       <ServerTab days={7} />
     </LiveReportContext.Provider>

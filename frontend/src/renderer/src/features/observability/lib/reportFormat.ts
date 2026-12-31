@@ -72,13 +72,16 @@ const PLATFORMS: Record<string, string> = {
   android: 'App Android'
 }
 
+export const platformName = (target: string): string =>
+  PLATFORMS[target] ?? 'plataforma desconhecida'
+
 /**
  * "App Android · samsung SM-A515F · wifi": de onde veio a sessão (docs/adr/0070). A rede só no
  * Android: no desktop/web é a estimativa de velocidade do navegador (4g mesmo no Wi-Fi).
  */
 export function platformLabel(s: { target: string; device: string; network: string }): string {
   const network = s.target === 'android' ? s.network : ''
-  const parts = [PLATFORMS[s.target] ?? 'plataforma desconhecida', s.device, network]
+  const parts = [platformName(s.target), s.device, network]
   return parts.filter(Boolean).join(' · ')
 }
 

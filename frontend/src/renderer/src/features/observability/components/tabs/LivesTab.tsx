@@ -1,12 +1,12 @@
 import { worstLists } from '../../lib/worstByKind'
-import { LiveReportGate } from '../LiveReportGate'
+import { FilteredReportGate } from '../LiveReportGate'
 import { LivesTable } from '../LivesTable'
 import { WorstSessions } from '../WorstSessions'
 
 /** Aba Lives: as lives recentes e as piores sessões de live (quem transmite e quem assiste). */
 export default function LivesTab({ days }: { days: number }): React.JSX.Element {
   return (
-    <LiveReportGate days={days}>
+    <FilteredReportGate days={days}>
       {(report) => (
         <>
           <LivesTable rows={report.lives} />
@@ -17,6 +17,6 @@ export default function LivesTab({ days }: { days: number }): React.JSX.Element 
           />
         </>
       )}
-    </LiveReportGate>
+    </FilteredReportGate>
   )
 }
