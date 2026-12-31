@@ -1,5 +1,6 @@
 import { ApiError } from '../../../shared/api/client'
 import { sendErrorMessage } from '../../chat/lib/attachments'
+import { uploadFailure } from '../../chat/lib/draftUpload'
 import { MAX_OPEN_PER_USER } from './proposals'
 
 /** Texto do aviso quando o comentário não sai. */
@@ -12,6 +13,11 @@ export function commentError(err: unknown): string {
     if (err.status === 400) return sendErrorMessage(err.status, err.message)
   }
   return err instanceof Error && err.message ? err.message : 'Não foi possível comentar.'
+}
+
+/** O áudio não subiu, ou subiu e o comentário foi recusado: cada um com o seu aviso. */
+export function voiceCommentError(err: unknown): string {
+  return err instanceof ApiError && err.status !== 400 ? uploadFailure(err, 'media') : commentError(err)
 }
 
 /** Texto do aviso quando criar ou salvar a proposta falha. */
