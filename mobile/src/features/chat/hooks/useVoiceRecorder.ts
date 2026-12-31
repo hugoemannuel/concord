@@ -44,6 +44,8 @@ export function useVoiceRecorder(onRecorded: (file: PickedFile, listenFirst: boo
     try {
       const permission = await requestRecordingPermissionsAsync()
       if (!permission.granted) throw new Error('sem permissão')
+      // Saiu da conversa com o pedido na tela, ou logo depois: ninguém mais desligaria o modo de gravação.
+      if (closed.current) return null
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true })
       if (closed.current) return null
       const recorder = openRecorder()

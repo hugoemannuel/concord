@@ -55,8 +55,11 @@ describe('useVoiceRecorder', () => {
     await act(async () => other.hook.result.current.press())
     await other.hook.unmount()
     openRecorder.mockClear()
+    jest.mocked(ExpoAudio.setAudioModeAsync).mockClear()
     await act(async () => allow({ granted: true }))
     expect(openRecorder).not.toHaveBeenCalled()
+    // Nem deixa o som do aparelho em modo de gravação: ninguém mais o desligaria.
+    expect(ExpoAudio.setAudioModeAsync).not.toHaveBeenCalled()
   })
 
   it('segurar grava; soltar em cima envia o m4a com a duração', async () => {
