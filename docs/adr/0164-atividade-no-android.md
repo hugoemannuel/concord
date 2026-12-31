@@ -108,6 +108,15 @@ O plano de loja precisa resolver, para esta feature:
 
 Se a revisão recusar algum, o módulo sai do APK da loja sem mexer no resto: sem ele a tela não oferece os interruptores.
 
+## Verificação
+
+O APK de release compila (prebuild, Gradle e R8), e o manifest final traz a permissão, o `<queries>` e o serviço com os
+filtros. As regras têm teste no Jest e no Go, com o Android por uma porta falsa.
+
+**Ainda não visto num aparelho.** O ponto que mais precisa de prova: a documentação pede um serviço *habilitado* para ler as
+sessões de mídia, e aqui ele fica habilitado, mas desligado. Se algum Android exigir o serviço ligado, a música não aparece,
+e a saída é ligá-lo só durante a leitura (`requestRebind`), ainda com todos os tipos de notificação recusados.
+
 ## Fontes
 
 - `UsageStatsManager`: https://developer.android.com/reference/android/app/usage/UsageStatsManager
