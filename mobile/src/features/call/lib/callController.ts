@@ -266,16 +266,23 @@ export function createCallController(deps: ControllerDeps) {
   async function joinGroup(group: DmTarget, callId?: string): Promise<void> {
     const before = session()
     if (isInCall(before) && before.kind === 'group' && before.conversationId === group.id) return
+    await enterRegistered({ kind: 'group', phase: 'connecting', conversationId: group.id, name: group.name }, () => enterGroup(group.id, callId), groupCallErrorMessage)
+  }
+
+  /**
+   * O servidor me registra na chamada (`register` devolve o id dela) e só então a sessão ganha o id e a mídia conecta.
+   */
+  async function enterRegistered(info: EntryInfo, register: () => Promise<string>, explain: (err: unknown) => string): Promise<void> {
     // O servidor me tira da call antiga ao entrar; se ele recusar, a saída vai por aqui (como no callDm).
-    const previousCallId = before.phase !== 'idle' ? before.callId : ''
-    const still = await enter({ kind: 'group', phase: 'connecting', conversationId: group.id, name: group.name }, leaveNow(false))
+    const previousCallId = session().phase !== 'idle' ? session().callId : ''
+    const still = await enter(info, leaveNow(false))
     if (!still) return
     try {
-      await goInside(await enterGroup(group.id, callId), still)
+      await goInside(await register(), still)
     } catch (err) {
       if (previousCallId) deps.ws.send('call:leave', { call_id: previousCallId })
       if (!still()) return
-      notice(groupCallErrorMessage(err))
+      notice(explain(err))
       exit()
     }
   }
