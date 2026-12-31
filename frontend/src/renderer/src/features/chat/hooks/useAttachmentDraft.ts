@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { uploadAttachment } from '../api/attachments'
-import { acceptFiles, type AcceptMode, type DraftAttachment } from '../lib/attachments'
+import { acceptFiles, type AcceptMode, type DraftAttachment, type ReplaceDraft } from '../lib/attachments'
 import { newDraft, uploadDraft, type DraftUploader } from '../lib/draftUpload'
 import { showToast } from '../../../shared/store/toastStore'
 
@@ -19,6 +19,8 @@ export function useAttachmentDraft(
 ): {
   drafts: DraftAttachment[]
   addFiles: (files: File[]) => void
+  /** Põe a foto editada no lugar do arquivo (o anexo continua o mesmo) e sobe de novo. */
+  replace: ReplaceDraft
   remove: (localId: string) => void
   clear: () => void
 } {
@@ -73,19 +75,35 @@ export function useAttachmentDraft(
     [room, update, upload, accept]
   )
 
+  /** Guarda a prévia (blob:) para liberar quando o anexo sair ou for trocado. */
+  const keepPreview = useCallback(({ localId, previewUrl }: DraftAttachment) => {
+    if (previewUrl) previews.current.set(localId, previewUrl)
+  }, [])
+
   const addFiles = useCallback(
     (files: File[]) => {
       const { accepted, errors } = acceptFiles(ids.current.size, files, accept)
       errors.forEach((msg) => showToast.error(msg))
       const added = accepted.map(({ file, kind }) => newDraft(file, kind))
-      for (const { localId, previewUrl } of added) {
-        ids.current.add(localId)
-        if (previewUrl) previews.current.set(localId, previewUrl)
-      }
+      added.forEach(keepPreview)
+      added.forEach((d) => ids.current.add(d.localId))
       setDrafts((ds) => [...ds, ...added])
       added.forEach(start)
     },
-    [start, accept]
+    [start, accept, keepPreview]
+  )
+
+  const replace = useCallback<ReplaceDraft>(
+    (localId, { file, edit }) => {
+      // Trocou de sala ou removeu o anexo com o editor aberto: não há mais o que trocar.
+      if (!ids.current.has(localId)) return
+      release(localId)
+      const fresh: DraftAttachment = { ...newDraft(file, 'image'), localId, edit }
+      keepPreview(fresh)
+      setDrafts((ds) => ds.map((d) => (d.localId === localId ? fresh : d)))
+      start(fresh)
+    },
+    [release, keepPreview, start]
   )
 
   const remove = useCallback(
@@ -102,5 +120,5 @@ export function useAttachmentDraft(
     setDrafts([])
   }, [releaseAll])
 
-  return { drafts, addFiles, remove, clear }
+  return { drafts, addFiles, replace, remove, clear }
 }

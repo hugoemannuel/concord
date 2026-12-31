@@ -1,13 +1,7 @@
-// O que a pessoa fez na foto (girar, espelhar, recortar, riscar) e o desfazer. Nada mexe no arquivo
+// O que a pessoa fez na foto (girar, espelhar, recortar e o que pôs por cima) e o desfazer. Nada mexe no arquivo
 // original: a edição é uma lista de decisões, aplicada só ao confirmar.
-import { FULL_BOX, fitRatio, type Box, type Point, type Size } from './cropBox'
-
-export interface Stroke {
-  color: string
-  /** Espessura em relação ao lado maior da imagem. */
-  width: number
-  points: Point[]
-}
+import { FULL_BOX, fitRatio, type Box, type Size } from './cropBox'
+import { mirrorLayer, turnLayer, type Layer } from './layers'
 
 export interface EditState {
   /** Quartos de volta no sentido horário, depois de espelhar. */
@@ -16,7 +10,8 @@ export interface EditState {
   crop: Box
   /** Proporção travada, em pixels (16/9); null = livre. */
   ratio: number | null
-  strokes: Stroke[]
+  /** O que está por cima da foto, de baixo para cima. */
+  layers: Layer[]
 }
 
 export const ORIGINAL: EditState = {
@@ -24,7 +19,7 @@ export const ORIGINAL: EditState = {
   flip: false,
   crop: FULL_BOX,
   ratio: null,
-  strokes: []
+  layers: []
 }
 
 /** O tamanho da imagem depois de girar. */
@@ -32,10 +27,7 @@ export function orientedSize(natural: Size, turns: number): Size {
   return turns % 2 === 0 ? natural : { width: natural.height, height: natural.width }
 }
 
-const mapPoints = (strokes: Stroke[], to: (p: Point) => Point): Stroke[] =>
-  strokes.map((s) => ({ ...s, points: s.points.map(to) }))
-
-/** Gira 90° no sentido horário: o recorte e os riscos vão junto. */
+/** Gira 90° no sentido horário: o recorte e as camadas vão junto. */
 export function rotateRight(s: EditState): EditState {
   const { x, y, w, h } = s.crop
   return {
@@ -43,7 +35,7 @@ export function rotateRight(s: EditState): EditState {
     flip: s.flip,
     crop: { x: 1 - y - h, y: x, w: h, h: w },
     ratio: s.ratio && 1 / s.ratio,
-    strokes: mapPoints(s.strokes, (p) => ({ x: 1 - p.y, y: p.x }))
+    layers: s.layers.map(turnLayer)
   }
 }
 
@@ -54,7 +46,7 @@ export function mirror(s: EditState): EditState {
     turns: (4 - s.turns) % 4,
     flip: !s.flip,
     crop: { ...s.crop, x: 1 - s.crop.x - s.crop.w },
-    strokes: mapPoints(s.strokes, (p) => ({ x: 1 - p.x, y: p.y }))
+    layers: s.layers.map(mirrorLayer)
   }
 }
 
@@ -95,7 +87,7 @@ const isFull = ({ x, y, w, h }: Box): boolean =>
 
 /** A imagem sairia igual à original? */
 export function isUntouched(s: EditState): boolean {
-  return s.turns === 0 && !s.flip && isFull(s.crop) && s.strokes.length === 0
+  return s.turns === 0 && !s.flip && isFull(s.crop) && s.layers.length === 0
 }
 
 export interface History {

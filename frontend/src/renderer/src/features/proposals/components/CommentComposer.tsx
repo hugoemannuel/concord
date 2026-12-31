@@ -59,7 +59,7 @@ function CommentComposer({
   const picked = useRef(new Map<string, string>())
   const input = useRef<HTMLTextAreaElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
-  const { drafts, addFiles, remove, clear } = useAttachmentDraft(
+  const { drafts, addFiles, replace, remove, clear } = useAttachmentDraft(
     proposalId,
     uploadForComment,
     'media'
@@ -221,7 +221,7 @@ function CommentComposer({
         onPick={pick}
         onHighlight={setHighlight}
       />
-      <ComposerAttachments drafts={drafts} onRemove={remove} />
+      <ComposerAttachments drafts={drafts} onRemove={remove} onReplace={replace} />
       <CommentReplyBar replyingTo={replyingTo} onCancel={onCancelReply} />
       <textarea
         ref={input}

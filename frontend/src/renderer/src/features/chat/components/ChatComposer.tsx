@@ -1,6 +1,6 @@
 import { useRef, type Dispatch, type SetStateAction } from 'react'
 import type { Message } from '../api/messages'
-import type { DraftAttachment } from '../lib/attachments'
+import type { DraftAttachment, ReplaceDraft } from '../lib/attachments'
 import type { ChatPermissions } from '../lib/chatPermissions'
 import { composerPlaceholder } from '../lib/chatPaneView'
 import type { UserSuggestionInput } from '../lib/mentions'
@@ -61,6 +61,7 @@ export interface ChatComposerProps {
   drafts: DraftAttachment[]
   addFiles: (files: File[]) => void
   removeAttachment: (localId: string) => void
+  replaceAttachment: ReplaceDraft
   onPaste: (e: React.ClipboardEvent<HTMLTextAreaElement>) => void
   /** ↑ no campo vazio: abre a última mensagem minha na edição (false se não há). */
   onEditLast: () => boolean
@@ -132,6 +133,7 @@ function ChatComposer(p: ChatComposerProps): React.JSX.Element {
       <ComposerAttachments
         drafts={p.drafts}
         onRemove={p.removeAttachment}
+        onReplace={p.replaceAttachment}
         viewOnce={viewOnce.allowed ? { on: viewOnce.viewOnce, toggle: viewOnce.toggle } : undefined}
       />
       <ReplyBar

@@ -143,3 +143,34 @@ export function LayersIcon(props: IconProps): React.JSX.Element {
     </Icon>
   )
 }
+
+/** Moldura de corte: recortar a foto. */
+export function CropIcon(props: IconProps): React.JSX.Element {
+  return (
+    <Icon {...props}>
+      <path d="M6 2a1 1 0 0 1 2 0v14h14a1 1 0 1 1 0 2H7a1 1 0 0 1-1-1z" />
+      <path d="M2 6h2.5v2H2a1 1 0 0 1 0-2zM9.5 6H17a1 1 0 0 1 1 1v7.5h-2V8H9.5zM16 19.5h2V22a1 1 0 1 1-2 0z" />
+    </Icon>
+  )
+}
+
+/** Volta com a seta para a direita: girar a foto 90°. */
+export function RotateRightIcon(props: IconProps): React.JSX.Element {
+  return (
+    <Icon {...props}>
+      <path d="M12 4a8.5 8.5 0 1 0 8.5 8.5h-2.4A6.1 6.1 0 1 1 12 6.4z" />
+      <path d="M11.6 1.2 17 5.2l-5.4 4z" />
+    </Icon>
+  )
+}
+
+/** Duas metades com o eixo no meio: espelhar a foto. */
+export function MirrorIcon(props: IconProps): React.JSX.Element {
+  return (
+    <Icon {...props}>
+      <rect x="11.25" y="2" width="1.5" height="20" rx=".75" />
+      <path d="M9.5 5.5v13H2.6a.8.8 0 0 1-.7-1.2z" />
+      <path opacity=".5" d="M14.5 5.5v13h6.9a.8.8 0 0 0 .7-1.2z" />
+    </Icon>
+  )
+}

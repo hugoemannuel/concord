@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FULL_BOX } from './cropBox'
+import { FULL_BOX, type Point } from './cropBox'
 import {
   commit,
   isUntouched,
@@ -14,14 +14,16 @@ import {
   withRatio,
   type EditState
 } from './editState'
+import type { StrokeLayer } from './layers'
 
 const natural = { width: 400, height: 200 }
 const edited: EditState = {
   ...ORIGINAL,
   crop: { x: 0.1, y: 0.2, w: 0.5, h: 0.25 },
   ratio: 4,
-  strokes: [{ color: '#fff', width: 0.01, points: [{ x: 0.1, y: 0.2 }] }]
+  layers: [{ kind: 'stroke', color: '#fff', width: 0.01, points: [{ x: 0.1, y: 0.2 }] }]
 }
+const dot = (s: EditState): Point => (s.layers[0] as StrokeLayer).points[0]
 const times = (n: number, fn: (s: EditState) => EditState, s: EditState): EditState =>
   Array.from({ length: n }).reduce<EditState>((acc) => fn(acc), s)
 
@@ -29,8 +31,8 @@ const expectClose = (got: EditState, want: EditState): void => {
   expect(got.turns).toBe(want.turns)
   expect(got.flip).toBe(want.flip)
   for (const k of ['x', 'y', 'w', 'h'] as const) expect(got.crop[k], k).toBeCloseTo(want.crop[k], 9)
-  expect(got.strokes[0].points[0].x).toBeCloseTo(want.strokes[0].points[0].x, 9)
-  expect(got.strokes[0].points[0].y).toBeCloseTo(want.strokes[0].points[0].y, 9)
+  expect(dot(got).x).toBeCloseTo(dot(want).x, 9)
+  expect(dot(got).y).toBeCloseTo(dot(want).y, 9)
 }
 
 describe('girar e espelhar', () => {
@@ -42,7 +44,7 @@ describe('girar e espelhar', () => {
     expect(r.crop.w).toBeCloseTo(0.25)
     expect(r.crop.h).toBeCloseTo(0.5)
     expect(r.ratio).toBeCloseTo(0.25)
-    expect(r.strokes[0].points[0]).toEqual({ x: 0.8, y: 0.1 })
+    expect(dot(r)).toEqual({ x: 0.8, y: 0.1 })
     expect(orientedSize(natural, r.turns)).toEqual({ width: 200, height: 400 })
   })
 
@@ -83,7 +85,7 @@ describe('isUntouched', () => {
     expect(isUntouched({ ...ORIGINAL, crop: { ...FULL_BOX, w: 0.9 } })).toBe(false)
     expect(isUntouched(rotateRight(ORIGINAL))).toBe(false)
     expect(isUntouched(mirror(ORIGINAL))).toBe(false)
-    expect(isUntouched({ ...ORIGINAL, strokes: edited.strokes })).toBe(false)
+    expect(isUntouched({ ...ORIGINAL, layers: edited.layers })).toBe(false)
   })
 })
 

@@ -1,7 +1,8 @@
-import type { DraftAttachment } from '../lib/attachments'
+import type { DraftAttachment, ReplaceDraft } from '../lib/attachments'
 import { formatBytes } from '../lib/attachments'
 import { FileIcon, MicIcon, PlayIcon } from '../../../shared/ui/icons'
 import CloseButton from '../../../shared/ui/CloseButton'
+import EditImageButton from '../../imageEditor/components/EditImageButton'
 import ViewOnceToggle, { ViewOnceBadge } from '../../viewOnce/components/ViewOnceToggle'
 
 const percentOf = (d: DraftAttachment): number => Math.round(d.progress * 100)
@@ -10,14 +11,33 @@ const percentOf = (d: DraftAttachment): number => Math.round(d.progress * 100)
 const sizeLabel = (d: DraftAttachment): string =>
   d.status === 'uploading' ? `${percentOf(d)}% de ${formatBytes(d.file.size)}` : formatBytes(d.file.size)
 
+/** A miniatura do anexo ou, sem ela, o ícone do tipo. */
+function Thumbnail({ draft: { kind, previewUrl } }: { draft: DraftAttachment }): React.JSX.Element {
+  if (kind === 'image' && previewUrl) {
+    return <img src={previewUrl} alt="" className="h-full w-full object-cover" />
+  }
+  if (kind === 'video' && previewUrl) {
+    return (
+      <>
+        <video src={previewUrl} muted preload="metadata" className="h-full w-full object-cover" />
+        <PlayIcon className="absolute h-6 w-6 text-white/80" />
+      </>
+    )
+  }
+  return kind === 'file' ? <FileIcon className="h-8 w-8" /> : <MicIcon className="h-8 w-8" />
+}
+
 /** Fileira de anexos acima do campo de texto, com progresso e erro. */
 function ComposerAttachments({
   drafts,
   onRemove,
+  onReplace,
   viewOnce
 }: {
   drafts: DraftAttachment[]
   onRemove: (localId: string) => void
+  /** Liga o "Editar foto" nas imagens paradas. */
+  onReplace?: ReplaceDraft
   /** Só no chat de conversa: marca o anexo como visualização única. Sem ela, nada muda. */
   viewOnce?: { on: boolean; toggle: () => void }
 }): React.JSX.Element | null {
@@ -33,23 +53,8 @@ function ComposerAttachments({
           }`}
         >
           <div className="relative flex h-20 items-center justify-center overflow-hidden rounded-md bg-fg/5 text-muted">
-            {d.kind === 'image' && d.previewUrl ? (
-              <img src={d.previewUrl} alt="" className="h-full w-full object-cover" />
-            ) : d.kind === 'video' && d.previewUrl ? (
-              <>
-                <video
-                  src={d.previewUrl}
-                  muted
-                  preload="metadata"
-                  className="h-full w-full object-cover"
-                />
-                <PlayIcon className="absolute h-6 w-6 text-white/80" />
-              </>
-            ) : d.kind === 'file' ? (
-              <FileIcon className="h-8 w-8" />
-            ) : (
-              <MicIcon className="h-8 w-8" />
-            )}
+            <Thumbnail draft={d} />
+            {onReplace && d.kind === 'image' && <EditImageButton draft={d} onReplace={onReplace} />}
           </div>
           <p className="truncate text-ds-xs text-normal" title={d.file.name}>
             {d.file.name}

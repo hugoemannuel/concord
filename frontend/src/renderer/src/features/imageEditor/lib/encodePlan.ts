@@ -13,7 +13,7 @@ export interface Encoding {
   quality: number
 }
 
-/** Tentativas, da melhor para a menor: vale a primeira que couber no orçamento. */
+/** Tentativas, da melhor para a mais leve: vale a primeira que couber no orçamento. */
 const LADDER: Record<StillType, Encoding[]> = {
   'image/jpeg': [
     { type: 'image/jpeg', quality: 0.92 },

@@ -37,6 +37,7 @@ import { SeasonalDecor } from '../features/seasonal/components/SeasonalDecor'
 import ServerCardHost from '../features/serverprofile/components/ServerCardHost'
 import ServerSettingsScreen from '../features/servers/components/ServerSettingsScreen'
 import ModerationHost from '../features/call/components/ModerationHost'
+import ImageEditorHost from '../features/imageEditor/components/ImageEditorHost'
 import StreamJoinHost from './StreamJoinHost'
 import TitleBar from '../shared/ui/TitleBar'
 import TitleBarServerSlot from './TitleBarServerSlot'
@@ -94,6 +95,8 @@ function App(): React.JSX.Element {
       <ServerSettingsScreen />
       <ModerationHost />
       <StreamJoinHost />
+      {/* "Editar foto" dos anexos, antes de enviar. */}
+      <ImageEditorHost />
       {/* Atualização obrigatória (desktop) e novidades (desktop e web); sem nada disso, os anúncios e a votação do nome. */}
       <ReleaseGate
         idle={
