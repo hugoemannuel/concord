@@ -1,5 +1,5 @@
 // Adaptado do desktop (serverprofile/lib/draftRequests.ts): os pedidos do editor viram resultado ou null com o aviso já mostrado.
-import * as ImagePicker from 'expo-image-picker'
+import { pickFromGallery } from '../../../shared/lib/pickFromGallery'
 import { showToast } from '../../../shared/store/toastStore'
 import { actionErrorMessage } from '../../servers/lib/permissionErrors'
 import { applyServerTag, clearServerTag, updateServerProfile, uploadServerProfileImage, type ProfilePatch, type ServerCard, type ServerTag, type UploadedImage } from '../api/serverProfile'
@@ -17,8 +17,7 @@ export async function savePatch(serverId: string, patch: ProfilePatch): Promise<
 /** Escolhe, prepara e envia a imagem; devolve a URL e se anima. Quem grava é o salvar. null = desistiu ou falhou. */
 export async function pickAndUpload(serverId: string, use: ArtUse): Promise<UploadedImage | null> {
   // Sem recorte e com o arquivo como está: recortar ou comprimir deixaria o GIF parado.
-  const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 1 })
-  const asset = result.canceled ? undefined : result.assets[0]
+  const [asset] = await pickFromGallery()
   if (!asset) return null
   const { uri, fileName, mimeType, fileSize = 0, width, height } = asset
   try {

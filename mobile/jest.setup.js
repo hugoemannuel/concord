@@ -58,6 +58,7 @@ jest.mock('expo-audio', () => {
     createAudioPlayer: jest.fn(() => ({ seekTo: jest.fn(), play: jest.fn(), pause: jest.fn(), remove: jest.fn(), addListener: jest.fn(() => ({ remove: jest.fn() })) })),
     // Gravação do áudio do chat: o mesmo gravador falso em todo teste (`__recorder` para conferir).
     AudioModule: { AudioRecorder: jest.fn(() => recorder) },
+    useAudioRecorder: jest.fn(() => recorder),
     __recorder: recorder,
     useAudioRecorderState: jest.fn(() => ({ metering: undefined })),
     RecordingPresets: { HIGH_QUALITY: { extension: '.m4a' } },

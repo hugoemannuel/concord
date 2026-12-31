@@ -18,8 +18,8 @@ export function EventSoundRow({ event, label }: { event: SoundEvent; label: stri
   const error = useAppSoundsStore((s) => (s.error?.event === event ? s.error.message : null))
   const { update, upload, removeCustom } = useAppSoundsStore.getState()
   const pick = async (): Promise<void> => {
-    const result = await DocumentPicker.getDocumentAsync({ type: 'audio/*', copyToCacheDirectory: true })
-    const asset = result.canceled ? undefined : result.assets[0]
+    const result = await DocumentPicker.getDocumentAsync({ type: 'audio/*', copyToCacheDirectory: true }).catch(() => null)
+    const asset = result?.canceled === false ? result.assets[0] : undefined
     if (asset) await upload(event, { uri: asset.uri, name: asset.name, mimeType: asset.mimeType ?? '', size: asset.size ?? 0 })
   }
   return (
