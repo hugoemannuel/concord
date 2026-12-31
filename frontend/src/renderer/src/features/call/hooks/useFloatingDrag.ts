@@ -1,10 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent, type RefObject } from 'react'
-import {
-  clampMiniPlayer,
-  MiniPlayerGesture,
-  type MiniPlayerOffset,
-  type MiniPlayerViewport
-} from '../lib/miniPlayerPosition'
+import { clampMiniPlayer, MiniPlayerGesture, type MiniPlayerOffset } from '../lib/miniPlayerPosition'
+import { readAppViewport, useAppViewport } from './useAppViewport'
 
 interface Size {
   width: number
@@ -22,14 +18,10 @@ interface FloatingDrag {
     'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onPointerCancel' | 'onLostPointerCapture',
     (e: PointerEvent<HTMLElement>) => void
   >
+  /** Põe em outro lugar (a caixa mudou de tamanho); `keep` guarda a posição. */
+  place: (offset: MiniPlayerOffset, keep: boolean) => void
   /** No click: true = clique de verdade; false = era o fim de um arrasto. */
   takeClick: () => boolean
-}
-
-/** Janela menos a barra de título própria (var --titlebar-height do TitleBar). */
-function readViewport(): MiniPlayerViewport {
-  const bar = getComputedStyle(document.documentElement).getPropertyValue('--titlebar-height')
-  return { width: window.innerWidth, height: window.innerHeight, top: parseFloat(bar) || 0 }
 }
 
 function sizeOf(el: HTMLElement | null, fallback: Size): Size {
@@ -48,18 +40,9 @@ export function useFloatingDrag(options: {
   const ref = useRef<HTMLDivElement>(null)
   const [gesture] = useState(() => new MiniPlayerGesture())
   const [offset, setOffset] = useState(load)
-  const [viewport, setViewport] = useState(readViewport)
-  const [dragging, setDragging] = useState(false)
-
   // Janela redimensionada: a posição salva é reencaixada para continuar à vista.
-  // Lê de novo ao montar: a altura da barra de título só existe depois do
-  // layout effect do TitleBar.
-  useEffect(() => {
-    const onResize = (): void => setViewport(readViewport())
-    onResize()
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
-  }, [])
+  const viewport = useAppViewport()
+  const [dragging, setDragging] = useState(false)
 
   // Sumiu no meio do arrasto: o cursor não pode ficar preso em "grabbing"
   // (ajuste no render, como pede o React).
@@ -81,7 +64,7 @@ export function useFloatingDrag(options: {
 
   const shown = clampMiniPlayer(offset, size, viewport)
   const fit = (next: MiniPlayerOffset): MiniPlayerOffset =>
-    clampMiniPlayer(next, sizeOf(ref.current, size), readViewport())
+    clampMiniPlayer(next, sizeOf(ref.current, size), readAppViewport())
 
   const onPointerDown = (e: PointerEvent<HTMLElement>): void => {
     if (e.button !== 0) return
@@ -118,6 +101,10 @@ export function useFloatingDrag(options: {
       onPointerUp: onPointerEnd,
       onPointerCancel: onPointerEnd,
       onLostPointerCapture: onPointerEnd
+    },
+    place: (next, keep) => {
+      setOffset(next)
+      if (keep) save(next)
     },
     takeClick: () => gesture.takeClick()
   }

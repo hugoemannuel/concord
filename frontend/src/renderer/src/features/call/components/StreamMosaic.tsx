@@ -11,6 +11,7 @@ import {
   type LayoutNode,
   type LayoutPreset
 } from '../lib/streamLayout'
+import { LiveSizeBox, LiveSizeFrame, LiveSizeHandle } from './LiveSizeBox'
 import MosaicDivider from './MosaicDivider'
 
 const DRAG_TYPE = 'application/x-concord-stream'
@@ -128,7 +129,7 @@ function Leaf({
         canDrag ? 'cursor-grab active:cursor-grabbing' : clickToFeature ? 'cursor-pointer' : ''
       } ${dragging ? 'opacity-40' : ''}`}
     >
-      {renderTile(id)}
+      {interaction === 'none' ? <LiveSizeFrame>{renderTile(id)}</LiveSizeFrame> : renderTile(id)}
 
       {over && (
         <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center rounded-lg bg-brand/30 ring-2 ring-brand">
@@ -188,6 +189,7 @@ function NodeView({
           {i > 0 && (
             <MosaicDivider
               direction={node.direction}
+              percent={sharePercent(node.sizes[i - 1], node.sizes[i])}
               onDrag={(deltaPx) => resize(path, i - 1, deltaPx / usable, mins)}
               onReset={() => equalize(path)}
             />
@@ -209,6 +211,8 @@ function NodeView({
     </div>
   )
 }
+
+const sharePercent = (a: number, b: number): number => Math.round((a / (a + b)) * 100)
 
 /** Os formatos do mosaico (Grade, Lado a lado, Empilhado, Destaque) — ícones compactos na base. */
 function PresetPicker({ ids }: { ids: string[] }): React.JSX.Element {
@@ -281,24 +285,29 @@ function StreamMosaic({
     return same ? stored : syncLayout(stored, current, preset)
   }, [stored, idsKey, preset])
 
+  // Sozinha, a alça do tamanho fica no canto da própria live.
+  const alone = ids.length < 2
   const view = layout && size.width > 0 ? adaptToSize(layout, size.width, size.height) : layout
 
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col gap-3">
-      <div ref={containerRef} className="relative min-h-0 flex-1 overflow-hidden">
-        {view && (
-          <NodeView
-            node={view}
-            path={[]}
-            width={size.width}
-            height={size.height}
-            renderTile={renderTile}
-            nameOf={nameOf}
-            interaction={ids.length < 2 ? 'none' : preset === 'focus' ? 'feature' : 'swap'}
-            featuredId={preset === 'focus' ? featuredLeaf(layout) : null}
-          />
-        )}
-      </div>
+      <LiveSizeBox>
+        <div ref={containerRef} className={`relative h-full w-full ${alone ? '' : 'overflow-hidden'}`}>
+          {view && (
+            <NodeView
+              node={view}
+              path={[]}
+              width={size.width}
+              height={size.height}
+              renderTile={renderTile}
+              nameOf={nameOf}
+              interaction={alone ? 'none' : preset === 'focus' ? 'feature' : 'swap'}
+              featuredId={preset === 'focus' ? featuredLeaf(layout) : null}
+            />
+          )}
+        </div>
+        {!alone && <LiveSizeHandle />}
+      </LiveSizeBox>
       {belowTiles}
       {(ids.length > 1 || extra) && (
         <div className="flex shrink-0 flex-wrap items-center justify-center gap-2">
