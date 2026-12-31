@@ -23,7 +23,7 @@ function handlers(): ReturnType<typeof useResizeGesture> {
 }
 
 const handle = { setPointerCapture: vi.fn() }
-const event = (over: object = {}) =>
+const event = (over: object = {}): never =>
   ({
     pointerId: 1,
     button: 0,

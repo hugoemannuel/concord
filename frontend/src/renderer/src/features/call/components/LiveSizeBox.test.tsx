@@ -28,7 +28,7 @@ const render = (): string =>
   )
 
 /** A caixa da live no DOM: 800×400, com o centro em (500, 300). */
-function fakeHandle() {
+function fakeHandle(): { vars: Record<string, string>; attrs: Set<string>; handle: object } {
   const vars: Record<string, string> = {}
   const attrs = new Set<string>()
   const box = {
@@ -59,7 +59,7 @@ describe('tamanho da live no palco', () => {
     render()
     const { vars, attrs, handle } = fakeHandle()
     const h = grip.props!.handlers as ReturnType<typeof useResizeGesture>
-    const at = (clientX: number, clientY: number) =>
+    const at = (clientX: number, clientY: number): never =>
       ({ pointerId: 1, button: 0, clientX, clientY, currentTarget: handle, stopPropagation: () => {} }) as never
     h.onPointerDown(at(900, 500))
     h.onPointerMove(at(700, 400))
@@ -75,7 +75,7 @@ describe('tamanho da live no palco', () => {
     render()
     const { vars, handle } = fakeHandle()
     const h = grip.props!.handlers as ReturnType<typeof useResizeGesture>
-    const at = (clientX: number) =>
+    const at = (clientX: number): never =>
       ({ pointerId: 1, button: 0, clientX, clientY: 500, currentTarget: handle, stopPropagation: () => {} }) as never
     h.onPointerDown(at(900))
     h.onPointerMove(at(600))

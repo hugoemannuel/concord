@@ -16,6 +16,9 @@ export const STAGE_STEP = 0.05
 export const clampTo = (value: number, min: number, max: number): number =>
   Math.min(Math.max(min, max), Math.max(min, value))
 
+/** Milésimos bastam (e o que fica guardado não vira 0.8999999999999999). */
+const round = (value: number): number => Math.round(value * 1000) / 1000
+
 /** Fração de verdade para a escolha guardada (null = nunca mexeu). */
 export const stageScale = (preferred: number | null): number =>
   clampTo(preferred ?? 1, STAGE_MIN, 1)
@@ -30,7 +33,7 @@ export function dragScale(start: number, center: Point, from: Point, to: Point):
   const length = ax * ax + ay * ay
   if (length === 0) return start
   const ratio = ((to.x - center.x) * ax + (to.y - center.y) * ay) / length
-  return clampTo(start * ratio, STAGE_MIN, 1)
+  return round(clampTo(start * ratio, STAGE_MIN, 1))
 }
 
 const GROW = new Set(['ArrowUp', 'ArrowRight'])
@@ -48,8 +51,10 @@ export function sizeKeyStep(
   return key === 'End' ? range.max : null
 }
 
-export const stageKeyStep = (value: number, key: string): number | null =>
-  sizeKeyStep(value, key, { min: STAGE_MIN, max: 1, step: STAGE_STEP })
+export function stageKeyStep(value: number, key: string): number | null {
+  const next = sizeKeyStep(value, key, { min: STAGE_MIN, max: 1, step: STAGE_STEP })
+  return next === null ? null : round(next)
+}
 
 /** O que estava guardado; vazio ou estragado vale "nunca mexeu" (null). */
 export function parseSize(raw: string | null): number | null {

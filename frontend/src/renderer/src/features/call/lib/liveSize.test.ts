@@ -35,6 +35,9 @@ describe('stageKeyStep', () => {
     expect(stageKeyStep(0.5, 'ArrowDown')).toBeCloseTo(0.45)
     expect(stageKeyStep(0.5, 'ArrowLeft')).toBeCloseTo(0.45)
   })
+  it('passos seguidos não acumulam sujeira no número guardado', () => {
+    expect(stageKeyStep(stageKeyStep(1, 'ArrowDown')!, 'ArrowDown')).toBe(0.9)
+  })
   it('Home e End vão ao menor e ao maior; outra tecla não é com ela', () => {
     expect(stageKeyStep(0.5, 'Home')).toBe(STAGE_MIN)
     expect(stageKeyStep(0.5, 'End')).toBe(1)

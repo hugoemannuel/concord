@@ -7,7 +7,7 @@ const storage = {
   removeItem: (k: string) => void disk.delete(k)
 }
 /** Abre o app de novo: o store nasce lendo o que ficou guardado. */
-const reopen = async () => {
+const reopen = async (): Promise<typeof import('./liveSizeStore').useLiveSizeStore> => {
   vi.resetModules()
   return (await import('./liveSizeStore')).useLiveSizeStore
 }

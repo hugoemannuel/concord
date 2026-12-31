@@ -25,7 +25,8 @@ export const useLiveVideoSizeStore = create<LiveVideoSizeState>((set, get) => ({
   },
   remove: (key) => {
     if (!(key in get().videos)) return
-    const { [key]: _removed, ...rest } = get().videos
-    set({ videos: rest })
+    const videos = { ...get().videos }
+    delete videos[key]
+    set({ videos })
   }
 }))

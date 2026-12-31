@@ -1,10 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useLivePipStore } from '../store/livePipStore'
 import { useLiveVideoSizeStore } from '../store/liveVideoSizeStore'
+import type { LiveVideoSize } from '../store/liveVideoSizeStore'
 import { LAYER_SETTLE_MS, pictureSide, smallLives, watchSmallLives } from './liveLayer'
 
 describe('pictureSide (lado menor da imagem, sem as faixas pretas)', () => {
-  const box = (clientWidth: number, clientHeight: number, videoWidth = 1920, videoHeight = 1080) => ({
+  const box = (
+    clientWidth: number,
+    clientHeight: number,
+    videoWidth = 1920,
+    videoHeight = 1080
+  ): Parameters<typeof pictureSide>[0] => ({
     clientWidth,
     clientHeight,
     videoWidth,
@@ -24,7 +30,7 @@ describe('pictureSide (lado menor da imagem, sem as faixas pretas)', () => {
 })
 
 describe('smallLives', () => {
-  const videos = (...sides: [string, number][]) =>
+  const videos = (...sides: [string, number][]): Record<string, LiveVideoSize> =>
     Object.fromEntries(sides.map(([userId, side], i) => [String(i), { userId, side }]))
   const none = new Set<string>()
 
