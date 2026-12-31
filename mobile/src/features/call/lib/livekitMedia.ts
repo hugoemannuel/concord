@@ -249,7 +249,7 @@ export function createLiveKitMedia(): CallMedia {
       dropStartBitrate(next)
       setRemoteVolume(next, listening)
       emitAll(next)
-      setActiveCallStats((stats = createLiveKitStats(next)))
+      setActiveCallStats((stats = createLiveKitStats(next, () => screenQuality)))
     },
     async disconnect() {
       const current = room

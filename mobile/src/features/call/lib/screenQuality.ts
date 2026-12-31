@@ -22,6 +22,11 @@ const BITRATE: Record<ScreenResolution, Record<ScreenFrameRate, number>> = {
 }
 const LOWEST_BITRATE = 150_000
 
+/** O que a telemetria compara com o que saiu: o fps e a altura escolhidos (null = o tamanho da tela). */
+export function requestedOf({ resolution, frameRate }: ScreenQuality): { requestedFps: number; requestedHeight: number | null } {
+  return { requestedFps: frameRate, requestedHeight: resolution === 'source' ? null : SHORT_SIDE[resolution] }
+}
+
 /** O que foi salvo no aparelho, com o padrão no lugar do que estiver estranho. */
 export function screenQualityFrom(data: unknown): ScreenQuality {
   const saved = (data ?? {}) as Partial<ScreenQuality>
