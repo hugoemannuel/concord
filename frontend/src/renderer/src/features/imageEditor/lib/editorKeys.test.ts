@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { FULL_BOX } from './cropBox'
 import { arrowDelta, editorKey, itemKey } from './editorKeys'
-import type { TextLayer } from './layers'
+import type { PlacedLayer, TextLayer } from './layers'
 
 const key = (k: string, over = {}): { key: string; ctrlKey: boolean; metaKey: boolean } => ({
   key: k,
@@ -35,7 +35,7 @@ describe('arrowDelta', () => {
 
 describe('itemKey', () => {
   const item: TextLayer = { kind: 'text', id: 'a', text: 'oi', color: '#fff', filled: false, x: 0.5, y: 0.5, size: 0.1, angle: 0 }
-  const press = (k: string, over = {}): TextLayer | null =>
+  const press = (k: string, over = {}): PlacedLayer | null =>
     itemKey({ key: k, shiftKey: false, ctrlKey: false, metaKey: false, ...over }, item, FULL_BOX)
 
   it('setas movem, + e - mudam o tamanho, R gira', () => {

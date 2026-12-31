@@ -61,13 +61,13 @@ function ImageEditor({
               {(viewport) => photo && <ActiveTool editor={editor} photo={photo} viewport={viewport} />}
             </EditorStage>
             {text.draft && <TextWriter draft={text.draft} tool={text} onReady={editor.confirm} />}
-            {mode === 'sticker' && <PicturePicker onPick={editor.addPicture} onClose={editor.back} />}
             {!photo && !problem && <Spinner className="absolute inset-0 m-auto" />}
           </div>
           <EditorFooter editor={editor} />
         </div>,
         document.body
       )}
+      {mode === 'sticker' && <PicturePicker onPick={editor.addPicture} onClose={editor.back} />}
       <ConfirmModal
         open={editor.leaving}
         title="Descartar a edição?"

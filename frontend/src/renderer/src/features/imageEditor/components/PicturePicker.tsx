@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react'
-import CloseButton from '../../../shared/ui/CloseButton'
+import Modal from '../../../shared/ui/Modal'
 import { SearchField } from '../../../shared/ui/SearchField'
 import { TabBar } from '../../../shared/ui/TabBar'
 import EmojisTab from '../../chat/components/EmojisTab'
@@ -35,12 +35,9 @@ function PicturePicker({
     setSearch('')
   }
   return (
-    <div className="absolute inset-0 z-10 flex items-end justify-center bg-black/60 sm:items-center">
-      <div className="flex h-full max-h-[34rem] w-full max-w-lg flex-col gap-2 rounded-xl border border-subtle bg-black p-3">
-        <div className="flex items-center justify-between gap-2">
-          <TabBar tabs={TABS} active={tab.id} onSelect={change} panelId={id} tabId={(t) => `${id}-${t}`} label="Figurinhas e emojis" />
-          <CloseButton onClick={onClose} />
-        </div>
+    <Modal open title="Figurinhas e emojis" onClose={onClose}>
+      <div className="flex h-[min(28rem,60dvh)] flex-col gap-2">
+        <TabBar tabs={TABS} active={tab.id} onSelect={change} panelId={id} tabId={(t) => `${id}-${t}`} label="Figurinhas e emojis" />
         <SearchField value={search} onChange={setSearch} placeholder={tab.placeholder} />
         <div id={id} role="tabpanel" aria-labelledby={`${id}-${tab.id}`} className="flex min-h-0 flex-1 flex-col">
           {tab.id === 'stickers' ? (
@@ -50,7 +47,7 @@ function PicturePicker({
           )}
         </div>
       </div>
-    </div>
+    </Modal>
   )
 }
 

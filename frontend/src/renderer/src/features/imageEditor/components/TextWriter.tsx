@@ -31,8 +31,8 @@ function TextWriter({ draft, tool, onReady }: WriterProps & { onReady: () => voi
         placeholder="Escreva…"
         onChange={(e) => tool.change({ text: e.target.value })}
         onKeyDown={onKeyDown}
-        style={look}
-        className="focus-ring field-sizing-content max-h-full min-w-40 max-w-full resize-none rounded-lg px-4 py-2 text-center text-ds-xxl font-semibold placeholder:text-muted"
+        style={{ ...look, fontSize: 28, lineHeight: 1.25 }}
+        className="focus-ring field-sizing-content max-h-full min-w-40 max-w-full resize-none rounded-lg px-4 py-2 text-center font-semibold placeholder:text-muted"
       />
     </div>
   )

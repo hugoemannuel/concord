@@ -397,6 +397,10 @@ const tests = {
     }))
     assert.deepEqual(boxes, { small: [], wide: false })
     await shot(page, '360-texto')
+    await item.getByRole('button', { name: 'Apagar' }).tap()
+    await item.waitFor({ state: 'detached' })
+    await button(page, 'Desfazer').tap()
+    await item.waitFor()
     await page.close()
   },
 

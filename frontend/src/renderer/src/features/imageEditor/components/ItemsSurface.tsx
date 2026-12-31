@@ -40,8 +40,8 @@ function ItemBox({ item, viewport, selected, hintId, onKeyDown, onFocus, onRemov
             label="Apagar"
             size="xs"
             variant="media"
-            className="absolute -left-4 -top-4 size-8!"
-            onPointerDown={(e) => e.stopPropagation()}
+            className="absolute -left-7 -top-7 size-8!"
+            data-remove
             onClick={onRemove}
           />
           <span
@@ -71,7 +71,8 @@ function ItemsSurface({
   onOpen: (item: PlacedLayer) => void
 }): React.JSX.Element {
   const hintId = useId()
-  const wasSelected = useRef(false)
+  /** O que um toque parado faz com a peça que o ponteiro pegou. */
+  const tap = useRef<'select' | 'open' | 'remove'>('select')
   const surface = useRef<HTMLDivElement>(null)
   const { now, shown, settle } = history
   const bounds = now.crop
@@ -80,11 +81,18 @@ function ItemsSurface({
     const target = e.target as Element
     const id = target.closest<HTMLElement>('[data-item]')?.dataset.item ?? null
     const item = findLayer(now.layers, id)
-    wasSelected.current = id !== null && items.selected?.id === id
+    // Em peça pequena o dedo cai no X sem querer: arrastar dali ainda move, só o toque parado apaga.
+    const again = items.selected?.id === id ? 'open' : 'select'
+    tap.current = target.closest('[data-remove]') ? 'remove' : again
     items.select(id)
     if (!item) return null
     const pivot = target.closest('[data-grip]') ? itemOnStage(item, itemSize(item, viewport.image), viewport) : null
     return { item, pivot }
+  }
+  const remove = (id: string): void => {
+    if (!findLayer(now.layers, id)) return
+    items.remove(id)
+    surface.current?.focus()
   }
   const handlers = useItemGesture({
     viewport,
@@ -92,13 +100,12 @@ function ItemsSurface({
     grab,
     onDrag: items.preview,
     onDrop: settle,
-    onTap: (item) => wasSelected.current && onOpen(item)
+    onTap: (item) => {
+      if (tap.current === 'remove') remove(item.id)
+      if (tap.current === 'open') onOpen(item)
+    }
   })
 
-  const remove = (id: string): void => {
-    items.remove(id)
-    surface.current?.focus()
-  }
   const onItemKey = (e: React.KeyboardEvent, item: PlacedLayer): void => {
     // O X da peça é um botão dentro dela: o teclado dele não é o da peça.
     if (e.target !== e.currentTarget) return
