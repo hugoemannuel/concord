@@ -6,11 +6,9 @@ import { useItemGesture } from '../hooks/useItemGesture'
 import type { Items } from '../hooks/useItems'
 import type { Point } from '../lib/cropBox'
 import { itemSize } from '../lib/itemSkia'
-import { isPlaced, type PlacedLayer } from '../lib/layers'
+import { isPlaced, layerName, type PlacedLayer } from '../lib/layers'
 import { itemAt, itemOnStage } from '../lib/placing'
 import type { Viewport } from '../lib/viewport'
-
-const nameOf = (item: PlacedLayer): string => `Texto: ${item.text}`
 
 interface ItemsSurfaceProps {
   viewport: Viewport
@@ -41,7 +39,7 @@ export function ItemsSurface({ viewport, history: { now, shown, settle }, items,
           key={item.id}
           accessible
           accessibilityRole="button"
-          accessibilityLabel={nameOf(item)}
+          accessibilityLabel={layerName(item)}
           accessibilityState={{ selected: item.id === items.selected?.id }}
           accessibilityActions={[{ name: 'activate' }]}
           onAccessibilityAction={() => items.select(item.id)}

@@ -51,4 +51,10 @@ describe('renderScene', () => {
     expect(plain.some((c) => c.op === 'drawRRect')).toBe(false)
     expect((plain.at(-2) as { style?: { shadows?: unknown[] } }).style?.shadows).toHaveLength(1)
   })
+
+  it('a figurinha entra na proporção dela, em volta do centro', () => {
+    const picture = { width: () => 20, height: () => 10 } as never
+    const calls = draw({ ...ORIGINAL, layers: [{ kind: 'picture', id: 'a', picture, aspect: 2, label: 'gato', x: 0.5, y: 0.5, size: 0.25, angle: 0 }] })
+    expect(calls.at(-2)).toMatchObject({ op: 'drawImage', from: { width: 20, height: 10 }, to: { x: -50, y: -25, width: 100, height: 50 } })
+  })
 })

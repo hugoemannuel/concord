@@ -1,15 +1,26 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
-import { BackHandler } from 'react-native'
+import { BackHandler, Pressable } from 'react-native'
+import { showToast } from '../../../shared/store/toastStore'
 import { saveLocalFile } from '../../chat/lib/chatFiles'
 import { ORIGINAL, type EditState } from '../lib/editState'
 import type { TextLayer } from '../lib/layers'
 import { exportPhoto, openPhoto, TOO_BIG } from '../lib/photo'
+import { emojiPicture, stickerPicture } from '../lib/pictures'
 import { useImageEditorStore, type EditResult } from '../store/imageEditorStore'
 import { ImageEditorHost } from './ImageEditorHost'
 
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 jest.mock('../../chat/lib/chatFiles', () => ({ saveLocalFile: jest.fn().mockResolvedValue(true) }))
+jest.mock('../../../shared/store/toastStore', () => ({ showToast: jest.fn() }))
+jest.mock('../lib/pictures', () => ({ stickerPicture: jest.fn(), emojiPicture: jest.fn(), customEmojiPicture: jest.fn() }))
+jest.mock('../../chat/components/StickersTab', () => ({ StickersTab: ({ onSelect }: { onSelect: (s: unknown) => void }) => mockChoice('figurinha', onSelect) }))
+jest.mock('../../chat/components/EmojisTab', () => ({ EmojisTab: ({ onSelect }: { onSelect: (s: unknown) => void }) => mockChoice('emoji', onSelect) }))
 jest.mock('../lib/photo', () => ({ ...jest.requireActual('../lib/photo'), openPhoto: jest.fn(), exportPhoto: jest.fn() }))
+
+/** O seletor de verdade tem testes próprios: aqui basta um item para tocar. */
+function mockChoice(label: string, onSelect: (item: unknown) => void) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => onSelect(label)} />
+}
 
 const original = { uri: 'file:///a.jpg', name: 'a.jpg', mimeType: 'image/jpeg', size: 10 }
 const made = { ...original, uri: 'file:///editada.jpg' }
@@ -214,6 +225,32 @@ describe('ImageEditor', () => {
     await press('Editar texto')
     await fireEvent.changeText(screen.getByLabelText('Texto na foto'), ' ')
     await press('Pronto')
+    await press('Concluir')
+    expect(await answer).toEqual({ file: original })
+  })
+
+  it('figurinha: escolhida no seletor, entra no meio da foto; tocar de novo não abre campo', async () => {
+    const { answer } = await open()
+    jest.mocked(stickerPicture).mockResolvedValue({ picture: { width: () => 100, height: () => 100 } as never, label: 'gato' })
+    await press('Figurinhas e emojis')
+    await press('figurinha')
+    expect(screen.getByLabelText('Figurinha: gato')).toBeOnTheScreen()
+    expect(screen.queryByRole('button', { name: 'Editar texto' })).toBeNull()
+    await fireEvent(surface(), 'responderGrant', palm([100, 50]))
+    await fireEvent(surface(), 'responderRelease', palm())
+    expect(screen.queryByLabelText('Texto na foto')).toBeNull()
+    await press('Concluir')
+    await answer
+    expect(exported().layers).toEqual([expect.objectContaining({ kind: 'picture', label: 'gato', x: 0.5, y: 0.5, size: 0.3 })])
+  })
+
+  it('emoji entra pela outra aba; o que não baixa avisa e não muda a foto', async () => {
+    const { answer } = await open()
+    await press('Figurinhas e emojis')
+    await fireEvent.press(screen.getByRole('tab', { name: 'Emojis' }))
+    jest.mocked(emojiPicture).mockRejectedValue(new Error('rede'))
+    await press('emoji')
+    expect(showToast).toHaveBeenCalledWith('Não foi possível usar essa figurinha.', 'error')
     await press('Concluir')
     expect(await answer).toEqual({ file: original })
   })

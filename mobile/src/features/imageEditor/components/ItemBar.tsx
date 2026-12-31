@@ -10,7 +10,7 @@ export function ItemBar({ item, items, onOpen }: { item: PlacedLayer; items: Ite
   const adjust = (next: PlacedLayer): void => items.put(next, `botao:${item.id}`)
   return (
     <ChoiceRow>
-      <RoundButton icon="pencil" label="Editar texto" onPress={() => onOpen(item)} />
+      {item.kind === 'text' ? <RoundButton icon="pencil" label="Editar texto" onPress={() => onOpen(item)} /> : null}
       <RoundButton icon="remove" label="Diminuir" onPress={() => adjust(resizeItem(item, 1 / GROW))} />
       <RoundButton icon="add" label="Aumentar" onPress={() => adjust(resizeItem(item, GROW))} />
       <RoundButton icon="refresh" label="Girar" onPress={() => adjust(turnItem(item, TURN))} />

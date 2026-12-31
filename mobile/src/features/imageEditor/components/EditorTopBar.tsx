@@ -6,6 +6,7 @@ import type { Editor, EditorMode } from '../hooks/useEditor'
 
 const TOOLS: { mode: Exclude<EditorMode, null>; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
   { mode: 'crop', label: 'Recortar e girar', icon: 'crop' },
+  { mode: 'sticker', label: 'Figurinhas e emojis', icon: 'happy-outline' },
   { mode: 'text', label: 'Texto', icon: 'text' },
   { mode: 'pen', label: 'Desenhar', icon: 'pencil' }
 ]

@@ -14,6 +14,7 @@ import { EditorStage } from './EditorStage'
 import { EditorTopBar } from './EditorTopBar'
 import { ItemsSurface } from './ItemsSurface'
 import { PenSurface } from './PenSurface'
+import { PicturePicker } from './PicturePicker'
 import { TextWriter } from './TextWriter'
 
 /** A ferramenta em uso, por cima da foto. */
@@ -55,6 +56,7 @@ export function ImageEditor({ request, onDone }: { request: EditRequest; onDone:
           <EditorFooter editor={editor} />
         </View>
       </SheetPortal>
+      {editor.mode === 'sticker' ? <PicturePicker onPick={editor.addPicture} onClose={editor.back} /> : null}
       {editor.leaving ? (
         <ConfirmSheet title="Descartar a edição?" confirmLabel="Descartar" onConfirm={async () => onDone(null)} onClose={editor.stay}>
           O que você mudou agora nesta foto vai se perder.
