@@ -10,12 +10,16 @@ import (
 type Repository struct {
 	db    *pgxpool.Pool
 	perms PermissionCache
+	// members: a lista inteira de um servidor, dividida entre pedidos iguais.
+	members *sharedMemberList
 }
 
 func ServerRepository(db *pgxpool.Pool) *Repository {
-	return &Repository{
+	r := &Repository{
 		db: db,
 	}
+	r.members = newSharedMemberList(r.readMembers)
+	return r
 }
 
 func (r *Repository) Create(
