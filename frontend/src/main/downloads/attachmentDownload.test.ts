@@ -6,7 +6,7 @@ vi.mock('electron', () => ({
   ipcMain: { handle: (name: string, fn: (...args: unknown[]) => unknown) => handlers.set(name, fn) }
 }))
 
-import { attachmentUrl, registerAttachmentDownload } from './attachmentDownload'
+import { attachmentUrl, downloadServers, registerAttachmentDownload } from './attachmentDownload'
 
 const SERVERS = ['https://salinha.example']
 const URL_OK = 'https://salinha.example/api/media/6f1c2a4e-8d3b-4c5a-9e7f-1a2b3c4d5e6f?token=tk'
@@ -25,6 +25,11 @@ describe('attachmentUrl', () => {
       expect(attachmentUrl(bad, SERVERS)).toBeNull()
     }
   })
+})
+
+it('o backend local só vale no dev', () => {
+  expect(downloadServers(SERVERS, false)).toEqual(SERVERS)
+  expect(downloadServers(SERVERS, true)).toContain('http://localhost:8080')
 })
 
 describe('attachment:download', () => {
