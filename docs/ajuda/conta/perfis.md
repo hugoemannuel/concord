@@ -41,7 +41,7 @@ Nos cartões salvos, você também pode **Renomear**, **Atualizar** (sobrescreve
 - **Cor do banner:** escolha a cor de fundo exibida quando não há imagem de banner.
 - **Tema do perfil:** aplique predefinições de cores e moldura ao cartão do seu perfil.
 - **Cosméticos e Moldura:** personalize a faixa e a moldura ao redor do seu avatar.
-- **Nome de exibição:** altere como seu nome aparece e escolha um estilo de fonte e efeito.
+- **Nome de exibição:** altere como seu nome aparece e escolha um estilo de fonte e efeito. O estilo aparece no computador e no celular. Se o seu Android estiver com **Remover animações** ligado, os efeitos ficam parados.
 
 ### Informações e presença
 

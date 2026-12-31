@@ -1,3 +1,5 @@
+import { StyleSheet } from 'react-native'
+import { useFriendNicknameStore } from '../../personalNotes/store/friendNicknameStore'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { listChannelPins } from '../../pins/api/pins'
 import { ChatTop, searchScopeOf } from './ChatTop'
@@ -90,5 +92,23 @@ describe('ChatTop', () => {
     expect(await screen.findByLabelText('Mensagem fixada de Capitã: regras')).toBeOnTheScreen()
     await fireEvent.press(screen.getByRole('button', { name: '+1 fixada: ver todas' }))
     expect(screen.getAllByText('Xerife')).toHaveLength(2)
+  })
+})
+
+describe('ChatTop: o nome da pessoa com o estilo dela (#1040)', () => {
+  const ana = { id: 'u1', username: 'ana', display_name: 'Ana', name_style: { effect: 'solid', colors: ['#00ff00'] } }
+  const colorOf = (name: string) => StyleSheet.flatten(screen.getByText(name).props.style).color
+  beforeEach(() => {
+    jest.mocked(fetchPresence).mockResolvedValue({} as never)
+    useFriendNicknameStore.setState({ nicknames: {} })
+    useConversationsStore.setState({ conversations: [{ id: 'd1', type: 'dm', name: '', other_user: ana, members: [ana], unread_count: 0, created_at: '', updated_at: '' }] })
+  })
+
+  it('na DM o topo mostra o estilo; com o apelido que dei, não', async () => {
+    const { rerender } = await render(<ChatTop {...base} kind="conversation" id="d1" title="Ana" prefix="@" />)
+    expect(colorOf('Ana')).toBe('#00ff00')
+    useFriendNicknameStore.setState({ nicknames: { u1: 'Aninha' } })
+    await rerender(<ChatTop {...base} kind="conversation" id="d1" title="Aninha" prefix="@" />)
+    expect(colorOf('Aninha')).not.toBe('#00ff00')
   })
 })

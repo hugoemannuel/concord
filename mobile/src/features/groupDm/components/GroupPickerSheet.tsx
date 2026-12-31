@@ -11,6 +11,7 @@ import type { Friend } from '../../friends/api/friends'
 import { useConversationsStore } from '../../chat/store/conversationsStore'
 import { withFriendNicknames } from '../../personalNotes/lib/friendNames'
 import { useFriendNicknameStore } from '../../personalNotes/store/friendNicknameStore'
+import { StyledName } from '../../profile/components/name/StyledName'
 import { addGroupMembers, createGroup, type CreatedConversation } from '../api/groups'
 import { filterAvailableFriends, freeSlots, groupSubmitLabel, slotsHint, toggleSelected } from '../lib/groupPicker'
 
@@ -29,9 +30,7 @@ function FriendRow({ friend, checked, onToggle }: { friend: Friend; checked: boo
     <Pressable accessibilityRole="checkbox" accessibilityLabel={friend.display_name} accessibilityState={{ checked }} onPress={onToggle} style={styles.row}>
       <Avatar name={friend.display_name} uri={friend.avatar_url} size={32} />
       <View style={styles.names}>
-        <Text style={styles.name} numberOfLines={1}>
-          {friend.display_name}
-        </Text>
+        <StyledName name={friend.display_name} userId={friend.id} nameStyle={friend.name_style} style={styles.name} />
         <Text style={styles.username} numberOfLines={1}>
           {friend.username}
         </Text>

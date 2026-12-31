@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import type { CosmeticLook } from '../../../shared/lib/cosmetics'
 import { Avatar } from '../../../shared/ui/Avatar'
+import { StyledName } from '../../profile/components/name/StyledName'
 import { activeFriends, activityCardText, type ActiveRow } from '../lib/friendActivity'
 import { useActivityStore } from '../store/activityStore'
 
@@ -26,9 +27,7 @@ function ActivityCard({ row, now, onPress }: { row: ActiveRow<ActivityFriend>; n
     <Pressable accessibilityRole="button" accessibilityLabel={`${name}, ${spoken}`} onPress={onPress} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
       <Avatar name={name} uri={row.friend.avatar_url} size={32} decorationUrl={row.friend.avatar_decoration_url} />
       <View style={styles.texts}>
-        <Text style={styles.name} numberOfLines={1}>
-          {name}
-        </Text>
+        <StyledName name={name} userId={row.friend.id} nameStyle={row.friend.name_style} style={styles.name} />
         <Text style={styles.title} numberOfLines={1}>
           {title}
         </Text>

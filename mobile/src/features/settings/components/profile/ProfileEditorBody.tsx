@@ -8,6 +8,7 @@ import type { User } from '../../../auth/store/authStore'
 import type { MemberProfileField } from '../../../memberProfiles/lib/memberProfile'
 import type { ProfileImageKind } from '../../../profile/api/profileImages'
 import { ProfileCard } from '../../../profile/components/card/ProfileCard'
+import { StyledName } from '../../../profile/components/name/StyledName'
 import { useCardPresence } from '../../../profile/hooks/useCardPresence'
 import { SPOT_PLACEHOLDER } from '../../../profile/lib/cardSpots'
 import { decorationById, DECORATION_NONE_ID } from '../../../profile/lib/decorationCatalog'
@@ -88,7 +89,13 @@ export function ProfileEditorBody({ editing, server }: { editing: ProfileEditing
       <Tile title="Faixa" value={NAMEPLATE_LABEL[resolveNameplateMode(user.nameplate_mode)]} label="Mudar a faixa" {...tile('nameplate', 'nameplate')} />
       <Tile title="Cor do banner" value={draft.banner_color ?? 'Padrão'} label="Mudar a cor do banner" {...tile('banner_color', 'banner_color')} />
       <Tile title="Tema do perfil" value={themeName(draft.profile_theme)} label="Mudar o tema do perfil" {...tile('theme', 'profile_theme')} />
-      <Tile title="Nome de exibição" value={`${draft.display_name || user.username} · ${nameStyleSummary(draft.name_style)}`} label="Editar nome de exibição e estilo" {...tile('name', 'name')} />
+      <Tile
+        title="Nome de exibição"
+        preview={<StyledName name={draft.display_name || user.username} nameStyle={draft.name_style} style={styles.name} />}
+        value={nameStyleSummary(draft.name_style)}
+        label="Editar nome de exibição e estilo"
+        {...tile('name', 'name')}
+      />
       <Tile title="Pronomes" value={textSummary(draft.pronouns)} empty={SPOT_PLACEHOLDER.pronouns} label="Editar pronomes" {...tile('pronouns', 'pronouns')} />
       <Tile title="Nota" value={textSummary(draft.status_text)} empty={SPOT_PLACEHOLDER.note} label="Editar nota" {...tile('note', 'status_text')} />
       <Tile title="Sobre mim" value={textSummary(draft.bio)} empty={SPOT_PLACEHOLDER.bio} label="Editar sobre mim" {...tile('bio', 'bio')} />
@@ -108,5 +115,6 @@ export function ProfileEditorBody({ editing, server }: { editing: ProfileEditing
 
 const styles = StyleSheet.create({
   section: { gap: spacing.lg },
+  name: { color: colors.textStrong, fontSize: fontSize.lg, fontWeight: '700' },
   saving: { color: colors.textMuted, fontSize: fontSize.sm }
 })

@@ -118,6 +118,14 @@ describe('ProfilesSection', () => {
     await waitFor(() => expect(useAuthStore.getState().user?.display_name).toBe('Ana Maria'))
   })
 
+  it('o bloco do nome mostra ele com o estilo, e o resumo embaixo (#1040)', async () => {
+    useAuthStore.setState({ user: { ...user, name_style: { font: 'default', effect: 'toon', colors: ['#00ff00'] } } })
+    await render(<ProfilesSection />)
+    const block = within(screen.getByRole('button', { name: 'Editar nome de exibição e estilo' }))
+    expect(StyleSheet.flatten(block.getByText('Ana').props.style).color).toBe('#00ff00')
+    expect(block.getByText('Padrão · Toon')).toBeOnTheScreen()
+  })
+
   it('tema: escolhe predefinição, ajusta borda e efeito', async () => {
     await render(<ProfilesSection />)
     await tile('Mudar o tema do perfil')
