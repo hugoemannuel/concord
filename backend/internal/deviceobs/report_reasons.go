@@ -25,7 +25,13 @@ func longFrames(p PersonStats) bool {
 	return p.VisibleMinutes >= 5 && atLeast(p.LongMsPerMin, 1000)
 }
 
-// lowFreeMemory: o mínimo de memória livre abaixo de 10% do total ou de 1 GB.
+// slowClicks: 5 ou mais e pelo menos um a cada 5 minutos com a janela visível (só a
+// contagem marcava quem usa muito o app: 274 de 607 pessoas numa semana).
+func slowClicks(p PersonStats) bool {
+	return p.SlowInputs >= 5 && float64(p.SlowInputs) >= p.VisibleMinutes/5
+}
+
+// lowFreeMemory: o memória livre abaixo de 10% do total ou de 1 GB.
 func lowFreeMemory(p PersonStats) bool {
 	if p.MemFreeMinMB == nil {
 		return false
@@ -42,7 +48,7 @@ var reasonRules = []reasonRule{
 	{"CPU alta do renderer em call", 2, func(p PersonStats) bool { return atLeast(p.CPURendererCall, 20) }},
 	{"App pesado (CPU)", 2, func(p PersonStats) bool { return atLeast(p.CPUApp, 25) }},
 	{"Interface atrasada", 2, func(p PersonStats) bool { return atLeast(p.LagP95Ms, 100) }},
-	{"Cliques demorando", 1, func(p PersonStats) bool { return p.SlowInputs >= 5 }},
+	{"Cliques demorando", 1, slowClicks},
 	{"Memória do app alta", 1, func(p PersonStats) bool { return atLeast(p.MemAppMB, 1500) }},
 	{"Pouca memória livre", 1, lowFreeMemory},
 	{"Máquina no limite (CPU)", 1, func(p PersonStats) bool { return atLeast(p.SysCPU, 85) }},
