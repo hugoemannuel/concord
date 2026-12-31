@@ -1,21 +1,12 @@
 import { Ionicons } from '@expo/vector-icons'
-import { useMemo, type ReactNode } from 'react'
-import { StyleSheet, Vibration, View, type StyleProp, type ViewStyle } from 'react-native'
-import { Gesture, GestureDetector } from 'react-native-gesture-handler'
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
-import { scheduleOnRN } from 'react-native-worklets'
-import { useStableCallback } from '../hooks/useStableCallback'
-import { PULL_TRIGGER, pullOf, pullTriggers, type SwipeDirection } from '../lib/swipeAction'
+import type { ReactNode } from 'react'
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
+import { GestureDetector } from 'react-native-gesture-handler'
+import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
+import { usePull } from '../hooks/usePull'
+import { PULL_TRIGGER, type SwipeDirection } from '../lib/swipeAction'
 import { colors, radius, spacing } from '../theme/tokens'
 import { useHasSheetHost } from './sheet/sheetHost'
-
-const BACK = { duration: 180 }
-/** O toque curto que avisa: soltar agora vale. */
-const TICK_MS = 12
-/** Só depois disto na horizontal: a rolagem de dentro (SideScroll) e a barra do áudio pegam o dedo antes. */
-const ACTIVE_X = 18
-const FAIL_X = 10
-const FAIL_Y = 12
 
 interface SwipeActionProps {
   direction: SwipeDirection
@@ -28,40 +19,9 @@ interface SwipeActionProps {
   children: ReactNode
 }
 
-const tick = (): void => Vibration.vibrate(TICK_MS)
-
-function Swipeable({ direction, icon, onTrigger, enabled = true, testID, style, children }: SwipeActionProps) {
+function Swipeable({ direction, icon, onTrigger, enabled, testID, style, children }: SwipeActionProps) {
   const offset = useSharedValue(0)
-  const armed = useSharedValue(false)
-  const trigger = useStableCallback(onTrigger)
-  const pan = useMemo(() => {
-    const sign = direction === 'left' ? -1 : 1
-    // O construtor `Gesture`, e não o usePanGesture: no Android só ele é cancelado quando uma rolagem nativa toma o dedo.
-    const gesture = Gesture.Pan()
-      .enabled(enabled)
-      .maxPointers(1)
-      .activeOffsetX(sign * ACTIVE_X)
-      .failOffsetX(-sign * FAIL_X)
-      .failOffsetY([-FAIL_Y, FAIL_Y])
-      .onUpdate((e) => {
-        'worklet'
-        offset.value = pullOf(e.translationX, direction)
-        const now = pullTriggers(e.translationX, 0, direction)
-        if (now && !armed.value) scheduleOnRN(tick)
-        armed.value = now
-      })
-      .onEnd((e, success) => {
-        'worklet'
-        if (success && pullTriggers(e.translationX, e.velocityX, direction)) scheduleOnRN(trigger)
-      })
-      .onFinalize(() => {
-        'worklet'
-        armed.value = false
-        offset.value = withTiming(0, BACK)
-      })
-    return testID ? gesture.withTestId(testID) : gesture
-  }, [direction, enabled, testID, offset, armed, trigger])
-
+  const pan = usePull({ direction, offset, onTrigger, enabled, testID })
   const moved = useAnimatedStyle(() => ({ transform: [{ translateX: offset.value }] }))
   const hint = useAnimatedStyle(() => {
     const progress = Math.min(1, Math.abs(offset.value) / PULL_TRIGGER)
