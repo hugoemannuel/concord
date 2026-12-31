@@ -8,6 +8,7 @@ import { Button } from '../../../shared/ui/Button'
 import { IconButton } from '../../../shared/ui/IconButton'
 import { KeyboardScreen } from '../../../shared/ui/KeyboardScreen'
 import { useAuthStore } from '../../auth/store/authStore'
+import { StyledName } from '../../profile/components/name/StyledName'
 import { TeamEntry } from '../../team/components/TeamEntry'
 import { LegalFooter } from '../../legal/components/LegalLinks'
 import { HELP_URL } from '../../legal/lib/legalLinks'
@@ -32,9 +33,7 @@ function ProfileRow({ onOpenSection }: { onOpenSection: OpenSection }) {
     <Pressable accessibilityRole="button" accessibilityLabel={`${name}. Editar perfis`} onPress={() => onOpenSection('profiles')} style={({ pressed }) => [styles.profile, pressed && styles.pressed]}>
       <Avatar name={name} uri={user.avatar_url} decorationUrl={user.avatar_decoration_url} size={48} />
       <View style={styles.profileTexts}>
-        <Text numberOfLines={1} style={styles.name}>
-          {name}
-        </Text>
+        <StyledName name={name} nameStyle={user.name_style} style={styles.name} />
         <View style={styles.editRow}>
           <Text style={styles.editText}>Editar perfis</Text>
           <Ionicons name="pencil" size={12} color={colors.textMuted} />

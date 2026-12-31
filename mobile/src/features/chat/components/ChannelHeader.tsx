@@ -2,9 +2,13 @@ import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, spacing } from '../../../shared/theme/tokens'
 import { IconButton } from '../../../shared/ui/IconButton'
+import type { NameStyleSource } from '../../memberProfiles/lib/serverNameStyle'
+import { StyledName } from '../../profile/components/name/StyledName'
 
 interface ChannelHeaderProps {
   name: string
+  /** DM 1 a 1: a fonte e o efeito do nome da pessoa. */
+  nameLook?: NameStyleSource
   /** "#" no canal (padrão), "@" na DM 1 a 1, vazio no grupo. */
   prefix?: string
   /** Na conversa, a foto da pessoa ou o ícone do grupo, no lugar do prefixo. */
@@ -23,14 +27,12 @@ interface ChannelHeaderProps {
 }
 
 /** Topo do chat: voltar para a lista e o nome do canal. */
-export function ChannelHeader({ name, prefix = '#', avatar, subtitle, onBack, onPressName, onCall, onOpenMembers, extra }: ChannelHeaderProps) {
+export function ChannelHeader({ name, nameLook, prefix = '#', avatar, subtitle, onBack, onPressName, onCall, onOpenMembers, extra }: ChannelHeaderProps) {
   const identity = (
     <>
       {avatar ?? (prefix ? <Text style={styles.hash}>{prefix}</Text> : null)}
       <View style={styles.texts}>
-        <Text style={styles.name} numberOfLines={1}>
-          {name}
-        </Text>
+        <StyledName name={name} {...nameLook} style={styles.name} />
         {subtitle ? (
           <Text style={styles.subtitle} numberOfLines={1}>
             {subtitle}

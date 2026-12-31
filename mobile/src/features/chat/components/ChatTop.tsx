@@ -9,6 +9,7 @@ import { useChannelPins } from '../../pins/hooks/useChannelPins'
 import { SearchSheet } from '../../search/components/SearchSheet'
 import type { SearchScope } from '../../search/api/search'
 import { useConversationTop } from '../hooks/useConversationTop'
+import { usePeerNameStyle } from '../hooks/usePeerNameStyle'
 import { ChannelHeader } from './ChannelHeader'
 import { ChannelOptionsSheet } from './ChannelOptionsSheet'
 import { PluginsOption } from '../../plugins/components/channel/PluginsOption'
@@ -125,6 +126,7 @@ export function ChatTop({ kind, id, title, prefix, serverId, onBack, onPressName
   const serverName = useServersStore((s) => s.servers.find((sv) => sv.id === channelServer)?.name)
   const nicknames = useKnownNicknames(channelServer)
   const conversation = useConversationTop(kind === 'conversation' ? id : null, title)
+  const nameLook = usePeerNameStyle(kind === 'conversation' ? id : null)
   const scope = searchScopeOf(kind, id, channelServer)
   const close = () => setPanel(null)
   const openMembers = channelServer ? () => setPanel('members') : undefined
@@ -136,6 +138,7 @@ export function ChatTop({ kind, id, title, prefix, serverId, onBack, onPressName
     <>
       <ChannelHeader
         name={title}
+        nameLook={nameLook}
         prefix={prefix}
         avatar={conversation.avatar}
         subtitle={topic?.subtitle ?? conversation.subtitle}

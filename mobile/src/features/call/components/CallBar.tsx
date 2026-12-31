@@ -2,6 +2,8 @@ import { Ionicons } from '@expo/vector-icons'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { IconButton } from '../../../shared/ui/IconButton'
+import { usePeerNameStyle } from '../../chat/hooks/usePeerNameStyle'
+import { StyledName } from '../../profile/components/name/StyledName'
 import { useMicButton } from '../hooks/useMicButton'
 import { phaseLabel } from '../lib/callLayout'
 import { isInCall, useCallSessionStore } from '../store/callSessionStore'
@@ -17,6 +19,7 @@ export function CallBar({ onOpen, onLeave }: CallBarProps) {
   const inCall = useCallSessionStore((s) => isInCall(s))
   const name = useCallSessionStore((s) => s.name)
   const phase = useCallSessionStore((s) => s.phase)
+  const nameLook = usePeerNameStyle(useCallSessionStore((s) => s.conversationId))
   const mic = useMicButton()
   if (!inCall) return null
 
@@ -29,9 +32,7 @@ export function CallBar({ onOpen, onLeave }: CallBarProps) {
           <Text style={styles.status} numberOfLines={1}>
             {status}
           </Text>
-          <Text style={styles.name} numberOfLines={1}>
-            {name}
-          </Text>
+          <StyledName name={name} {...nameLook} style={styles.name} />
         </View>
       </Pressable>
       <TalkButton compact />
