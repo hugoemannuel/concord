@@ -188,3 +188,4 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0161. Gestos no app Android: arrastar para responder e para voltar](0161-gestos-no-app-android.md)
 - [0162. Anexos do chat de até 100 MB: em fluxo para o disco, com piso de espaço e limite por pessoa](0162-anexos-de-ate-100-mb.md)
 - [0167. Medir o tempo do servidor, somar faixas em vez de percentis e alertar pela fração de quem usa](0167-medicoes-certas-e-alertas-que-acompanham-o-tamanho.md)
+- [0168. Resumo por sessão no painel das lives, e sinais que mediam outra coisa](0168-resumo-por-sessao-no-painel-das-lives.md)

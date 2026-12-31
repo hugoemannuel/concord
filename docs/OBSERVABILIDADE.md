@@ -37,8 +37,9 @@ Nos contadores das amostras (`freezes`, `freeze_ms`, `frames_dropped`,
 base (contadores zerados, `seconds = 0`).
 
 **Mudou de significado** com a [emenda de 25/11/2026 da ADR 0032](adr/0032-sinais-de-qualidade-das-lives-e-calls.md#emenda-2026-11-25-a-telemetria-não-perde-nem-distorce-o-que-mede)
-(compare períodos filtrando por `app_version`; vale para o desktop e o app web: o
-app Android tem a cópia própria e segue com o significado antigo até ser portado):
+(compare períodos filtrando por `app_version`; vale para o desktop e o app web desde
+então e para o app Android a partir da versão `0.1.<número>`; no Android `0.1.0`, o
+significado é o antigo):
 
 - `recv_loss_pct`: era a perda somando todas as vozes (acusava a rede de quem ouve
   quando a perda era da subida de quem fala); agora é a **menor** perda entre as vozes
@@ -58,6 +59,16 @@ app Android tem a cópia própria e segue com o significado antigo até ser port
 - Fim das sessões: além do que o app manda, a sessão de voz retomada (mesma pessoa e
   call, parada há 30 s–5 min) e a sessão sem notícia há mais de 10 min são fechadas
   pelo servidor no último sinal delas (`ended_at = last_seen_at`).
+
+**Mudou de significado** com a [ADR 0168](adr/0168-resumo-por-sessao-no-painel-das-lives.md)
+(31/12/2026; filtre por `app_version`):
+
+- `long_ms`, `long_count`, `long_max_ms` (`device_samples`): eram a duração do quadro, com a espera
+  para desenhar (chegava a 10 s com a janela atrás de um jogo); agora é só o tempo em que a
+  interface ficou presa.
+- `entrada_abandonada` com `saiu`: só depois de 3 s de espera (antes disso é troca de canal).
+- Android: `target_fps` e `target_height` são a qualidade escolhida (antes, sempre 15 fps, o padrão
+  do SDK) e `rota_do_audio` respeita a saída que a pessoa escolheu.
 
 ### Sinais novos de mídia (ADR 0074)
 
@@ -134,7 +145,7 @@ manda o fim. Fora de call não lê, não ouve e não manda nada.
 | Campo | No Android |
 |---|---|
 | `os` | `Android 14` (a versão do sistema) |
-| `app_version` | a do `app.config.ts` (hoje fixa em `0.1.0`: não separa builds) |
+| `app_version` | `0.1.<versionCode>`, diferente a cada APK (`mobile/plugins/appVersion.js`; vale também para os erros e o uso do app). `0.1.0` = APK de antes de 31/12/2026, sem como separar os builds |
 | `target` | `android` |
 | `device` | fabricante e modelo (`samsung SM-A515F`), do `Platform.constants` |
 | `network` | `wifi`, `cellular-4g`, `cellular-5g`, `cellular`, `none`... (NetInfo); atualizado a cada envio |
@@ -144,16 +155,18 @@ manda o fim. Fora de call não lê, não ouve e não manda nada.
 | `conexao_falhou` | `entrando (acesso)`: o nosso servidor, só rede ou erro 5xx (sala trancada e sem permissão não contam); `entrando (voz)`: o LiveKit; `conectada: caiu`, `reconectando: caiu`. Não contam: sair, cancelar no meio da entrada, entrar em outro aparelho, ser tirado da sala pelo servidor |
 | live: codec, placa/processador, resolução, fps, `capture_fps`, `recv_fps`, `codec_ms`, perda, jitter, congelamentos, pausa | iguais ao desktop; placa × processador pelo nome do MediaCodec quando o WebRTC não diz (`c2.qti...`, `OMX.Exynos...` = placa; `c2.android...`, `OMX.google...`, `libvpx` = processador) |
 | `streamer_id` (live do helper nativo, `<id>:screen`) | o dono da live (sem o sufixo) |
-| `target_fps` (minha tela) | o fps pedido na publicação; null se for o padrão do SDK |
-| degrau, trocas de degrau, reserva, `codec_escolhido`, `target_height` | não manda (o app não tem controlador, reserva nem escolha de codec) |
-| ADR 0074: `qp`, perda e jitter na subida, `playout_synth_pct`, nome do componente em `encoder_software`/`decoder_software` | iguais ao desktop (`playout_synth_pct` nulo se o WebRTC do Android não trouxer o `media-playout`) |
+| `target_fps`, `target_height` (minha tela) | a qualidade escolhida na transmissão; a altura é nula em "tela inteira" |
+| degrau, trocas de degrau, reserva, `codec_escolhido` | não manda (o app não tem controlador, reserva nem escolha de codec) |
+| ADR 0074: `qp`, perda e jitter na subida, nome do componente em `encoder_software`/`decoder_software` | iguais ao desktop |
 | ADR 0074: `source_width`/`source_height` | da `media-source` (o tamanho que a captura entrega) |
+| ADR 0074: `playout_synth_pct` | nulo: o WebRTC do Android não traz o `media-playout` (0 de 54 mil leituras) |
 | ADR 0074: `surface`, `start_ms`, `dsp*`, `cam_*`, `live_falhou`, `pc_dormiu` | nulos/não manda: o Android não informa a superfície, o app não processa o microfone e ler a câmera e medir o início pediria código novo em `call/` |
 
-A saída do áudio é **inferida**: das saídas disponíveis, a que o AudioSwitch do
-LiveKit escolhe (Bluetooth > fone com fio > alto-falante > auricular; o app não
-tem seletor). Entrada que falhou antes da primeira leitura vira uma sessão de
-voz só com os eventos e o fim (`call_id` vazio).
+A saída do áudio é a que a pessoa escolheu na chamada ou, sem escolha, a que o
+AudioSwitch do LiveKit usa (Bluetooth > fone com fio > alto-falante > auricular).
+Falha ou queda numa chamada sem sessão (a entrada falhou, ou acabou antes da
+primeira leitura) vira uma sessão de voz só com os eventos e o fim; `call_id`
+vazio = falhou antes de a chamada ter id. Sem falha, a chamada curta não gera sessão.
 
 Não manda: bateria, temperatura, modo de economia, intensidade do sinal,
 operadora, SSID, IP (ADR 0070, "Fora").
@@ -166,12 +179,17 @@ O time chega pelo card na Área do time (botão do trilho, `/time`). É dividido
 mandar o link de uma aba: `/observabilidade/<aba>?dias=7` (sem aba, abre a
 primeira; períodos: 24 h, 3, 7 ou 14 dias, valendo para todas as abas).
 
+- As abas Lives, Chamadas, Distribuição e Eventos têm um **filtro por app e versão** e dizem
+  quantas sessões e pessoas entraram na conta (com aviso se o período passar do teto).
 - **Lives** (`lives`): lives recentes (quem, quando, duração, codec, % na placa,
-  % abaixo do alvo — fps < 80% do escolhido ou degrau abaixo do escolhido —,
+  % do tempo abaixo do alvo — fps < 80% do escolhido ou degrau abaixo do escolhido, sem
+  contar tela parada, live sem ninguém assistindo nem, no motor nativo, jogo lento —,
   limitação por CPU/banda, espectadores, congelamentos por minuto e %
   decodificando no processador entre os espectadores) e as **piores lives e
   por quê** (de quem transmite e de quem assiste).
-- **Chamadas** (`chamadas`): as **piores chamadas e por quê** (voz das calls).
+- **Chamadas** (`chamadas`): a **voz por app e versão** (tempo de voz ruim, reconexões por hora,
+  falhas e tempo para entrar; as 5 versões mais novas de cada app com 5 pessoas ou mais) e as
+  **piores chamadas e por quê** (voz das calls).
 - **Servidor** (`servidor`): em blocos **VPS** (CPU com steal, RAM e swap, disco,
   rede, backup, último boot, banco), **API** (pedidos por minuto, 5xx, latência,
   rotas mais lentas e com erro, WebSockets, pool do banco, panics) e **LiveKit**
@@ -186,8 +204,8 @@ primeira; períodos: 24 h, 3, 7 ou 14 dias, valendo para todas as abas).
   merge na `main` são o deploy do backend. Reinício do LiveKit = o
   `livekit_started_at` (o `process_start_time_seconds` dele) mudou.
 - **Distribuição** (`distribuicao`) por sistema, placa de vídeo, codec,
-  conexão, fonte da live (monitor ou janela) e motor da live (nativo ou Chromium); e, com as calls, por plataforma (desktop, web, android), rede e
-  aparelho Android. Cada linha traz quantas pessoas e, ao lado de cada média, a
+  conexão, fonte da live (monitor ou janela), motor da live (nativo ou Chromium) e versão do app; e, com as calls, por plataforma (desktop, web, android), rede e
+  aparelho Android, com as 30 linhas de mais sessões por tabela. Cada linha traz quantas pessoas e, ao lado de cada média, a
   **mediana por pessoa** (`*_median`): de 11/11 a 25/11 uma pessoa só era 22% das
   horas assistidas e 27% dos congelamentos, e a média por placa ou sistema era,
   na prática, a dela.
@@ -216,7 +234,7 @@ linha da ADR 0074 (fonte, motor, QP, tempo até o ar ou o 1º quadro, congelamen
 de tela parada descontados; na voz, microfone, saída de áudio e câmera) e de
 onde veio (plataforma, aparelho e rede). Motivos da ADR 0074: "Demorou para
 entrar no ar" (≥ 5 s), "Primeiro quadro demorou" (≥ 3 s), "Processamento do
-microfone engasga (PC de quem fala)" (≥ 1%), "Saída de áudio do PC falha (não é a
+microfone engasga (PC de quem fala)" (≥ 1%, só com a saída de áudio boa), "Saída de áudio do PC falha (não é a
 rede)" (≥ 1%) e "Câmera travando ou lenta" (< 15 fps ou ≥ 1 congelamento/min das
 câmeras recebidas); os três da voz também somam na pontuação (1% ≈ um minuto
 ruim; cada congelamento/min de câmera, 5). No Android, dois motivos a mais: "Caiu
@@ -242,7 +260,11 @@ busca também os blocos VPS e API (`GET /api/obs/server`, hook `useServerReport`
 busca os próprios dados (hook próprio, com os estados de carregando, sem
 permissão e erro). Não precisa mexer no `router.tsx` nem na página.
 
-O mesmo JSON: `GET /api/obs/lives?days=7` (token de um dev).
+O mesmo JSON: `GET /api/obs/lives?days=7&target=android&version=` (token de um dev).
+
+O painel lê o resumo de cada sessão (`live_session_stats`, [ADR 0168](adr/0168-resumo-por-sessao-no-painel-das-lives.md)),
+que o backend atualiza a cada 5 min e ao abrir o painel. Mudou uma conta do resumo
+(`report_summary.go`)? Uma migration com `DELETE FROM live_session_stats` faz o backend refazer tudo.
 
 ## Alertas
 
@@ -754,6 +776,7 @@ GROUP BY s.id, u.username, s.os ORDER BY 3 NULLS LAST LIMIT 30;
 | `entrada_lenta` com o tempo na etapa **acesso** | nosso backend (token) lento | ver CPU/Postgres da VPS e o log do backend naquela hora |
 | `entrada_lenta` com o tempo na etapa **sinal** | Caddy/WebSocket do LiveKit | conferir o proxy e o LiveKit; várias pessoas juntas = servidor |
 | `entrada_lenta` com o tempo na etapa **mídia** | UDP/ICE da rede da pessoa | uma pessoa só: TURN/TLS na 443; várias: `LIVEKIT_NODE_IP`/portas |
+| `rtt_ms` da voz ~157 ms | o normal do Brasil até Dallas (desde 21/12/2026) | nada; "Latência alta" começa em 300 ms |
 | `entrada_abandonada` crescendo numa versão ou rede | entrada travando e a pessoa refazendo | ver a etapa no detalhe; reverter a versão ou investigar a rede |
 | `retomou` com "versão X → Y" frequente ou buraco grande | a atualização com retomada tira a pessoa da call | rever quando o app instala a atualização (ex.: só ao sair da call) |
 | `retomou` sem troca de versão | recarga ou crash do app no meio da call | cruzar com o relatório de erros do app naquela hora |
@@ -778,7 +801,8 @@ GROUP BY s.id, u.username, s.os ORDER BY 3 NULLS LAST LIMIT 30;
 | `decoder_software` com o mesmo componente em várias pessoas | aquele decodificador cai no processador | lista de placas/decodificadores conhecidos |
 | queda da voz até 2 min depois de `pc_dormiu` | o PC dormiu | não é rede: não alarmar |
 | queda com `visible_pct` = 100 no mesmo minuto (`device_samples`) | rede ou servidor, não o app escondido | olhar a rede da pessoa e o servidor |
-| `dsp_underrun_pct` ≥ 1 concentrado num `dsp` (ex.: `voz:robo`) ou numa máquina | o processamento do microfone pesa no PC de quem fala | rever o custo (ADR 0005); sugerir desligar o supressor ou o modificador |
+| `dsp_underrun_pct` e `playout_synth_pct` altos juntos | a saída de áudio do PC (o relógio do microfone é o dela) | dispositivo ou driver de áudio, não o processamento |
+| `dsp_underrun_pct` ≥ 1 com `playout_synth_pct` ≈ 0, concentrado num `dsp` (ex.: `voz:robo`) ou numa máquina | o processamento do microfone pesa no PC de quem fala | rever o custo (ADR 0005); sugerir desligar o supressor ou o modificador |
 | `playout_synth_pct` ≥ 1 com `recv_loss_pct` ≈ 0 | o dispositivo/driver de áudio de quem ouve | não é rede: trocar a saída de áudio, driver |
 | `cam_fps` < 15 com `cam_limitation = cpu` | a câmera pesa no PC de quem manda | preset menor de câmera |
 | `cam_freezes` alto com a rede limpa de quem recebe | quem manda a câmera (CPU, upload) | ver o `cam_fps`/`cam_limitation` de quem manda na mesma call |
@@ -1091,18 +1115,18 @@ pesadas pelo tempo (uma linha de 5 min vale cinco de 1 min).
 | Motivo | Regra (no período) | O que fazer |
 |---|---|---|
 | A janela parou de responder | `hangs` > 0 | travamento de verdade: ver versão e o que estava aberto; reproduzir com `--perf-log` |
-| Travadas longas | ≥ 1 s de quadros longos por minuto visível | perfilar a tela/versão (`--perf-log`); comparar com a linha de base |
+| Travadas longas | interface presa ≥ 1 s por minuto visível | perfilar a tela/versão (`--perf-log`); comparar com a linha de base |
 | Sem aceleração por hardware | `gpu_status` software/disabled | driver, lista de bloqueio do Chromium, ou a GPU caiu e voltou por software |
 | Placa de vídeo caiu | `gpu_crashes` > 0 | driver; cruzar com codec/placa nas lives |
 | CPU alta do renderer em call | renderer ≥ 20% da máquina em call/live | o que a tela da call faz (vídeos, animações, DSP de áudio) |
 | App pesado (CPU) | app ≥ 25% da máquina na média | ver por processo e por estado |
 | Interface atrasada | atraso p95 ≥ 100 ms | idem às travadas |
-| Cliques demorando | ≥ 5 interações ≥ 200 ms | qual tela; perfilar |
+| Cliques demorando | ≥ 5 interações ≥ 200 ms, e uma a cada 5 min visíveis | qual tela; perfilar |
 | Memória do app alta | ≥ 1,5 GB na média | vazamento? `heap_mb` subindo ao longo da sessão |
-| Pouca memória livre | < 10% ou < 1 GB livre | a máquina está no limite: o app pesa mais; não é bug |
+| Pouca memória livre | no décimo pior dos momentos, < 10% ou < 1 GB livre | a máquina está no limite: o app pesa mais; não é bug |
 | Máquina no limite (CPU) | CPU do sistema ≥ 85% | com o app baixo: outra coisa (jogo) ocupa a máquina |
 | Rede do app lenta | RTT do WS ≥ 300 ms | rede da pessoa ou VPS (comparar com as métricas do servidor) |
-| Abre devagar | abertura ≥ 15 s | regressão de abertura na versão? disco lento? |
+| Abre devagar | abertura típica (mediana) ≥ 15 s | regressão de abertura na versão? disco lento? |
 
 ### Consultas prontas (psql)
 
