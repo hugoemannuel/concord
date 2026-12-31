@@ -31,6 +31,11 @@ type attachmentRepo interface {
 
 type spaceChecker interface{ HasRoom(incoming int64) bool }
 
+type attachmentSpace interface {
+	spaceChecker
+	HasLargeRoom(incoming int64) bool
+}
+
 type MediaTokens interface {
 	GenerateMediaToken(userID string) (string, time.Time, error)
 	// GenerateAPIMediaToken: o de um token de API, que cai junto com ele.
@@ -44,17 +49,19 @@ type MediaTokens interface {
 type AttachmentHandler struct {
 	repo         attachmentRepo
 	store        *media.Store
-	space        spaceChecker
+	space        attachmentSpace
+	large        *LargeUploads
 	access       RoomAccess
 	tokens       MediaTokens
 	maxFileBytes int64 // media.MaxFileBytes; testes diminuem
 }
 
-func NewAttachmentHandler(repo attachmentRepo, store *media.Store, space spaceChecker, access RoomAccess, tokens MediaTokens) *AttachmentHandler {
+func NewAttachmentHandler(repo attachmentRepo, store *media.Store, space attachmentSpace, large *LargeUploads, access RoomAccess, tokens MediaTokens) *AttachmentHandler {
 	return &AttachmentHandler{
 		repo:         repo,
 		store:        store,
 		space:        space,
+		large:        large,
 		access:       access,
 		tokens:       tokens,
 		maxFileBytes: media.MaxFileBytes,
@@ -115,9 +122,14 @@ func (h *AttachmentHandler) upload(c *gin.Context, room Room) {
 		respondRoomError(c, err)
 		return
 	}
+	giveBack, ok := h.admitLarge(c, uploaderID)
+	if !ok {
+		return
+	}
 	a := newStoredAttachment(uploaderID, room)
 	form, err := h.readForm(c, a.ID)
 	if err != nil {
+		giveBack()
 		status, msg := saveErrorStatus(err)
 		c.JSON(status, gin.H{"error": msg})
 		return
@@ -125,6 +137,7 @@ func (h *AttachmentHandler) upload(c *gin.Context, room Room) {
 	if status, msg := h.register(ctx, a, form); status != http.StatusCreated {
 		// Qualquer saída antes do 201 apaga o arquivo que já foi para o disco.
 		h.discard(a.ID)
+		giveBack()
 		c.JSON(status, gin.H{"error": msg})
 		return
 	}
@@ -168,7 +181,7 @@ func (h *AttachmentHandler) register(ctx context.Context, a *storedAttachment, f
 	if form.Size == 0 {
 		return http.StatusBadRequest, "empty file"
 	}
-	a.Kind, a.ContentType = classify(form.Head, form.Declared)
+	a.Kind, a.ContentType = classify(form.Head, form.Declared, form.Size)
 	a.Filename = sanitizeFilename(form.Filename)
 	a.SizeBytes = form.Size
 	a.Width = parseOptionalPositive(form.Fields["width"], maxMediaDimension)

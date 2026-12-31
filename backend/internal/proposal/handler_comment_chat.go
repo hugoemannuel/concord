@@ -62,13 +62,16 @@ func (h *Handler) Unreact(c *gin.Context) {
 	c.JSON(http.StatusOK, comment)
 }
 
+// maxCommentMedia: o anexo de comentário continua em 25 MB (é público, sem token).
+const maxCommentMedia = media.LargeFileBytes
+
 // UploadCommentMedia recebe um anexo de comentário (multipart, campo "file", e
 // opcionalmente width, height e duration_ms) e o deixa pendente até o
 // comentário ser criado com a id dele.
 func (h *Handler) UploadCommentMedia(c *gin.Context) {
 	id := uuid.NewString()
 	// Os campos podem vir antes ou depois do arquivo, que vai direto para o disco.
-	form, err := h.readUpload(c, id, media.MaxFileBytes, "width", "height", "duration_ms")
+	form, err := h.readUpload(c, id, maxCommentMedia, "width", "height", "duration_ms")
 	if err != nil {
 		respondUploadError(c, err)
 		return

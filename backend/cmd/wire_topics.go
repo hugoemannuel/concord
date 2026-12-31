@@ -29,7 +29,7 @@ func (a *app) wireTopics(slowmode *message.Slowmode, repository *message.Reposit
 		Store: forumRepository, Topics: topics, Messages: a.messageService, Events: a.hub, Audit: a.audit,
 	})
 	access := forum.UploadAccess{RoomAccess: a.roomAccess, Topics: topics}
-	upload := message.NewAttachmentHandler(repository, uploads, a.uploadSpace, access, a.authService)
+	upload := message.NewAttachmentHandler(repository, uploads, a.uploadSpace, a.largeUploads, access, a.authService)
 	a.route(func(_ *gin.Engine, api *gin.RouterGroup) {
 		topic.Routes(api, topic.NewHandler(topics), a.authMiddleware)
 		forum.Routes(api, forum.NewHandler(forums), upload.UploadToChannel, a.authMiddleware)

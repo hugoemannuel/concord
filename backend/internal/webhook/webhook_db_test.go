@@ -604,7 +604,7 @@ func TestDBWebhookArquivos(t *testing.T) {
 	e.expect(send(nil, many), http.StatusBadRequest, "até 10 arquivos")
 	e.expect(send(map[string]string{"payload_json": `{"embeds":[{}]}`}, map[string][]byte{"a.txt": []byte("x")}), http.StatusBadRequest, "embeds[0]")
 	e.expect(send(nil, map[string][]byte{"vazio.txt": {}}), http.StatusBadRequest, "vazio")
-	e.expect(send(nil, map[string][]byte{"grande.bin": make([]byte, media.MaxFileBytes+1)}), http.StatusRequestEntityTooLarge, "grande demais")
+	e.expect(send(nil, map[string][]byte{"grande.bin": make([]byte, media.LargeFileBytes+1)}), http.StatusRequestEntityTooLarge, "grande demais")
 	e.expect(e.call(http.MethodPost, w.Path, "multipart/form-data; boundary=x", []byte("--x\r\nlixo")), http.StatusBadRequest, "malformado")
 	e.expect(e.call(http.MethodPost, w.Path, "multipart/form-data", []byte("x")), http.StatusBadRequest, "malformado")
 	if after := e.stored(); after != before {

@@ -136,6 +136,7 @@ type app struct {
 
 	uploadsDir     string
 	uploadSpace    *media.Space
+	largeUploads   *message.LargeUploads
 	messageService *message.Service
 	messageHandler *message.Handler
 	roomAccess     *message.ServiceRoomAccess
