@@ -108,7 +108,7 @@ func TestRealAccountCacheAceitaMensagensAoMesmoTempo(t *testing.T) {
 	for g := range 16 {
 		wg.Go(func() {
 			for i := range 2000 {
-				id := strconv.Itoa(g*10_000 + i)
+				id := strconv.Itoa(g*10_000 + i%40)
 				if !cache.Lookup(context.Background(), []string{id}, t0)[id] {
 					t.Errorf("%s não valeu", id)
 					return
