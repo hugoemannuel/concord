@@ -10,6 +10,7 @@ export interface PlayerState {
   artist: string
   album: string
   playing: boolean
+  /** Negativo = o player não informa. */
   positionMs: number
   /** Zero ou negativo = o player não informa. */
   durationMs: number
@@ -24,6 +25,8 @@ export interface PhoneTrack {
   durationMs: number
   /** Unix em ms de quando a faixa começou (agora - posição). */
   startedAt: number
+  /** O player não diz em que ponto está: `startedAt` é só a hora em que a Salinha viu a faixa. */
+  guessed?: true
 }
 
 /** O mesmo limite do servidor (listening.go). */
@@ -56,7 +59,8 @@ export function playingTrack(states: readonly PlayerState[], now: number): Phone
     artist: oneLine(state.artist, MAX_TEXT),
     album: oneLine(state.album, MAX_TEXT),
     durationMs: Math.max(0, Math.round(state.durationMs)),
-    startedAt: now - Math.max(0, Math.round(state.positionMs))
+    startedAt: now - Math.max(0, Math.round(state.positionMs)),
+    ...(state.positionMs < 0 ? { guessed: true as const } : {})
   }
 }
 
@@ -66,5 +70,7 @@ function sameSong(a: PhoneTrack, b: PhoneTrack): boolean {
 
 /** O que muda para quem vê: outra faixa, ou a mesma em outro ponto (pulou, voltou da pausa). */
 export function trackChanged(prev: PhoneTrack | null, next: PhoneTrack): boolean {
-  return !prev || !sameSong(prev, next) || Math.abs(prev.startedAt - next.startedAt) > SEEK_TOLERANCE_MS
+  if (!prev || !sameSong(prev, next)) return true
+  // Sem a posição, cada leitura parece um recomeço: vale o começo que já se tinha.
+  return !next.guessed && Math.abs(prev.startedAt - next.startedAt) > SEEK_TOLERANCE_MS
 }

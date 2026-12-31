@@ -24,6 +24,11 @@ describe('música tocando no celular', () => {
     expect(track?.title).toHaveLength(128)
   })
 
+  it('player que não informa a posição não recomeça a faixa a cada leitura', () => {
+    const unknown = song({ positionMs: -1 })
+    expect(trackChanged(playingTrack([unknown], NOW), playingTrack([unknown], NOW + 60_000)!)).toBe(false)
+  })
+
   it('só avisa de novo com outra faixa ou outro ponto da mesma', () => {
     const track = playingTrack([song()], NOW)!
     expect(trackChanged(null, track)).toBe(true)

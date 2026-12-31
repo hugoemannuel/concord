@@ -99,9 +99,9 @@ internal class PlayingMusic(private val context: Context, private val onChange: 
   private fun MediaMetadata.text(vararg keys: String): String =
     keys.firstNotNullOfOrNull { key -> getText(key)?.toString()?.takeIf { it.isNotBlank() } }.orEmpty()
 
-  /** O player informa a posição de vez em quando: soma o que tocou desde então. */
+  /** O player informa a posição de vez em quando: soma o que tocou desde então. -1 = ele não informa. */
   private fun position(state: PlaybackState): Long {
-    if (state.position < 0) return 0
+    if (state.position < 0) return -1
     if (state.state != PlaybackState.STATE_PLAYING || state.lastPositionUpdateTime <= 0) return state.position
     val passed = SystemClock.elapsedRealtime() - state.lastPositionUpdateTime
     return state.position + (passed * state.playbackSpeed).toLong()
