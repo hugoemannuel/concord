@@ -180,3 +180,40 @@ func TestListIgnoresSubdirectories(t *testing.T) {
 		t.Fatalf("List enxergou a subpasta: %+v", files)
 	}
 }
+
+// Encaminhar um vídeo de 100 MB não pode custar outros 100 MB de disco.
+func TestCopyNaoOcupaMaisDisco(t *testing.T) {
+	s, err := NewStore(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	from, to := uuid.NewString(), uuid.NewString()
+	if _, _, err := s.Save(from, strings.NewReader("vídeo"), 100); err != nil {
+		t.Fatal(err)
+	}
+	old := time.Now().Add(-48 * time.Hour)
+	os.Chtimes(filepath.Join(s.dir, from), old, old)
+	if err := s.Copy(from, to); err != nil {
+		t.Fatal(err)
+	}
+	a, _ := os.Stat(filepath.Join(s.dir, from))
+	b, _ := os.Stat(filepath.Join(s.dir, to))
+	if !os.SameFile(a, b) {
+		t.Error("copiou os bytes")
+	}
+	if time.Since(b.ModTime()) > time.Minute {
+		t.Error("a cópia nasceu velha: a limpeza a levaria antes de virar mensagem")
+	}
+	if err := s.Remove(from); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := os.ReadFile(filepath.Join(s.dir, to)); err != nil || string(data) != "vídeo" {
+		t.Fatalf("apagar a original levou a cópia: %q %v", data, err)
+	}
+	if err := s.Copy(uuid.NewString(), uuid.NewString()); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("original que não existe: %v", err)
+	}
+	if err := s.Copy(to, "../fora"); !errors.Is(err, ErrInvalidName) {
+		t.Errorf("nome inválido: %v", err)
+	}
+}

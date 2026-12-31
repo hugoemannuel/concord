@@ -9,9 +9,13 @@ const (
 
 // classify decide o tipo do anexo pelos bytes: imagem, vídeo ou áudio que o
 // Sniff reconhece; o resto é "file", texto (com prévia no app) ou binário.
-// declared só desempata mp4/webm entre vídeo e áudio.
-func classify(head []byte, declared string) (kind, contentType string) {
+// declared só desempata mp4/webm entre vídeo e áudio. Imagem grande também é "file": a
+// conversa abre toda imagem sozinha, e um GIF de 80 MB travaria o celular de quem só passou.
+func classify(head []byte, declared string, size int64) (kind, contentType string) {
 	if k, ct, ok := media.Sniff(head, declared); ok {
+		if k == media.KindImage && size > media.LargeFileBytes {
+			k = media.KindFile
+		}
 		return string(k), ct
 	}
 	if media.SniffText(head) {

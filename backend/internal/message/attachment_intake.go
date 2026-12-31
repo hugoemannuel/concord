@@ -30,15 +30,18 @@ func NewAttachmentIntake(repo *Repository, files *media.Store) *AttachmentIntake
 // ErrEmptyFile: o arquivo veio sem conteúdo.
 var ErrEmptyFile = errors.New("empty file")
 
-// Save grava o arquivo (até media.MaxFileBytes) como anexo pendente do autor na
+// maxIntakeFile: o arquivo do webhook continua em 25 MB (o endereço dele não pede login).
+const maxIntakeFile = media.LargeFileBytes
+
+// Save grava o arquivo (até maxIntakeFile) como anexo pendente do autor na
 // sala. Quem chama já conferiu o espaço em disco e se o autor escreve ali.
 func (in *AttachmentIntake) Save(ctx context.Context, room Room, authorID, filename, declared string, r io.Reader) (Attachment, error) {
 	a := newStoredAttachment(authorID, room)
-	size, head, err := in.files.Save(a.ID, r, media.MaxFileBytes)
+	size, head, err := in.files.Save(a.ID, r, maxIntakeFile)
 	if err != nil {
 		return Attachment{}, err
 	}
-	a.Kind, a.ContentType = classify(head, declared)
+	a.Kind, a.ContentType = classify(head, declared, size)
 	a.Filename, a.SizeBytes = sanitizeFilename(filename), size
 	if err = ErrEmptyFile; size > 0 {
 		err = in.repo.CreatePendingAttachment(ctx, a)

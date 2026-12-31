@@ -1,5 +1,5 @@
 import type { Attachment } from '../api/messages'
-import { acceptFiles, canSubmit, classifyFile, draftStatus, uploadErrorMessage, type PickedFile } from './attachments'
+import { acceptFiles, canSubmit, classifyFile, draftStatus, LARGE_FILE_BYTES, uploadErrorMessage, type PickedFile } from './attachments'
 import { fitGif, fitMedia, formatBytes, formatDuration, mediaFileUrl, groupAttachments, isTextFile, playableDuration, stickerFileUrl } from './attachments'
 
 const att = (kind: Attachment['kind']): Attachment => ({ id: kind, kind, content_type: 'x/y', filename: 'f', size_bytes: 1 })
@@ -52,9 +52,21 @@ describe('anexos a enviar', () => {
     expect(classifyFile(file({ name: 'x.exe', mimeType: 'application/x-msdownload' }))).toEqual({ ok: true, kind: 'file' })
     expect(classifyFile(file({ name: 'semextensao', mimeType: '' }))).toEqual({ ok: true, kind: 'file' })
   })
-  it('recusa vazio e maior que 25 MB', () => {
+  it('recusa vazio e maior que 100 MB (25 MB no comentário de proposta)', () => {
     expect(classifyFile(file({ size: 0 }))).toMatchObject({ ok: false, error: '"a.png" está vazio.' })
-    expect(classifyFile(file({ size: 26 * 1024 * 1024 }))).toMatchObject({ ok: false, error: '"a.png" tem mais de 25 MB.' })
+    expect(classifyFile(file({ size: 101 * 1024 * 1024 }))).toMatchObject({ ok: false, error: '"a.png" tem mais de 100 MB.' })
+    expect(classifyFile(file({ size: 26 * 1024 * 1024 }), LARGE_FILE_BYTES)).toMatchObject({ ok: false, error: '"a.png" tem mais de 25 MB.' })
+  })
+  it('imagem acima de 25 MB vai como arquivo; vídeo continua vídeo', () => {
+    expect(classifyFile(file({ size: LARGE_FILE_BYTES }))).toEqual({ ok: true, kind: 'image' })
+    expect(classifyFile(file({ size: LARGE_FILE_BYTES + 1 }))).toEqual({ ok: true, kind: 'file' })
+    expect(classifyFile(file({ mimeType: 'video/mp4', size: 90 * 1024 * 1024 }))).toEqual({ ok: true, kind: 'video' })
+  })
+  it('recusa do arquivo grande e conexão que caiu têm aviso próprio', () => {
+    expect(uploadErrorMessage(507, 'large_uploads_paused')).toMatch(/só arquivos de até 25 MB/)
+    expect(uploadErrorMessage(429, 'large_upload_limit')).toMatch(/20 arquivos grandes/)
+    expect(uploadErrorMessage(0)).toBe('A conexão caiu durante o envio. Tente de novo.')
+    expect(uploadErrorMessage(413, undefined, LARGE_FILE_BYTES)).toBe('Arquivo maior que 25 MB.')
   })
   it('acceptFiles respeita o máximo de 10 por mensagem', () => {
     const many = Array.from({ length: 4 }, (_, i) => file({ name: `f${i}.png` }))
@@ -64,8 +76,8 @@ describe('anexos a enviar', () => {
     expect(acceptFiles(0, [file({ size: 0 })]).accepted).toHaveLength(0)
   })
   it('mensagens de erro de upload', () => {
-    expect([413, 415, 507, 403, 500].map(uploadErrorMessage)).toEqual([
-      'Arquivo maior que 25 MB.',
+    expect([413, 415, 507, 403, 500].map((status) => uploadErrorMessage(status))).toEqual([
+      'Arquivo maior que 100 MB.',
       'Tipo de arquivo não aceito.',
       'Servidor sem espaço para novos arquivos.',
       'Você não pode enviar arquivos aqui.',

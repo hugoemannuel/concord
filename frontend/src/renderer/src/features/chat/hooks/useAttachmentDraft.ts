@@ -1,24 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { uploadAttachment, type UploadMeta, type UploadOptions } from '../api/attachments'
-import type { Attachment } from '../api/messages'
-import { ApiError } from '../../../shared/api/client'
-import {
-  acceptFiles,
-  hasVisualPreview,
-  uploadErrorMessage,
-  type AcceptMode,
-  type DraftAttachment
-} from '../lib/attachments'
+import { uploadAttachment } from '../api/attachments'
+import { acceptFiles, type AcceptMode, type DraftAttachment } from '../lib/attachments'
+import { newDraft, uploadDraft, type DraftUploader } from '../lib/draftUpload'
 import { showToast } from '../../../shared/store/toastStore'
-import { readMediaMeta } from '../lib/readMediaMeta'
 
-/** Como um arquivo sobe: `key` é a sala (ou o que identifica o destino). */
-export type DraftUploader = (
-  key: string,
-  file: Blob,
-  meta: UploadMeta,
-  opts?: UploadOptions
-) => Promise<Attachment>
+export type { DraftUploader }
 
 /**
  * Anexos do campo de envio: cada arquivo começa a subir assim que entra.
@@ -68,53 +54,38 @@ export function useAttachmentDraft(
     setDrafts((ds) => ds.map((d) => (d.localId === localId ? { ...d, ...patch } : d)))
   }, [])
 
+  const start = useCallback(
+    (draft: DraftAttachment) => {
+      const { localId } = draft
+      const controller = new AbortController()
+      uploads.current.set(localId, controller)
+      void uploadDraft(draft, {
+        room,
+        upload,
+        accept,
+        signal: controller.signal,
+        update: (patch) => update(localId, patch),
+        notify: showToast.error
+      }).finally(() => {
+        if (uploads.current.get(localId) === controller) uploads.current.delete(localId)
+      })
+    },
+    [room, update, upload, accept]
+  )
+
   const addFiles = useCallback(
     (files: File[]) => {
       const { accepted, errors } = acceptFiles(ids.current.size, files, accept)
       errors.forEach((msg) => showToast.error(msg))
-      if (accepted.length === 0) return
-
-      const added: DraftAttachment[] = accepted.map(({ file, kind }) => {
-        const localId = crypto.randomUUID()
+      const added = accepted.map(({ file, kind }) => newDraft(file, kind))
+      for (const { localId, previewUrl } of added) {
         ids.current.add(localId)
-        const previewUrl = hasVisualPreview(kind) ? URL.createObjectURL(file) : null
         if (previewUrl) previews.current.set(localId, previewUrl)
-        return { localId, file, kind, previewUrl, status: 'uploading', progress: 0 }
-      })
-      setDrafts((ds) => [...ds, ...added])
-
-      for (const draft of added) {
-        const controller = new AbortController()
-        uploads.current.set(draft.localId, controller)
-        void (async () => {
-          try {
-            const meta = await readMediaMeta(draft.file, draft.kind)
-            if (controller.signal.aborted) return
-            const attachment = await upload(
-              room,
-              draft.file,
-              { filename: draft.file.name || 'arquivo', ...meta },
-              {
-                signal: controller.signal,
-                onProgress: (progress) => update(draft.localId, { progress })
-              }
-            )
-            if (controller.signal.aborted) return
-            update(draft.localId, { status: 'done', progress: 1, attachment })
-          } catch (err) {
-            if (controller.signal.aborted) return
-            const error = uploadErrorMessage(err instanceof ApiError ? err.status : 0)
-            update(draft.localId, { status: 'error', error })
-            showToast.error(`"${draft.file.name}": ${error}`)
-          } finally {
-            if (uploads.current.get(draft.localId) === controller) {
-              uploads.current.delete(draft.localId)
-            }
-          }
-        })()
       }
+      setDrafts((ds) => [...ds, ...added])
+      added.forEach(start)
     },
-    [room, update, upload, accept]
+    [start, accept]
   )
 
   const remove = useCallback(

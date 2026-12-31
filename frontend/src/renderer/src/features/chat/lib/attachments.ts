@@ -2,7 +2,9 @@ import type { Attachment, AttachmentKind } from '../api/messages'
 import type { Preview } from './preview'
 
 // Limites iguais aos do backend (internal/platform/media e internal/message).
-export const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024
+export const MAX_ATTACHMENT_BYTES = 100 * 1024 * 1024
+/** Acima disto o servidor trata o anexo como grande (docs/adr/0162-anexos-de-ate-100-mb.md). */
+export const LARGE_FILE_BYTES = 25 * 1024 * 1024
 export const MAX_ATTACHMENTS_PER_MESSAGE = 10
 
 /**
@@ -10,6 +12,9 @@ export const MAX_ATTACHMENTS_PER_MESSAGE = 10
  * e áudio) ou 'any' (chat: qualquer arquivo; o que não é mídia vira 'file').
  */
 export type AcceptMode = 'media' | 'any'
+
+/** Limite de cada modo, em MB: o comentário de proposta é público e continua em 25. */
+const LIMIT_MB: Record<AcceptMode, number> = { media: 25, any: MAX_ATTACHMENT_BYTES / 1024 / 1024 }
 
 /** `accept` do seletor de mídia (comentários de propostas); o chat aceita tudo. */
 export const ACCEPT_ATTRIBUTE =
@@ -75,10 +80,11 @@ export function classifyFile(
     }
   }
   if (file.size <= 0) return { ok: false, error: `"${file.name}" está vazio.` }
-  if (file.size > MAX_ATTACHMENT_BYTES) {
-    return { ok: false, error: `"${file.name}" tem mais de 25 MB.` }
+  if (file.size > LIMIT_MB[accept] * 1024 * 1024) {
+    return { ok: false, error: `"${file.name}" tem mais de ${LIMIT_MB[accept]} MB.` }
   }
-  return { ok: true, kind }
+  // Imagem grande vai como arquivo para baixar, igual no servidor: a conversa abre toda imagem sozinha.
+  return { ok: true, kind: kind === 'image' && file.size > LARGE_FILE_BYTES ? 'file' : kind }
 }
 
 /** Separa o que pode entrar no rascunho (que já tem currentCount anexos). */
@@ -161,10 +167,20 @@ export function attachmentPreview(
   }
 }
 
-export function uploadErrorMessage(status: number): string {
+/** Recusas só do arquivo grande, pelo código que o servidor manda. */
+const LARGE_FILE_ERRORS: Record<string, string> = {
+  large_uploads_paused: 'O servidor está com pouco espaço. Por enquanto, só arquivos de até 25 MB.',
+  large_upload_limit: 'Você já enviou 20 arquivos grandes em 24 horas. Envie um de até 25 MB ou tente mais tarde.'
+}
+
+/** code: o que o servidor mandou junto; accept: o modo do campo (o limite muda). */
+export function uploadErrorMessage(status: number, code = '', accept: AcceptMode = 'any'): string {
+  if (LARGE_FILE_ERRORS[code]) return LARGE_FILE_ERRORS[code]
   switch (status) {
+    case 0:
+      return 'A conexão caiu durante o envio. Tente de novo.'
     case 413:
-      return 'Arquivo maior que 25 MB.'
+      return `Arquivo maior que ${LIMIT_MB[accept]} MB.`
     case 415:
       return 'Tipo de arquivo não aceito.'
     case 507:

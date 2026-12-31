@@ -13,6 +13,7 @@ import { deviceStatsApi } from './deviceStatsApi'
 import { pushToTalkApi } from './pushToTalkApi'
 import { appIconApi } from './appIconApi'
 import { authorizeLinksApi } from './authorizeLinksApi'
+import { attachmentsApi } from './attachmentsApi'
 
 interface ScreenSourceInfo {
   id: string
@@ -360,6 +361,7 @@ const api = {
   pushToTalk: pushToTalkApi,
   overlay: overlayApi,
   contentProtection: contentProtectionApi,
+  attachments: attachmentsApi,
   errorReport: errorReportApi,
   deviceStats: deviceStatsApi,
   appIcon: appIconApi,

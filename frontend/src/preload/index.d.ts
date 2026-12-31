@@ -241,6 +241,8 @@ declare global {
       tts?: TTSApi
       /** Live pelo motor nativo (docs/adr/0031 e 0135): Windows e Linux. */
       nativeLive?: NativeLiveApi
+      /** Salva um anexo do chat direto no disco. */
+      attachments?: typeof import('./attachmentsApi').attachmentsApi
       /** Esconde a janela de print/gravação (só no app desktop). */
       contentProtection?: { set(on: boolean): Promise<void> }
       /** Erros do main do Electron para o relatório de erros (docs/adr/0068). */

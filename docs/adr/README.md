@@ -186,3 +186,4 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0159. Usar plugins no app Android: o mesmo iframe isolado, dentro de uma página nossa na WebView](0159-plugins-no-app-android.md)
 - [0160. Moderador global: suspender e banir pelo perfil, com o papel numa tabela](0160-moderador-global.md)
 - [0161. Gestos no app Android: arrastar para responder e para voltar](0161-gestos-no-app-android.md)
+- [0162. Anexos do chat de até 100 MB: em fluxo para o disco, com piso de espaço e limite por pessoa](0162-anexos-de-ate-100-mb.md)

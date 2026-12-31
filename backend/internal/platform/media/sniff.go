@@ -19,8 +19,13 @@ const (
 	KindFile Kind = "file"
 )
 
-// MaxFileBytes é o limite por arquivo (25 MB); o app usa o mesmo número.
-const MaxFileBytes int64 = 25 << 20
+const (
+	// MaxFileBytes é o limite por anexo do chat (100 MB); o app usa o mesmo número.
+	MaxFileBytes int64 = 100 << 20
+	// LargeFileBytes: acima disto (25 MB) o anexo é grande e passa por mais travas
+	// (docs/adr/0162-anexos-de-ate-100-mb.md).
+	LargeFileBytes int64 = 25 << 20
+)
 
 // SniffLen é quantos bytes do começo do arquivo o Sniff precisa.
 const SniffLen = 512
