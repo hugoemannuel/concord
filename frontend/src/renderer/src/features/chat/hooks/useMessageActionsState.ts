@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useShiftHeld } from '../../../shared/hooks/useShiftHeld'
 import { createLongPress, swallowNextClick, type LongPress } from '../../../shared/lib/longPress'
+import { isTextField } from '../lib/composerFocus'
 import { useReactionPicker } from './useReactionPicker'
 
 export interface MessageActionsState {
@@ -67,6 +68,14 @@ function focusLeft(e: React.FocusEvent<HTMLElement>): boolean {
 }
 
 /**
+ * Só o foco do teclado (Tab): clicar no nome ou no avatar não prende a barra. O
+ * campo de edição também não conta: ele some ao salvar sem avisar que perdeu o foco.
+ */
+export function isKeyboardFocus(el: HTMLElement): boolean {
+  return el.matches(':focus-visible') && !isTextField(el)
+}
+
+/**
  * A barra completa é só do mouse: trocar os botões tiraria o foco de quem anda
  * por eles com Tab e Shift+Tab, e a âncora do "Mais" ou do seletor aberto.
  */
@@ -108,8 +117,7 @@ export function useMessageActionsState(): MessageActionsState {
     rowProps: {
       onMouseEnter: () => setHover(true),
       onMouseLeave: () => setHover(false),
-      // Só o foco do teclado (Tab): clicar no nome ou no avatar não prende a barra.
-      onFocus: (e) => setFocused(e.target.matches(':focus-visible')),
+      onFocus: (e) => setFocused(isKeyboardFocus(e.target)),
       onBlur: (e) => {
         if (focusLeft(e)) setFocused(false)
       },
