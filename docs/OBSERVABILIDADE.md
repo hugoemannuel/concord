@@ -926,13 +926,15 @@ se estava em call ou em live, e quantas vezes repetiu desde o último envio. Lig
 
 **Não vai**: erro de rede esperado (pedido que falhou, offline, `AbortError`,
 erro devolvido pela nossa API, arquivo do app que não baixou), o aviso
-`ResizeObserver loop` e erro cuja pilha começa numa extensão do navegador. Nunca
+`ResizeObserver loop`, erro cuja pilha começa numa extensão do navegador e script que
+o navegador injeta na página (todos os quadros apontam a própria página, e não um
+arquivo: a CSP não deixa código nosso rodar assim). Nunca
 vão props, estado nem a pilha de componentes do React.
 
 ### O que é limpo (no aparelho e de novo no servidor)
 
 Query string e fragmento das URLs (inclusive relativas, `/api/x?token=…`); tokens (`Bearer …`, JWT, sequências longas de
-hex/base64) → `<token>`; e-mail → `<email>`; UUID → `<id>`; caminhos de usuário
+hex/base64, e no servidor a impressão de certificado do WebRTC) → `<token>`; e-mail → `<email>`; UUID → `<id>`; caminhos de usuário
 (`C:\Users\<nome>`, `/home/<nome>`, `/Users/<nome>`) → `<user>`; texto entre aspas
 com mais de 24 caracteres → `"…"`; a URL de cada quadro da pilha fica só com o
 caminho dentro do app (`assets/index-abc123.js:1:23456`). Mensagem até 300 bytes,
@@ -953,6 +955,9 @@ pilha até 30 linhas e 4 KB.
   distintos por sessão do app. Servidor: 6 pedidos/min e 120 erros/h por pessoa,
   1200/h no total; panic do backend gravado a cada 10 s (até 50 distintos).
 - 14 dias, apagados pelo backend de hora em hora.
+- **Fora do relatório**: `fatal error` do Go (ex.: `concurrent map writes`) derruba o
+  processo sem passar pelo recover. Procure no journal quando `backend_runs` tiver uma
+  linha sem `stopped_at`.
 
 ### Pilha traduzida
 
