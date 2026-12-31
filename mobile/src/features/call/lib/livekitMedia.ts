@@ -18,6 +18,7 @@ import { createScreenAudioShare } from './screenAudioShare'
 import { mediaOwner } from './screenIdentity'
 import { DEFAULT_SCREEN_QUALITY, tuneScreenTrack } from './screenQuality'
 import { createScreenTracks } from './screenTracks'
+import { sealTransports } from './sealTransports'
 import { disableVideoStartBitrate } from './startBitrate'
 import { peerVolumes, type RemoteVolumes } from './userVolume'
 
@@ -234,6 +235,7 @@ export function createLiveKitMedia(): CallMedia {
       await AudioSession.startAudioSession()
       if (mine !== session) return
       const next = new Room(CALL_ROOM_OPTIONS)
+      if (!sealTransports(next as never)) console.warn('[call] livekit-client mudou: conexões não seladas')
       watch(next)
       room = next
       await next.connect(url, token)
