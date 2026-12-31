@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { arrowDelta, editorKey } from './editorKeys'
+import { FULL_BOX } from './cropBox'
+import { arrowDelta, editorKey, itemKey } from './editorKeys'
+import type { TextLayer } from './layers'
 
 const key = (k: string, over = {}): { key: string; ctrlKey: boolean; metaKey: boolean } => ({
   key: k,
@@ -28,5 +30,24 @@ describe('arrowDelta', () => {
     expect(arrowDelta({ key: 'ArrowLeft', shiftKey: false })).toEqual({ x: -0.01, y: 0 })
     expect(arrowDelta({ key: 'ArrowDown', shiftKey: true })).toEqual({ x: 0, y: 0.05 })
     expect(arrowDelta({ key: 'a', shiftKey: false })).toBeNull()
+  })
+})
+
+describe('itemKey', () => {
+  const item: TextLayer = { kind: 'text', id: 'a', text: 'oi', color: '#fff', filled: false, x: 0.5, y: 0.5, size: 0.1, angle: 0 }
+  const press = (k: string, over = {}): TextLayer | null =>
+    itemKey({ key: k, shiftKey: false, ctrlKey: false, metaKey: false, ...over }, item, FULL_BOX)
+
+  it('setas movem, + e - mudam o tamanho, R gira', () => {
+    expect(press('ArrowRight')!.x).toBeCloseTo(0.51)
+    expect(press('+')!.size).toBeCloseTo(0.11)
+    expect(press('-')!.size).toBeCloseTo(0.0909)
+    expect(press('r')!.angle).toBeCloseTo(Math.PI / 12)
+    expect(press('R')!.angle).toBeCloseTo(-Math.PI / 12)
+  })
+
+  it('outra tecla, ou com Ctrl, não é da peça', () => {
+    expect(press('x')).toBeNull()
+    expect(press('r', { ctrlKey: true })).toBeNull()
   })
 })

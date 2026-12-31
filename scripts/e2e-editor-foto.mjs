@@ -1,6 +1,6 @@
 // Editor de foto do anexo num navegador de verdade, sem backend nem login: orientação do EXIF, metadados,
 // recorte, giro, risco, desfazer, transparência, foto enorme, teclado, foco e 360 px.
-// Uso: node scripts/e2e-editor-foto.mjs [pasta para os prints]
+// Uso: node scripts/e2e-editor-foto.mjs [pasta para os prints]   (SO=texto roda só os testes com esse nome)
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -299,6 +299,105 @@ const tests = {
     await page.close()
   },
 
+  'texto: escreve, arrasta, aumenta pela alça, edita de novo, desfaz na ordem e sai no arquivo': async () => {
+    const page = await open({ width: 1280, height: 800 }, async () => window.draft.addFiles([await window.make.png(800, 400)]))
+    await openEditor(page)
+    await button(page, 'Texto').click()
+    await page.getByRole('textbox', { name: 'Texto na foto' }).fill('OLÁ')
+    await button(page, 'Preto').click()
+    await button(page, 'Fundo').click()
+    await page.getByRole('textbox', { name: 'Texto na foto' }).press('Enter')
+    const item = page.getByRole('button', { name: 'Texto: OLÁ' })
+    const stage = await page.getByRole('img', { name: 'Prévia da foto' }).boundingBox()
+    const middle = (b) => [b.x + b.width / 2, b.y + b.height / 2]
+    const drag = async ([x, y], [tx, ty]) => {
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      await page.mouse.move((x + tx) / 2, (y + ty) / 2, { steps: 4 })
+      await page.mouse.move(tx, ty, { steps: 4 })
+      await page.mouse.up()
+    }
+    // Do meio para o quarto vermelho; depois, a alça dobra o tamanho.
+    await drag(middle(await item.boundingBox()), [stage.x + stage.width * 0.25, stage.y + stage.height * 0.25])
+    const small = await item.boundingBox()
+    near1(middle(small)[0], stage.x + stage.width * 0.25, 2, 'arrastou')
+    const [cx, cy] = middle(small)
+    const [gx, gy] = middle(await page.getByTestId('alca').boundingBox())
+    await drag([gx, gy], [cx + (gx - cx) * 2, cy + (gy - cy) * 2])
+    const big = await item.boundingBox()
+    near1(big.width / small.width, 2, 0.1, 'dobrou')
+    await shot(page, 'texto-1280')
+    await button(page, 'Desfazer').click()
+    near1((await item.boundingBox()).width, small.width, 1, 'desfez só o tamanho')
+
+    // Tocar de novo abre o texto; Enter guarda.
+    await item.click()
+    if (!(await page.getByRole('textbox').count())) await item.click()
+    await page.getByRole('textbox', { name: 'Texto na foto' }).fill('TCHAU')
+    await page.getByRole('textbox', { name: 'Texto na foto' }).press('Enter')
+    const changed = page.getByRole('button', { name: 'Texto: TCHAU' })
+    await changed.focus()
+    await page.keyboard.press('ArrowRight')
+    await finish(page)
+    const box = await sent(page, [[0.25, 0.17], [0.25, 0.25], [0.25, 0.02], [0.8, 0.8]])
+    const dark = await page.evaluate(async () => {
+      const b = await createImageBitmap(window.last().file)
+      const c = new OffscreenCanvas(b.width, b.height).getContext('2d')
+      c.drawImage(b, 0, 0)
+      const d = c.getImageData(0, 0, 400, 200).data
+      let black = 0, white = 0
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i] < 30 && d[i + 1] < 30 && d[i + 2] < 30) black++
+        if (d[i] > 225 && d[i + 1] > 225 && d[i + 2] > 225) white++
+      }
+      return { black, white }
+    })
+    assert.ok(dark.black > 2000 && dark.white > 200, `a caixa preta com letra branca está na foto: ${JSON.stringify(dark)}`)
+    near(box.colors[2], RED, 'fora da caixa')
+
+    // Continua editável ao reabrir; Delete apaga e a foto volta a ser a original.
+    await openEditor(page)
+    await changed.focus()
+    await page.keyboard.press('Delete')
+    assert.equal(await changed.count(), 0)
+    await finish(page)
+    assert.equal(await page.evaluate(() => window.draft.drafts[0].edit), undefined)
+    await page.close()
+  },
+
+  'texto com dois dedos: aumenta e gira': async () => {
+    const page = await open({ width: 360, height: 640 }, async () => window.draft.addFiles([await window.make.jpeg(600, 600, 1)]), { hasTouch: true, isMobile: true })
+    await openEditor(page)
+    await button(page, 'Texto').tap()
+    await page.getByRole('textbox', { name: 'Texto na foto' }).fill('oi')
+    await shot(page, '360-escrevendo')
+    await button(page, 'Pronto').tap()
+    const item = page.getByRole('button', { name: 'Texto: oi' })
+    const before = await item.evaluate((el) => el.style.width)
+    const { x, y, width, height } = await item.boundingBox()
+    const [cx, cy] = [x + width / 2, y + height / 2]
+    const cdp = await page.context().newCDPSession(page)
+    const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([tx, ty], id) => ({ x: tx, y: ty, id })) })
+    await touch('touchStart', [[cx - 15, cy]])
+    await touch('touchStart', [[cx - 15, cy], [cx + 15, cy]])
+    for (const t of [0.5, 1]) {
+      const [r, a] = [15 + 15 * t, (Math.PI / 3) * t]
+      const [dx, dy] = [r * Math.cos(a), r * Math.sin(a)]
+      await touch('touchMove', [[cx - dx, cy - dy], [cx + dx, cy + dy]])
+    }
+    await touch('touchEnd', [])
+    const after = await item.evaluate((el) => [el.style.width, el.style.transform])
+    near1(parseFloat(after[0]) / parseFloat(before), 2, 0.1, 'dobrou')
+    near1(parseFloat(after[1].match(/rotate\(([\d.-]+)rad/)[1]), Math.PI / 3, 0.05, 'girou 60°')
+    const boxes = await dialog(page).evaluate((d) => ({
+      small: [...d.querySelectorAll('button')].filter((b) => !b.closest('[data-item]') && Math.min(b.offsetWidth, b.offsetHeight) < 40).map((b) => b.ariaLabel),
+      wide: d.scrollWidth > d.clientWidth
+    }))
+    assert.deepEqual(boxes, { small: [], wide: false })
+    await shot(page, '360-texto')
+    await page.close()
+  },
+
   '360 px com toque: tudo cabe e os alvos têm pelo menos 40 px': async () => {
     const page = await open({ width: 360, height: 640 }, async () => window.draft.addFiles([await window.make.jpeg(600, 900, 1)]), { hasTouch: true, isMobile: true })
     await openEditor(page)
@@ -319,8 +418,10 @@ const tests = {
   }
 }
 
+const only = process.env.SO
 let failed = 0
 for (const [name, run] of Object.entries(tests)) {
+  if (only && !name.includes(only)) continue
   try {
     await run()
     console.log(`✓ ${name}`)

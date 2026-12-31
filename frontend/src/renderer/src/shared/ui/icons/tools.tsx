@@ -174,3 +174,19 @@ export function MirrorIcon(props: IconProps): React.JSX.Element {
     </Icon>
   )
 }
+
+/** "Aa": escrever por cima da foto. */
+export function TextIcon(props: IconProps): React.JSX.Element {
+  return (
+    <Icon {...props}>
+      <path
+        fillRule="evenodd"
+        d="M6.1 5h2.3l4.6 14h-2.3l-1.1-3.5H4.9L3.8 19H1.5zm-.5 8.4h3.3L7.25 8.2z"
+      />
+      <path
+        fillRule="evenodd"
+        d="M17.6 9c2.9 0 4.6 1.5 4.6 4.2V19h-2l-.1-1.2c-.7.9-1.8 1.4-3 1.4-2 0-3.3-1.2-3.3-2.9 0-1.9 1.5-3 4.2-3h2v-.2c0-1.4-.8-2.1-2.4-2.1-1 0-2 .3-2.9.9l-.8-1.7c1.1-.9 2.4-1.4 3.7-1.4zm2.4 6h-1.8c-1.4 0-2.1.4-2.1 1.2 0 .7.6 1.2 1.5 1.2 1.3 0 2.4-.9 2.4-2.1z"
+      />
+    </Icon>
+  )
+}

@@ -1,7 +1,8 @@
 // Desenha a foto editada num canvas: o mesmo desenho serve para a prévia e para o arquivo final.
 import type { Box, Size } from './cropBox'
 import type { EditState } from './editState'
-import type { Layer, StrokeLayer } from './layers'
+import { drawItem } from './itemCanvas'
+import { isPlaced, type StrokeLayer } from './layers'
 import { strokePath, strokeWidth } from './strokes'
 
 export interface Scene {
@@ -37,10 +38,6 @@ function drawStroke(ctx: Ctx, layer: StrokeLayer, image: Size): void {
   ctx.stroke(new Path2D(strokePath(layer.points, image)))
 }
 
-function drawLayer(ctx: Ctx, layer: Layer, image: Size): void {
-  drawStroke(ctx, layer, image)
-}
-
 export function renderScene(ctx: Ctx, scene: Scene): void {
   const { view, scale, image, state } = scene
   ctx.setTransform(1, 0, 0, 1, 0, 0)
@@ -48,5 +45,8 @@ export function renderScene(ctx: Ctx, scene: Scene): void {
   ctx.imageSmoothingQuality = 'high'
   ctx.setTransform(scale, 0, 0, scale, -view.x * scale, -view.y * scale)
   drawPhoto(ctx, scene)
-  for (const layer of state.layers) drawLayer(ctx, layer, image)
+  for (const layer of state.layers) {
+    if (isPlaced(layer)) drawItem(ctx, layer, image, scale)
+    else drawStroke(ctx, layer, image)
+  }
 }

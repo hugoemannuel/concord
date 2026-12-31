@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { useRoom } from '../hooks/useRoom'
 import type { EditState } from '../lib/editState'
+import { dropLayer } from '../lib/layers'
 import type { Photo } from '../lib/photo'
 import { renderScene } from '../lib/renderScene'
 import { viewportOf, viewScale, type Viewport } from '../lib/viewport'
@@ -26,16 +27,20 @@ function EditorStage({
   photo,
   state,
   whole,
+  hidden,
   children
 }: {
   photo: Photo | null
   state: EditState
   /** Mostra a foto inteira (recortando) em vez do pedaço que vai ser enviado. */
   whole: boolean
+  /** A peça que está no campo de texto não aparece na foto enquanto isso. */
+  hidden?: string
   children: (viewport: Viewport) => ReactNode
 }): React.JSX.Element {
   const ref = useRef<HTMLDivElement>(null)
   const room = useRoom(ref)
+  const drawn = hidden ? { ...state, layers: dropLayer(state.layers, hidden) } : state
   const viewport = photo && room && viewportOf(photo.natural, state, room, whole)
   return (
     // A folga das bordas deixa as alças do recorte inteiras na tela.
@@ -43,7 +48,7 @@ function EditorStage({
       <div ref={ref} className="flex h-full w-full items-center justify-center">
         {photo && viewport && (
           <div className="relative shrink-0 select-none" style={viewport.stage}>
-            <StageCanvas photo={photo} state={state} viewport={viewport} />
+            <StageCanvas photo={photo} state={drawn} viewport={viewport} />
             {children(viewport)}
           </div>
         )}
