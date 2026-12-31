@@ -54,7 +54,7 @@ Quase todo erro é um JSON com `error`, um texto para gente (alguns ainda em ing
 ### Mensagens
 
 - `POST /api/channels/{channelId}/attachments` (bot ou pessoa (mensagens.enviar)): Envia um arquivo para anexar a uma mensagem do canal. Mande o id em attachment_ids na mensagem.
-  - formulário (multipart): `{ file: string /* Até 25 MB. */ }`
+  - formulário (multipart): `{ file: string /* Até 100 MB. Acima de 25 MB, no máximo 20 por dia, e imagem vira arquivo para baixar. */ }`
   - devolve 201: `Anexo`
 - `GET /api/channels/{channelId}/messages` (bot ou pessoa (mensagens.ler)): Lista as mensagens de um canal. Da mais nova para a mais antiga. O bot precisa ter a leitura de mensagens ligada neste servidor.
   - busca: `{ limit?: integer /* Padrão 50. */, before?: string /* Só as anteriores a esta mensagem (id). */, after?: string /* Só as posteriores. */, around?: string /* Em volta desta mensagem. */ }`
@@ -115,7 +115,7 @@ Quase todo erro é um JSON com `error`, um texto para gente (alguns ainda em ing
   - corpo: `{ name: string }`
   - devolve 200: `Detail`
 - `POST /api/conversations/{id}/attachments` (bot ou pessoa (mensagens.enviar)): Envia um arquivo para anexar a uma mensagem da conversa. Mande o id em attachment_ids na mensagem.
-  - formulário (multipart): `{ file: string /* Até 25 MB. */ }`
+  - formulário (multipart): `{ file: string /* Até 100 MB. Acima de 25 MB, no máximo 20 por dia, e imagem vira arquivo para baixar. */ }`
   - devolve 201: `Anexo`
 - `POST /api/conversations/{id}/icon` (pessoa (mensagens.enviar)): Troca a imagem de um grupo.
   - formulário (multipart): `{ file: string /* PNG, JPEG, WebP ou GIF. */, static?: string /* O quadro parado, quando file é um GIF. */ }`
@@ -680,7 +680,7 @@ Quase todo erro é um JSON com `error`, um texto para gente (alguns ainda em ing
   - corpo: `{ default_sort?: "activity" | "created" /* Sem ele, activity. */, guidelines?: string /* até 1000 letras. As diretrizes do fórum. */, require_tag?: boolean /* Todo post precisa de uma etiqueta. */, tags?: { emoji?: string /* Um emoji (👍) ou, do servidor, <:id_do_emoji>. */, id?: string /* O da etiqueta que já existe; sem ele, cria outra. */, name: string /* até 20 letras. Não pode repetir. */ }[] /* até 20 */ }`
   - devolve 200: `Settings`
 - `POST /api/forums/{channelId}/attachments` (bot ou pessoa (mensagens.enviar)): Envia um arquivo para um post do fórum. Mande o id em attachment_ids no post.
-  - formulário (multipart): `{ file: string /* Até 25 MB. */ }`
+  - formulário (multipart): `{ file: string /* Até 100 MB. Acima de 25 MB, no máximo 20 por dia, e imagem vira arquivo para baixar. */ }`
   - devolve 201: `Anexo`
 - `GET /api/forums/{channelId}/posts` (bot ou pessoa (mensagens.ler)): Lista os posts de um fórum. Os fixados vêm em pinned, só na primeira página. Use o cursor com o mesmo sort. Sem Ver histórico, a lista vem vazia. O bot precisa ter a leitura de mensagens ligada neste servidor.
   - busca: `{ sort?: "activity" | "created" /* Padrão activity, mesmo que o fórum tenha outra ordem. */, tag?: string /* Id de uma etiqueta. */, q?: string /* Parte do título. */, cursor?: string /* O next_cursor da página anterior. */, limit?: integer /* Padrão 25; acima de 50, volta a 25. */ }`
