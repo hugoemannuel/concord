@@ -77,18 +77,19 @@ No aplicativo desktop, acesse **Configurações de usuário** → **Atividade** 
 
 ## Atividade (celular Android)
 
-No app Android, acesse **Configurações de usuário** → **Atividade** e procure **Neste celular**. As duas opções já vêm ligadas, mas só funcionam depois que você liberar o acesso no Android. Se não quiser mostrar nada, é só não liberar, ou desligar aqui:
+No app Android, acesse **Configurações de usuário** → **Atividade** e procure **Neste celular**. A opção já vem ligada, mas só funciona depois que você liberar o acesso no Android. Se não quiser mostrar nada, é só não liberar, ou desligar aqui:
 
-- **Mostrar o jogo que estou jogando:** os outros veem o nome do jogo e há quanto tempo você joga. O Android pede para você ligar o **Acesso ao uso** da Salinha.
-- **Mostrar a música que estou ouvindo:** os outros veem a música, o artista e o player (Spotify, YouTube Music, Deezer, Apple Music, Amazon Music, TIDAL, SoundCloud ou Samsung Music). O Android pede para você ligar o **Acesso a notificações**.
+- **Mostrar o jogo que estou jogando:** os outros veem o nome do jogo e há quanto tempo você joga. O Android pede para você ligar o **Acesso ao uso** da Salinha, e o botão embaixo da opção abre a tela certa.
 
-O botão que aparece embaixo de cada opção abre a tela certa do Android. Com algo ligado, você também escolhe:
+Com ela ligada, você também escolhe:
 
-- **Mostrar o tempo** e **Mostrar a música e o artista** (desligado, aparece só "Ouvindo Spotify");
-- **Mostrar na hora o que for novo:** vem ligado; desligado, um jogo ou player novo fica escondido até você ligar;
-- **Reconhecidos neste celular:** ligue ou desligue cada jogo e cada player.
+- **Mostrar o tempo:** há quanto tempo você joga;
+- **Mostrar na hora o que for novo:** vem ligado; desligado, um jogo novo fica escondido até você ligar;
+- **Reconhecidos neste celular:** ligue ou desligue cada jogo.
 
-> **Privacidade:** a Salinha só procura jogos e players de música. Os outros apps, como banco, conversas e namoro, são descartados no próprio celular. O acesso às notificações é a única forma que o Android dá de ver a música tocando: a Salinha não lê, não guarda e não envia nenhuma notificação.
+A música que toca no celular não aparece para os outros, só a do computador.
+
+> **Privacidade:** a Salinha só procura jogos. Os outros apps, como banco, conversas e namoro, são descartados no próprio celular.
 
 O acesso liberado no Android vale para o celular inteiro. Se outra pessoa entrar com a conta dela no mesmo aparelho, a Salinha avisa primeiro; só depois de ela fechar o aviso a atividade dela começa a aparecer, até ela desligar.
 
@@ -98,6 +99,6 @@ Se o Android disser que a configuração é restrita, toque em **O Android não 
 
 ## No computador e no celular ao mesmo tempo
 
-Aparece o jogo e a música do computador. O jogo do celular só passa na frente quando no computador há apenas um aplicativo aberto. No status **Invisível**, ninguém vê a sua atividade em nenhum dos dois.
+Aparece o jogo do computador. O do celular só passa na frente quando no computador há apenas um aplicativo aberto. No status **Invisível**, ninguém vê a sua atividade em nenhum dos dois.
 
 Para pedir músicas na chamada e usar o player da Salinha, veja [Música na call com o Maestro](/ajuda/diversao/musica-na-call/).
