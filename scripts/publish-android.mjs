@@ -8,10 +8,13 @@
 // Usa as mesmas variáveis do scripts/mobile-build.mjs (build de release) e o `gh` logado no repositório.
 // Antes de publicar confere a assinatura com a do APK que está no ar: o Android recusa instalar por cima um APK com
 // outra, e todo app instalado ficaria tentando uma atualização que nunca entra.
+// Também recusa o APK que o Google Play Protect bloquearia na instalação (lib/playProtect.mjs).
 // Publicar distribui o APK para todo mundo: só rode com o ok do dono.
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { apkManifest, buildToolsDir } from './lib/androidSdk.mjs'
 import { ANDROID_RELEASE_APK_URL, minVersionFor, sameSigner, updateManifest } from './lib/mobileBuild.mjs'
+import { playProtectProblem } from './lib/playProtect.mjs'
 import { capture, ROOT, run } from './lib/run.mjs'
 
 const has = (flag) => process.argv.includes(flag)
@@ -34,12 +37,7 @@ async function download(url) {
 /** O android.json no ar agora: a versão mínima dele continua valendo. */
 const published = async () => (await download(ANDROID_RELEASE_APK_URL.replace(/salinha\.apk$/, 'android.json')))?.json() ?? null
 
-/** O apksigner da versão mais nova do SDK. */
-function certsOf(apk) {
-  const tools = path.join(process.env.ANDROID_HOME ?? process.env.ANDROID_SDK_ROOT ?? '', 'build-tools')
-  const version = readdirSync(tools).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).at(-1)
-  return capture('java', ['-jar', path.join(tools, version, 'lib', 'apksigner.jar'), 'verify', '--print-certs', apk])
-}
+const certsOf = (apk) => capture('java', ['-jar', path.join(buildToolsDir(), 'lib', 'apksigner.jar'), 'verify', '--print-certs', apk])
 
 /** O APK novo instala por cima do que está no ar? */
 async function checkSigner() {
@@ -53,6 +51,10 @@ async function checkSigner() {
 if (!existsSync(process.env.GOOGLE_SERVICES_JSON ?? '')) stop('Defina GOOGLE_SERVICES_JSON: sem ele o app para de receber notificações.')
 const previous = await published()
 if (!has('--sem-build') && run('node', ['scripts/mobile-build.mjs'], ROOT) !== 0) process.exit(1)
+
+// Sobre o arquivo que vai subir: com --sem-build, ele pode ter sido gerado antes ou noutra máquina.
+const blocked = playProtectProblem(apkManifest(newApk))
+if (blocked) stop(blocked)
 
 const { versionCode, apk } = JSON.parse(readFileSync(manifestFile, 'utf8'))
 if (previous && versionCode <= previous.versionCode) stop(`A versão ${versionCode} não é mais nova que a publicada (${previous.versionCode}).`)
