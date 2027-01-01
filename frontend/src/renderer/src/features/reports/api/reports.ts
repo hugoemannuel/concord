@@ -1,3 +1,4 @@
+import type { NoteMusic } from '../../noteMusic/lib/noteMusic'
 import { request } from '../../../shared/api/client'
 
 export type ReportTargetType = 'message' | 'profile' | 'server'
@@ -43,6 +44,7 @@ export interface ServerProfileSnapshot {
   pronouns?: string | null
   bio?: string | null
   status_text?: string | null
+  note_music?: NoteMusic
   links?: string[]
 }
 
@@ -56,6 +58,7 @@ export interface ProfileSnapshot {
   pronouns?: string
   bio?: string
   status_text?: string
+  note_music?: NoteMusic
   links?: string[]
   /** A frase do "digitando" personalizado. */
   typing_text?: string

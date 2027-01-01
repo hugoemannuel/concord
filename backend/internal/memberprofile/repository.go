@@ -18,11 +18,11 @@ func NewRepository(db *pgxpool.Pool) *Repository {
 	return &Repository{db: db}
 }
 
-const storedColumns = `avatar_url, banner_url, banner_color, pronouns, bio, status_text, links, name_style, profile_theme, nameplate_mode, nameplate_url, avatar_decoration_id`
+const storedColumns = `avatar_url, banner_url, banner_color, pronouns, bio, status_text, note_music, links, name_style, profile_theme, nameplate_mode, nameplate_url, avatar_decoration_id`
 
 func scanStored(row pgx.Row, o *Overrides) error {
 	return row.Scan(
-		&o.AvatarURL, &o.BannerURL, &o.BannerColor, &o.Pronouns, &o.Bio, &o.StatusText,
+		&o.AvatarURL, &o.BannerURL, &o.BannerColor, &o.Pronouns, &o.Bio, &o.StatusText, &o.NoteMusic,
 		&o.Links, &o.NameStyle, &o.ProfileTheme, &o.NameplateMode, &o.NameplateCustomURL, &o.AvatarDecorationID,
 	)
 }
@@ -94,7 +94,7 @@ func writeOverridesTx(ctx context.Context, tx pgx.Tx, serverID, userID string, o
 func upsert(ctx context.Context, tx pgx.Tx, serverID, userID string, o Overrides) error {
 	_, err := tx.Exec(ctx, `
 		INSERT INTO server_member_profiles (server_id, user_id, `+storedColumns+`)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
 		ON CONFLICT (server_id, user_id) DO UPDATE SET
 			avatar_url = EXCLUDED.avatar_url,
 			banner_url = EXCLUDED.banner_url,
@@ -102,6 +102,7 @@ func upsert(ctx context.Context, tx pgx.Tx, serverID, userID string, o Overrides
 			pronouns = EXCLUDED.pronouns,
 			bio = EXCLUDED.bio,
 			status_text = EXCLUDED.status_text,
+			note_music = EXCLUDED.note_music,
 			links = EXCLUDED.links,
 			name_style = EXCLUDED.name_style,
 			profile_theme = EXCLUDED.profile_theme,
@@ -109,7 +110,7 @@ func upsert(ctx context.Context, tx pgx.Tx, serverID, userID string, o Overrides
 			nameplate_url = EXCLUDED.nameplate_url,
 			avatar_decoration_id = EXCLUDED.avatar_decoration_id,
 			updated_at = NOW()`,
-		serverID, userID, o.AvatarURL, o.BannerURL, o.BannerColor, o.Pronouns, o.Bio, o.StatusText,
+		serverID, userID, o.AvatarURL, o.BannerURL, o.BannerColor, o.Pronouns, o.Bio, o.StatusText, o.NoteMusic,
 		o.Links, o.NameStyle, o.ProfileTheme, o.NameplateMode, o.NameplateCustomURL, o.AvatarDecorationID,
 	)
 	return memberOnly(err)
@@ -136,11 +137,13 @@ func (r *Repository) MediaInUse(ctx context.Context, url string) (bool, error) {
 	err := r.db.QueryRow(ctx, `
 		SELECT EXISTS (SELECT 1 FROM server_member_profiles WHERE avatar_url = $1)
 			OR EXISTS (SELECT 1 FROM server_member_profiles WHERE banner_url = $1)
-			OR EXISTS (SELECT 1 FROM server_member_profiles WHERE nameplate_url = $1)`, url).Scan(&used)
+			OR EXISTS (SELECT 1 FROM server_member_profiles WHERE nameplate_url = $1)
+			OR EXISTS (SELECT 1 FROM server_member_profiles WHERE note_music->>'url' = $1)`, url).Scan(&used)
 	return used, err
 }
 
-// TakeTrash tira da caixa de saída as URLs de perfis que sumiram.
+// TakeTrash tira da caixa de saída as URLs de perfis que sumiram e das músicas
+// da nota trocadas.
 func (r *Repository) TakeTrash(ctx context.Context) ([]string, error) {
 	rows, err := r.db.Query(ctx, `DELETE FROM server_member_profile_media_trash RETURNING url`)
 	if err != nil {

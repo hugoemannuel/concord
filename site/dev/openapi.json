@@ -2979,6 +2979,25 @@
     ],
     "type": "object"
    },
+   "NoteMusic": {
+    "properties": {
+     "duration_ms": {
+      "type": "integer"
+     },
+     "title": {
+      "type": "string"
+     },
+     "url": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "url",
+     "title",
+     "duration_ms"
+    ],
+    "type": "object"
+   },
    "NovaLinha": {
     "properties": {
      "components": {
@@ -3533,6 +3552,16 @@
       "type": [
        "string",
        "null"
+      ]
+     },
+     "note_music": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/NoteMusic"
+       },
+       {
+        "type": "null"
+       }
       ]
      },
      "profile_theme": {
@@ -4466,6 +4495,16 @@
        "null"
       ]
      },
+     "note_music": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/NoteMusic"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "profile_theme": {
       "$ref": "#/components/schemas/Theme"
      },
@@ -5165,6 +5204,16 @@
       "type": [
        "string",
        "null"
+      ]
+     },
+     "note_music": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/NoteMusic"
+       },
+       {
+        "type": "null"
+       }
       ]
      },
      "profile_theme": {
@@ -6058,6 +6107,16 @@
       "type": [
        "string",
        "null"
+      ]
+     },
+     "note_music": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/NoteMusic"
+       },
+       {
+        "type": "null"
+       }
       ]
      },
      "profile_theme": {
@@ -18360,7 +18419,7 @@
     ]
    },
    "get": {
-    "description": "profile só traz o que é diferente do seu perfil comum.",
+    "description": "profile só traz o que é diferente do seu perfil comum. A nota vale inteira: com status_text próprio, note_music é a música só deste servidor, e ausente quer dizer sem música.",
     "parameters": [
      {
       "in": "path",
@@ -18406,7 +18465,7 @@
     ]
    },
    "patch": {
-    "description": "Campo que não veio fica como está; null volta ao do perfil comum. O nome no servidor é o apelido, que não muda por aqui.",
+    "description": "Campo que não veio fica como está; null volta ao do perfil comum (em status_text, junto com a música da nota). O nome no servidor é o apelido, que não muda por aqui.",
     "parameters": [
      {
       "in": "path",
@@ -22121,7 +22180,7 @@
   },
   "/api/users/me/status-text": {
    "put": {
-    "description": "Texto vazio limpa a nota.",
+    "description": "Texto vazio limpa a nota. A música da nota (note_music) fica como está: ela só muda pelo app.",
     "requestBody": {
      "content": {
       "application/json": {
@@ -22424,7 +22483,7 @@
   },
   "/api/users/{id}/profile": {
    "get": {
-    "description": "Sem amizade nem servidor em comum, username vem vazio.",
+    "description": "Sem amizade nem servidor em comum, username vem vazio. note_music é a música da nota (o trecho, o nome e a duração em milissegundos); ausente, a nota não tem música.",
     "parameters": [
      {
       "in": "path",

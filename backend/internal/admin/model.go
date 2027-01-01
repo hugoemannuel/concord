@@ -113,10 +113,12 @@ type UserPage struct {
 
 // UserProfileSummary: resumo do perfil global para conferência antes de limpar.
 type UserProfileSummary struct {
-	HasAvatar    bool   `json:"has_avatar"`
-	HasBanner    bool   `json:"has_banner"`
-	Bio          string `json:"bio"`
-	StatusText   string `json:"status_text"`
+	HasAvatar  bool   `json:"has_avatar"`
+	HasBanner  bool   `json:"has_banner"`
+	Bio        string `json:"bio"`
+	StatusText string `json:"status_text"`
+	// NoteMusic: o nome da música da nota ("" = sem música).
+	NoteMusic    string `json:"note_music"`
 	TypingPhrase string `json:"typing_phrase"`
 }
 

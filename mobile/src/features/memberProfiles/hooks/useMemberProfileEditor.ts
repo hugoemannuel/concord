@@ -4,7 +4,8 @@ import { setMemberNickname } from '../../servers/api/servers'
 import { useServerMembersStore } from '../../servers/store/serverMembersStore'
 import { useProfileSaving, type ProfileEditing } from '../../settings/hooks/useProfileApply'
 import { deleteMemberProfile, getMemberProfile, patchMemberProfile, resetMemberProfileImage, uploadMemberProfileImage } from '../api/memberProfiles'
-import { effectiveUser, withMemberProfile, type MemberProfileField, type MemberProfileView } from '../lib/memberProfile'
+import { effectiveUser, isOverridden, withMemberProfile, type MemberProfileField, type MemberProfileView } from '../lib/memberProfile'
+import { serverNoteMusic, type NoteMusicTarget } from '../../noteMusic/lib/target'
 import { applyMemberFields } from '../lib/memberProfileApply'
 import { removeMemberProfile, resetServerField, type ServerResetDeps } from '../lib/memberProfileResets'
 
@@ -13,6 +14,8 @@ export interface MemberProfileEditing {
   view: MemberProfileView | null
   failed: boolean
   reload: () => void
+  /** A música da nota deste servidor. */
+  noteMusic: (text: string) => NoteMusicTarget
   /** "Voltar ao padrão" de um bloco. */
   resetField: (field: MemberProfileField) => Promise<string | null>
   /** "Apagar perfil deste servidor": o perfil e o apelido, se a pessoa pode. */
@@ -70,6 +73,7 @@ export function useMemberProfileEditor(serverId: string): MemberProfileEditing {
     view,
     failed,
     reload,
+    noteMusic: (text) => serverNoteMusic(text, { serverId, savedText: user?.status_text ?? '', hasOverride: isOverridden('status_text', view) }, commit),
     editing: {
       user,
       saving,

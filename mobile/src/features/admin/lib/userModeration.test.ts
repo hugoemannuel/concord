@@ -142,6 +142,11 @@ describe('itens do perfil', () => {
       { label: 'Frase do "digitando"', value: 'bolando' }
     ])
   })
+  it('a música conta como nota, com ou sem texto', () => {
+    expect(profileTextEntries(profile({ note_music: 'Uma' }))).toEqual([{ label: 'Nota', value: 'Música: Uma' }])
+    expect(profileTextEntries(profile({ status_text: 'Oi', note_music: 'Uma' }))[0].value).toBe('Oi · Música: Uma')
+    expect(profileCleanOptions(profile({ note_music: 'Uma' })).find((o) => o.item === 'nota')?.empty).toBe(false)
+  })
   it('toggleCleanItem alterna mantendo a ordem canônica', () => {
     expect(toggleCleanItem([], 'bio')).toEqual(['bio'])
     expect(toggleCleanItem(['bio'], 'avatar')).toEqual(['avatar', 'bio'])

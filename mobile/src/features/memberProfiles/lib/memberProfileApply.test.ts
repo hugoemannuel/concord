@@ -58,6 +58,13 @@ describe('applyMemberFields', () => {
     expect(deps.patch).toHaveBeenCalledWith({ bio: null })
   })
 
+  it('nota igual à global fica gravada se há música só do servidor', async () => {
+    const note_music = { url: '/api/note-music/a', title: 'Uma', duration_ms: 9_000 }
+    const { deps } = setup(viewOf({ profile: { status_text: 'aqui', note_music }, has_profile: true }))
+    await applyMemberFields({ status_text: '' }, deps)
+    expect(deps.patch).toHaveBeenCalledWith({ status_text: '' })
+  })
+
   it('nome diferente vira apelido e não vai no PATCH', async () => {
     const { deps, current } = setup()
     await applyMemberFields({ display_name: 'Aninha' }, deps)

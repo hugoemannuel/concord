@@ -21,7 +21,7 @@ func (s *ProfileService) visible(ctx context.Context, userID string) error {
 	return err
 }
 
-// Cleanup: o que sai do perfil global.
+// Cleanup: o que sai do perfil global. StatusText é a nota inteira, com a música.
 type Cleanup struct{ Avatar, Banner, Bio, StatusText bool }
 
 // CleanProfile tira os itens, avisa os outros aparelhos e apaga os arquivos que
@@ -34,6 +34,11 @@ func (h *ProfileHandler) CleanProfile(ctx context.Context, userID string, c Clea
 	}
 	if c.Banner {
 		if err := h.cleanMedia(ctx, userID, h.service.SetBanner); err != nil {
+			return err
+		}
+	}
+	if c.StatusText {
+		if err := h.cleanNoteMusic(ctx, userID); err != nil {
 			return err
 		}
 	}

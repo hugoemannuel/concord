@@ -20,8 +20,7 @@ import { useProfileCardData } from './useProfileCardData'
 import { useCardMemberProfile } from '../../memberProfiles/hooks/useCardMemberProfile'
 import { openMemberProfileEditor } from '../../memberProfiles/store/profileEditorScopeStore'
 import { useFriendNicknameStore } from '../../personalNotes/store/friendNicknameStore'
-import { noteScopeFromCard } from '../lib/noteEditor'
-import { resetMyServerNote, saveMyNote } from '../store/meActions'
+import { quickNoteFor } from '../lib/quickNote'
 
 /** A chamada em que estou (para saber se dá para assistir a live da pessoa). */
 function useMyCall(): MyCall {
@@ -96,17 +95,7 @@ export function useProfileViewModel(target: ProfileViewTarget, close: () => void
   })
   const theme = resolveProfileTheme(view.card.profile_theme)
   const look = profileThemeLook(theme)
-  const noteScope = noteScopeFromCard(memberProfile)
-  const quickNote = view.isMe
-    ? {
-        scope: noteScope,
-        onSave: (text: string) => saveMyNote(text, noteScope),
-        onResetToGlobal:
-          noteScope.kind === 'server'
-            ? () => resetMyServerNote(noteScope.serverId)
-            : undefined
-      }
-    : undefined
+  const quickNote = quickNoteFor(view.isMe, memberProfile, view.card.status_text, close)
 
   const editProfile = (): void => {
     close()

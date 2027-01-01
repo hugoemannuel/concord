@@ -21,11 +21,11 @@ func NewRepository(db *pgxpool.Pool) *Repository {
 }
 
 // columns e scan andam juntos: a ordem das colunas é a do Scan.
-const columns = `id, name, avatar_url, banner_url, avatar_decoration_id, fields, created_at, updated_at`
+const columns = `id, name, avatar_url, banner_url, avatar_decoration_id, note_music, fields, created_at, updated_at`
 
 func scan(row pgx.Row) (*SavedProfile, error) {
 	sp := &SavedProfile{}
-	err := row.Scan(&sp.ID, &sp.Name, &sp.AvatarURL, &sp.BannerURL, &sp.AvatarDecorationID, &sp.Fields, &sp.CreatedAt, &sp.UpdatedAt)
+	err := row.Scan(&sp.ID, &sp.Name, &sp.AvatarURL, &sp.BannerURL, &sp.AvatarDecorationID, &sp.NoteMusic, &sp.Fields, &sp.CreatedAt, &sp.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -65,9 +65,9 @@ func (r *Repository) Create(ctx context.Context, userID, name string, snap user.
 		}
 		var err error
 		sp, err = scan(tx.QueryRow(ctx, `
-			INSERT INTO saved_profiles (user_id, name, avatar_url, banner_url, avatar_decoration_id, fields)
-			VALUES ($1, $2, $3, $4, $5, $6)
-			RETURNING `+columns, userID, name, snap.AvatarURL, snap.BannerURL, snap.AvatarDecorationID, snap.Fields))
+			INSERT INTO saved_profiles (user_id, name, avatar_url, banner_url, avatar_decoration_id, note_music, fields)
+			VALUES ($1, $2, $3, $4, $5, $6, $7)
+			RETURNING `+columns, userID, name, snap.AvatarURL, snap.BannerURL, snap.AvatarDecorationID, snap.NoteMusic, snap.Fields))
 		return nameTaken(err)
 	})
 	return sp, err
@@ -116,9 +116,9 @@ func (r *Repository) Overwrite(ctx context.Context, userID, id string, snap user
 			return err
 		}
 		sp, err = scan(tx.QueryRow(ctx, `
-			UPDATE saved_profiles SET avatar_url = $3, banner_url = $4, avatar_decoration_id = $5, fields = $6, updated_at = NOW()
+			UPDATE saved_profiles SET avatar_url = $3, banner_url = $4, avatar_decoration_id = $5, note_music = $6, fields = $7, updated_at = NOW()
 			WHERE id = $1 AND user_id = $2
-			RETURNING `+columns, id, userID, snap.AvatarURL, snap.BannerURL, snap.AvatarDecorationID, snap.Fields))
+			RETURNING `+columns, id, userID, snap.AvatarURL, snap.BannerURL, snap.AvatarDecorationID, snap.NoteMusic, snap.Fields))
 		return err
 	})
 	if err != nil {
@@ -132,14 +132,16 @@ func (r *Repository) Delete(ctx context.Context, userID, id string) (*SavedProfi
 	return scan(r.db.QueryRow(ctx, `DELETE FROM saved_profiles WHERE id = $1 AND user_id = $2 RETURNING `+columns, id, userID))
 }
 
-// MediaInUse diz se a URL de avatar/banner/faixa ainda é usada por algum perfil ou
+// MediaInUse diz se a URL de avatar/banner/faixa/música da nota ainda é usada por algum perfil ou
 // perfil salvo (user.MediaKeeper).
 func (r *Repository) MediaInUse(ctx context.Context, url string) (bool, error) {
 	var used bool
 	err := r.db.QueryRow(ctx, `
 		SELECT EXISTS (SELECT 1 FROM saved_profiles WHERE avatar_url = $1)
 			OR EXISTS (SELECT 1 FROM saved_profiles WHERE banner_url = $1)
-			OR EXISTS (SELECT 1 FROM users WHERE avatar_url = $1 OR banner_url = $1 OR nameplate_url = $1)`, url).Scan(&used)
+			OR EXISTS (SELECT 1 FROM users WHERE avatar_url = $1 OR banner_url = $1 OR nameplate_url = $1)
+			OR EXISTS (SELECT 1 FROM saved_profiles WHERE note_music->>'url' = $1)
+			OR EXISTS (SELECT 1 FROM users WHERE note_music->>'url' = $1)`, url).Scan(&used)
 	return used, err
 }
 

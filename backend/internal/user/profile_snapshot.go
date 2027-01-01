@@ -8,7 +8,8 @@ import (
 )
 
 // ProfileSnapshot é o perfil inteiro como aparece em Configurações → Perfis:
-// os campos editáveis mais avatar, banner e moldura de avatar, por referência.
+// os campos editáveis mais avatar, banner, moldura de avatar e a música da nota,
+// por referência.
 // É o que um perfil salvo guarda e reaplica. O som de entrada fica de fora: é
 // da pessoa, não do visual do perfil.
 type ProfileSnapshot struct {
@@ -17,6 +18,7 @@ type ProfileSnapshot struct {
 	BannerURL           *string      `json:"banner_url"`
 	AvatarDecorationID  *string      `json:"avatar_decoration_id"`
 	AvatarDecorationURL *string      `json:"avatar_decoration_url"`
+	NoteMusic           *NoteMusic   `json:"note_music,omitempty"`
 }
 
 // Snapshot tira a foto do perfil atual, sem ponteiro nem slice em comum com u.
@@ -41,6 +43,7 @@ func (u *User) Snapshot() ProfileSnapshot {
 		BannerURL:           clonePtr(u.BannerURL),
 		AvatarDecorationID:  clonePtr(u.AvatarDecorationID),
 		AvatarDecorationURL: cosmetics.DecorationURL(u.AvatarDecorationID),
+		NoteMusic:           cloneNoteMusic(u.NoteMusic),
 	}
 }
 
@@ -62,6 +65,9 @@ func ValidateSnapshot(s ProfileSnapshot) (ProfileSnapshot, error) {
 	if !profileMediaOrNil(s.AvatarURL) || !profileMediaOrNil(s.BannerURL) {
 		return ProfileSnapshot{}, invalid("imagem do perfil inválida")
 	}
+	if !noteMusicOrNil(s.NoteMusic) {
+		return ProfileSnapshot{}, invalid("música da nota inválida")
+	}
 	if !decorationOrNil(s.AvatarDecorationID) {
 		return ProfileSnapshot{}, invalid("moldura de avatar inválida")
 	}
@@ -72,6 +78,7 @@ func ValidateSnapshot(s ProfileSnapshot) (ProfileSnapshot, error) {
 		BannerURL:           s.BannerURL,
 		AvatarDecorationID:  decID,
 		AvatarDecorationURL: cosmetics.DecorationURL(decID),
+		NoteMusic:           cloneNoteMusic(s.NoteMusic),
 	}, nil
 }
 
@@ -107,7 +114,7 @@ func (s *ProfileService) ApplySnapshot(ctx context.Context, userID string, snap 
 func replacedMedia(old []*string, u *User) []*string {
 	var out []*string
 	for _, url := range old {
-		if url != nil && !sameURL(url, u.AvatarURL) && !sameURL(url, u.BannerURL) {
+		if url != nil && !sameURL(url, u.AvatarURL) && !sameURL(url, u.BannerURL) && !sameURL(url, noteMusicURL(u.NoteMusic)) {
 			out = append(out, url)
 		}
 	}

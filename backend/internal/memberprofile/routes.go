@@ -14,5 +14,7 @@ func Routes(router *gin.RouterGroup, handler *Handler, authMiddleware gin.Handle
 			profile.POST("/"+string(kind), handler.upload(kind))
 			profile.DELETE("/"+string(kind), handler.reset(kind))
 		}
+		profile.POST("/note-music", handler.uploadNoteMusic)
+		profile.DELETE("/note-music", handler.deleteNoteMusic)
 	}
 }

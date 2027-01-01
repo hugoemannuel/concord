@@ -24,10 +24,11 @@ type Images interface {
 type Handler struct {
 	service *Service
 	images  Images
+	music   MusicReceiver
 }
 
-func NewHandler(service *Service, images Images) *Handler {
-	return &Handler{service: service, images: images}
+func NewHandler(service *Service, images Images, music MusicReceiver) *Handler {
+	return &Handler{service: service, images: images, music: music}
 }
 
 func respondError(c *gin.Context, err error) {

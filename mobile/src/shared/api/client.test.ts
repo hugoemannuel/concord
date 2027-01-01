@@ -57,7 +57,10 @@ describe('rawRequest', () => {
     await expect(rawRequest('/x')).rejects.toMatchObject({ status: 500, message: 'Request failed' })
   })
 
-  it('estoura o tempo em 15 s: ApiError(0)', async () => {
+  it.each([
+    ['em 15 s', undefined, 15_000],
+    ['no limite do pedido', 60_000, 60_000]
+  ])('estoura o tempo %s: ApiError(0)', async (_name, timeoutMs, limit) => {
     jest.useFakeTimers()
     fetchMock.mockImplementationOnce(
       (_url: string, init: RequestInit) =>
@@ -65,10 +68,13 @@ describe('rawRequest', () => {
           init.signal?.addEventListener('abort', () => reject(new DOMException('abort', 'AbortError')))
         })
     )
-    const pending = rawRequest('/x')
-    const assertion = expect(pending).rejects.toMatchObject({ status: 0 })
-    await jest.advanceTimersByTimeAsync(15_000)
-    await assertion
+    const failed = jest.fn()
+    const pending = rawRequest('/x', { timeoutMs }).catch(failed)
+    await jest.advanceTimersByTimeAsync(limit - 1)
+    expect(failed).not.toHaveBeenCalled()
+    await jest.advanceTimersByTimeAsync(1)
+    await pending
+    expect(failed).toHaveBeenCalledWith(expect.objectContaining({ status: 0 }))
     jest.useRealTimers()
   })
 })

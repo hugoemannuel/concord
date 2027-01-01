@@ -1,14 +1,13 @@
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio'
 import { useEffect, useRef, useState } from 'react'
+import { claimSoloAudio } from '../../../shared/lib/soloAudio'
 import { useMediaSrc } from './useMediaSrc'
 
-/** Um áudio do chat por vez: tocar outro pausa o que estava tocando. */
-let playing: AudioPlayer | null = null
-
-function playOnly(player: AudioPlayer): void {
-  if (playing && playing !== player) playing.pause()
-  playing = player
+/** Um áudio por vez: tocar outro (ou a música de uma nota) pausa o que estava tocando. Devolve o "terminei". */
+function playOnly(player: AudioPlayer): () => void {
+  const release = claimSoloAudio(() => player.pause())
   player.play()
+  return release
 }
 
 interface InlineAudioState {
@@ -29,6 +28,7 @@ export function useInlineAudio(attachmentId: string, directUrl?: string | null) 
   const [activated, setActivated] = useState(false)
   const { src, failed, onError, retry } = useMediaSrc(attachmentId, activated, directUrl)
   const player = useRef<AudioPlayer | null>(null)
+  const release = useRef<() => void>(() => {})
   const [state, setState] = useState<InlineAudioState>(IDLE)
   /** Ponto pedido antes de o arquivo carregar (ou de onde continuar depois de uma falha). */
   const startAt = useRef(0)
@@ -55,10 +55,10 @@ export function useInlineAudio(attachmentId: string, directUrl?: string | null) 
         void p.seekTo(0)
       }
     })
-    playOnly(p)
+    release.current = playOnly(p)
     return () => {
       sub.remove()
-      if (playing === p) playing = null
+      release.current()
       player.current = null
       p.remove()
     }
@@ -68,7 +68,7 @@ export function useInlineAudio(attachmentId: string, directUrl?: string | null) 
     const p = player.current
     if (!p) return setActivated(true)
     if (p.playing) p.pause()
-    else playOnly(p)
+    else release.current = playOnly(p)
   }
 
   const seek = (seconds: number): void => {

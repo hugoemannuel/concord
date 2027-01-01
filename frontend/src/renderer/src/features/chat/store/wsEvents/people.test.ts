@@ -68,6 +68,11 @@ describe('lookOf', () => {
 })
 
 describe('applyUserUpdate', () => {
+  it('sem música no evento, a da minha sessão sai', () => {
+    applyUserUpdate(profile({ id: 'me' }))
+    expect(env.auth.setUser).toHaveBeenCalledWith(expect.objectContaining({ note_music: null, status: 'invisible' }))
+  })
+
   it('o user:update é o global: quem tem perfil no servidor continua com o dele', () => {
     const before = env.servers.currentMembers
     env.servers.currentMembers = [
