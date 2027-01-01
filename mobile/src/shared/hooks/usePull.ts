@@ -1,22 +1,18 @@
 import { useMemo } from 'react'
-import { Vibration } from 'react-native'
 import { Gesture, type LegacyPanGesture } from 'react-native-gesture-handler'
 import { useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { pullOf, pullTriggers, type SwipeDirection } from '../lib/swipeAction'
+import { tick } from '../lib/tick'
 import { useStableCallback } from './useStableCallback'
 
 const BACK = { duration: 180 }
-/** O toque curto que avisa: soltar agora vale. */
-const TICK_MS = 12
 /** Só depois disto no sentido certo: a rolagem de dentro (SideScroll) e a barra do áudio pegam o dedo antes. */
 const ACTIVE = 18
 /** Foi para o lado contrário: desiste. */
 const FAIL_BACK = 10
 /** Saiu do eixo: desiste. */
 const FAIL_ACROSS = 12
-
-const tick = (): void => Vibration.vibrate(TICK_MS)
 
 /** Quanto o gesto anda no sentido dele e quando desiste. */
 function panToward(direction: SwipeDirection): LegacyPanGesture {
