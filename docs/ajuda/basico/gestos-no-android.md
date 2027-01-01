@@ -11,7 +11,7 @@ Nos gestos de arrastar e soltar, o celular vibra de leve quando já dá para sol
 - **Arrastar um aviso para fora**: fecha. Os avisos de baixo saem para os lados ou para baixo, e o de badge nova, para os lados ou para cima.
 - **Arrastar uma janela de baixo pela alça**: puxe para baixo para fechar.
 
-Onde o conteúdo rola para o lado, como nas abas, nas tabelas e no quadro de propostas, o dedo rola o conteúdo. Para voltar, arraste em outro ponto da tela ou use a seta.
+Onde o conteúdo rola para o lado, como nas abas, nas tabelas e no quadro de propostas, o dedo primeiro rola. Com o conteúdo já no começo, arrastar para a direita volta.
 
 ## Na lista de conversas e canais
 

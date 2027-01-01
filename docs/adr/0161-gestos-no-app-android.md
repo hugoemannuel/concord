@@ -74,8 +74,12 @@ imagem para o lado, fechar para cima ou para baixo) e a transmissão em tela che
   `UnsavedGuard`, o editor de permissões e as telas de bot já usavam o primeiro e ganharam o segundo. Com o voltar mais fácil,
   a proposta e o comentário com texto passaram a perguntar antes de sair.
 - **Quem rola para o lado fica com o dedo:** toda faixa horizontal das telas acima usa o `SideScroll`, que agora também serve à
-  `FlatList`. É a mesma saída do Discord, que deixa as áreas de dentro dizerem onde o painel não responde.
-- **Marcar como lida arrastando a linha** para a esquerda (`DmRow` e canais), só com mensagem nova. A DM e o grupo ganharam
+  `FlatList`. É a mesma saída do Discord, que deixa as áreas de dentro dizerem onde o painel não responde. Parada na ponta
+  esquerda, a faixa passa o arrasto para a direita à tela (`SwipeAroundContext`): é como se volta do quadro de propostas.
+- **Réguas, volume e cores** ficam dentro do `SideClaim`. O `true` do `onResponderGrant` passa pelo JavaScript e chega tarde num
+  puxão rápido; o `SideClaim` resolve na thread de toque, sem tirar o dedo do controle.
+- **Marcar como lida arrastando a linha** para a esquerda (`DmRow` e canais), só com mensagem nova; sem nada novo, o arrasto não
+  age nem vale como toque (no emulador, ele abria a conversa). A DM e o grupo ganharam
   "Marcar como lida" no menu; no canal já havia.
 - **Puxar para atualizar** também no fórum, no rank, nas novidades, nas favoritas, nos lembretes, nas agendadas e na partida.
 - **Avisos saem arrastando** (`shared/ui/SwipeAway`): o toast e o de badge nova.
@@ -92,13 +96,19 @@ imagem para o lado, fechar para cima ou para baixo) e a transmissão em tela che
   Telegram deixa a pessoa escolher entre arquivar, silenciar, apagar, fixar e marcar como lida; ficamos com a que não tira nada
   do lugar, sem uma opção a mais nas Configurações.
 - **Arrastar para recusar a chamada que toca** e **dois toques para reagir:** fazem sem querer o que não dá para desfazer.
-- **Puxar o quadro de propostas para voltar na primeira coluna:** o Android entrega o arrasto à rolagem mesmo parada na ponta.
-  Ali o voltar é pelo topo, pela borda ou pela seta.
+
+### Conferido no emulador (Android 16, 31/12/2026)
+
+Voltar de perfil, configurações, propostas e novidades; desistir no meio; régua e seletor de cor devagar e num puxão; trocar de
+coluna e voltar da primeira; rascunho que pergunta; conversa marcada como lida; aviso jogado para fora; teclado que fecha; puxar
+as novidades; código que rola e mensagem que responde; imagem que troca e fecha; a borda do Android, que volta uma vez só. Não
+conferido: a miniatura da transmissão (precisa de uma chamada), pinça e dois toques, e a vibração.
 
 ### Consequências
 
 - Componente novo que rola para o lado numa tela comum precisa do `SideScroll`. Controle que se arrasta com o toque do React
-  Native precisa devolver `true` no `onResponderGrant`: é o que tira o dedo da tela (o microfone do comentário passou a fazer).
+  Native precisa do `SideClaim` e de devolver `true` no `onResponderGrant` (o microfone do comentário, que se segura antes de
+  arrastar, só do segundo).
 - Rota nova volta com o dedo sem ninguém pedir. Se ela tiver gesto horizontal próprio, entra em `NO_SWIPE_BACK`.
 - As animações seguem "Remover animações" do Android (padrão do Reanimated); o conteúdo continua acompanhando o dedo.
 
