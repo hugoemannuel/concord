@@ -53,7 +53,7 @@ describe('Lembretes', () => {
     await show('lembretes')
     server.listReminders.mockResolvedValue([reminder()])
     await pullToRefresh('agenda-lista')
-    expect(screen.getByText('reunião')).toBeOnTheScreen()
+    expect(screen.getByText('Caio: reunião')).toBeOnTheScreen()
     expect(server.listScheduled).toHaveBeenCalled()
   })
 
