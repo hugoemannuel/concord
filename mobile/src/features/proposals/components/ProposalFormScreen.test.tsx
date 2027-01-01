@@ -8,6 +8,7 @@ import { useProposalStore } from '../store/proposalStore'
 import { ProposalFormScreen } from './ProposalFormScreen'
 
 jest.mock('expo-secure-store')
+jest.mock('expo-router', () => ({ useIsFocused: () => true }))
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 jest.mock('../api/proposals')
 jest.mock('../lib/pickImages')
@@ -55,5 +56,16 @@ describe('ProposalFormScreen', () => {
     await press('Criar proposta')
     expect(useToastStore.getState().current?.text).toBe('Não foi possível criar a proposta.')
     expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('voltar com algo escrito pergunta antes; sem nada, sai direto', async () => {
+    await render(<ProposalFormScreen onClose={onClose} />)
+    await type('Título', 'Modo')
+    await press('Voltar')
+    expect(onClose).not.toHaveBeenCalled()
+    await press('Cancelar')
+    await type('Título', '')
+    await press('Voltar')
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 })

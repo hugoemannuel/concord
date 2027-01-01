@@ -7,6 +7,7 @@ import { colors, fontSize, MAX_CONTENT_WIDTH, spacing } from '../../../shared/th
 import { IconButton } from '../../../shared/ui/IconButton'
 import { KeyboardScreen } from '../../../shared/ui/KeyboardScreen'
 import { LoadFailed } from '../../../shared/ui/LoadFailed'
+import { UnsavedGuard } from '../../../shared/ui/UnsavedGuard'
 import { useAuthStore } from '../../auth/store/authStore'
 import type { Proposal, ProposalComment } from '../api/proposals'
 import { useCommentActions } from '../hooks/useCommentActions'
@@ -38,11 +39,17 @@ export function ProposalDetailScreen({ proposalId, onBack, onEdit }: ProposalDet
   useLeaveWhenGone(Boolean(proposal), onBack)
   return (
     <KeyboardScreen style={styles.screen}>
-      <View style={styles.bar}>
-        <IconButton icon="arrow-back" label="Voltar" onPress={onBack} />
-        <Text style={styles.barTitle}>Propostas</Text>
-      </View>
-      {proposal ? <Conversation key={proposalId} proposal={proposal} isTech={Boolean(inBoard) && isTech} onEdit={onEdit} /> : <Missing />}
+      <UnsavedGuard onBack={onBack}>
+        {(back) => (
+          <>
+            <View style={styles.bar}>
+              <IconButton icon="arrow-back" label="Voltar" onPress={back} />
+              <Text style={styles.barTitle}>Propostas</Text>
+            </View>
+            {proposal ? <Conversation key={proposalId} proposal={proposal} isTech={Boolean(inBoard) && isTech} onEdit={onEdit} /> : <Missing />}
+          </>
+        )}
+      </UnsavedGuard>
     </KeyboardScreen>
   )
 }
