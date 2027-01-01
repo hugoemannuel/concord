@@ -18,20 +18,26 @@ type fakeReports struct {
 	eventsErr, seriesErr error
 	callEventsErr        error
 	from                 time.Time
+	only                 AppFilter
 }
 
 func (f *fakeReports) IsDev(context.Context, string) (bool, error) { return f.dev, f.devErr }
 
 func (f *fakeReports) Sessions(_ context.Context, from time.Time) ([]SessionStats, error) {
 	f.from = from
-	return []SessionStats{{ID: "s", Kind: KindShare, StartedAt: from, EndedAt: from.Add(time.Minute)}}, f.sessionsErr
+	end := from.Add(time.Minute)
+	return []SessionStats{
+		{ID: "s", UserID: "ana", Kind: KindShare, Target: "desktop", AppVersion: "0.8.4", StartedAt: from, EndedAt: end},
+		{ID: "a", UserID: "bia", Kind: KindCall, Target: "android", AppVersion: "0.1.4346", StartedAt: from, EndedAt: end},
+	}, f.sessionsErr
 }
 
-func (f *fakeReports) Events(context.Context, time.Time, int) ([]EventRow, error) {
+func (f *fakeReports) Events(_ context.Context, _ time.Time, _ int, only AppFilter) ([]EventRow, error) {
+	f.only = only
 	return []EventRow{}, f.eventsErr
 }
 
-func (f *fakeReports) CallEvents(context.Context, time.Time, int) ([]EventRow, error) {
+func (f *fakeReports) CallEvents(context.Context, time.Time, int, AppFilter) ([]EventRow, error) {
 	return []EventRow{{Type: EventReconnected, Detail: "16 s"}}, f.callEventsErr
 }
 
@@ -99,5 +105,35 @@ func TestReportHandlerPeriodo(t *testing.T) {
 	getReport(t, g, "")
 	if !g.from.Equal(t0.Add(-7 * 24 * time.Hour)) {
 		t.Errorf("padrão = %v, quer 7 dias", g.from)
+	}
+}
+
+func TestReportHandlerFiltraPorAppEVersao(t *testing.T) {
+	tests := []struct {
+		query           string
+		sessions, lives int
+		only            AppFilter
+	}{
+		{"", 2, 1, AppFilter{}},
+		{"?target=android", 1, 0, AppFilter{Target: "android"}},
+		{"?target=desktop&version=0.8.4", 1, 1, AppFilter{Target: "desktop", Version: "0.8.4"}},
+		{"?target=desktop&version=0.8.5", 0, 0, AppFilter{Target: "desktop", Version: "0.8.5"}},
+		{"?target=geladeira", 2, 1, AppFilter{}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.query, func(t *testing.T) {
+			f := &fakeReports{dev: true}
+			var got LiveReport
+			if err := json.Unmarshal(getReport(t, f, tt.query).Body.Bytes(), &got); err != nil {
+				t.Fatal(err)
+			}
+			if got.Sessions != tt.sessions || len(got.Lives) != tt.lives || f.only != tt.only {
+				t.Errorf("sessões %d, lives %d, filtro dos eventos %+v", got.Sessions, len(got.Lives), f.only)
+			}
+			// As opções do filtro continuam as do período inteiro.
+			if len(got.Apps) != 2 || got.Apps[0].Target != "android" || got.Apps[1].People != 1 {
+				t.Errorf("apps = %+v", got.Apps)
+			}
+		})
 	}
 }

@@ -21,9 +21,9 @@ func TestReportRepositoryAgregaSessoes(t *testing.T) {
 	tel := NewTelemetryRepository(db)
 	hw, sw := true, false
 	samples := []Sample{
-		{Seconds: 20, Codec: "H265", Hardware: &hw, FPS: fp(60), TargetFPS: intp(60), Limitation: "none", Transport: "udp"},
-		{Seconds: 20, Codec: "H265", Hardware: &hw, FPS: fp(30), TargetFPS: intp(60), Limitation: "cpu", Step: intp(1), StepChanges: 1, Transport: "udp"},
-		{Seconds: 20, Codec: "H264", Hardware: &sw, FPS: fp(60), TargetFPS: intp(60), Limitation: "cpu", Freezes: 2, Transport: "tcp"},
+		{Seconds: 20, Codec: "H265", Hardware: &hw, FPS: fp(60), TargetFPS: intp(60), BitrateKbps: intp(8000), Limitation: "none", Transport: "udp"},
+		{Seconds: 20, Codec: "H265", Hardware: &hw, FPS: fp(30), TargetFPS: intp(60), BitrateKbps: intp(4000), Limitation: "cpu", Step: intp(1), StepChanges: 1, Transport: "udp"},
+		{Seconds: 20, Codec: "H264", Hardware: &sw, FPS: fp(60), TargetFPS: intp(60), BitrateKbps: intp(8000), Limitation: "cpu", Freezes: 2, Transport: "tcp"},
 	}
 	for i, s := range samples {
 		r := Report{SessionID: sessionA, Kind: KindShare, CallID: callA, Context: ClientContext{OS: "Windows", GPU: "RTX"},
@@ -67,7 +67,7 @@ func TestReportRepositoryAgregaSessoes(t *testing.T) {
 		}
 	}
 
-	events, err := repo.Events(ctx, from, 10)
+	events, err := repo.Events(ctx, from, 10, AppFilter{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -172,11 +172,11 @@ func TestReportRepositoryEventosDaVozDoPeriodoInteiro(t *testing.T) {
 	}
 	repo := NewReportRepository(db)
 	from := time.Now().Add(-time.Hour)
-	recent, err := repo.Events(ctx, from, 3)
+	recent, err := repo.Events(ctx, from, 3, AppFilter{})
 	if err != nil || len(recent) != 3 || recent[0].Type != EventLongFreeze {
 		t.Fatalf("recentes = %+v, %v", recent, err)
 	}
-	got, err := repo.CallEvents(ctx, from, 10)
+	got, err := repo.CallEvents(ctx, from, 10, AppFilter{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -184,7 +184,7 @@ func TestReportRepositoryEventosDaVozDoPeriodoInteiro(t *testing.T) {
 		got[0].Kind != KindCall {
 		t.Errorf("eventos da voz = %+v", got)
 	}
-	if few, _ := repo.CallEvents(ctx, from, 1); len(few) != 1 {
+	if few, _ := repo.CallEvents(ctx, from, 1, AppFilter{}); len(few) != 1 {
 		t.Errorf("teto ignorado: %d", len(few))
 	}
 }

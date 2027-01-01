@@ -24,6 +24,12 @@ describe('audioRoute', () => {
     expect(audioRoute(['earpiece'])).toBe('earpiece')
     expect(audioRoute([])).toBe('')
   })
+
+  // Regressão: com o seletor de saída na chamada, o evento continuava dizendo a saída automática.
+  it('a que a pessoa escolheu ganha, enquanto está ligada', () => {
+    expect(audioRoute(['bluetooth', 'earpiece', 'speaker'], 'earpiece')).toBe('earpiece')
+    expect(audioRoute(['earpiece', 'speaker'], 'bluetooth')).toBe('speaker')
+  })
 })
 
 describe('createDeviceSignals', () => {
@@ -34,7 +40,7 @@ describe('createDeviceSignals', () => {
     signals.appState('background')
     at(90_000)
     signals.appState('active')
-    expect(log.take()).toEqual([
+    expect(log.take('')).toMatchObject([
       { type: 'segundo_plano', detail: '' },
       { type: 'primeiro_plano', detail: '1,5 min' }
     ])
@@ -45,7 +51,7 @@ describe('createDeviceSignals', () => {
     signals.appState('background')
     at(12_300)
     signals.appState('active')
-    expect(log.take()[1]).toEqual({ type: 'primeiro_plano', detail: '12,3 s' })
+    expect(log.take('')[1]).toMatchObject({ type: 'primeiro_plano', detail: '12,3 s' })
   })
 
   it('trocou de rede no meio da call (a primeira leitura é só a base)', () => {
@@ -53,7 +59,7 @@ describe('createDeviceSignals', () => {
     signals.network('wifi')
     signals.network('wifi')
     signals.network('cellular-4g')
-    expect(log.take()).toEqual([{ type: 'rede_trocou', detail: 'wifi → cellular-4g' }])
+    expect(log.take('')).toMatchObject([{ type: 'rede_trocou', detail: 'wifi → cellular-4g' }])
     expect(signals.currentNetwork()).toBe('cellular-4g')
   })
 
@@ -63,7 +69,7 @@ describe('createDeviceSignals', () => {
     signals.route(['speaker', 'earpiece'])
     signals.route(['speaker', 'bluetooth'])
     signals.route([])
-    expect(log.take()).toEqual([
+    expect(log.take('')).toMatchObject([
       { type: 'rota_do_audio', detail: 'speaker' },
       { type: 'rota_do_audio', detail: 'bluetooth' }
     ])
@@ -74,12 +80,12 @@ describe('createDeviceSignals', () => {
     signals.network('wifi')
     signals.route(['speaker'])
     signals.appState('background')
-    log.take()
+    log.take('')
     signals.reset()
     signals.network('wifi')
     signals.route(['speaker'])
     signals.appState('active')
-    expect(log.take()).toEqual([{ type: 'rota_do_audio', detail: 'speaker' }])
+    expect(log.take('')).toMatchObject([{ type: 'rota_do_audio', detail: 'speaker' }])
     expect(signals.currentNetwork()).toBe('wifi')
   })
 })

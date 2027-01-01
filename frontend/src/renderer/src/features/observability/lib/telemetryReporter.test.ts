@@ -374,7 +374,7 @@ describe('createTelemetryReporter: conexão e codec', () => {
 
   it('saiu durante a entrada antes do primeiro ciclo: uma sessão só com o evento e o fim', async () => {
     const t = setup({ callId: null, sharing: false, watching: [] })
-    const log = createConnectionLog(() => 0)
+    const log = createConnectionLog(() => 8000)
     t.deps.connection = log
     log.observe(conn('idle', 0), conn('connecting', 0, 'token'), 'c9')
     log.observe(conn('connecting', 0, 'token'), conn('idle', 0), 'c9')

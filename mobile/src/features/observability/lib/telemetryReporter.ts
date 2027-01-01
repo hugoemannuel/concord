@@ -1,13 +1,16 @@
 import type { ScreenStatsInput, StatsReport } from '../../call/lib/callStatsSource'
 import { callSample } from './telemetryCall'
+import type { StrayEvents } from './callEventLog'
 import { sampleEvents } from './telemetryEvents'
+import { createOutbox, isPermanentFailure, toWire, type Draft, type TimedEvent } from './telemetryOutbox'
 import { shareSample, watchSample, type SampleCounters, type SampleResult } from './telemetrySample'
-import { emptySample, type ClientContext, type SessionKind, type TelemetryEvent, type TelemetryReport, type TelemetrySample } from './telemetryTypes'
+import { emptySample, type ClientContext, type SessionKind, type TelemetryReport, type TelemetrySample } from './telemetryTypes'
 
 // Telemetria das lives e calls no Android (cópia adaptada do desktop, observability/lib/telemetryReporter;
 // docs/adr/0029, 0032 e 0070): a cada leitura (20 s), uma sessão por coisa ativa — a call, a minha tela e a
 // transmissão que assisto — e um pedido só com todas. A voz sai a cada 3 leituras (1 min), com a conexão e os
-// sinais do celular. Sessão que some manda o fim. Falhas de envio são ignoradas (é só telemetria).
+// sinais do celular. Sessão que some manda o fim. O que não foi por falha no envio e tem evento ou fim volta no
+// ciclo seguinte (telemetryOutbox); as amostras, não.
 
 export const TELEMETRY_INTERVAL_MS = 20_000
 /** A voz é lida a cada CALL_EVERY leituras. */
@@ -26,7 +29,8 @@ export interface CallSnapshot {
 /** O que vai junto da amostra da voz: tempo para entrar e eventos (conexão e celular). */
 export interface CallExtras {
   connectMs: number | null
-  events: TelemetryEvent[]
+  /** Com a hora em que cada um aconteceu. */
+  events: TimedEvent[]
 }
 
 export interface ReporterDeps {
@@ -36,8 +40,12 @@ export interface ReporterDeps {
   context(): Promise<ClientContext>
   send(reports: TelemetryReport[]): Promise<void>
   newId(): string
-  /** Desde a última vez; leva e limpa. */
-  callExtras(): Promise<CallExtras>
+  /** Dessa chamada, desde a última vez; leva e limpa. */
+  callExtras(callId: string): Promise<CallExtras>
+  /** As falhas e quedas de chamadas que não têm sessão; leva e limpa. */
+  strayEvents(current: string | null): StrayEvents[]
+  /** Relógio (ms); o padrão é Date.now. */
+  now?(): number
 }
 
 interface Wanted {
@@ -60,8 +68,6 @@ interface Session extends Wanted {
   ticks: number
 }
 
-type Draft = Omit<TelemetryReport, 'context'>
-
 function wantedSessions(snap: CallSnapshot): Wanted[] {
   const callId = snap.callId
   if (!callId) return []
@@ -69,8 +75,10 @@ function wantedSessions(snap: CallSnapshot): Wanted[] {
   return [one('call'), ...(snap.sharing ? [one('transmite')] : []), ...snap.watching.map((userId) => one('assiste', userId))]
 }
 
-function draft(s: Pick<Session, 'id' | 'kind' | 'callId' | 'streamerId'>, sample: TelemetrySample | null, events: TelemetryEvent[], ended: boolean): Draft {
-  return { session_id: s.id, kind: s.kind, call_id: s.callId, streamer_id: s.streamerId, sample, events, ended }
+type Content = Pick<Draft, 'sample' | 'events' | 'ended'>
+
+function draftAt(s: Pick<Session, 'id' | 'kind' | 'callId' | 'streamerId'>, content: Content, at: number): Draft {
+  return { session_id: s.id, kind: s.kind, call_id: s.callId, streamer_id: s.streamerId, ...content, at }
 }
 
 function chunks<T>(items: T[], size: number): T[][] {
@@ -81,6 +89,10 @@ function chunks<T>(items: T[], size: number): T[][] {
 
 export function createTelemetryReporter(deps: ReporterDeps): { tick: () => Promise<void> } {
   const sessions = new Map<string, Session>()
+  const outbox = createOutbox()
+  const now = (): number => deps.now?.() ?? Date.now()
+  const draft = (s: Parameters<typeof draftAt>[0], sample: TelemetrySample | null, events: TimedEvent[], ended: boolean): Draft =>
+    draftAt(s, { sample, events, ended }, now())
   let running: Promise<void> | null = null
   let again = false
 
@@ -98,7 +110,7 @@ export function createTelemetryReporter(deps: ReporterDeps): { tick: () => Promi
     const result = await read(s)
     s.ticks++
     if (!result) return null
-    const extra = s.kind === 'call' ? await deps.callExtras() : { connectMs: null, events: [] }
+    const extra = s.kind === 'call' ? await deps.callExtras(s.callId) : { connectMs: null, events: [] }
     const sample = { ...result.sample, connect_ms: extra.connectMs ?? result.sample.connect_ms }
     const events = [...extra.events, ...sampleEvents(s.kind, s.last, sample, result.component)]
     // Sem relatório (a voz ainda entrando, ou sozinho e mudo) não vira base: a próxima leitura é a primeira.
@@ -112,7 +124,7 @@ export function createTelemetryReporter(deps: ReporterDeps): { tick: () => Promi
     const ended: Draft[] = []
     for (const [key, s] of sessions) {
       if (keys.has(key)) continue
-      ended.push(s.kind === 'call' ? endCall(s, await deps.callExtras()) : draft(s, null, [], true))
+      ended.push(s.kind === 'call' ? endCall(s, await deps.callExtras(s.callId)) : draft(s, null, [], true))
       sessions.delete(key)
     }
     return ended
@@ -124,16 +136,15 @@ export function createTelemetryReporter(deps: ReporterDeps): { tick: () => Promi
     return draft(s, sample, extra.events, true)
   }
 
-  /** Fora de call, sem sessão de voz para levar: a entrada falhou antes da primeira leitura. */
-  async function orphan(): Promise<Draft[]> {
-    const { events } = await deps.callExtras()
-    return events.length > 0 ? [draft({ id: deps.newId(), kind: 'call', callId: '', streamerId: '' }, null, events, true)] : []
+  /** Chamadas sem sessão (a entrada falhou, ou acabou antes da primeira leitura): uma sessão de voz só com a falha. */
+  function strays(current: string | null): Draft[] {
+    return deps.strayEvents(current).map(({ callId, events }) => draft({ id: deps.newId(), kind: 'call', callId, streamerId: '' }, null, events, true))
   }
 
   async function collect(): Promise<Draft[]> {
-    const wanted = wantedSessions(deps.snapshot())
+    const snap = deps.snapshot()
+    const wanted = wantedSessions(snap)
     const drafts = await endGone(wanted)
-    if (wanted.length === 0 && !drafts.some((d) => d.kind === 'call')) return [...drafts, ...(await orphan())]
     for (const w of wanted) {
       let s = sessions.get(w.key)
       if (!s) {
@@ -143,13 +154,27 @@ export function createTelemetryReporter(deps: ReporterDeps): { tick: () => Promi
       const d = await sampleOf(s)
       if (d) drafts.push(d)
     }
-    return drafts
+    return [...drafts, ...strays(snap.callId)]
   }
 
+  /** Um pedido: false = vale tentar de novo; recusa definitiva (4xx) descarta. */
+  async function sendBatch(batch: Draft[], context: ClientContext): Promise<boolean> {
+    try {
+      await deps.send(batch.map((d) => toWire(d, context, now())))
+      return true
+    } catch (err) {
+      return isPermanentFailure(err)
+    }
+  }
+
+  /** O que ficou da vez anterior vai primeiro, no máximo um pedido a mais por ciclo (o servidor aceita 6 por minuto). */
   async function send(drafts: Draft[]): Promise<void> {
-    if (drafts.length === 0) return
+    const batches = chunks([...outbox.take(now(), PER_REQUEST), ...drafts], PER_REQUEST)
+    if (batches.length === 0) return
     const context = await deps.context()
-    for (const batch of chunks(drafts, PER_REQUEST)) await deps.send(batch.map((d) => ({ ...d, context })))
+    for (const [i, batch] of batches.entries()) {
+      if (!(await sendBatch(batch, context))) return outbox.keep(batches.slice(i).flat())
+    }
   }
 
   async function run(): Promise<void> {

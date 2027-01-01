@@ -50,6 +50,15 @@ export function whySkipped({ availability, failed }: NativeLiveChoice): string |
 /** As únicas mensagens que vão: vêm do driver. A da conexão pode ter o endereço com o token. */
 const FROM_DRIVER = new Set<NativeLiveErrorCode>(['encoder_failed', 'capture_failed'])
 
+/** O processo morreu sozinho: só o número (3221225477 = violação de acesso no Windows). O resto pode ter a pasta da pessoa. */
+const EXIT_CODE = /^saiu com código -?\d+$/
+
+/** O que da mensagem do helper pode ir. */
+function safeMessage(code: NativeLiveErrorCode, message: string): string {
+  if (code === 'helper_failed') return EXIT_CODE.test(message) ? message : ''
+  return FROM_DRIVER.has(code) ? message.slice(0, MAX_MESSAGE).trim() : ''
+}
+
 /** O código do helper; `token` = o servidor nem deu a entrada; `recusou` = o main não abriu. */
 function reasonOf(failure: unknown): string {
   if (failure instanceof Error) return 'token'
@@ -76,7 +85,7 @@ export class EngineRun {
   }
 
   error(code: NativeLiveErrorCode, message: string): void {
-    this.message = FROM_DRIVER.has(code) ? message.slice(0, MAX_MESSAGE).trim() : ''
+    this.message = safeMessage(code, message)
   }
 
   /** Não segue por aqui: o Chromium assume (ou a pessoa escolhe a tela de novo). */

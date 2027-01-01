@@ -1,8 +1,11 @@
 import type { Room } from 'livekit-client'
-import { createLiveKitStats } from './livekitStats'
+import { createLiveKitStats as create } from './livekitStats'
+import type { ScreenQuality } from './screenQuality'
 
 jest.mock('livekit-client', () => ({ Track: { Source: { ScreenShare: 'screen_share', Microphone: 'microphone' } } }))
 jest.mock('@livekit/react-native', () => ({ AudioSession: { getAudioOutputs: jest.fn().mockResolvedValue(['speaker', 'bluetooth']) } }))
+
+const createLiveKitStats = (r: Room, quality: ScreenQuality = { resolution: '1080p', frameRate: 30 }) => create(r, () => quality)
 
 const stats = (id: string) => new Map([[id, { type: 'outbound-rtp' }]])
 
@@ -15,18 +18,19 @@ function room(opts: { local?: object; remote?: object; remoteIdentity?: string }
 }
 
 describe('createLiveKitStats', () => {
-  it('a minha tela: o relatório e o fps pedido na publicação', async () => {
+  // Regressão: o alvo gravado era 15 fps (o padrão do SDK) em 100% das transmissões do Android.
+  it('a minha tela: o relatório e a qualidade escolhida, não a padrão do SDK', async () => {
     const videoTrack = { getRTCStatsReport: async () => stats('o'), publishOptions: { screenShareEncoding: { maxFramerate: 15 } } }
     const input = await createLiveKitStats(room({ local: { videoTrack } })).readScreen('eu', true)
-    expect(input).toMatchObject({ streamState: 'active', requestedFps: 15 })
+    expect(input).toMatchObject({ streamState: 'active', requestedFps: 30, requestedHeight: 1080 })
+    expect(await createLiveKitStats(room({ local: { videoTrack } }), { resolution: 'source', frameRate: 15 }).readScreen('eu', true)).toMatchObject({ requestedFps: 15, requestedHeight: null })
     expect(input?.report.get('o')).toEqual({ type: 'outbound-rtp' })
   })
 
-  it('sem tela publicada: null; leitura que falha vira relatório vazio, fps padrão vira null', async () => {
+  it('sem tela publicada: null; leitura que falha vira relatório vazio', async () => {
     expect(await createLiveKitStats(room({})).readScreen('eu', true)).toBeNull()
     const videoTrack = { getRTCStatsReport: async () => Promise.reject(new Error('fechou')) }
     const input = await createLiveKitStats(room({ local: { videoTrack } })).readScreen('eu', true)
-    expect(input).toMatchObject({ requestedFps: null })
     expect(input?.report.get('o')).toBeUndefined()
   })
 

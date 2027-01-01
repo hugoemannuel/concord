@@ -118,6 +118,9 @@ func TestEngineUsesSeparaOsMotivos(t *testing.T) {
 		sample(30, func(s *Sample) { s.Step = intp(2) }),                               // rede: o controle baixou
 		sample(59, func(s *Sample) { s.Step = intp(1) }),                               // rede: menor resolução
 		sample(40, nil), // outro
+		sample(30, func(s *Sample) { // ok: só a camada de 720p30 tem quem assista
+			s.Layers, s.TargetHeight, s.Width, s.Height = intp(1), intp(1080), intp(1280), intp(720)
+		}),
 		sample(0, func(s *Sample) { s.BitrateKbps = intp(0) }), // ninguém assistindo: não conta
 		sample(12, func(s *Sample) { s.Seconds = 0 }),          // a primeira é só a base
 	}
@@ -142,10 +145,10 @@ func TestEngineUsesSeparaOsMotivos(t *testing.T) {
 		t.Fatalf("lives = %+v, %v", uses, err)
 	}
 	u := uses[0]
-	if want := (gaps{10, 20, 10, 10, 20, 20, 10}); u.Gaps != want {
+	if want := (gaps{20, 20, 10, 10, 20, 20, 10}); u.Gaps != want {
 		t.Errorf("segundos por motivo %v = %v, quer %v", gapReasons, u.Gaps, want)
 	}
-	if u.Engine != EngineNative || u.Version != "0.8.0" || !near(u.MovingSeconds, 70) || u.SentRatio == nil || !near(*u.SentRatio, 0.8) {
+	if u.Engine != EngineNative || u.Version != "0.8.0" || !near(u.MovingSeconds, 80) || u.SentRatio == nil || !near(*u.SentRatio, 0.8) {
 		t.Errorf("live = %+v", u)
 	}
 }

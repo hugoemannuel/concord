@@ -11,7 +11,8 @@ const GROUPS: { key: keyof LiveReport['breakdown']; title: string }[] = [
   { key: 'network', title: 'Rede do Android (com as calls)' },
   { key: 'device', title: 'Aparelho Android (com as calls)' },
   { key: 'surface', title: 'Fonte da live (monitor ou janela)' },
-  { key: 'engine', title: 'Motor da live (nativo ou Chromium)' }
+  { key: 'engine', title: 'Motor da live (nativo ou Chromium)' },
+  { key: 'version', title: 'Versão do app (lives)' }
 ]
 
 /** A média e, quando o backend manda, a mediana por pessoa ao lado. */
@@ -64,7 +65,7 @@ export function BreakdownTables({
     <Panel title="Distribuição">
       <p className="text-ds-sm text-muted">
         Ao lado da média, a mediana por pessoa (cada pessoa pesa igual: quem assiste muito não puxa
-        o número).
+        o número). Cada tabela traz as 30 linhas com mais sessões.
       </p>
       <div className="flex min-w-0 flex-col gap-4">
         {GROUPS.map((g) => (

@@ -35,15 +35,18 @@ func TestReasonsDosSinaisDeMidia(t *testing.T) {
 	watch := session("w", KindWatch, "bia", 0, 10)
 	watch.StartMs = fp(4000)
 	call := session("c", KindCall, "caio", 0, 10)
-	call.DSPUnderrunPct, call.PlayoutSynthPct, call.CamFPS = fp(2), fp(1.5), fp(9)
+	call.DSPUnderrunPct, call.CamFPS = fp(2), fp(9)
+	// A saída engasgando acusa nos dois sinais: a culpa é só dela.
+	output := session("p", KindCall, "bia", 0, 10)
+	output.DSPUnderrunPct, output.PlayoutSynthPct = fp(2), fp(1.5)
 	cases := []struct {
 		s    SessionStats
 		want []string
 	}{
 		{share, []string{"Demorou para entrar no ar"}},
 		{watch, []string{"Primeiro quadro demorou"}},
-		{call, []string{"Processamento do microfone engasga (PC de quem fala)",
-			"Saída de áudio do PC falha (não é a rede)", "Câmera travando ou lenta"}},
+		{call, []string{"Processamento do microfone engasga (PC de quem fala)", "Câmera travando ou lenta"}},
+		{output, []string{"Saída de áudio do PC falha (não é a rede)"}},
 	}
 	for _, c := range cases {
 		if got := reasons(c.s); !slices.Equal(got, c.want) {
@@ -69,8 +72,8 @@ func TestCallScoreContaOsSinaisDeMidia(t *testing.T) {
 		t.Fatal("voz boa com pontuação")
 	}
 	call.DSPUnderrunPct, call.PlayoutSynthPct, call.CamFreezes, call.CamSeconds = fp(1), fp(2), 30, 600
-	if got := callScore(call); !near(got, 10+20+15) {
-		t.Errorf("pontuação = %v, quer 45", got)
+	if got := callScore(call); !near(got, 20+15) {
+		t.Errorf("pontuação = %v, quer 35 (o pior entre microfone e saída, mais a câmera)", got)
 	}
 }
 

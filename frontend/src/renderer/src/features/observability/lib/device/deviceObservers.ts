@@ -5,7 +5,8 @@
 const EVENT_THRESHOLD_MS = 104
 
 export interface MeterSink {
-  longFrame(durationMs: number): void
+  /** ms em que a interface ficou presa nesse quadro (blockedMs). */
+  longFrame(blockedMs: number): void
   interaction(interactionId: number, durationMs: number): void
   resource(entry: { name: string; duration: number; initiatorType: string }): void
 }
@@ -14,6 +15,19 @@ export interface MeterSink {
 export function longFrameType(supported: readonly string[]): string | null {
   if (supported.includes('long-animation-frame')) return 'long-animation-frame'
   return supported.includes('longtask') ? 'longtask' : null
+}
+
+/** Até aqui a pessoa não sente (o corte do Long Tasks e do blockingDuration). */
+const BLOCKING_AFTER_MS = 50
+
+type FrameEntry = PerformanceEntry & { blockingDuration?: number }
+
+/**
+ * Quanto a interface ficou presa. A duração do quadro conta também a espera para desenhar: com a
+ * janela atrás de um jogo ela chega a 10 s por quadro sem nada travado (atraso do laço de 6 ms).
+ */
+export function blockedMs(entry: Pick<FrameEntry, 'duration' | 'blockingDuration'>): number {
+  return entry.blockingDuration ?? Math.max(0, entry.duration - BLOCKING_AFTER_MS)
 }
 
 function observe<T>(init: Record<string, unknown>, onEntry: (entry: T) => void): () => void {
@@ -32,7 +46,12 @@ export function observeDevicePerformance(meter: MeterSink): () => void {
   const stops: (() => void)[] = []
   const frames = longFrameType(supported)
   if (frames)
-    stops.push(observe<PerformanceEntry>({ type: frames }, (e) => meter.longFrame(e.duration)))
+    stops.push(
+      observe<FrameEntry>({ type: frames }, (e) => {
+        const blocked = blockedMs(e)
+        if (blocked > 0) meter.longFrame(blocked)
+      })
+    )
   if (supported.includes('event')) {
     const init = { type: 'event', durationThreshold: EVENT_THRESHOLD_MS }
     stops.push(

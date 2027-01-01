@@ -20,7 +20,8 @@ type dimension struct {
 
 var dimensions = []dimension{
 	{"os", func(s SessionStats) string { return s.OS }, false, false},
-	{"gpu", func(s SessionStats) string { return s.GPU }, false, false},
+	// Sem o driver, a mesma placa é uma linha só (antes, uma por versão do driver).
+	{"gpu", func(s SessionStats) string { return gpuName(s.GPU) }, false, false},
 	{"codec", func(s SessionStats) string { return s.Codec }, false, false},
 	{"transport", func(s SessionStats) string { return s.Transport }, true, false},
 	{"target", func(s SessionStats) string { return s.Target }, true, false},
@@ -29,6 +30,19 @@ var dimensions = []dimension{
 	// ADR 0074: a fonte da live (monitor, janela) e o motor (nativo, Chromium).
 	{"surface", func(s SessionStats) string { return s.Surface }, false, true},
 	{"engine", func(s SessionStats) string { return s.Engine }, false, true},
+	// Por versão do app: o Android e o desktop têm numerações próprias.
+	{"version", appVersion, false, true},
+}
+
+// maxBreakdownRows: as linhas com mais sessões de cada tabela (só de aparelhos Android
+// já eram centenas em 31/12/2026).
+const maxBreakdownRows = 30
+
+func appVersion(s SessionStats) string {
+	if s.AppVersion == "" {
+		return ""
+	}
+	return s.Target + " " + s.AppVersion
 }
 
 // androidNetwork: a rede só do Android. No desktop e na web a coluna é o
@@ -131,7 +145,7 @@ func groupBy(sessions []SessionStats, d dimension) []BreakdownRow {
 	slices.SortFunc(rows, func(a, b BreakdownRow) int {
 		return cmp.Or(cmp.Compare(b.Sessions, a.Sessions), cmp.Compare(a.Key, b.Key))
 	})
-	return rows
+	return rows[:min(len(rows), maxBreakdownRows)]
 }
 
 func breakdowns(sessions []SessionStats) map[string][]BreakdownRow {

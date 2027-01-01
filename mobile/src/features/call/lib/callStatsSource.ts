@@ -15,8 +15,9 @@ export interface ScreenStatsInput {
   report: StatsReport
   /** Recepção: 'paused' = o servidor parou de mandar (conexão fraca). */
   streamState: string
-  /** Envio: fps pedido na publicação (null = o padrão do SDK). */
+  /** Envio: fps e altura (lado menor) que a pessoa escolheu; null = não é a minha tela, ou a altura é a da tela. */
   requestedFps: number | null
+  requestedHeight?: number | null
 }
 
 export interface CallStatsReader {
