@@ -20,10 +20,10 @@ type photoNote struct {
 func (s *scrubber) photoItems(info, places, data box) {
 	for _, note := range s.photoNotes(s.photoNoteIDs(info), places, data) {
 		switch {
-		case note.xmp:
-			s.rewrite(note.off, note.n, nil, ' ')
 		case note.split:
-			s.rewrite(note.off, note.n, nil, 0)
+			s.rewrite(note.off, note.n, nil, ' ')
+		case note.xmp:
+			s.rewriteXMP(note.off, note.n)
 		default:
 			s.photoExif(note.off, note.n)
 		}

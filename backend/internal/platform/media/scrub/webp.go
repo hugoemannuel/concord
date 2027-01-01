@@ -20,7 +20,7 @@ func (s *scrubber) webp() {
 		case "EXIF":
 			s.rewriteExif(pos+head, size)
 		case "XMP ":
-			s.rewrite(pos+head, size, nil, ' ')
+			s.rewriteXMP(pos+head, size)
 		case "C2PA":
 			s.rewrite(pos+head, size, nil, 0)
 		}

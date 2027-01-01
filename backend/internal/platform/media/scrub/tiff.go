@@ -34,7 +34,7 @@ func (s *scrubber) tiff(order binary.ByteOrder) {
 			case tiffGPS:
 				s.tiffGPSDir(order, e)
 			case tiffXMP:
-				s.rewrite(e.off, e.n, nil, ' ')
+				s.rewriteXMP(e.off, e.n)
 			default:
 				s.rewrite(e.off, e.n, nil, 0)
 			}

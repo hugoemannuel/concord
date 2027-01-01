@@ -3,6 +3,7 @@ package scrub
 import (
 	"bytes"
 	"encoding/binary"
+	"strings"
 	"testing"
 )
 
@@ -22,7 +23,7 @@ func phoneWebP(prefix string) []byte {
 		riffChunk("VP8X", "\x0c\x00\x00\x00\x59\x00\x00\x3b\x00\x00"),
 		riffChunk("VP8 ", "pixels!"),
 		riffChunk("EXIF", prefix+string(phoneExif(binary.LittleEndian, 8))),
-		riffChunk("XMP ", "<x exif:GPSLatitude='"+secret+"'/>"),
+		riffChunk("XMP ", "<x exif:GPSLatitude='"+secret+"'/>"+strings.Repeat(" ", 33)),
 		riffChunk("C2PA", secret),
 	), secret...)
 }
@@ -33,6 +34,9 @@ func TestWebP(t *testing.T) {
 		cut, _ := cleanBoth(t, dirty, "webp")
 		if len(cut) != len(dirty)-len(secret) {
 			t.Errorf("mudou de tamanho: %d de %d", len(cut), len(dirty))
+		}
+		if !bytes.Contains(cut, []byte("XMP \x40\x00\x00\x00"+blankXMP+"  ")) {
+			t.Error("o XMP precisa continuar sendo um XML")
 		}
 		if !bytes.Contains(cut, riffChunk("VP8 ", "pixels!")) {
 			t.Error("mexeu nos pixels")
