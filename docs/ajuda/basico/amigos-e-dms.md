@@ -35,6 +35,7 @@ As mensagens diretas ficam listadas na barra lateral esquerda da tela inicial:
 - **Iniciar uma DM**: clique no botão de mensagem ao lado de um amigo na aba **Online** ou **Todos**, ou clique no avatar dele em um servidor.
 - **Ligar para um amigo**: dentro da conversa, clique no ícone de chamada de voz ou vídeo no topo da tela. Se o amigo já estiver em outra call, a Salinha avisa e oferece opções para interagir sem interromper de surpresa.
 - **Fechar da lista lateral**: você pode ocultar uma conversa da lista de DMs sem apagar o histórico; ela reaparece se alguém enviar uma nova mensagem ou quando você abri-la novamente. No celular, segure o dedo na conversa e escolha **Fechar DM**.
+- **Marcar como lida sem abrir**: no app Android, arraste a conversa para a esquerda ou segure o dedo nela e escolha **Marcar como lida**.
 
 ## Apelidos pessoais e notas
 

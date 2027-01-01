@@ -17,7 +17,7 @@ No app Android, a tela da chamada também aceita gestos, pelo topo ou pela área
 - **Arrastar para a direita**: vai direto para a lista de canais e conversas.
 - **Arrastar para a esquerda**: abre o chat do canal de voz.
 
-Em nenhum deles você sai da chamada. Se houver tanta gente que a lista role, arraste para baixo pelo topo.
+Em nenhum deles você sai da chamada. Se houver tanta gente que a lista role, arraste para baixo pelo topo. Veja os outros em [Gestos no app Android](/ajuda/basico/gestos-no-android/).
 
 Se um amigo já estiver em um canal de voz de um servidor em comum, você também pode entrar direto na chamada dele a partir do perfil ou da lista de amigos.
 
@@ -95,4 +95,4 @@ No celular:
 - Em tela cheia, use dois dedos para dar zoom.
 - Ajuste o volume de cada transmissão só para você, ou use **Ouvir só esta live** para silenciar as outras.
 - Com **Desenhar**, você marca a tela com caneta, marca-texto ou laser para todos verem.
-- Ao sair da tela da chamada, a transmissão continua numa miniatura. Arraste para mudar de lugar ou toque para voltar.
+- Ao sair da tela da chamada, a transmissão continua numa miniatura. Arraste para mudar de lugar, toque para voltar ou jogue para fora por um dos lados para parar de assistir.
