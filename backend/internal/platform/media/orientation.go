@@ -2,19 +2,16 @@ package media
 
 import (
 	"bytes"
-	"encoding/binary"
 	"image"
 	"io"
+
+	"gin-quickstart/backend/internal/platform/media/scrub"
 )
 
 // A câmera do celular grava a foto deitada e anota no EXIF como girar. O navegador obedece
 // a anotação; quem reescreve a imagem precisa girar os pixels.
 
-const (
-	exifHead       = 64 << 10 // a anotação fica no começo do arquivo
-	orientationTag = 0x0112
-	ifdEntrySize   = 12
-)
+const exifHead = 64 << 10 // a anotação fica no começo do arquivo
 
 // readOrientation lê a rotação (1 a 8) do começo de um JPEG; sem anotação, 1.
 func readOrientation(r io.ReadSeeker) (int, error) {
@@ -29,26 +26,8 @@ func readOrientation(r io.ReadSeeker) (int, error) {
 }
 
 func exifOrientation(head []byte) int {
-	_, tiff, found := bytes.Cut(head, []byte("Exif\x00\x00"))
-	if !found || len(tiff) < 8 {
-		return 1
-	}
-	var order binary.ByteOrder = binary.BigEndian
-	if bytes.HasPrefix(tiff, []byte("II")) {
-		order = binary.LittleEndian
-	}
-	start := int64(order.Uint32(tiff[4:]))
-	if start+2 > int64(len(tiff)) {
-		return 1
-	}
-	entries := tiff[start+2:]
-	for n := order.Uint16(tiff[start:]); n > 0 && len(entries) >= ifdEntrySize; n-- {
-		if value := int(order.Uint16(entries[8:])); order.Uint16(entries) == orientationTag && value >= 1 && value <= 8 {
-			return value
-		}
-		entries = entries[ifdEntrySize:]
-	}
-	return 1
+	_, tiff, _ := bytes.Cut(head, []byte("Exif\x00\x00"))
+	return scrub.Orientation(tiff)
 }
 
 // orient aplica a rotação do EXIF. De 5 a 8 a largura e a altura trocam.
