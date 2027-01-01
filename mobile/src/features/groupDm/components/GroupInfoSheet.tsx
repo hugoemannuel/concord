@@ -13,6 +13,7 @@ import { pickProfileImage } from '../../profile/lib/pickProfileImage'
 import type { ConversationPerson, ConversationSummary } from '../../chat/api/conversations'
 import { conversationTitle } from '../../chat/lib/conversationList'
 import { useConversationsStore } from '../../chat/store/conversationsStore'
+import { markDmRead } from '../../notifications/lib/markRead'
 import { usePresenceOf } from '../../friends/hooks/usePresenceOf'
 import { withFriendNicknames } from '../../personalNotes/lib/friendNames'
 import { useFriendNicknameStore } from '../../personalNotes/store/friendNicknameStore'
@@ -103,6 +104,7 @@ export function GroupInfoSheet({ conversationId, onClose, onLeft, onOpenProfile 
 
   return (
     <ModalSheet title="Detalhes do grupo" onClose={onClose}>
+      {group.unread_count > 0 ? <Button title="Marcar como lida" variant="secondary" onPress={() => void markDmRead(group.id)} /> : null}
       <GroupIconField group={group} />
       <RenameField id={group.id} current={group.name} />
       <Text style={styles.section}>Membros — {group.members.length}</Text>

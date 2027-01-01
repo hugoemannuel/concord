@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native'
 import { hsvToHex, hueFromPoint, percent, stepHue } from '../../lib/hsv'
 import { colors, MIN_TOUCH, radius } from '../../theme/tokens'
 import { dragHandlers } from '../dragPoint'
+import { SideClaim } from '../SideClaim'
 
 interface HueSliderProps {
   hue: number
@@ -19,24 +20,26 @@ export function HueSlider({ hue, label, onChange, onEnd }: HueSliderProps) {
   const [width, setWidth] = useState(0)
   const value = Math.round(hue)
   return (
-    <View
-      accessible
-      accessibilityRole="adjustable"
-      accessibilityLabel={`${label}: matiz`}
-      accessibilityValue={{ text: `${value} graus` }}
-      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-      onAccessibilityAction={({ nativeEvent }) => {
-        onChange(stepHue(hue, nativeEvent.actionName === 'increment' ? 1 : -1))
-        onEnd()
-      }}
-      onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
-      {...dragHandlers({ onPoint: (x) => onChange(hueFromPoint(x, width)), onEnd })}
-      style={styles.touch}
-    >
-      <View pointerEvents="none" style={[styles.bar, { backgroundImage: HUES }]}>
-        <View style={[styles.thumb, { left: percent(value / 359), backgroundColor: hsvToHex({ h: value, s: 1, v: 1 }) }]} />
+    <SideClaim>
+      <View
+        accessible
+        accessibilityRole="adjustable"
+        accessibilityLabel={`${label}: matiz`}
+        accessibilityValue={{ text: `${value} graus` }}
+        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+        onAccessibilityAction={({ nativeEvent }) => {
+          onChange(stepHue(hue, nativeEvent.actionName === 'increment' ? 1 : -1))
+          onEnd()
+        }}
+        onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
+        {...dragHandlers({ onPoint: (x) => onChange(hueFromPoint(x, width)), onEnd })}
+        style={styles.touch}
+      >
+        <View pointerEvents="none" style={[styles.bar, { backgroundImage: HUES }]}>
+          <View style={[styles.thumb, { left: percent(value / 359), backgroundColor: hsvToHex({ h: value, s: 1, v: 1 }) }]} />
+        </View>
       </View>
-    </View>
+    </SideClaim>
   )
 }
 

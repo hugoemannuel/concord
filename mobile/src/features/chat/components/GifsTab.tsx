@@ -64,7 +64,7 @@ export function GifsTab({ gifs, loading, unavailable = false, favorites, searchi
       grid(gifs)
     )
   return (
-    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
       {showFavorites ? (
         <>
           <Section title="Favoritos">{grid(favorites)}</Section>

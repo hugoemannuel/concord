@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { pullToRefresh } from '../../../../tests/mocks/pull'
 import { fetchChangelog, type ChangelogRelease } from '../api/changelog'
 import { ChangelogScreen } from './ChangelogScreen'
 
@@ -63,5 +64,15 @@ describe('ChangelogScreen', () => {
     await render(<ChangelogScreen onBack={onBack} />)
     await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }))
     expect(onBack).toHaveBeenCalled()
+  })
+
+  it('puxar para atualizar traz a versão nova; se falhar, a lista fica', async () => {
+    fetchMock.mockResolvedValueOnce([release]).mockResolvedValueOnce([{ ...release, version: '1.5.0' }, release]).mockRejectedValueOnce(new Error('x'))
+    await render(<ChangelogScreen onBack={() => {}} />)
+    await screen.findByText('v1.4.0')
+    await pullToRefresh('novidades')
+    expect(screen.getByText('v1.5.0')).toBeOnTheScreen()
+    await pullToRefresh('novidades')
+    expect(screen.getByText('v1.5.0')).toBeOnTheScreen()
   })
 })

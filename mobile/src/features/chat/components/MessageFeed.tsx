@@ -3,6 +3,7 @@ import { ActivityIndicator, FlatList, StyleSheet, View, type ListRenderItemInfo 
 import { useStableCallback } from '../../../shared/hooks/useStableCallback'
 import { colors, spacing } from '../../../shared/theme/tokens'
 import type { Message } from '../api/messages'
+import { useDragClosesKeyboard } from '../hooks/useDragClosesKeyboard'
 import { useJumpToPresent } from '../hooks/useJumpToPresent'
 import { AT_END_PX } from '../lib/jumpToPresent'
 import { groupMessages, reuseGroups, type GroupedMessage } from '../lib/messageGroups'
@@ -52,6 +53,7 @@ export function MessageFeed({ messages, meId, onOpenProfile, tail, listRef, ...w
   const list = listRef ?? ownRef
   const groups = useGroups(messages)
   const jump = useJumpToPresent({ messages, meId, listRef: list, atEnd: atEnd ?? ownAtEnd, detached, missed, onReturn: onReturnToPresent })
+  const dragging = useDragClosesKeyboard(jump.onScroll)
   const openProfile = useStableCallback((userId: string) => onOpenProfile?.(userId))
   const renderItem = useCallback(({ item }: ListRenderItemInfo<GroupedMessage>) => <Row item={item} onOpenProfile={openProfile} />, [openProfile])
   const loadMore = useStableCallback(onLoadMore)
@@ -74,7 +76,7 @@ export function MessageFeed({ messages, meId, onOpenProfile, tail, listRef, ...w
         keyExtractor={keyOf}
         renderItem={renderItem}
         maintainVisibleContentPosition={keepPosition}
-        onScroll={jump.onScroll}
+        {...dragging}
         onContentSizeChange={jump.onContentSizeChange}
         scrollEventThrottle={32}
         onEndReached={hasMore ? loadMore : undefined}

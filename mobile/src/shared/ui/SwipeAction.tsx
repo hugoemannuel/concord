@@ -1,12 +1,21 @@
 import { Ionicons } from '@expo/vector-icons'
-import type { ReactNode } from 'react'
+import { createContext, useMemo, type ReactNode } from 'react'
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 import { GestureDetector } from 'react-native-gesture-handler'
-import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
+import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated'
 import { usePull } from '../hooks/usePull'
+import { useStableCallback } from '../hooks/useStableCallback'
 import { PULL_TRIGGER, type SwipeSide } from '../lib/swipeAction'
 import { colors, radius, spacing } from '../theme/tokens'
 import { useHasSheetHost } from './sheet/sheetHost'
+
+/** O gesto em volta, para a faixa parada na ponta (SideScroll) passar o dedo a ele. */
+export interface SwipeAround {
+  direction: SwipeSide
+  offset: SharedValue<number>
+  trigger: () => void
+}
+export const SwipeAroundContext = createContext<SwipeAround | null>(null)
 
 interface SwipeActionProps {
   direction: SwipeSide
@@ -14,17 +23,21 @@ interface SwipeActionProps {
   icon: keyof typeof Ionicons.glyphMap
   onTrigger: () => void
   enabled?: boolean
+  /** Sem o que fazer agora (a conversa já lida): arrastar não age nem conta como toque. */
+  idle?: boolean
   testID?: string
   style?: StyleProp<ViewStyle>
   children: ReactNode
 }
 
-function Swipeable({ direction, icon, onTrigger, enabled, testID, style, children }: SwipeActionProps) {
+function Swipeable({ direction, icon, onTrigger, enabled = true, idle = false, testID, style, children }: SwipeActionProps) {
   const offset = useSharedValue(0)
-  const pan = usePull({ direction, offset, onTrigger, enabled, testID })
+  const trigger = useStableCallback(onTrigger)
+  const pan = usePull({ direction, offset, onTrigger: trigger, enabled, idle, testID })
+  const around = useMemo(() => (enabled ? { direction, offset, trigger } : null), [enabled, direction, offset, trigger])
   const moved = useAnimatedStyle(() => ({ transform: [{ translateX: offset.value }] }))
   const hint = useAnimatedStyle(() => {
-    const progress = Math.min(1, Math.abs(offset.value) / PULL_TRIGGER)
+    const progress = idle ? 0 : Math.min(1, Math.abs(offset.value) / PULL_TRIGGER)
     return { opacity: progress, transform: [{ scale: 0.6 + progress * 0.4 }] }
   })
   return (
@@ -36,7 +49,7 @@ function Swipeable({ direction, icon, onTrigger, enabled, testID, style, childre
       </Animated.View>
       <GestureDetector gesture={pan}>
         <Animated.View collapsable={false} style={[style, moved]}>
-          {children}
+          <SwipeAroundContext value={around}>{children}</SwipeAroundContext>
         </Animated.View>
       </GestureDetector>
     </View>

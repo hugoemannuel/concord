@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useKeyboardOverlap } from '../hooks/useKeyboardOverlap'
 import { useToastStore, type Toast, type ToastAction } from '../store/toastStore'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../theme/tokens'
+import { SwipeAway } from './SwipeAway'
 import { Touchable } from './Touchable'
 
 /** Quanto o aviso fica na tela. */
@@ -33,16 +34,18 @@ function ToastCard({ toast, onDismiss }: { toast: Toast; onDismiss: () => void }
   return (
     <View ref={ref} testID="aviso" onLayout={onLayout} pointerEvents="box-none" style={[styles.area, { paddingBottom: overlap > 0 ? overlap + spacing.md : bottom + ABOVE_FOOTER }]}>
       <Animated.View entering={FadeInDown.duration(160)} exiting={FadeOutDown.duration(160)} pointerEvents="box-none">
-        <Pressable accessibilityRole="alert" accessibilityLiveRegion="polite" onPress={onDismiss} style={[styles.toast, toast.tone === 'error' && styles.error]}>
-          <Text style={[styles.text, toast.action && styles.withAction]}>{toast.text}</Text>
-          {toast.action ? <ToastButton toastId={toast.id} action={toast.action} /> : null}
-        </Pressable>
+        <SwipeAway edge="down" onAway={onDismiss} testID="aviso-arrastar">
+          <Pressable accessibilityRole="alert" accessibilityLiveRegion="polite" onPress={onDismiss} style={[styles.toast, toast.tone === 'error' && styles.error]}>
+            <Text style={[styles.text, toast.action && styles.withAction]}>{toast.text}</Text>
+            {toast.action ? <ToastButton toastId={toast.id} action={toast.action} /> : null}
+          </Pressable>
+        </SwipeAway>
       </Animated.View>
     </View>
   )
 }
 
-/** Mostra o aviso do toastStore no rodapé (ou em cima do teclado), por cima de tudo; tocar fecha. */
+/** Mostra o aviso do toastStore no rodapé (ou em cima do teclado), por cima de tudo; tocar ou arrastar para fora fecha. */
 export function ToastHost() {
   const toast = useToastStore((s) => s.current)
   const dismiss = useToastStore((s) => s.dismiss)

@@ -11,7 +11,8 @@ export const CATEGORIES = [
       { slug: 'chat-e-mensagens', title: 'Chat e mensagens' },
       { slug: 'voz-video-e-tela', title: 'Voz, vídeo e transmissão de tela' },
       { slug: 'amigos-e-dms', title: 'Amigos e mensagens diretas' },
-      { slug: 'convites', title: 'Convites' }
+      { slug: 'convites', title: 'Convites' },
+      { slug: 'gestos-no-android', title: 'Gestos no app Android' }
     ]
   },
   {

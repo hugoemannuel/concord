@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { pullToRefresh } from '../../../../tests/mocks/pull'
 import { useToastStore } from '../../../shared/store/toastStore'
 import type { Message } from '../../chat/api/messages'
 import { listMessageFavorites, removeMessageFavorite, type MessageFavorite } from '../api/messageFavorites'
@@ -53,5 +54,16 @@ describe('FavoritesPanel', () => {
     expect(await screen.findByText('Não foi possível carregar as favoritas.')).toBeOnTheScreen()
     await fireEvent.press(screen.getByText('Tentar de novo'))
     expect(await screen.findByText('Nenhuma mensagem favorita ainda')).toBeOnTheScreen()
+  })
+
+  it('puxar para atualizar traz a favorita nova; se falhar, avisa e a lista fica', async () => {
+    list.mockResolvedValueOnce([fav('m1', 'reunião')]).mockResolvedValueOnce([fav('m1', 'reunião'), fav('m2', 'praia')]).mockRejectedValueOnce(new Error('rede'))
+    await render(<FavoritesPanel onOpen={jest.fn()} />)
+    await screen.findByText('reunião')
+    await pullToRefresh('favoritas')
+    expect(screen.getByText('praia')).toBeOnTheScreen()
+    await pullToRefresh('favoritas')
+    expect(useToastStore.getState().current?.text).toBe('Não foi possível atualizar. Tente de novo.')
+    expect(screen.getByText('praia')).toBeOnTheScreen()
   })
 })

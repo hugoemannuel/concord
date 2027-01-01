@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
+import { pullToRefresh } from '../../../../tests/mocks/pull'
 import { colors } from '../../../shared/theme/tokens'
 import type { Ranking, RankingEntry } from '../api/ranking'
 import { useRankingStore } from '../store/rankingStore'
@@ -67,6 +68,13 @@ describe('RankingScreen', () => {
     expect(screen.getByRole('button', { name: '#4 Pessoa 4' })).toBeOnTheScreen()
     expect(screen.getByText('Sua posição: #2')).toBeOnTheScreen()
     expect(screen.getAllByText('8.000 XP').length).toBeGreaterThan(0)
+  })
+
+  it('puxar para atualizar lê o rank de novo', async () => {
+    const fetch = seed({ ranking: ranking(5) })
+    await render(<RankingScreen {...props} />)
+    await pullToRefresh('rank-pessoas')
+    expect(fetch).toHaveBeenCalledTimes(2)
   })
 
   it('tocar numa pessoa abre o perfil dela; voltar volta', async () => {

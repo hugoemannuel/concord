@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { FlatList, StyleSheet, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native'
 import { useNow } from '../../../shared/hooks/useNow'
 import { spacing } from '../../../shared/theme/tokens'
+import { SideScroll } from '../../../shared/ui/SideScroll'
 import { useAuthStore } from '../../auth/store/authStore'
 import type { ProposalBoardState } from '../hooks/useProposalBoard'
 import { columnsPerPage, settledIndex, type BoardColumnView } from '../lib/boardView'
@@ -52,6 +53,7 @@ export function BoardPager({ columns, query, board, onOpen }: BoardPagerProps) {
       <FlatList
         ref={list}
         horizontal
+        renderScrollComponent={(props) => <SideScroll {...props} />}
         data={columns}
         keyExtractor={(c) => c.status}
         renderItem={({ item }) => (

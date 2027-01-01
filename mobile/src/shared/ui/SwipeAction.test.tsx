@@ -26,7 +26,7 @@ const drag = (moves: number[], velocityX = 0) =>
   ])
 
 describe('SwipeAction', () => {
-  beforeEach(() => jest.spyOn(Vibration, 'vibrate').mockImplementation(() => {}))
+  beforeEach(() => jest.spyOn(Vibration, 'vibrate').mockImplementation(() => {}).mockClear())
   afterEach(() => jest.restoreAllMocks())
 
   it('passou do ponto: vibra uma vez e, ao soltar, dispara', async () => {
@@ -64,6 +64,24 @@ describe('SwipeAction', () => {
     expect(onTrigger).not.toHaveBeenCalled()
     await fireEvent.press(screen.getByText('oi'))
     expect(onPress).toHaveBeenCalled()
+  })
+
+  // No emulador, arrastar uma conversa já lida a abria: o arrasto dentro da linha valia como toque.
+  it('sem o que fazer, fica com o dedo mas não dispara nem vibra', async () => {
+    const onTrigger = jest.fn()
+    await render(
+      <GestureHandlerRootView>
+        <SheetProvider>
+          <SwipeAction direction="left" icon="checkmark-done" onTrigger={onTrigger} idle testID="arrastar">
+            <Text>oi</Text>
+          </SwipeAction>
+        </SheetProvider>
+      </GestureHandlerRootView>
+    )
+    drag([-20, -90])
+    expect(onTrigger).not.toHaveBeenCalled()
+    expect(Vibration.vibrate).not.toHaveBeenCalled()
+    expect((getByGestureTestId('arrastar') as unknown as { config: { enabled: boolean } }).config.enabled).toBe(true)
   })
 
   it('fora da raiz do app (sem gestos) só mostra o conteúdo', async () => {

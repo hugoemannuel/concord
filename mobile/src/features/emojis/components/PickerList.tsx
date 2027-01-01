@@ -79,6 +79,7 @@ export function PickerList<T>({ sections, rail, columns, itemHeight, keyOf, rend
         initialNumToRender={12}
         windowSize={5}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         style={styles.list}
       />
     </>

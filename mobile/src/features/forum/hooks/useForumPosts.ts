@@ -25,21 +25,24 @@ export function useForumPosts(channelId: string, sort: ForumSort | null, tag: st
   // Só vale a resposta do último pedido: trocar o filtro no meio descarta a anterior.
   const request = useRef(0)
 
+  /** Lê a primeira página; `quiet` deixa na tela o que já está. Diz se deu certo. */
   const load = useCallback(
-    async (quiet: boolean) => {
-      if (!sort) return
+    async (quiet: boolean): Promise<boolean> => {
+      if (!sort) return true
       const id = ++request.current
       if (!quiet) setStatus('loading')
       try {
         const first = await listPosts(channelId, { sort, tag, q })
-        if (id !== request.current) return
+        if (id !== request.current) return true
         setPage({ pinned: first.pinned ?? [], posts: first.posts })
         setCursor(first.next_cursor)
         setMissed(false)
         setStatus('ready')
+        return true
       } catch {
         // Recarga que falha não apaga a lista; se ela tomou o lugar da primeira carga, ainda não há lista.
         if (id === request.current) setStatus((s) => (s === 'loading' ? 'error' : s))
+        return false
       }
     },
     [channelId, sort, tag, q]
@@ -80,5 +83,5 @@ export function useForumPosts(channelId: string, sort: ForumSort | null, tag: st
     }
   }
 
-  return { ...page, status, loadingMore, missed: missed && status === 'ready', refresh: () => void load(true), loadMore: () => void loadMore(), retry: () => void load(false) }
+  return { ...page, status, loadingMore, missed: missed && status === 'ready', refresh: () => load(true), loadMore: () => void loadMore(), retry: () => void load(false) }
 }
