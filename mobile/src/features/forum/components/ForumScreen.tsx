@@ -3,7 +3,6 @@ import { StyleSheet, View } from 'react-native'
 import { colors, spacing } from '../../../shared/theme/tokens'
 import { Button } from '../../../shared/ui/Button'
 import { IconButton } from '../../../shared/ui/IconButton'
-import { SwipeAction } from '../../../shared/ui/SwipeAction'
 import { RulesGate } from '../../boasvindas/components/RulesGate'
 import { ChannelHeader } from '../../chat/components/ChannelHeader'
 import { useActiveRoom } from '../../chat/hooks/useActiveRoom'
@@ -51,9 +50,9 @@ export function ForumScreen({ channelId, name, serverId, onOpenPost, onNewPost, 
   return (
     <View style={styles.screen}>
       <ChannelHeader name={title} prefix="" onBack={onBack} extra={<HeaderTools onSettings={canManage ? () => setAdjusting(true) : undefined} onNotifications={notifications} />} />
-      <SwipeAction direction="right" icon="arrow-back" onTrigger={onBack} testID="forum-voltar" style={styles.list}>
+      <View style={styles.list}>
         <ForumPostList channelId={channelId} serverId={serverId} filter={filter} guidelines={settings?.guidelines ?? ''} canPost={canPost} onOpenPost={onOpenPost} />
-      </SwipeAction>
+      </View>
       <RulesGate serverId={serverId}>
         {canPost ? (
           <View style={styles.footer}>
