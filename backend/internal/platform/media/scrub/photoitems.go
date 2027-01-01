@@ -78,47 +78,78 @@ func photoItem(entry []byte) (id int64, kind string) {
 
 // photoNotes acha na "iloc" os trechos dos itens pedidos. Lê tudo antes de apagar.
 func (s *scrubber) photoNotes(ids map[int64]bool, places, data box) []photoNote {
-	r := fieldReader{s: s, pos: places.body, end: places.end}
-	version := r.uint(1)
-	r.uint(3)
-	sizes := r.uint(2)
-	offSize, lenSize, baseSize, indexSize := int(sizes>>12), int(sizes>>8&15), int(sizes>>4&15), int(sizes&15)
-	if offSize+lenSize == 0 || version > 2 {
-		return nil
-	}
-	idSize := 2
-	if version == 2 {
-		idSize = 4
-	}
-	if version == 0 {
-		indexSize = 0
-	}
+	r := placeReader{fieldReader: fieldReader{s: s, pos: places.body, end: places.end}, data: data}
+	count := r.header()
 	var notes []photoNote
-	for count := r.uint(idSize); count > 0 && !r.bad; count-- {
-		id, method, outside := r.uint(idSize), int64(0), int64(0)
-		if version > 0 {
-			method = r.uint(2) & 15
-		}
-		outside = r.uint(2)
-		base := r.uint(baseSize)
-		if method == 1 { // dentro da "idat"
-			base += data.body
-		}
+	for ; count > 0 && !r.bad && len(notes) < maxPhotoNotes; count-- {
+		id, extents := r.item()
 		xmp, wanted := ids[id]
-		wanted = wanted && outside == 0 && (method == 0 || method == 1 && data.kind != "")
-		extents := r.uint(2)
-		for range extents {
-			r.uint(indexSize)
-			note := photoNote{xmp: xmp, split: extents > 1, off: base + r.uint(offSize), n: r.uint(lenSize)}
-			if r.bad || len(notes) == maxPhotoNotes {
-				return notes
-			}
-			if wanted && note.off > 0 && note.off < s.size {
-				notes = append(notes, note)
-			}
+		for _, at := range r.extents(extents, wanted && r.inside) {
+			notes = append(notes, photoNote{xmp: xmp, split: extents > 1, off: at[0], n: at[1]})
 		}
 	}
 	return notes
+}
+
+// placeReader lê a "iloc". Os campos dela têm o tamanho que o cabeçalho disser.
+type placeReader struct {
+	fieldReader
+	version                              int64
+	idSize                               int
+	offSize, lenSize, baseSize, pickSize int
+
+	data   box
+	base   int64 // de onde contam as posições do item da vez
+	inside bool  // o item está neste arquivo
+}
+
+// header devolve quantos itens há; 0 se a caixa não serve (sem posições, um laço de trechos que
+// não ocupam nada não teria fim).
+func (r *placeReader) header() int64 {
+	r.version = r.uint(1)
+	r.uint(3)
+	sizes := int(r.uint(2))
+	r.offSize, r.lenSize, r.baseSize = sizes>>12, sizes>>8&15, sizes>>4&15
+	if r.offSize+r.lenSize == 0 || r.version > 2 {
+		return 0
+	}
+	if r.version > 0 {
+		r.pickSize = sizes & 15
+	}
+	r.idSize = 2
+	if r.version == 2 {
+		r.idSize = 4
+	}
+	return r.uint(r.idSize)
+}
+
+// item lê o começo de um item: o número e quantos trechos ele tem.
+func (r *placeReader) item() (id, extents int64) {
+	id = r.uint(r.idSize)
+	method := int64(0)
+	if r.version > 0 {
+		method = r.uint(2) & 15
+	}
+	r.inside = r.uint(2) == 0 && method <= 1
+	r.base = r.uint(r.baseSize)
+	if method == 1 { // dentro da "idat"
+		r.base += r.data.body
+		r.inside = r.inside && r.data.kind != ""
+	}
+	return id, r.uint(2)
+}
+
+// extents lê os trechos do item (posição e tamanho) e, com keep, devolve os que caem no arquivo.
+func (r *placeReader) extents(count int64, keep bool) (found [][2]int64) {
+	for ; count > 0 && !r.bad; count-- {
+		r.uint(r.pickSize)
+		off := r.base + r.uint(r.offSize)
+		n := r.uint(r.lenSize)
+		if keep && !r.bad && off > 0 && off < r.s.size && len(found) < maxPhotoNotes {
+			found = append(found, [2]int64{off, n})
+		}
+	}
+	return found
 }
 
 // fieldReader lê números em sequência. Passou do fim ou não cabe: bad, e daí em diante só zeros.
