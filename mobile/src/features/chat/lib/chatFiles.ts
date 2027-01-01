@@ -100,14 +100,19 @@ async function copyInChunks(from: File, to: File): Promise<void> {
 }
 
 /** O Android pergunta onde guardar (Downloads vem primeiro), com o nome já escrito; false = a pessoa desistiu. */
-export async function saveChatFile(file: ChatFile): Promise<boolean> {
-  const local = await cachedChatFile(file)
+export async function saveLocalFile(uri: string, filename: string, mimeType: string): Promise<boolean> {
   const chosen = await startActivityAsync('android.intent.action.CREATE_DOCUMENT', {
-    type: file.mimeType,
+    type: mimeType,
     category: 'android.intent.category.OPENABLE',
-    extra: { 'android.intent.extra.TITLE': safeFilename(file.filename) }
+    extra: { 'android.intent.extra.TITLE': safeFilename(filename) }
   })
   if (!chosen.data) return false
-  await copyInChunks(local, new File(chosen.data))
+  await copyInChunks(new File(uri), new File(chosen.data))
   return true
+}
+
+/** Salva um arquivo da conversa onde a pessoa escolher; false = desistiu. */
+export async function saveChatFile(file: ChatFile): Promise<boolean> {
+  const local = await cachedChatFile(file)
+  return saveLocalFile(local.uri, file.filename, file.mimeType)
 }

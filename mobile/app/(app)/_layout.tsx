@@ -32,6 +32,7 @@ import { useXpStatusEvents } from '../../src/features/levels/hooks/useXpStatusEv
 import { LevelSceneOverlay } from '../../src/features/levels/components/LevelSceneOverlay'
 import { LevelUpBanner } from '../../src/features/levels/components/LevelUpBanner'
 import { ImageCropHost } from '../../src/features/profile/components/crop/ImageCropHost'
+import { ImageEditorHost } from '../../src/features/imageEditor/components/ImageEditorHost'
 import { SeasonalDecor, SeasonalLights } from '../../src/features/seasonal/components/SeasonalDecor'
 import { ServerAccessSync } from '../../src/features/servers/components/ServerAccessSync'
 import { ServerLevelUpOverlay } from '../../src/features/serverlevel/components/ServerLevelUpOverlay'
@@ -109,6 +110,8 @@ export default function AppLayout() {
       <ServerProfileHost />
       {/* "Editar imagem" das telas que escolhem foto. */}
       <ImageCropHost />
+      {/* "Editar foto" dos anexos, antes de enviar. */}
+      <ImageEditorHost />
     </View>
   )
 }

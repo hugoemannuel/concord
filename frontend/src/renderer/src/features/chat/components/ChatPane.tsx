@@ -113,7 +113,7 @@ function ChatPane({
   const replyingTo = inRoom(replyState, room, 'message')
   const inputRef = useRef<HTMLTextAreaElement>(null)
   useAutoFocusComposer({ room, inputRef, canSend: !disabledReason })
-  const { drafts, addFiles: addDraftFiles, remove: removeAttachment } = useAttachmentDraft(
+  const { drafts, addFiles: addDraftFiles, replace, remove: removeAttachment } = useAttachmentDraft(
     room,
     uploadAttachment,
     'any'
@@ -335,6 +335,7 @@ function ChatPane({
           drafts={drafts}
           addFiles={addFiles}
           removeAttachment={removeAttachment}
+          replaceAttachment={replace}
           onPaste={drop.onPaste}
           onEditLast={editLast}
           onOpenPoll={openPoll}

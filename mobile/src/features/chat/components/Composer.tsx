@@ -77,7 +77,7 @@ function ComposerForm(props: ComposerProps) {
       <MentionSuggestions items={field.suggestions} onPick={(item) => input.moveCaret(field.pick(item))} />
       <TokenSuggestions items={c.tokens} onPick={(item) => input.moveCaret(field.complete(item.value))} />
       {context && onCancelContext ? <ComposerContextBar context={context} onCancel={onCancelContext} /> : null}
-      <ComposerAttachments drafts={attachments.drafts} onRemove={attachments.remove} onRetry={attachments.retry} viewOnce={c.viewOnce} />
+      <ComposerAttachments drafts={attachments.drafts} onRemove={attachments.remove} onRetry={attachments.retry} onReplace={attachments.replace} viewOnce={c.viewOnce} />
       <SlowmodeBar text={c.slowmode.text} />
       <View style={styles.row}>
         {/* Outra sala, outra gravação: o que estava gravado aqui não vai parar lá. */}

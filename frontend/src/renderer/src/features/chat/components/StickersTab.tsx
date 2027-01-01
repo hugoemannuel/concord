@@ -40,7 +40,7 @@ const NO_SERVERS: PickerServer[] = []
 const sectionHeight = (count: number): number => HEADER_PX + Math.max(Math.ceil(count / ROW_ITEMS), 1) * ROW_PX
 
 /** Contador e "Nova figurinha" do servidor atual. */
-function ServerStickerBar({ count, canAdd, onAdd }: { count: number; canAdd: boolean; onAdd: () => void }): React.JSX.Element {
+function ServerStickerBar({ count, canAdd, onAdd }: { count: number; canAdd: boolean; onAdd?: () => void }): React.JSX.Element {
   return (
     <div className="mb-2 flex shrink-0 items-center justify-between">
       <span className="text-ds-xs text-muted">{count} / 60 figurinhas</span>
@@ -59,7 +59,7 @@ function ServerStickerBar({ count, canAdd, onAdd }: { count: number; canAdd: boo
 }
 
 /** O servidor atual sem figurinhas: o aviso e, com a permissão, o primeiro envio. */
-function NoStickersYet({ canAdd, onAdd }: { canAdd: boolean; onAdd: () => void }): React.JSX.Element {
+function NoStickersYet({ canAdd, onAdd }: { canAdd: boolean; onAdd?: () => void }): React.JSX.Element {
   return (
     <div className="flex flex-col items-center justify-center gap-2 p-4 text-center text-ds-xs text-faint">
       <span>Nenhuma figurinha no servidor ainda.</span>
@@ -174,13 +174,15 @@ export default function StickersTab({
   onSelectSticker
 }: PickerDestination & {
   search: string
-  onAdd: () => void
+  /** Ausente: aqui só se escolhe, sem "Nova figurinha" (ex.: o editor de foto). */
+  onAdd?: () => void
   onSelectSticker: (sticker: ServerSticker) => void
 }): React.JSX.Element {
   const deleteSticker = useStickerStore((s) => s.deleteSticker)
   const record = useRecentExpressions((s) => s.record)
   const { packs, sections, byId, frequent, servers, count, meId } = useStickerSections(serverId, search)
-  const { allowed, canModerate, canAdd } = useStickerRights({ serverId, channelId })
+  const { allowed, canModerate, canAdd: mayAdd } = useStickerRights({ serverId, channelId })
+  const canAdd = mayAdd && onAdd !== undefined
   const searching = search.trim() !== ''
   const showFrequent = !searching && frequent.length > 0
 
