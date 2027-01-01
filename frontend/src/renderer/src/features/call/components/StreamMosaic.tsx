@@ -11,6 +11,7 @@ import {
   type LayoutNode,
   type LayoutPreset
 } from '../lib/streamLayout'
+import { tileAffordance, type TileInteraction } from '../lib/tileAffordance'
 import { LiveSizeBox, LiveSizeFrame, LiveSizeHandle } from './LiveSizeBox'
 import MosaicDivider from './MosaicDivider'
 
@@ -56,13 +57,6 @@ function PresetGlyph({
   )
 }
 
-/**
- * Como se reorganiza cada formato: no Destaque, clicar numa transmissão a
- * leva para o bloco grande; nos demais, arrastar uma sobre a outra troca as
- * duas de lugar. Com uma transmissão só não há o que reorganizar.
- */
-export type TileInteraction = 'swap' | 'feature' | 'none'
-
 function Leaf({
   id,
   renderTile,
@@ -81,8 +75,7 @@ function Leaf({
   const feature = useStreamLayoutStore((s) => s.feature)
   const [over, setOver] = useState(false)
   const [dragging, setDragging] = useState(false)
-  const canDrag = interaction === 'swap'
-  const clickToFeature = interaction === 'feature' && !featured
+  const { canDrag, clickToFeature, title, cursor } = tileAffordance(interaction, featured)
 
   return (
     <div
@@ -118,16 +111,10 @@ function Leaf({
         e.stopPropagation()
         feature(id)
       }}
-      title={
-        canDrag
-          ? 'Arraste sobre outra transmissão para trocar de lugar'
-          : clickToFeature
-            ? 'Clique para pôr em destaque'
-            : undefined
-      }
-      className={`relative flex h-full w-full items-center justify-center transition-opacity [container-type:size] ${
-        canDrag ? 'cursor-grab active:cursor-grabbing' : clickToFeature ? 'cursor-pointer' : ''
-      } ${dragging ? 'opacity-40' : ''}`}
+      title={title}
+      className={`relative flex h-full w-full items-center justify-center transition-opacity [container-type:size] ${cursor} ${
+        dragging ? 'opacity-40' : ''
+      }`}
     >
       {interaction === 'none' ? <LiveSizeFrame>{renderTile(id)}</LiveSizeFrame> : renderTile(id)}
 
@@ -292,7 +279,10 @@ function StreamMosaic({
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col gap-3">
       <LiveSizeBox>
-        <div ref={containerRef} className={`relative h-full w-full ${alone ? '' : 'overflow-hidden'}`}>
+        <div
+          ref={containerRef}
+          className={`relative h-full w-full ${alone ? '' : 'overflow-hidden'}`}
+        >
           {view && (
             <NodeView
               node={view}

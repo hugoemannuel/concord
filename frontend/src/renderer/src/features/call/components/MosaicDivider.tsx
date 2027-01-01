@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { axisPos, trackDrag } from '../lib/dividerDrag'
 import { dividerKeyDelta } from '../lib/dividerKeys'
 import { GUTTER } from '../lib/streamLayout'
 
@@ -32,17 +33,9 @@ function MosaicDivider({
       onPointerDown={(e) => {
         e.preventDefault()
         e.currentTarget.setPointerCapture(e.pointerId)
-        last.current = horizontal ? e.clientX : e.clientY
+        last.current = axisPos(e, direction)
       }}
-      onPointerMove={(e) => {
-        if (last.current === null) return
-        const pos = horizontal ? e.clientX : e.clientY
-        const delta = pos - last.current
-        if (delta !== 0) {
-          last.current = pos
-          onDrag(delta)
-        }
-      }}
+      onPointerMove={(e) => trackDrag(last, axisPos(e, direction), onDrag)}
       onPointerUp={(e) => {
         last.current = null
         e.currentTarget.releasePointerCapture(e.pointerId)
