@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // O resumo de cada sessão (live_session_stats, docs/adr/0168): as contas sobre as
@@ -99,21 +100,29 @@ ON CONFLICT (session_id) DO NOTHING`
 func (r *ReportRepository) RefreshStats(ctx context.Context) error {
 	r.refreshing.Lock()
 	defer r.refreshing.Unlock()
-	return pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
-		var since time.Time
-		err := tx.QueryRow(ctx, `SELECT COALESCE(MAX(seen_at) - interval '`+statsOverlap+`', 'epoch') FROM live_session_stats`).Scan(&since)
-		if err != nil {
-			return fmt.Errorf("ler o último resumo: %w", err)
-		}
-		if _, err := tx.Exec(ctx, `DELETE FROM live_session_stats t USING live_sessions s
-			WHERE s.id = t.session_id AND s.last_seen_at >= $1`, since); err != nil {
-			return fmt.Errorf("apagar o resumo antigo: %w", err)
-		}
-		if _, err := tx.Exec(ctx, statsInsertSQL, since); err != nil {
-			return fmt.Errorf("resumir sessões: %w", err)
-		}
-		return nil
-	})
+	return pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error { return rebuildStats(ctx, tx) })
+}
+
+// statsTx: o que rebuildStats usa da transação.
+type statsTx interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+}
+
+func rebuildStats(ctx context.Context, tx statsTx) error {
+	var since time.Time
+	err := tx.QueryRow(ctx, `SELECT COALESCE(MAX(seen_at) - interval '`+statsOverlap+`', 'epoch') FROM live_session_stats`).Scan(&since)
+	if err != nil {
+		return fmt.Errorf("ler o último resumo: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM live_session_stats t USING live_sessions s
+		WHERE s.id = t.session_id AND s.last_seen_at >= $1`, since); err != nil {
+		return fmt.Errorf("apagar o resumo antigo: %w", err)
+	}
+	if _, err := tx.Exec(ctx, statsInsertSQL, since); err != nil {
+		return fmt.Errorf("resumir sessões: %w", err)
+	}
+	return nil
 }
 
 // RunStats mantém o resumo em dia, para o painel abrir rápido.
