@@ -44,7 +44,11 @@ export function VolumeSlider({ label, value, max = 1, muted = false, onMedia = f
         onMoveShouldSetResponder={YES}
         // A folha rola: sem isto, arrastar um pouco torto soltaria o controle no meio.
         onResponderTerminationRequest={NO}
-        onResponderGrant={drag}
+        // `true`: o dedo é dela também para o Android, e aumentar o volume não vira voltar (ScreenShell).
+        onResponderGrant={(e) => {
+          drag(e)
+          return true
+        }}
         onResponderMove={drag}
         style={styles.touch}
       >
