@@ -21,7 +21,7 @@ export function playProtectProblem(xmltree) {
   const found = blockedPermissions(xmltree)
   if (found.length === 0) return null
   return [
-    `O APK declara ${found.join(', ')}. O Google Play Protect bloqueia a instalação de app baixado fora da loja com essa permissão, no Brasil e em outros países: ninguém conseguiria instalar nem atualizar.`,
+    `O APK declara ${found.join(', ')}. O Google Play Protect bloqueia a instalação de app baixado fora da loja com essa permissão, no Brasil e em outros países: quem está lá não conseguiria instalar nem atualizar.`,
     '   Tire a permissão. Se ela não está em mobile/, veio de uma biblioteca: o arquivo android/app/build/outputs/logs/manifest-merger-release-report.txt diz qual.',
     '   Detalhes: docs/adr/0164-atividade-no-android.md'
   ].join('\n')

@@ -8,7 +8,7 @@ import { phoneActivityPort } from '../lib/phoneActivityNative'
 import { usePhoneActivityPrefsStore } from '../store/phoneActivityPrefsStore'
 
 /**
- * Publica o jogo e a música deste celular (ADR 0164) enquanto há conta e o app está vivo: na tela, ou em chamada (o
+ * Publica o jogo deste celular (ADR 0164) enquanto há conta e o app está vivo: na tela, ou em chamada (o
  * serviço da chamada já o mantém rodando com outro app aberto). Fora disso não lê nada: não há serviço só para isto.
  */
 export function usePhoneActivity(): void {
