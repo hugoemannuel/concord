@@ -20,6 +20,8 @@ import { useChannelRows } from '../hooks/useChannelRows'
 import { CategoryHeader } from './list/CategoryHeader'
 import { UnsyncedDot } from './list/UnsyncedDot'
 import { IconButton } from '../../../shared/ui/IconButton'
+import { SwipeAction } from '../../../shared/ui/SwipeAction'
+import { markChannelRead } from '../../notifications/lib/markRead'
 import { useMutedChannels } from '../../notifications/hooks/useMutedChannels'
 import { useNotifySettingsStore } from '../../notifications/store/notifySettingsStore'
 import { ServerLevelChip } from '../../serverlevel/components/ServerLevelChip'
@@ -76,7 +78,7 @@ function ChannelIcon({ type, busy }: { type: Channel['type']; busy: boolean }) {
   return <Ionicons name={type === 'voice' ? 'volume-high' : 'chatbubbles'} size={20} color={busy ? colors.textPositive : colors.interactiveNormal} />
 }
 
-/** Um canal: ícone, nome, selo de não lidas ou menções e, nos de voz, quem está lá dentro. */
+/** Um canal: ícone, nome, selo de não lidas ou menções e, nos de voz, quem está lá dentro. Com o selo, arrastar para a esquerda marca como lido. */
 const ChannelRow = memo(function ChannelRow({ channel, muted, members, onPress, onLongPress, onOpenChat }: ChannelRowProps) {
   const badge = useRoomBadge(channel.id, muted)
   const ink = useServerInk(channel.server_id)
@@ -84,31 +86,33 @@ const ChannelRow = memo(function ChannelRow({ channel, muted, members, onPress, 
   return (
     <View>
       <UnsyncedDot channel={channel} />
-      {/* O botão do chat fica ao lado, não dentro: errar por pouco não pode entrar na chamada. */}
-      <View style={[styles.line, muted && !badge && styles.muted]}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={badge ? `${label}, ${badge.label}` : label}
-          onPress={() => onPress(channel)}
-          onLongPress={onLongPress && (() => onLongPress(channel))}
-          style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-        >
-          <ChannelIcon type={channel.type} busy={members.length > 0} />
-          <Text style={[styles.name, ink, badge && styles.nameUnread]} numberOfLines={1}>
-            {channel.name}
-          </Text>
-          {channel.age_restricted ? <Text style={styles.adult}>{AGE_BADGE}</Text> : null}
-          {channel.type === 'voice' ? <VoiceRoomLock channelId={channel.id} /> : null}
-          {channel.type === 'voice' ? <VoiceCapacityBadge people={members.length} limit={channel.user_limit} /> : null}
-          {muted ? <Ionicons name="notifications-off-outline" size={14} color={colors.interactiveMuted} /> : null}
-          <View style={styles.badge}>{badge ? <UnreadBadge {...badge} /> : null}</View>
-        </Pressable>
-        {channel.type === 'voice' ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={`Chat de ${channel.name}`} onPress={() => onOpenChat(channel)} style={({ pressed }) => [styles.chat, pressed && styles.pressed]}>
-            <Ionicons name="chatbubble-outline" size={18} color={colors.interactiveNormal} />
+      <SwipeAction direction="left" icon="checkmark-done" enabled={Boolean(badge)} onTrigger={() => markChannelRead(channel.id, channel.server_id)} testID={`lido-${channel.id}`}>
+        {/* O botão do chat fica ao lado, não dentro: errar por pouco não pode entrar na chamada. */}
+        <View style={[styles.line, muted && !badge && styles.muted]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={badge ? `${label}, ${badge.label}` : label}
+            onPress={() => onPress(channel)}
+            onLongPress={onLongPress && (() => onLongPress(channel))}
+            style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+          >
+            <ChannelIcon type={channel.type} busy={members.length > 0} />
+            <Text style={[styles.name, ink, badge && styles.nameUnread]} numberOfLines={1}>
+              {channel.name}
+            </Text>
+            {channel.age_restricted ? <Text style={styles.adult}>{AGE_BADGE}</Text> : null}
+            {channel.type === 'voice' ? <VoiceRoomLock channelId={channel.id} /> : null}
+            {channel.type === 'voice' ? <VoiceCapacityBadge people={members.length} limit={channel.user_limit} /> : null}
+            {muted ? <Ionicons name="notifications-off-outline" size={14} color={colors.interactiveMuted} /> : null}
+            <View style={styles.badge}>{badge ? <UnreadBadge {...badge} /> : null}</View>
           </Pressable>
-        ) : null}
-      </View>
+          {channel.type === 'voice' ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={`Chat de ${channel.name}`} onPress={() => onOpenChat(channel)} style={({ pressed }) => [styles.chat, pressed && styles.pressed]}>
+              <Ionicons name="chatbubble-outline" size={18} color={colors.interactiveNormal} />
+            </Pressable>
+          ) : null}
+        </View>
+      </SwipeAction>
       {members.map((member) => (
         <VoiceMemberRow key={member.id} member={member} channelId={channel.id} serverId={channel.server_id} />
       ))}

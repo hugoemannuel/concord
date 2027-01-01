@@ -1,4 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { Vibration } from 'react-native'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import { drag } from '../../../../tests/mocks/drag'
+import { SheetProvider } from '../../../shared/ui/sheet/sheetHost'
 import { useUnreadStore } from '../../chat/store/unreadStore'
 import * as rowLabel from '../lib/channelRowLabel'
 import type { Channel } from '../api/channels'
@@ -139,6 +143,26 @@ describe('ChannelList', () => {
     expect(screen.getByRole('button', { name: 'geral, silenciado' })).toBeOnTheScreen()
     await fireEvent.press(screen.getByRole('button', { name: 'Notificações do servidor' }))
     expect(useNotifySettingsStore.getState().modal).toEqual({ serverId: 's', name: 'BH RX' })
+  })
+
+  it('canal com mensagem nova: arrastar a linha para a esquerda marca como lido, sem abrir', async () => {
+    jest.spyOn(Vibration, 'vibrate').mockImplementation(() => {})
+    const onOpenChannel = jest.fn()
+    useNotifySettingsStore.setState({ servers: {}, channels: {}, modal: null })
+    useUnreadStore.getState().add('t1', 's')
+    await render(
+      <GestureHandlerRootView>
+        <SheetProvider>
+          <ChannelList {...base} serverId="s" channels={channels} onOpenChannel={onOpenChannel} />
+        </SheetProvider>
+      </GestureHandlerRootView>
+    )
+    await drag('lido-t1', { translationX: -90 })
+    expect(useUnreadStore.getState().byChannel.t1).toBeUndefined()
+    expect(onOpenChannel).not.toHaveBeenCalled()
+    // Sem nada novo, o gesto fica quieto.
+    await drag('lido-v1', { translationX: -90 })
+    expect(Vibration.vibrate).toHaveBeenCalledTimes(1)
   })
 
   it('tocar no nome do servidor abre o menu', async () => {

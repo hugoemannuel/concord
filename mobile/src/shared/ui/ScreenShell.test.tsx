@@ -1,7 +1,8 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { fireEvent, render, screen } from '@testing-library/react-native'
 import { Text, Vibration } from 'react-native'
-import { GestureHandlerRootView, State } from 'react-native-gesture-handler'
-import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import { getByGestureTestId } from 'react-native-gesture-handler/jest-utils'
+import { drag } from '../../../tests/mocks/drag'
 import { screenShell } from './ScreenShell'
 import { SheetProvider } from './sheet/sheetHost'
 import { UnsavedGuard, useUnsavedMark } from './UnsavedGuard'
@@ -48,14 +49,7 @@ describe('ScreenShell: voltar com o dedo', () => {
         <SheetProvider>{shell(route, children)}</SheetProvider>
       </GestureHandlerRootView>
     )
-  const drag = (route: string, translationX = 90) =>
-    act(async () =>
-      fireGestureHandler(getByGestureTestId(`voltar-${route}`), [
-        { state: State.BEGAN, translationX: 0, velocityX: 0 },
-        { state: State.ACTIVE, translationX, velocityX: 0 },
-        { state: State.END, translationX, velocityX: 0 }
-      ])
-    )
+  const back = (route: string, translationX = 90) => drag(`voltar-${route}`, { translationX })
   function Draft({ dirty }: { dirty: boolean }) {
     useUnsavedMark(dirty)
     return <Text>editor</Text>
@@ -71,22 +65,22 @@ describe('ScreenShell: voltar com o dedo', () => {
 
   it('arrastar para a direita volta; pouco, não', async () => {
     await open('configuracoes/[secao]')
-    await drag('configuracoes/[secao]', 30)
+    await back('configuracoes/[secao]', 30)
     expect(mockRouter.back).not.toHaveBeenCalled()
-    await drag('configuracoes/[secao]')
+    await back('configuracoes/[secao]')
     expect(mockRouter.back).toHaveBeenCalledTimes(1)
   })
 
   it('aberta por um link, vai para o mesmo lugar da seta', async () => {
     mockRouter.canGoBack = () => false
     await open('propostas/[proposalId]')
-    await drag('propostas/[proposalId]')
+    await back('propostas/[proposalId]')
     expect(mockRouter.replace).toHaveBeenCalledWith('/propostas')
   })
 
   it('com algo por salvar, pergunta antes de sair', async () => {
     await open('propostas/nova', guarded(true))
-    await drag('propostas/nova')
+    await back('propostas/nova')
     expect(mockRouter.back).not.toHaveBeenCalled()
     await fireEvent.press(screen.getByRole('button', { name: 'Sair sem salvar' }))
     expect(mockRouter.back).toHaveBeenCalledTimes(1)
@@ -94,7 +88,7 @@ describe('ScreenShell: voltar com o dedo', () => {
 
   it('com o guarda e nada por salvar, volta direto', async () => {
     await open('propostas/nova', guarded(false))
-    await drag('propostas/nova')
+    await back('propostas/nova')
     expect(mockRouter.back).toHaveBeenCalledTimes(1)
   })
 
