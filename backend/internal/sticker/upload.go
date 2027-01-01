@@ -2,8 +2,8 @@ package sticker
 
 import (
 	"context"
-	"errors"
 	"gin-quickstart/backend/internal/audit"
+	"image/jpeg"
 	"log"
 	"net/http"
 	"slices"
@@ -132,7 +132,7 @@ func formError(err error) *uploadErr {
 	return fail(http.StatusInternalServerError, "failed to save file")
 }
 
-// fillSticker valida o nome e o tipo da imagem, limpa o JPEG e preenche a figurinha.
+// fillSticker valida o nome e o tipo da imagem e preenche a figurinha.
 func (h *Handler) fillSticker(sticker *Sticker, form media.Form) *uploadErr {
 	name, err := sanitizeName(form.Fields["name"])
 	if err != nil {
@@ -146,21 +146,21 @@ func (h *Handler) fillSticker(sticker *Sticker, form media.Form) *uploadErr {
 	sticker.ContentType = contentType
 	sticker.SizeBytes = form.Size
 	if contentType == "image/jpeg" {
-		return h.cleanPhoto(sticker)
+		return h.checkPhoto(sticker.ID)
 	}
 	return nil
 }
 
-// cleanPhoto: foto de celular traz onde foi tirada, e a figurinha é de quem quiser ver.
-func (h *Handler) cleanPhoto(sticker *Sticker) *uploadErr {
-	size, err := h.store.CleanJPEG(sticker.ID)
-	if errors.Is(err, media.ErrBadJPEG) {
-		return fail(http.StatusUnsupportedMediaType, "invalid jpeg image")
-	}
+// checkPhoto: o JPEG precisa abrir (o Sniff só olha os três primeiros bytes).
+func (h *Handler) checkPhoto(id string) *uploadErr {
+	file, err := h.store.Open(id)
 	if err != nil {
 		return formError(err)
 	}
-	sticker.SizeBytes = size
+	defer file.Close()
+	if _, err := jpeg.DecodeConfig(file); err != nil {
+		return fail(http.StatusUnsupportedMediaType, "invalid jpeg image")
+	}
 	return nil
 }
 

@@ -328,6 +328,10 @@ Numa VPS com IP público não precisa de playit, e dá para ter HTTPS de graça.
      100 MB) já é recusado com o **dobro** disso livre (10 GB no padrão), para
      as fotos do dia a dia continuarem entrando quando o disco aperta
      ([ADR 0162](adr/0162-anexos-de-ate-100-mb.md)).
+     Fotos e vídeos novos já são guardados sem a localização. Para os que
+     entraram antes disso, `./concord-server clean-media uploads` conta quantos
+     têm e `./concord-server clean-media --apply uploads` apaga, com o servidor
+     no ar ([ADR 0169](adr/0169-midia-sem-localizacao.md)).
    - `KLIPY_API_KEY` (opcional): chave da aba de GIFs (partner.klipy.com →
      API Keys). Sem ela a aba mostra "GIFs indisponíveis". Os apps chamam a
      KLIPY direto; o servidor só entrega a chave (`GET /api/gifs/config`).

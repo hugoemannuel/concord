@@ -190,3 +190,4 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0167. Medir o tempo do servidor, somar faixas em vez de percentis e alertar pela fração de quem usa](0167-medicoes-certas-e-alertas-que-acompanham-o-tamanho.md)
 - [0168. Resumo por sessão no painel das lives, e sinais que mediam outra coisa](0168-resumo-por-sessao-no-painel-das-lives.md)
 - [0164. Publicar o jogo e a música do celular, só com o app vivo e com o computador na frente](0164-atividade-no-android.md)
+- [0169. Mídia sem localização: apagar o metadado no lugar, no servidor, em todo upload](0169-midia-sem-localizacao.md)

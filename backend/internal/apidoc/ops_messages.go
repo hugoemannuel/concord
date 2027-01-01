@@ -16,7 +16,7 @@ var (
 	messagePage  = []field{integer("limit", "Padrão 50.").min(1).max(100), text("before", "Só as anteriores a esta mensagem (id)."), text("after", "Só as posteriores."), text("around", "Em volta desta mensagem.")}
 	forwardBody  = []field{text("channel_id", "Destino: canal."), text("conversation_id", "Destino: conversa."), text("comment", "Vai depois, como outra mensagem.").max(message.MaxMessageLength)}
 	voteBody     = []field{list("answer_ids", "Os answer_id escolhidos; vazia tira o voto.", object{"type": "integer"}).must()}
-	uploadedFile = []field{file("file", "Até 100 MB. Acima de 25 MB, no máximo 20 por dia, e imagem vira arquivo para baixar.").must()}
+	uploadedFile = []field{file("file", "Até 100 MB. Acima de 25 MB, no máximo 20 por dia, e imagem vira arquivo para baixar. Fotos e vídeos são guardados sem o local e os dados da câmera.").must()}
 	pollBody     = []field{
 		text("question", "").max(message.PollQuestionMaxLength).must(),
 		list("answers", "De 2 a 10.", fields([]field{text("text", "").max(message.PollAnswerMaxLength).must(), text("emoji", "Só emoji comum."), text("image_url", "https; emoji ou imagem, não os dois.").max(message.PollImageURLMaxLength)})).max(message.PollMaxAnswers).must(),
