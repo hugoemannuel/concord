@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { Keyboard } from 'react-native'
 import type { Message } from '../api/messages'
 import { AT_END_PX } from '../lib/jumpToPresent'
 import { MessageFeed } from './MessageFeed'
@@ -121,5 +122,31 @@ describe('MessageFeed', () => {
     expect(atEnd.current).toBe(false)
     await scrollTo(0)
     expect(atEnd.current).toBe(true)
+  })
+
+  describe('arrastar com o teclado aberto', () => {
+    const at = (y: number) => ({ nativeEvent: { contentOffset: { x: 0, y } } })
+    const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {})
+    beforeEach(() => {
+      dismiss.mockClear()
+      jest.spyOn(Keyboard, 'isVisible').mockReturnValue(true)
+    })
+
+    it('para baixo (as antigas) fecha o teclado, uma vez', async () => {
+      await open()
+      await fireEvent(list(), 'scrollBeginDrag', at(0))
+      await scrollTo(60)
+      await scrollTo(160)
+      expect(dismiss).toHaveBeenCalledTimes(1)
+    })
+
+    it('para cima (as novas), ou com a lista andando sozinha, não', async () => {
+      await open()
+      await fireEvent(list(), 'scrollBeginDrag', at(500))
+      await scrollTo(300)
+      await fireEvent(list(), 'scrollEndDrag', at(300))
+      await scrollTo(900)
+      expect(dismiss).not.toHaveBeenCalled()
+    })
   })
 })

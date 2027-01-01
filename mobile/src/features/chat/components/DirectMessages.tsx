@@ -91,6 +91,7 @@ export function DirectMessages({ onOpenConversation, onOpenFriends }: DirectMess
         data={visible}
         keyExtractor={(c) => c.id}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         refreshControl={refreshControl}
         ListHeaderComponent={<DmListHeader query={query} onQuery={setQuery} state={state} onOpenFriends={onOpenFriends} onOpenConversation={onOpenConversation} />}
         renderItem={({ item }) => <DmRow conversation={item} onOpen={openConversation} onMenu={openMenu} />}
