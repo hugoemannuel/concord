@@ -39,6 +39,10 @@ func (f *fakeSources) Routes(_ context.Context, _, _ time.Time, limit int) ([]se
 	return f.routes, f.err
 }
 
+func (f *fakeSources) PeoplePresent(_ context.Context, kind string, _ time.Time) (int, error) {
+	return f.present[kind], f.err
+}
+
 func (f *fakeSources) LastMinute(context.Context) (*time.Time, error) {
 	return f.lastMinute, f.err
 }

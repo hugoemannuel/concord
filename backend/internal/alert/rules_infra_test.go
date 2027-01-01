@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"gin-quickstart/backend/internal/platform/httpmetrics"
 	"gin-quickstart/backend/internal/serverobs"
 )
 
@@ -183,32 +184,90 @@ func TestAPISlowRule(t *testing.T) {
 
 func TestDBPoolRule(t *testing.T) {
 	now := at(14, 0)
-	pool := func(inUse, maxConns, waits int, waitMs float64) *fakeSources {
-		m := apiAt(now, time.Minute, 100, 0)
-		m.DBInUse, m.DBMax, m.DBWaits, m.DBWaitMs = inUse, maxConns, waits, waitMs
-		return &fakeSources{api: []serverobs.APIMinute{m}}
+	// Cinco minutos de 200 pedidos; as esperas vão e voltam, como na crise de 28/12.
+	pool := func(requests int, waitMs ...float64) *fakeSources {
+		src := &fakeSources{}
+		for i, ms := range waitMs {
+			m := apiAt(now, time.Duration(len(waitMs)-i)*time.Minute, requests, 0)
+			m.DBMax, m.DBWaits, m.DBWaitMs = 20, int(ms/100), ms
+			src.api = append(src.api, m)
+		}
+		return src
 	}
 	tests := []struct {
 		name string
 		src  *fakeSources
 		want Level
+		text string
 	}{
-		{"folgado", pool(1, 4, 0, 0), LevelOK},
-		{"cheio sem fila", pool(4, 4, 0, 0), LevelOK},
-		{"cheio com fila", pool(4, 4, 2, 40), LevelWarning},
-		{"muita espera", pool(2, 4, 35, 100), LevelWarning},
-		{"esperando muito tempo", pool(2, 4, 5, 3500), LevelWarning},
+		{"folgado", pool(200, 0, 0, 0, 0, 0), LevelOK, ""},
+		{"espera normal", pool(200, 5000, 900, 0, 3000, 40), LevelOK, ""},
+		{"a fila vai e volta", pool(200, 150_000, 0, 100_000, 0, 50_000), LevelWarning,
+			"os pedidos esperam 300 ms em média por uma conexão do banco (limite 200 ms): 3000 esperas em 1000 pedidos nos últimos 5 min, com 20 conexões no pool"},
+		{"madrugada", pool(10, 9000, 9000, 9000, 9000, 9000), LevelOK, ""},
+		{"sem linhas", &fakeSources{}, LevelUnknown, ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := check(t, dbPoolRule(tt.src), now); got.Level != tt.want {
-				t.Errorf("leitura = %+v, quer %d", got, tt.want)
+			if got := check(t, dbPoolRule(tt.src), now); got.Level != tt.want || !strings.HasPrefix(got.Text, tt.text) {
+				t.Errorf("leitura = %+v, quer %d com %q", got, tt.want, tt.text)
 			}
 		})
 	}
-	got := check(t, dbPoolRule(pool(4, 4, 31, 900)), now)
-	if !strings.HasPrefix(got.Text, "pool do banco no limite: 4 de 4 conexões em uso, 31 esperas por conexão (900 ms esperando)") {
-		t.Errorf("texto = %q", got.Text)
+}
+
+func TestDBConnectionsRule(t *testing.T) {
+	now := at(14, 0)
+	open := func(n int) *fakeSources {
+		h, limit := hostAt(now, time.Minute), 100
+		h.DBConnections, h.DBMaxConnections = &n, &limit
+		return &fakeSources{host: []serverobs.HostMinute{h}}
+	}
+	if got := check(t, dbConnectionsRule(open(21)), now); got.Level != LevelOK {
+		t.Errorf("21 de 100 = %+v", got)
+	}
+	if got := check(t, dbConnectionsRule(open(80)), now); got.Level != LevelWarning || !strings.HasPrefix(got.Text, "o Postgres está com 80 de 100 conexões abertas (limite 80%)") {
+		t.Errorf("80 de 100 = %+v", got)
+	}
+	if got := check(t, dbConnectionsRule(&fakeSources{host: []serverobs.HostMinute{hostAt(now, time.Minute)}}), now); got.Level != LevelUnknown {
+		t.Errorf("sem o número = %+v", got)
+	}
+}
+
+// A queda de 29/12/2026 às 22:31 (416 erros num minuto) não avisou ninguém: a
+// regra da fração pede minutos seguidos.
+func TestAPIBurstRule(t *testing.T) {
+	now := at(14, 0)
+	src := &fakeSources{
+		api: []serverobs.APIMinute{apiAt(now, 3*time.Minute, 7000, 416), apiAt(now, time.Minute, 6000, 0)},
+		routes: []serverobs.RouteRow{
+			{Route: httpmetrics.OtherRoutes, Status5xx: 200}, {Route: "GET /api/presence", Status5xx: 145},
+		},
+	}
+	rule := apiBurstRule(src)
+	if got := check(t, rule, now); got.Level != LevelWarning ||
+		!strings.HasPrefix(got.Text, "416 pedidos falharam com 5xx em 5 min (limite 100); a rota que mais errou: GET /api/presence (145)") {
+		t.Errorf("rajada = %+v", got)
+	}
+	if rule.Hold.Warning != 0 {
+		t.Errorf("espera %v para avisar; a rajada dura um minuto", rule.Hold.Warning)
+	}
+	src.api[0].Status5xx = 40
+	if got := check(t, rule, now); got.Level != LevelOK {
+		t.Errorf("40 erros = %+v", got)
+	}
+}
+
+func TestOOMKillRule(t *testing.T) {
+	now := at(14, 0)
+	quiet, loud := hostAt(now, time.Minute), hostAt(now, 5*time.Minute)
+	quiet.OOMKills, loud.OOMKills = i64p(0), i64p(2)
+	if got := check(t, oomKillRule(&fakeSources{host: []serverobs.HostMinute{quiet}}), now); got.Level != LevelOK {
+		t.Errorf("sem morte = %+v", got)
+	}
+	if got := check(t, oomKillRule(&fakeSources{host: []serverobs.HostMinute{loud, quiet}}), now); got.Level != LevelWarning ||
+		!strings.HasPrefix(got.Text, "a memória acabou e o kernel matou 2 processo(s)") {
+		t.Errorf("com morte = %+v", got)
 	}
 }
 
@@ -256,6 +315,10 @@ func TestStealAndUDPRules(t *testing.T) {
 		!strings.HasPrefix(got.Text, "105 erros de buffer UDP do kernel em 5 min (limite 100)") {
 		t.Errorf("udp = %+v", got)
 	}
+	a.Seconds, a.NetRxPps = 60, num(175)
+	if got := check(t, udpBufferRule(&fakeSources{host: []serverobs.HostMinute{a, b}}), now); !strings.Contains(got.Text, "(limite 100), 1,0% do que chegou:") {
+		t.Errorf("udp com a fração = %q", got.Text)
+	}
 	b.UDPSndbufErrors = nil
 	if got := check(t, udpBufferRule(&fakeSources{host: []serverobs.HostMinute{a, b}}), now); got.Level != LevelOK {
 		t.Errorf("udp abaixo = %+v", got)
@@ -293,10 +356,10 @@ func TestCollectorRule(t *testing.T) {
 
 func TestCapacityRule(t *testing.T) {
 	now := at(14, 0)
-	src := &fakeSources{peak: &Peak{Minute: at(21, 0).Add(-48 * time.Hour), Mbps: 47.6}}
+	src := &fakeSources{peak: &Peak{Minute: at(21, 0).Add(-48 * time.Hour), Mbps: 111.2}}
 	rule := capacityRule(src)
 	got := check(t, rule, now)
-	if got.Level != LevelWarning || got.Text != "o pico de saída das lives nos últimos 7 dias foi 48 Mbps (23/11 21:00; limite 45): o teto de CPU da VPS fica perto de 60 Mbps, uns 13 espectadores de live ao mesmo tempo; hora de planejar mais vCPU" {
+	if got.Level != LevelWarning || got.Text != "o pico de saída das lives nos últimos 7 dias foi 111 Mbps (23/11 21:00; limite 100): o teto de CPU da VPS fica perto de 130 Mbps, uns 29 espectadores de live ao mesmo tempo; hora de planejar mais vCPU" {
 		t.Errorf("acima = %+v", got)
 	}
 	if rule.Remind != 7*24*time.Hour {
@@ -306,7 +369,7 @@ func TestCapacityRule(t *testing.T) {
 	if src.peakCalls != 1 {
 		t.Errorf("consultou %d vezes em meia hora, quer 1", src.peakCalls)
 	}
-	src.peak = &Peak{Mbps: 30}
+	src.peak = &Peak{Mbps: 60}
 	if got := check(t, rule, now.Add(61*time.Minute)); got.Level != LevelOK || src.peakCalls != 2 {
 		t.Errorf("abaixo depois de 1 h = %+v (%d consultas)", got, src.peakCalls)
 	}

@@ -46,3 +46,15 @@ func parseMemory(meminfo []byte) (Memory, error) {
 		SwapUsedMB:  max(values["SwapTotal"]-values["SwapFree"], 0) / 1024,
 	}, nil
 }
+
+// parseOOMKills: a linha "oom_kill N" do /proc/vmstat, quantos processos o kernel
+// já matou por falta de memória desde o boot.
+func parseOOMKills(vmstat []byte) (uint64, error) {
+	scanner := bufio.NewScanner(bytes.NewReader(vmstat))
+	for scanner.Scan() {
+		if n, ok := strings.CutPrefix(scanner.Text(), "oom_kill "); ok {
+			return strconv.ParseUint(n, 10, 64)
+		}
+	}
+	return 0, errFormat
+}

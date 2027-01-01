@@ -15,6 +15,7 @@ import (
 	"gin-quickstart/backend/internal/platform/database"
 	"gin-quickstart/backend/internal/platform/lifecycle"
 
+	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -39,6 +40,7 @@ func main() {
 	}
 
 	loadEnv()
+	quietGin(os.Getenv(gin.EnvGinMode))
 
 	// SIGTERM (systemctl restart/stop) ou Ctrl+C: desliga com calma (ver lifecycle.Run).
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
@@ -74,10 +76,20 @@ func main() {
 		defer cancel()
 		a.closeSockets(wsCtx)
 	})
+	// Os últimos pedidos já terminaram (ou foram cortados): o que falta das métricas.
+	a.writeFinals()
 	// Os badges gravam o último minuto e as maratonas em andamento (o ctx já
 	// foi cancelado pelo SIGTERM); o db.Close do defer vem depois.
 	must(finishShutdown(err, a.badgeDone, badgeFlushTimeout), "")
 	log.Println("servidor desligado")
+}
+
+// quietGin: sem GIN_MODE, o gin sobe em modo de desenvolvimento e escreve no
+// journal cada uma das ~700 rotas a cada início.
+func quietGin(mode string) {
+	if mode == "" {
+		gin.SetMode(gin.ReleaseMode)
+	}
 }
 
 // isSubcommand: `concord-server <name>`.

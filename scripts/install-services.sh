@@ -58,7 +58,7 @@ RestartSec=1
 # SIGTERM desliga com calma (fecha o chat com 1012 e termina as requisições em
 # até 3 s); só depois disso o systemd mata à força.
 KillSignal=SIGTERM
-TimeoutStopSec=10
+TimeoutStopSec=15
 
 [Install]
 WantedBy=default.target

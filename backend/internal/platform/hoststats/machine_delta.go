@@ -17,6 +17,7 @@ func machineOf(prev *raw, now raw) Machine {
 	out.DiskIO = diskDelta(prev.diskIO, now.diskIO, secs)
 	out.Net = netDelta(prev, now, secs)
 	out.UDP = udpDelta(prev.udp, now.udp)
+	out.OOMKills = counterDelta(prev.oom, now.oom)
 	return out
 }
 
@@ -26,6 +27,18 @@ func grew(prev, now uint64) (float64, bool) {
 		return 0, false
 	}
 	return float64(now - prev), true
+}
+
+// counterDelta: quanto o contador subiu no intervalo.
+func counterDelta(prev, now *uint64) *uint64 {
+	if prev == nil || now == nil {
+		return nil
+	}
+	d, ok := grew(*prev, *now)
+	if !ok {
+		return nil
+	}
+	return ptr(uint64(d))
 }
 
 func cpuDelta(prev, now *cpuTimes) *CPU {

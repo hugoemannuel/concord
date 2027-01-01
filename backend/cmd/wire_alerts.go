@@ -14,6 +14,7 @@ import (
 	"gin-quickstart/backend/internal/channelcategory"
 	"gin-quickstart/backend/internal/liveobs"
 	"gin-quickstart/backend/internal/message"
+	"gin-quickstart/backend/internal/platform/database"
 	"gin-quickstart/backend/internal/serverobs"
 
 	"github.com/gin-gonic/gin"
@@ -34,6 +35,9 @@ func (a *app) wireAlerts() {
 	repo := alert.NewRepository(a.db)
 	feeds := alert.NewFeeds(repo, serverobs.NewHostRepository(a.db), serverobs.NewAPIRepository(a.db), apperrors.NewRepository(a.db))
 	rules := alert.Rules(feeds)
+	if rule, ok := alert.CertificateRule([]string{os.Getenv("APP_URL"), os.Getenv("API_PUBLIC_URL"), os.Getenv("PUBLIC_URL")}, alert.ServedCertExpiry); ok {
+		rules = append(rules, rule)
+	}
 	report := alert.NewReportHandler(repo, liveobs.NewReportRepository(a.db), alert.Titles(rules), serverID != "")
 	a.route(func(_ *gin.Engine, api *gin.RouterGroup) { alert.ReportRoutes(api, report, a.authMiddleware) })
 	if serverID == "" {
@@ -52,7 +56,7 @@ func (a *app) wireAlerts() {
 		Poster:    poster,
 		Engine:    engine,
 		Lifecycle: alert.NewLifecycle(repo, engine, alert.BuildVersion()),
-		Database:  alert.NewDatabaseWatch(a.db.Ping, engine.Notify),
+		Database:  alert.NewDatabaseWatch(database.Probe(a.db), engine.Notify),
 		Watches: []func(ctx context.Context){
 			alert.NewFreezeWatch(repo, engine.Notify).Run,
 			alert.NewErrorWatch(feeds, repo, engine.Notify, appURL).Run,

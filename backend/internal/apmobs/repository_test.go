@@ -228,7 +228,7 @@ func TestLimpezaApagaTodasAsTabelas(t *testing.T) {
 		noErr(t, repo.InsertQueries(bg, []QueryWindow{{WindowAt: when, QueryStat: apptrace.QueryStat{Shape: apptrace.ShapeOf(sql)}}}))
 		windows, samples := sanitizeRenderBatch(RenderBatchInput{
 			Windows: []RenderWindowInput{{Screen: "Chat", Phase: "mount", Renders: 1}},
-			Samples: []RenderSampleInput{{Screen: "Chat", Phase: "mount"}},
+			Samples: []RenderSampleInput{{Screen: "Chat", Phase: "mount", ActualMs: 40}},
 		}, "0.8.0", when)
 		noErr(t, repo.UpsertRenderWindows(bg, windows))
 		noErr(t, repo.InsertRenderSamples(bg, samples))

@@ -26,7 +26,7 @@ const hostColumns = `minute, seconds, cpu_pct, iowait_pct, steal_pct, load1, loa
 	inodes_used_pct, disk_read_bps, disk_write_bps, disk_busy_pct, net_rx_bps, net_tx_bps,
 	net_rx_pps, net_tx_pps, net_errors, net_drops, udp_in_errors, udp_rcvbuf_errors,
 	udp_sndbuf_errors, backend_cpu_pct, backend_mem_mb, postgres_cpu_pct, postgres_mem_mb,
-	db_size_bytes, db_connections, backup_at, backup_bytes, boot_at`
+	db_size_bytes, db_connections, backup_at, backup_bytes, boot_at, oom_kills, db_max_connections`
 
 func (m *HostMinute) fields() []any {
 	return []any{&m.Minute, &m.Seconds, &m.CPUPct, &m.IOWaitPct, &m.StealPct, &m.Load1, &m.Load5, &m.Load15,
@@ -34,7 +34,8 @@ func (m *HostMinute) fields() []any {
 		&m.InodesUsedPct, &m.DiskReadBps, &m.DiskWriteBps, &m.DiskBusyPct, &m.NetRxBps, &m.NetTxBps,
 		&m.NetRxPps, &m.NetTxPps, &m.NetErrors, &m.NetDrops, &m.UDPInErrors, &m.UDPRcvbufErrors,
 		&m.UDPSndbufErrors, &m.BackendCPUPct, &m.BackendMemMB, &m.PostgresCPUPct, &m.PostgresMemMB,
-		&m.DBSizeBytes, &m.DBConnections, &m.BackupAt, &m.BackupBytes, &m.BootAt}
+		&m.DBSizeBytes, &m.DBConnections, &m.BackupAt, &m.BackupBytes, &m.BootAt,
+		&m.OOMKills, &m.DBMaxConnections}
 }
 
 var insertHostSQL = upsertSQL("host_metrics", hostColumns, "minute")
@@ -104,12 +105,15 @@ func (r *HostRepository) HostSeries(ctx context.Context, from, to time.Time, buc
 type DatabaseStats struct {
 	SizeBytes   int64
 	Connections int
+	// MaxConnections: quantas o Postgres aceita (todas as bases juntas).
+	MaxConnections int
 }
 
 func (r *HostRepository) DatabaseStats(ctx context.Context) (DatabaseStats, error) {
 	var s DatabaseStats
 	err := r.db.QueryRow(ctx, `SELECT pg_database_size(current_database()),
-		(SELECT count(*) FROM pg_stat_activity WHERE datname = current_database())::int`).Scan(&s.SizeBytes, &s.Connections)
+		(SELECT count(*) FROM pg_stat_activity WHERE datname = current_database())::int,
+		current_setting('max_connections')::int`).Scan(&s.SizeBytes, &s.Connections, &s.MaxConnections)
 	if err != nil {
 		return DatabaseStats{}, fmt.Errorf("tamanho do banco: %w", err)
 	}

@@ -5,6 +5,8 @@ import (
 	"errors"
 	"reflect"
 	"sort"
+	"strconv"
+	"sync"
 	"testing"
 	"time"
 
@@ -70,9 +72,51 @@ func TestRealAccountsForgetsWhoLeftAndSurvivesErrors(t *testing.T) {
 	if !reflect.DeepEqual(got, map[string]bool{"ana": true, "caio": false}) {
 		t.Fatalf("com o banco fora = %v", got)
 	}
+	// bia saiu da call: some do cache quando a conferência dela vence.
+	s.realAccountsIn(ctx, []call.CallSnapshot{twoListeners("ana", "caio")}, t0.Add(realAccountTTL))
 	if _, kept := s.real.checked["bia"]; kept {
-		t.Fatal("bia saiu da call e continua no cache")
+		t.Fatal("bia saiu da call há 10 min e continua no cache")
 	}
+}
+
+// O chat pergunta por uma pessoa de cada vez: perguntar por bia não pode
+// esquecer a ana (cada mensagem virava uma consulta).
+func TestRealAccountCacheGuardaQuemNaoFoiPerguntadoAgora(t *testing.T) {
+	src := &fakeRealAccounts{real: map[string]bool{"ana": true, "bia": true}}
+	cache := NewRealAccountCache(src)
+	for i, id := range []string{"ana", "bia", "ana", "bia"} {
+		if got := cache.Lookup(context.Background(), []string{id}, t0.Add(time.Duration(i)*time.Second)); !got[id] {
+			t.Fatalf("%s não valeu", id)
+		}
+	}
+	if len(src.queries) != 2 {
+		t.Fatalf("consultas = %v, quer uma por pessoa", src.queries)
+	}
+}
+
+type constantReal struct{}
+
+func (constantReal) RealAccounts(_ context.Context, ids []string) (map[string]bool, error) {
+	return idSet(ids), nil
+}
+
+// Uma goroutine por mensagem usa o mesmo cache: sem o mutex, o runtime derruba
+// o processo com "concurrent map writes" (aconteceu em produção em 30/12/2026).
+func TestRealAccountCacheAceitaMensagensAoMesmoTempo(t *testing.T) {
+	cache := NewRealAccountCache(constantReal{})
+	var wg sync.WaitGroup
+	for g := range 16 {
+		wg.Go(func() {
+			for i := range 2000 {
+				id := strconv.Itoa(g*10_000 + i%40)
+				if !cache.Lookup(context.Background(), []string{id}, t0)[id] {
+					t.Errorf("%s não valeu", id)
+					return
+				}
+			}
+		})
+	}
+	wg.Wait()
 }
 
 func TestRealAccountsOffWithoutSource(t *testing.T) {

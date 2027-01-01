@@ -3,6 +3,8 @@ package apmobs
 import (
 	"cmp"
 	"slices"
+
+	"gin-quickstart/backend/internal/platform/apptrace"
 )
 
 // Tipos de aviso. O texto fica no app (features/apm/lib/attention.ts).
@@ -44,6 +46,7 @@ type attentionInput struct {
 // buildAttention aplica as regras (limits.go) e devolve uma lista curta, o mais
 // urgente primeiro.
 func buildAttention(in attentionInput) []AttentionItem {
+	in.routes = namedRoutes(in.routes)
 	groups := [][]AttentionItem{
 		pick(in.routes, failingRoute),
 		pick(in.routes, slowerRoute),
@@ -166,4 +169,9 @@ func jankyScreen(s RenderScreenRow) (AttentionItem, bool) {
 		Kind: AttentionJankyScreen, Severity: severity(pct >= screenSlowHighPct), Screen: s.Screen,
 		Count: s.SlowRenders, Total: s.Renders, Pct: pct, Ms: s.ProblemMs,
 	}, true
+}
+
+// namedRoutes tira a soma das rotas que passaram do teto: não é uma rota para arrumar.
+func namedRoutes(rows []EndpointRow) []EndpointRow {
+	return slices.DeleteFunc(slices.Clone(rows), func(r EndpointRow) bool { return r.Route == apptrace.OtherRoutes })
 }

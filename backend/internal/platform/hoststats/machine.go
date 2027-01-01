@@ -22,6 +22,8 @@ type Machine struct {
 	Backend  *Process
 	Postgres *Process
 	BootAt   *time.Time
+	// OOMKills: processos que o kernel matou por falta de memória no intervalo.
+	OOMKills *uint64
 }
 
 // CPU: % da máquina inteira (todas as vCPUs) no intervalo.

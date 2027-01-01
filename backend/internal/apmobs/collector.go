@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"sync"
 	"time"
 
 	"gin-quickstart/backend/internal/platform/apptrace"
@@ -37,6 +38,8 @@ type collectorStore interface {
 // Collector grava o total e as rotas a cada minuto; os exemplos e as consultas
 // a cada 5 min.
 type Collector struct {
+	// mu: a gravação final do desligamento pode encontrar a do minuto no meio.
+	mu     sync.Mutex
 	source traceSource
 	store  collectorStore
 	now    func() time.Time
@@ -57,7 +60,20 @@ func (c *Collector) Run(ctx context.Context) {
 // Tick executa um ciclo único de persistência (usado também nos testes).
 func (c *Collector) Tick(ctx context.Context) error {
 	at := c.now()
-	winAt := at.Truncate(time.Minute)
+	return c.collect(ctx, at.Round(time.Minute), at.Truncate(traceWindow))
+}
+
+// Flush grava, no desligamento, o que ficou desde a última coleta (até 1 min das
+// rotas e 5 min das consultas), no minuto e na janela em curso: as linhas se
+// somam às do processo novo.
+func (c *Collector) Flush(ctx context.Context) error {
+	at := c.now()
+	return c.collect(ctx, at.Truncate(time.Minute).Add(time.Minute), at.Truncate(traceWindow).Add(traceWindow))
+}
+
+func (c *Collector) collect(ctx context.Context, winAt, window time.Time) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	minute := c.source.TakeMinute(maxEndpoints)
 	rows := make([]EndpointWindow, 0, len(minute.Endpoints))
 	for _, s := range minute.Endpoints {
@@ -66,12 +82,11 @@ func (c *Collector) Tick(ctx context.Context) error {
 	return errors.Join(
 		c.store.InsertMinute(ctx, MinuteRow{WindowAt: winAt, EndpointStat: minute.Total}),
 		c.store.InsertEndpointWindows(ctx, rows),
-		c.flushDetails(ctx, at),
+		c.flushDetails(ctx, window),
 	)
 }
 
-func (c *Collector) flushDetails(ctx context.Context, at time.Time) error {
-	window := at.Truncate(traceWindow)
+func (c *Collector) flushDetails(ctx context.Context, window time.Time) error {
 	if !window.After(c.window) {
 		return nil
 	}
@@ -94,17 +109,25 @@ func wrap(what string, err error) error {
 	return fmt.Errorf("%s: %w", what, err)
 }
 
+// runPeriodic roda tick a cada intervalo, alinhado ao relógio (o minuto cheio),
+// como o coletor do serverobs: fora dele, o "minuto" 12:31 daqui ia de 12:30:29 a
+// 12:31:29 e não era o mesmo das outras tabelas.
 func runPeriodic(ctx context.Context, interval time.Duration, label string, tick func(context.Context) error) {
-	ticker := time.NewTicker(interval)
-	defer ticker.Stop()
+	timer := time.NewTimer(untilNext(time.Now(), interval))
+	defer timer.Stop()
 	for {
 		select {
 		case <-ctx.Done():
 			return
-		case <-ticker.C:
+		case <-timer.C:
 			if err := tick(ctx); err != nil {
 				log.Printf("[apmobs] %s: %v", label, err)
 			}
+			timer.Reset(untilNext(time.Now(), interval))
 		}
 	}
+}
+
+func untilNext(now time.Time, interval time.Duration) time.Duration {
+	return now.Truncate(interval).Add(interval).Sub(now)
 }

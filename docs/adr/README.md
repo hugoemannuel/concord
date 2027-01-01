@@ -187,3 +187,4 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0160. Moderador global: suspender e banir pelo perfil, com o papel numa tabela](0160-moderador-global.md)
 - [0161. Gestos no app Android: arrastar para responder e para voltar](0161-gestos-no-app-android.md)
 - [0162. Anexos do chat de até 100 MB: em fluxo para o disco, com piso de espaço e limite por pessoa](0162-anexos-de-ate-100-mb.md)
+- [0167. Medir o tempo do servidor, somar faixas em vez de percentis e alertar pela fração de quem usa](0167-medicoes-certas-e-alertas-que-acompanham-o-tamanho.md)

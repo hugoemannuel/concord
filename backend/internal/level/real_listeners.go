@@ -17,7 +17,7 @@ type ListenerSource interface {
 }
 
 // RealAccounts diz quais destes usuários são contas reais
-// (badge.RealAccountCache, só usado pelo tick do XP).
+// (badge.RealAccountCache, usado pelo tick do XP e pelo chat).
 type RealAccounts interface {
 	Lookup(ctx context.Context, ids []string, now time.Time) map[string]bool
 }

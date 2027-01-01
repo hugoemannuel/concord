@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"gin-quickstart/backend/internal/apperrors"
+	"gin-quickstart/backend/internal/serverobs"
 )
 
 type fakeNewErrors struct {
@@ -152,24 +153,37 @@ func TestErrorTexts(t *testing.T) {
 	}
 }
 
+func spikeRuleOf(src *fakeSources) Rule { return errorSpikeRule(src, src) }
+
 func TestErrorSpikeRule(t *testing.T) {
 	now := at(14, 0)
 	impact := func(users int) []apperrors.GroupImpact {
 		return []apperrors.GroupImpact{{Source: apperrors.SourceRenderer, Kind: "TypeError", Message: "x is undefined", Users: users, Count: users * 3}}
 	}
-	if got := check(t, errorSpikeRule(&fakeSources{impact: impact(4)}), now); got.Level != LevelOK {
+	if got := check(t, spikeRuleOf(&fakeSources{impact: impact(4)}), now); got.Level != LevelOK {
 		t.Errorf("4 pessoas = %+v", got)
 	}
-	if got := check(t, errorSpikeRule(&fakeSources{}), now); got.Level != LevelOK {
+	if got := check(t, spikeRuleOf(&fakeSources{}), now); got.Level != LevelOK {
 		t.Errorf("sem erro = %+v", got)
 	}
-	got := check(t, errorSpikeRule(&fakeSources{impact: impact(6)}), now)
+	got := check(t, spikeRuleOf(&fakeSources{impact: impact(6)}), now)
 	want := `o erro "TypeError: x is undefined" (app) atingiu 6 pessoas em 15 min (limite 5): algo quebrou para muita gente; veja a aba Erros e, se veio com a última versão, reverta`
 	if got.Level != LevelWarning || got.Text != want {
 		t.Errorf("6 pessoas = %+v", got)
 	}
-	if got := check(t, errorSpikeRule(&fakeSources{impact: impact(9)}), now); got.Level != LevelCritical || !strings.Contains(got.Text, "atingiu 9 pessoas em 15 min (limite 8)") {
+	if got := check(t, spikeRuleOf(&fakeSources{impact: impact(9)}), now); got.Level != LevelCritical || !strings.Contains(got.Text, "atingiu 9 pessoas em 15 min (limite 8)") {
 		t.Errorf("9 pessoas = %+v", got)
+	}
+	// O mesmo erro com 146 conectadas (30/12/2026): 6 não é "muita gente", 9 é aviso, sem @all.
+	busy := func(users int) *fakeSources {
+		m := apiAt(now, time.Minute, 100, 0)
+		m.WSOpen = 146
+		return &fakeSources{impact: impact(users), api: []serverobs.APIMinute{m}}
+	}
+	for users, want := range map[int]Level{6: LevelOK, 9: LevelWarning, 22: LevelCritical} {
+		if got := check(t, spikeRuleOf(busy(users)), now); got.Level != want {
+			t.Errorf("%d de 146 = %+v, quer %d", users, got, want)
+		}
 	}
 }
 
@@ -183,6 +197,10 @@ func TestDecoderFailingRule(t *testing.T) {
 	if got := check(t, decoderFailingRule(src), now); got.Level != LevelWarning ||
 		!strings.HasPrefix(got.Text, "4 pessoas assistindo live com o vídeo caindo para o processador em 10 min (limite 4)") {
 		t.Errorf("4 pessoas = %+v", got)
+	}
+	src.present = map[string]int{"assiste": 21}
+	if got := check(t, decoderFailingRule(src), now); got.Level != LevelOK {
+		t.Errorf("4 de 21 assistindo = %+v; quer nada, não é em massa", got)
 	}
 }
 

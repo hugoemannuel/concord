@@ -60,7 +60,8 @@ func TestIngestHandlerValidatesAndFilters(t *testing.T) {
 		],
 		"samples":[
 			{"screen":"AppShell","phase":"update","actual_ms":20,"base_ms":40,"route_pattern":"/servers/:id/channels/:id"},
-			{"screen":"Invalida","phase":"mount","actual_ms":10,"base_ms":10}
+			{"screen":"AppShell","phase":"update","actual_ms":3,"base_ms":3},
+			{"screen":"Invalida","phase":"mount","actual_ms":100,"base_ms":10}
 		]
 	}`)
 	if w.Code != http.StatusNoContent {
