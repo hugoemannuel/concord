@@ -7882,7 +7882,7 @@
        "schema": {
         "properties": {
          "file": {
-          "description": "Até 100 MB. Acima de 25 MB, no máximo 20 por dia, e imagem vira arquivo para baixar.",
+          "description": "Até 100 MB. Acima de 25 MB, no máximo 20 por dia, e imagem vira arquivo para baixar. Fotos e vídeos são guardados sem o local e os dados da câmera.",
           "format": "binary",
           "type": "string"
          }
@@ -9586,7 +9586,7 @@
        "schema": {
         "properties": {
          "file": {
-          "description": "Até 100 MB. Acima de 25 MB, no máximo 20 por dia, e imagem vira arquivo para baixar.",
+          "description": "Até 100 MB. Acima de 25 MB, no máximo 20 por dia, e imagem vira arquivo para baixar. Fotos e vídeos são guardados sem o local e os dados da câmera.",
           "format": "binary",
           "type": "string"
          }
@@ -11292,7 +11292,7 @@
        "schema": {
         "properties": {
          "file": {
-          "description": "Até 100 MB. Acima de 25 MB, no máximo 20 por dia, e imagem vira arquivo para baixar.",
+          "description": "Até 100 MB. Acima de 25 MB, no máximo 20 por dia, e imagem vira arquivo para baixar. Fotos e vídeos são guardados sem o local e os dados da câmera.",
           "format": "binary",
           "type": "string"
          }

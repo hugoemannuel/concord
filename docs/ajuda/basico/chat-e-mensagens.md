@@ -65,6 +65,7 @@ Além de texto, você pode enriquecer a conversa pelo menu do campo de mensagem:
 
 - **Arquivos e imagens**: clique no botão de anexo ou arraste o arquivo direto para a janela do chat. Você também pode colar prints com `Ctrl + V`. No celular, toque no **`+`** ao lado do campo e escolha **Fotos e vídeos**, **Câmera** ou **Arquivos**. Se você copiou uma imagem, aparece também **Colar imagem**.
 - **Tamanho**: cada arquivo pode ter até **100 MB**, e cada mensagem leva até 10 arquivos. Enquanto sobe, o cartão mostra quanto já foi; o **X** cancela o envio. Acima de 25 MB, dá para mandar 20 arquivos a cada 24 horas, e a imagem vai como arquivo para baixar.
+- **Localização**: fotos e vídeos do celular costumam guardar onde foram feitos. A Salinha apaga o local antes de guardar o arquivo, então quem recebe não vê. Outros arquivos, como PDF e ZIP, ficam como você enviou.
 - **Emojis**: abra o seletor de emojis para usar emojis padrão ou personalizados do servidor.
 - **Figurinhas e GIFs**: envie figurinhas animadas ou pesquise GIFs para reagir rápido na conversa.
 
@@ -82,7 +83,7 @@ Para mexer num texto ou numa figurinha, arraste. No celular, use dois dedos para
 
 **Desfazer** volta um passo de cada vez, e **Voltar ao original** tira tudo. Quando terminar, clique em **Concluir** e envie a mensagem. Até lá, dá para abrir o editor de novo e continuar de onde parou.
 
-A foto editada sai sem os dados escondidos do arquivo, como o local onde foi tirada. GIFs e imagens animadas não abrem no editor, nem imagens de mais de 25 MB. No celular, fotos de mais de 52 megapixels também não.
+GIFs e imagens animadas não abrem no editor, nem imagens de mais de 25 MB. No celular, fotos de mais de 52 megapixels também não.
 
 ### Abrir, salvar e compartilhar no celular
 

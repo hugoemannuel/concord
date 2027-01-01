@@ -191,3 +191,4 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0168. Resumo por sessão no painel das lives, e sinais que mediam outra coisa](0168-resumo-por-sessao-no-painel-das-lives.md)
 - [0164. Publicar o jogo e a música do celular, só com o app vivo e com o computador na frente](0164-atividade-no-android.md)
 - [0165. Música na nota: o app corta e comprime o trecho, o servidor só guarda](0165-musica-na-nota.md)
+- [0169. Mídia sem localização: apagar o metadado no lugar, no servidor, em todo upload](0169-midia-sem-localizacao.md)
