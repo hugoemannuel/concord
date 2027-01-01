@@ -1,4 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { pullToRefresh } from '../../../../tests/mocks/pull'
+import { useToastStore } from '../../../shared/store/toastStore'
 import type { WsEvent } from '../../../shared/api/ws'
 import { useActiveRoomStore } from '../../chat/store/activeRoomStore'
 import { useUnreadStore } from '../../chat/store/unreadStore'
@@ -106,6 +108,17 @@ describe('ForumScreen', () => {
     expect(screen.queryByRole('button', { name: 'Novo post' })).toBeNull()
   })
 
+  it('puxar para atualizar relê os posts; se falhar, avisa e a lista fica', async () => {
+    await render(<ForumScreen {...base} />)
+    await screen.findAllByRole('button', { name: /^Post/ })
+    await pullToRefresh('posts')
+    expect(listPosts).toHaveBeenCalledTimes(2)
+    jest.mocked(listPosts).mockRejectedValueOnce(new Error('rede'))
+    await pullToRefresh('posts')
+    expect(useToastStore.getState().current?.text).toBe('Não foi possível atualizar. Tente de novo.')
+    expect(screen.getAllByRole('button', { name: /^Post/ })).toHaveLength(2)
+  })
+
   it('falhou ao carregar: tentar de novo; vazio convida a criar', async () => {
     jest.mocked(listPosts).mockRejectedValueOnce(new Error('rede')).mockResolvedValueOnce({ posts: [] })
     await render(<ForumScreen {...base} />)
@@ -190,7 +203,4 @@ describe('ForumScreen', () => {
       expect(screen.getByLabelText('Diretrizes').props.value).toBe('Seja claro.')
     })
   })
-})
-
-describe('ForumScreen: gestos (#1038)', () => {
 })

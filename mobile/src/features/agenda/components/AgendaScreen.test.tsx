@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { pullToRefresh } from '../../../../tests/mocks/pull'
 import { ApiError } from '../../../shared/api/client'
 import { useToastStore } from '../../../shared/store/toastStore'
 import type { Message } from '../../chat/api/messages'
@@ -48,6 +49,14 @@ beforeEach(() => {
 })
 
 describe('Lembretes', () => {
+  it('puxar para atualizar traz o lembrete marcado em outro aparelho', async () => {
+    await show('lembretes')
+    server.listReminders.mockResolvedValue([reminder()])
+    await pullToRefresh('agenda-lista')
+    expect(screen.getByText('reunião')).toBeOnTheScreen()
+    expect(server.listScheduled).toHaveBeenCalled()
+  })
+
   it('mostra a mensagem, abre no chat e apaga', async () => {
     server.deleteReminder.mockResolvedValue(undefined)
     await show('lembretes', { reminders: [reminder()] })

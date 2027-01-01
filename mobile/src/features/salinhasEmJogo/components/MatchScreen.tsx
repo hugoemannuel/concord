@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { usePullToRefresh } from '../../../shared/hooks/usePullToRefresh'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { IconButton } from '../../../shared/ui/IconButton'
 import type { MatchView } from '../api/salinhas'
@@ -66,6 +67,7 @@ export function MatchScreen({ id, onBack }: { id: string; onBack: () => void }) 
   const loadOne = useSalinhasStore((s) => s.loadOne)
   const viewer = useManagingViewer(useManagedServer(match))
   const actions = useMatchActions()
+  const refreshControl = usePullToRefresh(() => loadOne(id))
   useEffect(() => {
     void loadOne(id)
   }, [id, loadOne])
@@ -77,7 +79,7 @@ export function MatchScreen({ id, onBack }: { id: string; onBack: () => void }) 
           Salinhas em Jogo
         </Text>
       </View>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView testID="partida" refreshControl={refreshControl} contentContainerStyle={styles.content}>
         <MatchDetail match={match} missing={missing} viewer={viewer} actions={actions} />
       </ScrollView>
     </View>

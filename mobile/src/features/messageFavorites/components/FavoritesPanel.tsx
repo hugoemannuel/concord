@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, View } from 'react-native'
+import { usePullToRefresh } from '../../../shared/hooks/usePullToRefresh'
 import { showToast } from '../../../shared/store/toastStore'
 import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../shared/theme/tokens'
 import { LoadFailed } from '../../../shared/ui/LoadFailed'
@@ -28,9 +29,16 @@ const remove = (id: string): void =>
     .toggle(id)
     .then((problem) => problem && showToast(problem, 'error'))
 
+/** Lê de novo; a lista que já está na tela fica. */
+async function reload(): Promise<void> {
+  await useMessageFavoritesStore.getState().loadList()
+  if (useMessageFavoritesStore.getState().listFailed) throw new Error('favoritas')
+}
+
 function FavoriteList({ items, onOpen }: { items: MessageFavorite[]; onOpen: (favorite: MessageFavorite) => void }) {
   const [query, setQuery] = useState('')
   const nicknames = useFriendNicknameStore((s) => s.nicknames)
+  const refreshControl = usePullToRefresh(reload)
   const shown = useMemo(() => filterFavorites(items, query, nicknames), [items, query, nicknames])
   return (
     <FlatList
@@ -50,7 +58,10 @@ function FavoriteList({ items, onOpen }: { items: MessageFavorite[]; onOpen: (fa
         />
       }
       ListEmptyComponent={<Text style={styles.emptyText}>Nenhuma favorita com essa busca.</Text>}
+      testID="favoritas"
+      refreshControl={refreshControl}
       keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
       contentContainerStyle={styles.list}
     />
   )
