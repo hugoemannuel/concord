@@ -3,6 +3,7 @@ package user
 import (
 	"context"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -43,13 +44,19 @@ func (r *Repository) swapMedia(ctx context.Context, id, column string, url *stri
 
 // swapColumn é o swapMedia de qualquer coluna que pode ser nula (a música da
 // nota guarda um objeto, não só a URL).
-func swapColumn[T any](ctx context.Context, db *pgxpool.Pool, id, column string, value *T) (*User, *T, error) {
-	tx, err := db.Begin(ctx)
+func swapColumn[T any](ctx context.Context, db *pgxpool.Pool, id, column string, value *T) (user *User, old *T, err error) {
+	err = pgx.BeginFunc(ctx, db, func(tx pgx.Tx) (err error) {
+		user, old, err = swapColumnIn(ctx, tx, id, column, value)
+		return err
+	})
 	if err != nil {
 		return nil, nil, err
 	}
-	defer tx.Rollback(ctx)
+	return user, old, nil
+}
 
+// swapColumnIn: FOR UPDATE segura a linha, para duas trocas juntas não devolverem a mesma antiga.
+func swapColumnIn[T any](ctx context.Context, tx pgx.Tx, id, column string, value *T) (*User, *T, error) {
 	var old *T
 	if err := tx.QueryRow(ctx, `SELECT `+column+` FROM users WHERE id = $1 FOR UPDATE`, id).Scan(&old); err != nil {
 		return nil, nil, err
@@ -60,11 +67,5 @@ func swapColumn[T any](ctx context.Context, db *pgxpool.Pool, id, column string,
 		id,
 		value,
 	))
-	if err != nil {
-		return nil, nil, err
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return nil, nil, err
-	}
-	return user, old, nil
+	return user, old, err
 }
