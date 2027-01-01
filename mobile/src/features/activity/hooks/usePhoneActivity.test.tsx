@@ -24,21 +24,15 @@ jest.mock('react-native/Libraries/AppState/AppState', () => {
 })
 
 const USER = { id: 'u1', username: 'ana', display_name: 'Ana', email: 'a@b.co' }
-const song = { app: 'com.spotify.music', title: 'Wave', artist: 'Tom', album: '', playing: true, positionMs: 0, durationMs: 1000 }
 const send = jest.mocked(realtime.sendEvent)
 const types = (): string[] => send.mock.calls.splice(0).map(([type]) => type)
 const appState = (state: string) => act(async () => (AppState as unknown as { emit: (s: string) => void }).emit(state))
-const unwatch = jest.fn()
+const gameEvents = jest.fn(async () => [{ app: 'com.dts.freefireth', label: 'Free Fire', screen: 'Main', at: Date.now(), open: true }])
 
 beforeEach(() => {
   send.mockClear()
-  unwatch.mockClear()
-  jest.mocked(phoneActivityPort).mockReturnValue({
-    access: () => ({ games: true, music: true }),
-    gameEvents: async () => [],
-    nowPlaying: async () => [song],
-    watchMusic: () => unwatch
-  })
+  gameEvents.mockClear()
+  jest.mocked(phoneActivityPort).mockReturnValue({ allowed: () => true, gameEvents })
   useAuthStore.setState({ status: 'signedIn', user: USER })
   useCallSessionStore.setState(useCallSessionStore.getInitialState(), true)
   usePhoneActivityPrefsStore.setState(usePhoneActivityPrefsStore.getInitialState(), true)
@@ -58,7 +52,6 @@ describe('atividade deste celular', () => {
     expect(types()).toEqual(['activity:set'])
     await appState('background')
     expect(types()).toEqual(['activity:clear'])
-    expect(unwatch).toHaveBeenCalled()
   })
 
   it('em chamada continua com outro app na tela; acabou a chamada, para', async () => {
@@ -76,7 +69,7 @@ describe('atividade deste celular', () => {
     types()
     await act(async () => useAuthStore.setState({ status: 'signedOut', user: null }))
     expect(types()).toEqual(['activity:clear'])
-    expect(usePhoneActivityPrefsStore.getState().prefs.music).toBe(false)
+    expect(usePhoneActivityPrefsStore.getState().prefs.games).toBe(false)
   })
 
   it('visitante da chamada não publica', async () => {

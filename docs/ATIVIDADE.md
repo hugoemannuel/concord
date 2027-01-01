@@ -96,21 +96,23 @@ Decisão e alternativas: [ADR 0006](adr/0006-musica-em-atividade.md).
 
 Decisão, alternativas e o que a Google Play exigiria: [ADR 0164](adr/0164-atividade-no-android.md).
 
-1. **Leitura.** `mobile/modules/phone-activity` (Kotlin): o jogo pelo `UsageStatsManager` ("Acesso ao uso") e a música
-   pelas sessões de mídia ("Acesso a notificações", sem ler notificação nenhuma). O Kotlin só entrega jogos (catálogo
-   `PHONE_GAMES` ou categoria "jogo" do Android) e players da lista `PHONE_PLAYERS`.
+1. **Leitura.** `mobile/modules/phone-activity` (Kotlin): o jogo pelo `UsageStatsManager` ("Acesso ao uso"). O Kotlin só entrega
+   jogos (catálogo `PHONE_GAMES` ou categoria "jogo" do Android). **A música do celular não é lida:** pediria o "Acesso a
+   notificações", e com ele o Google Play Protect bloqueia a instalação do APK (emenda do ADR 0164). O
+   `scripts/mobile-build.mjs` e o `scripts/publish-android.mjs` recusam um APK com essa permissão, de acessibilidade ou
+   de SMS.
 2. **Quando.** Só com o convite respondido, o interruptor ligado (vem ligado), o acesso do Android dado e o app vivo: na tela ou em chamada (`usePhoneActivity`). Não há
    serviço próprio: com o app fechado ou em segundo plano fora de chamada, nada é lido nem mostrado.
 3. **Regra.** `mobile/src/features/activity/lib/`: `phoneGames.ts` (qual jogo e desde quando; 1 min de folga ao sair),
-   `phoneMusic.ts` (qual faixa), `phoneActivityPrefs.ts` (o filtro, antes de enviar) e `phoneActivity.ts` (liga, desliga
-   e publica pelo mesmo `activity:set` / `activity:clear`).
+   `phoneActivityPrefs.ts` (o filtro, antes de enviar) e `phoneActivity.ts` (liga, desliga e publica
+   pelo mesmo `activity:set` / `activity:clear`).
 4. **Computador e celular juntos.** O servidor guarda um lugar por tipo de aparelho (`activity_device.go`) e o computador
    ganha, tipo a tipo; um jogo no celular só passa na frente de um *aplicativo* no computador. Quando a última conexão
    de um dos dois cai, some só o que era dele.
 
 ## Privacidade (Configurações → Atividade)
 
-No celular os dois tipos vêm ligados, mas nada é lido até a pessoa liberar o acesso no Android; as escolhas valem só
+No celular só o jogo aparece. Vem ligado, mas nada é lido até a pessoa liberar o acesso no Android; as escolhas valem só
 naquele aparelho e naquela conta. Um anúncio (`PhoneActivityAnnouncement`) explica isso uma vez por conta, e antes da resposta
 a conta não mostra nada. O resto desta seção é do
 desktop.
@@ -139,5 +141,5 @@ desktop.
 ## Fora do escopo (por enquanto)
 
 Streaks/"faixas", detecção no navegador (a web só exibe a atividade recebida do
-servidor), atividade do celular com o app fechado, capa do álbum e jogos fora do catálogo que não sejam da Steam
+servidor), música tocando no celular, atividade do celular com o app fechado, capa do álbum e jogos fora do catálogo que não sejam da Steam
 (Epic, GOG, etc.).

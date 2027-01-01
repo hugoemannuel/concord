@@ -2,14 +2,13 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { AnnouncementHost } from '../../announcements/components/AnnouncementHost'
 import { useAppUpdateStore } from '../../appUpdate/store/appUpdateStore'
 import { useAuthStore, type User } from '../../auth/store/authStore'
-import type { PhoneAccess } from '../lib/phoneActivity'
 import { usePhoneActivityPrefsStore } from '../store/phoneActivityPrefsStore'
 
-let mockAccess: PhoneAccess | null = null
+let mockAllowed: boolean | null = null
 const mockSeen: string[] = []
 const mockPush = jest.fn()
 jest.mock('../../auth/lib/secureTokens')
-jest.mock('../lib/phoneActivityNative', () => ({ phoneActivityPort: () => mockAccess && { access: () => mockAccess }, openPhoneAccess: jest.fn() }))
+jest.mock('../lib/phoneActivityNative', () => ({ phoneActivityPort: () => (mockAllowed === null ? null : { allowed: () => mockAllowed }), openPhoneAccess: jest.fn() }))
 const mockSaved = new Map<string, unknown>()
 jest.mock('../../../shared/lib/savedJson', () => ({ readSavedJson: (key: string) => mockSaved.get(key) ?? null, writeSavedJson: (key: string, value: unknown) => mockSaved.set(key, value) }))
 jest.mock('../../announcements/lib/seenAnnouncements', () => ({
@@ -20,8 +19,8 @@ jest.mock('../../announcements/api/avisos', () => ({ ...jest.requireActual('../.
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 
-const ASK = 'Mostre o que você joga e ouve no celular'
-const ALREADY = 'Esta conta vai mostrar o que você joga ou ouve neste celular'
+const ASK = 'Mostre o que você joga no celular'
+const ALREADY = 'Esta conta vai mostrar o que você joga neste celular'
 
 const told = () => usePhoneActivityPrefsStore.getState().prefs.told
 
@@ -34,7 +33,7 @@ async function openAs(id: string) {
 }
 
 beforeEach(() => {
-  mockAccess = { games: false, music: false }
+  mockAllowed = false
   mockSeen.length = 0
   mockSaved.clear()
   mockPush.mockClear()
@@ -66,7 +65,7 @@ describe('convite da atividade no celular', () => {
     const view = await openAs('u1')
     await act(async () => fireEvent.press(screen.getByText('Agora não')))
     await view.unmount()
-    mockAccess = { games: true, music: false }
+    mockAllowed = true
     await openAs('u2')
     expect(screen.getByText(ALREADY)).toBeOnTheScreen()
     expect(told()).toBe(false)
@@ -83,13 +82,13 @@ describe('convite da atividade no celular', () => {
     expect(screen.getByText(ASK)).toBeOnTheScreen()
   })
 
-  it('quem desligou os dois, ou tem um APK sem o módulo, não é incomodado', async () => {
+  it('quem desligou, ou tem um APK sem o módulo, não é incomodado', async () => {
     usePhoneActivityPrefsStore.getState().use('u1')
-    usePhoneActivityPrefsStore.getState().set({ games: false, music: false })
+    usePhoneActivityPrefsStore.getState().set({ games: false })
     const view = await openAs('u1')
     expect(screen.queryByText(ASK)).toBeNull()
     await view.unmount()
-    mockAccess = null
+    mockAllowed = null
     await openAs('u3')
     expect(screen.queryByText(ASK)).toBeNull()
   })

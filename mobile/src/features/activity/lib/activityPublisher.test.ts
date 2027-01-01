@@ -6,7 +6,7 @@ afterEach(() => jest.useRealTimers())
 function setup() {
   let current: Record<string, unknown> | null = null
   const send = jest.fn()
-  const publisher = createActivityPublisher({ kind: 'game', build: () => current, send })
+  const publisher = createActivityPublisher({ build: () => current, send })
   return { send, publisher, show: (name: string | null) => ((current = name ? { name } : null), publisher.publish()) }
 }
 

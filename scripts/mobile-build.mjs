@@ -13,13 +13,16 @@
 // SALINHA_ABIS (só no release): arquiteturas do APK, padrão "arm64-v8a" (celulares de 64 bits). Some o
 // "armeabi-v7a" para celulares de 32 bits antigos. x86 e x86_64 são de emulador e custam dezenas de MB
 // cada; o build --dev leva todas porque o emulador é x86_64.
+// O APK de release que declara uma permissão bloqueada pelo Google Play Protect é recusado (lib/playProtect.mjs).
 // JAVA_HOME deve ser um JDK aceito pelo Gradle do Expo (testado com 25).
 // No Windows, com o repo em caminho longo, o build roda numa cópia em pasta curta
 // (SALINHA_BUILD_DIR, padrão C:\sb) por causa do limite de 260 caracteres do ninja.
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { apkManifest } from './lib/androidSdk.mjs'
 import { ANDROID_RELEASE_APK_URL, apkInfo, buildDir, buildPlan, cmakeDirProperty, ninjaSupportsLongPaths, syncArgs, updateManifest, versionCodeFrom } from './lib/mobileBuild.mjs'
+import { playProtectProblem } from './lib/playProtect.mjs'
 import { ROOT, run } from './lib/run.mjs'
 
 const mobile = path.join(ROOT, 'mobile')
@@ -91,6 +94,14 @@ function writeUpdateManifest(versionCode) {
   console.log(`   ${path.relative(ROOT, file)}: versionCode ${versionCode}`)
 }
 
+// O APK que o Play Protect bloquearia nem chega a mobile/dist. O de debug é instalado por cabo: não passa por isso.
+function refuseBlockedApk(apk) {
+  const problem = MODE === 'release' ? playProtectProblem(apkManifest(apk)) : null
+  if (!problem) return
+  console.error(`❌ ${problem}`)
+  process.exit(1)
+}
+
 function main() {
   const plan = buildPlan(process.env, MODE)
   plan.warnings.forEach((w) => console.warn(`⚠️ ${w}`))
@@ -115,6 +126,7 @@ function main() {
     console.error(`❌ O Gradle terminou, mas o APK não está em ${apk}`)
     process.exit(1)
   }
+  refuseBlockedApk(apk)
   mkdirSync(path.dirname(OUT), { recursive: true })
   copyFileSync(apk, OUT)
   console.log(`\n✅ APK pronto: ${OUT}`)

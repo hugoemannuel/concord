@@ -61,8 +61,8 @@ interface GameSession {
 export type GameSessions = Readonly<Record<string, GameSession>>
 
 /** Uma linha só, cortada no limite do servidor sem partir emoji. */
-export function oneLine(value: string, max: number): string {
-  return Array.from(value.replace(/\s+/g, ' ').trim()).slice(0, max).join('').trim()
+function oneLine(value: string): string {
+  return Array.from(value.replace(/\s+/g, ' ').trim()).slice(0, MAX_NAME).join('').trim()
 }
 
 function opened(session: GameSession | undefined, event: GameEvent, name: string): GameSession {
@@ -80,7 +80,7 @@ function closed(session: GameSession, event: GameEvent): GameSession {
 export function foldGames(sessions: GameSessions, events: readonly GameEvent[]): GameSessions {
   const next: Record<string, GameSession> = { ...sessions }
   for (const event of events) {
-    const name = PHONE_GAMES[event.app] ?? oneLine(event.label, MAX_NAME)
+    const name = PHONE_GAMES[event.app] ?? oneLine(event.label)
     if (!name) continue
     const session = next[event.app]
     if (event.open) next[event.app] = opened(session, event, name)

@@ -1,7 +1,48 @@
 # 0164. Publicar o jogo e a música do celular, só com o app vivo e com o computador na frente
 
-- Status: aceito
+- Status: aceito, sem a parte da música (emenda de 2027-01-01)
 - Data: 2026-12-31
+
+## Emenda (2027-01-01): a música do celular saiu
+
+**O que aconteceu.** O APK de teste com esta feature foi recusado num Galaxy S26 Ultra, no Brasil, pelo Google Play
+Protect: "O app foi bloqueado para proteger seu dispositivo. Esse app pode pedir acesso a dados sensíveis", só com o botão
+"Entendi". A proteção contra fraude bloqueia o app vindo de navegador, mensageiro ou gerenciador de arquivos que declare
+`RECEIVE_SMS`, `READ_SMS`, acesso a notificações ou acessibilidade. Basta declarar: recusar todos os tipos de notificação,
+como o nosso serviço fazia, não muda nada. Comparando os manifests, a única das quatro que o APK novo tinha e o publicado
+não era `BIND_NOTIFICATION_LISTENER_SERVICE`, do `MediaAccessService`. Publicado como atualização obrigatória, ele poderia
+deixar quem está no Brasil sem conseguir atualizar.
+
+**Decisão.**
+
+- O app Android não lê mais a música: saíram o serviço, as sessões de mídia, a lista de players e o interruptor. O que
+  este ADR diz abaixo sobre música no celular fica como registro e não vale mais.
+- O jogo fica. O "Acesso ao uso" (`PACKAGE_USAGE_STATS`) não está entre as quatro.
+- A ajuda do "O Android não deixou ligar?" fica: o acesso ao uso também é "configuração restrita" para app de fora da
+  loja (lista do `EnhancedConfirmationService` do Android; segundo a imprensa, desde o Android 15).
+- O servidor e o desktop não mudam: um lugar por tipo de aparelho, a música do computador, e o celular mostrando a música
+  dos outros.
+- **Trava:** `scripts/mobile-build.mjs` (release) e `scripts/publish-android.mjs` leem com o `aapt2` o manifest de dentro do
+  APK, já com o que as bibliotecas somaram, e recusam qualquer uma das quatro (`scripts/lib/playProtect.mjs`). Na
+  publicação, a leitura é do arquivo que vai subir. O `aapt2` vem no SDK que o build já exige, no Linux e no Windows; o
+  manifest intermediário do Gradle foi descartado porque não existe para um APK trazido de outra máquina (`--sem-build`).
+
+**Se a música voltar,** sobram caminhos sem esse acesso, os dois só para o Spotify:
+
+1. **Broadcast do Spotify:** não pede acesso, mas a pessoa precisa ligar "Status de transmissão do dispositivo" dentro
+   dele.
+2. **Conta do Spotify pela API:** exige login e guardar o token de cada pessoa no servidor, mas funcionaria com o app
+   fechado e no iOS.
+
+**O que não sabemos.** Se o Play Protect aplica a mesma regra quando quem instala é a própria Salinha, ao se atualizar: as
+fontes citam navegador, mensageiro e gerenciador de arquivos como exemplos. E não conhecer outra causa não garante que o
+APK passe: só instalando num aparelho.
+
+Fontes: [anúncio do Google para o Brasil](https://blog.google/intl/pt-br/produtos/android-chrome-play/android-protegendo-os-brasileiros-contra-roubo-de-celular-e-fraude/),
+[o piloto, no blog de segurança](https://security.googleblog.com/2024/02/piloting-new-ways-to-protect-Android-users-from%20financial-fraud.html),
+[orientação aos desenvolvedores](https://developers.google.com/android/play-protect/warning-dev-guidance),
+[`EnhancedConfirmationService`](https://android.googlesource.com/platform/packages/modules/Permission/+/refs/heads/main/service/java/com/android/ecm/EnhancedConfirmationService.java) e
+[Android 15 e as configurações restritas](https://www.androidauthority.com/android-15-restricted-settings-sideloading-3481098).
 
 ## Contexto
 

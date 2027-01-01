@@ -17,7 +17,7 @@ export interface AnnouncementContext {
   retrospectivaOpen: boolean
   /** Quando a conta foi criada (ISO); sem ela, nenhum anúncio é escondido pela data. */
   accountCreatedAt?: string
-  /** Falta convidar esta conta a mostrar o jogo e a música deste celular (ADR 0164). */
+  /** Falta convidar esta conta a mostrar o jogo deste celular (ADR 0164). */
   phoneActivity?: boolean
 }
 

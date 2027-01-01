@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { readSavedJson, writeSavedJson } from '../../../shared/lib/savedJson'
-import { noteItem, PHONE_ACTIVITY_OFF, savedPhonePrefs, switchItem, type PhoneActivityPrefs, type PhoneItemKind } from '../lib/phoneActivityPrefs'
+import { noteItem, PHONE_ACTIVITY_OFF, savedPhonePrefs, switchItem, type PhoneActivityPrefs } from '../lib/phoneActivityPrefs'
 
 // Configurações → Atividade → Neste celular: as escolhas ficam só neste aparelho, uma ficha por conta. Numa ficha só,
 // entrar com outra conta apagaria o "desligado" da primeira, e ela voltaria ligada.
@@ -15,8 +15,8 @@ interface PhoneActivityPrefsState {
   set: (change: Partial<Omit<PhoneActivityPrefs, 'items' | 'told'>>) => void
   /** Respondeu ao convite, com qualquer botão ou dispensando. */
   answer: () => void
-  noteItem: (kind: PhoneItemKind, name: string) => void
-  switchItem: (kind: PhoneItemKind, name: string, on: boolean) => void
+  noteItem: (name: string) => void
+  switchItem: (name: string, on: boolean) => void
 }
 
 export const usePhoneActivityPrefsStore = create<PhoneActivityPrefsState>()((set, get) => {
@@ -35,7 +35,7 @@ export const usePhoneActivityPrefsStore = create<PhoneActivityPrefsState>()((set
     },
     set: (patch) => change((prefs) => ({ ...prefs, ...patch })),
     answer: () => change((prefs) => ({ ...prefs, told: true })),
-    noteItem: (kind, name) => change((prefs) => noteItem(prefs, kind, name, Date.now())),
-    switchItem: (kind, name, on) => change((prefs) => switchItem(prefs, kind, name, on))
+    noteItem: (name) => change((prefs) => noteItem(prefs, name, Date.now())),
+    switchItem: (name, on) => change((prefs) => switchItem(prefs, name, on))
   }
 })
