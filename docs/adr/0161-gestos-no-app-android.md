@@ -57,8 +57,72 @@ membros com um gesto.
 - **O fórum** também volta com o arrasto para a direita; as etiquetas dele usam o `SideScroll`.
 - O gesto em si saiu da `SwipeAction` para `shared/hooks/usePull`, que os dois usam.
 
+## Emenda (2026-12-31): os gestos no resto do app
+
+O dono pediu os gestos no app inteiro. A varredura das telas de `mobile/app/(app)` mostrou o que já respondia ao dedo e o
+que não.
+
+**Já estava pronto e ficou como está:** o visualizador de imagem (pinça, dois toques no ponto, arrastar ampliada, trocar de
+imagem para o lado, fechar para cima ou para baixo) e a transmissão em tela cheia, que usa o mesmo `useZoomGestures`.
+
+**O que mudou:**
+
+- **Voltar de qualquer ponto** (`shared/ui/ScreenShell`): toda tela do app se arrasta para a direita para voltar. As que não
+  (o chat, a chamada, a tela cheia, a página de um plugin, o pedido de autorização, a entrada) estão em
+  `shared/lib/swipeBack.ts`, com o motivo. O fórum deixou de ter o gesto próprio.
+- **O gesto passa por quem segura o voltar.** `useBackPress` inscreve a tela no botão do Android e no gesto de uma vez só; o
+  `UnsavedGuard`, o editor de permissões e as telas de bot já usavam o primeiro e ganharam o segundo. Com o voltar mais fácil,
+  a proposta e o comentário com texto passaram a perguntar antes de sair.
+- **Quem rola para o lado fica com o dedo:** toda faixa horizontal das telas acima usa o `SideScroll`, que agora também serve à
+  `FlatList`. É a mesma saída do Discord, que deixa as áreas de dentro dizerem onde o painel não responde. Parada na ponta
+  esquerda, a faixa passa o arrasto para a direita à tela (`SwipeAroundContext`): é como se volta do quadro de propostas.
+- **Réguas, volume e cores** ficam dentro do `SideClaim`. O `true` do `onResponderGrant` passa pelo JavaScript e chega tarde num
+  puxão rápido; o `SideClaim` resolve na thread de toque, sem tirar o dedo do controle.
+- **Marcar como lida arrastando a linha** para a esquerda (`DmRow` e canais), só com mensagem nova; sem nada novo, o arrasto não
+  age nem vale como toque (no emulador, ele abria a conversa). A DM e o grupo ganharam
+  "Marcar como lida" no menu; no canal já havia.
+- **Puxar para atualizar** também no fórum, no rank, nas novidades, nas favoritas, nos lembretes, nas agendadas e na partida.
+- **Avisos saem arrastando** (`shared/ui/SwipeAway`): o toast e o de badge nova.
+- **A miniatura da transmissão** sai da tela por um dos lados e para de assistir, como o X dela; a chamada segue. Solta em
+  qualquer outro ponto, ela fica inteira na tela: antes dava para perdê-la fora.
+- **Arrastar a conversa para baixo fecha o teclado**, só nesse sentido. O `keyboardDismissMode="on-drag"`, que fecha nos dois,
+  ficou para as listas com busca.
+
+### Opções descartadas
+
+- **Gesto nativo do `react-native-screens`** (`fullScreenGestureEnabled`): só existe no iOS. No Android o sistema dá o voltar
+  pela borda, que continua valendo: quando ele assume, o gesto da tela é cancelado.
+- **Silenciar ou "Fechar DM" ao arrastar a conversa:** fechar tira a conversa da lista, e sem querer parece que ela sumiu. O
+  Telegram deixa a pessoa escolher entre arquivar, silenciar, apagar, fixar e marcar como lida; ficamos com a que não tira nada
+  do lugar, sem uma opção a mais nas Configurações.
+- **Arrastar para recusar a chamada que toca** e **dois toques para reagir:** fazem sem querer o que não dá para desfazer.
+
+### Conferido no emulador (Android 16, 31/12/2026)
+
+Voltar de perfil, configurações, propostas e novidades; desistir no meio; régua e seletor de cor devagar e num puxão; trocar de
+coluna e voltar da primeira; rascunho que pergunta; conversa marcada como lida; aviso jogado para fora; teclado que fecha; puxar
+as novidades; código que rola e mensagem que responde; imagem que troca e fecha; a borda do Android, que volta uma vez só. Não
+conferido: a miniatura da transmissão (precisa de uma chamada), pinça e dois toques, e a vibração.
+
+### Consequências
+
+- Componente novo que rola para o lado numa tela comum precisa do `SideScroll`. Controle que se arrasta com o toque do React
+  Native precisa do `SideClaim` e de devolver `true` no `onResponderGrant` (o microfone do comentário, que se segura antes de
+  arrastar, só do segundo).
+- Rota nova volta com o dedo sem ninguém pedir. Se ela tiver gesto horizontal próprio, entra em `NO_SWIPE_BACK`.
+- As animações seguem "Remover animações" do Android (padrão do Reanimated); o conteúdo continua acompanhando o dedo.
+
 ## Fontes
 
 - Discord, "Improving our Mobile Experience" (Swipe to Reply; membros ao tocar no nome do canal):
   https://discord.com/blog/improving-our-mobile-experience
 - Código do `react-native-gesture-handler` 3.3 (`RNGestureHandlerRootHelper.kt`, `GestureHandlerOrchestrator.kt`)
+- Discord, "How Discord Made Android In-App Navigation Easier" (painéis que respondem na tela quase toda e as áreas de dentro que
+  ficam de fora): https://discord.com/blog/how-discord-made-android-in-app-navigation-easier
+- Telegram no Android, escolher o que o arrasto na lista de conversas faz:
+  https://www.androidcentral.com/how-customize-chat-list-swipe-gestures-telegram
+- WhatsApp, arrastar para responder no Android: https://wabetainfo.com/whatsapp-beta-for-android-2-18-282-whats-new/
+- Android, "Ensure compatibility with gesture navigation" (o voltar da borda): https://developer.android.com/training/gestures/gesturenav
+- Android, janela de vídeo em miniatura (arrastar e guardar na lateral): https://developer.android.com/develop/ui/views/picture-in-picture
+- Material Components, Snackbar (arrastar para fora):
+  https://github.com/material-components/material-components-android/blob/master/docs/components/Snackbar.md

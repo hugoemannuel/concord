@@ -44,6 +44,7 @@ export function FriendsList({ tab, query, on }: { tab: FriendListTab; query: str
       sections={state.sections}
       keyExtractor={(item) => `${item.kind}:${item.person.id}`}
       keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
       stickySectionHeadersEnabled={false}
       refreshControl={refreshControl}
       contentContainerStyle={styles.content}

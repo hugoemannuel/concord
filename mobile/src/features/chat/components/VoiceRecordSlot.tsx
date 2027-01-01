@@ -54,10 +54,12 @@ export function VoiceRecordSlot({ showMic, disabled, onRecorded, tools, children
           accessibilityHint="Segure para gravar e solte para enviar"
           accessibilityState={{ disabled: Boolean(disabled) }}
           onStartShouldSetResponder={() => !disabled}
+          // `true`: o dedo é do microfone também para o Android, e cancelar arrastando não vira voltar (ScreenShell).
           onResponderGrant={(e) => {
             origin.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY }
             setDrop('send')
             voice.press()
+            return true
           }}
           onResponderMove={move}
           onResponderRelease={voice.release}

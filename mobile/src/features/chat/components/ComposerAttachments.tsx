@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
 import { colors, darkColors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../shared/theme/tokens'
+import { SideScroll } from '../../../shared/ui/SideScroll'
 import type { AttachmentKind } from '../api/messages'
 import { EditablePreview } from '../../imageEditor/components/EditablePreview'
 import { formatBytes, type DraftAttachment, type ReplaceDraft } from '../lib/attachments'
@@ -90,7 +91,7 @@ interface ComposerAttachmentsProps {
 export function ComposerAttachments({ drafts, onRemove, onRetry, onReplace, viewOnce }: ComposerAttachmentsProps) {
   if (drafts.length === 0) return null
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroll} contentContainerStyle={styles.row} keyboardShouldPersistTaps="handled">
+    <SideScroll style={styles.scroll} contentContainerStyle={styles.row}>
       {drafts.map((d) => (
         <View key={d.localId} style={[styles.card, d.status === 'error' && styles.cardError]}>
           <DraftPreview draft={d} onReplace={onReplace} />
@@ -111,7 +112,7 @@ export function ComposerAttachments({ drafts, onRemove, onRetry, onReplace, view
           <CornerButton side="right" icon="close" accessibilityRole="button" accessibilityLabel={`${d.status === 'uploading' ? 'Cancelar envio de' : 'Remover anexo'} ${d.file.name}`} onPress={() => onRemove(d.localId)} />
         </View>
       ))}
-    </ScrollView>
+    </SideScroll>
   )
 }
 

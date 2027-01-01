@@ -1,5 +1,6 @@
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native'
+import { Pressable, StyleSheet, Text } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
+import { SideScroll } from '../../../shared/ui/SideScroll'
 import { UnreadBadge } from '../../chat/components/UnreadBadge'
 import { friendRequestsLabel } from '../lib/friendLists'
 
@@ -24,7 +25,7 @@ interface FriendsTabsProps {
 export function FriendsTabs({ selected, requests, onSelect }: FriendsTabsProps) {
   const badge = (id: FriendsTab): number => (id === 'pending' ? requests : 0)
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs} style={styles.scroll}>
+    <SideScroll contentContainerStyle={styles.tabs} style={styles.scroll}>
       {TABS.map((tab) => (
         <Pressable
           key={tab.id}
@@ -38,7 +39,7 @@ export function FriendsTabs({ selected, requests, onSelect }: FriendsTabsProps) 
           <UnreadBadge count={badge(tab.id)} label={friendRequestsLabel(requests)} />
         </Pressable>
       ))}
-    </ScrollView>
+    </SideScroll>
   )
 }
 

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View, type TextInputInstance } 
 import { useNetworkStore } from '../../../shared/store/networkStore'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { IconButton } from '../../../shared/ui/IconButton'
+import { useUnsavedMark } from '../../../shared/ui/UnsavedGuard'
 import { AttachMenu } from '../../chat/components/AttachMenu'
 import { ComposerAttachments } from '../../chat/components/ComposerAttachments'
 import { ComposerContextBar } from '../../chat/components/ComposerContextBar'
@@ -35,6 +36,7 @@ export function CommentComposer({ proposalId, replyingTo, onCancelReply, onSent 
     onSent()
   })
   const { text, attachments, sending, uploading, empty } = composer
+  useUnsavedMark(!empty)
 
   // Escolher "Responder" já abre o teclado.
   const replyId = replyingTo?.id

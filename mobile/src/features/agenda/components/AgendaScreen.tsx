@@ -1,6 +1,7 @@
 import * as Clipboard from 'expo-clipboard'
 import { useEffect, useState, type ReactNode } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { usePullToRefresh } from '../../../shared/hooks/usePullToRefresh'
 import { showToast } from '../../../shared/store/toastStore'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { Banner } from '../../../shared/ui/Banner'
@@ -129,6 +130,17 @@ function Scheduled() {
   )
 }
 
+/** Lembretes ou agendadas, com puxar para atualizar. */
+function AgendaLists({ children }: { children: ReactNode }) {
+  const { loadReminders, loadScheduled } = useAgendaStore.getState()
+  const refreshControl = usePullToRefresh(() => Promise.all([loadReminders(), loadScheduled()]))
+  return (
+    <ScrollView testID="agenda-lista" refreshControl={refreshControl} contentContainerStyle={styles.body}>
+      {children}
+    </ScrollView>
+  )
+}
+
 export type AgendaTab = 'favoritas' | 'lembretes' | 'agendadas'
 
 const TABS: { id: AgendaTab; label: string }[] = [
@@ -165,7 +177,7 @@ export function AgendaScreen({ initialTab, onBack, onOpenReminder }: AgendaScree
       {tab === 'favoritas' ? (
         <FavoritesPanel onOpen={(favorite) => onOpenReminder(asReminder(favorite))} />
       ) : (
-        <ScrollView contentContainerStyle={styles.body}>{tab === 'lembretes' ? <Reminders onOpen={onOpenReminder} /> : <Scheduled />}</ScrollView>
+        <AgendaLists>{tab === 'lembretes' ? <Reminders onOpen={onOpenReminder} /> : <Scheduled />}</AgendaLists>
       )}
     </View>
   )

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { StyleSheet, Text, View, type AccessibilityActionEvent, type GestureResponderEvent } from 'react-native'
 import { colors, darkColors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
+import { SideClaim } from '../../../shared/ui/SideClaim'
 import { clampVolume, stepVolume, volumePercent } from '../lib/userVolume'
 
 interface VolumeSliderProps {
@@ -32,27 +33,33 @@ export function VolumeSlider({ label, value, max = 1, muted = false, onMedia = f
   const onAction = ({ nativeEvent }: AccessibilityActionEvent): void => onChange(stepVolume(value, nativeEvent.actionName === 'increment' ? 1 : -1, max))
   return (
     <View style={styles.row}>
-      <View
-        accessible
-        accessibilityRole="adjustable"
-        accessibilityLabel={label}
-        accessibilityValue={{ text: volumePercent(shown) }}
-        accessibilityActions={ACTIONS}
-        onAccessibilityAction={onAction}
-        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-        onStartShouldSetResponder={YES}
-        onMoveShouldSetResponder={YES}
-        // A folha rola: sem isto, arrastar um pouco torto soltaria o controle no meio.
-        onResponderTerminationRequest={NO}
-        onResponderGrant={drag}
-        onResponderMove={drag}
-        style={styles.touch}
-      >
-        <View pointerEvents="none" style={styles.track}>
-          <View style={[styles.fill, { width: at }]} />
+      <SideClaim>
+        <View
+          accessible
+          accessibilityRole="adjustable"
+          accessibilityLabel={label}
+          accessibilityValue={{ text: volumePercent(shown) }}
+          accessibilityActions={ACTIONS}
+          onAccessibilityAction={onAction}
+          onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+          onStartShouldSetResponder={YES}
+          onMoveShouldSetResponder={YES}
+          // A folha rola: sem isto, arrastar um pouco torto soltaria o controle no meio.
+          onResponderTerminationRequest={NO}
+          // `true`: o dedo é dela também para o Android, e aumentar o volume não vira voltar (ScreenShell).
+          onResponderGrant={(e) => {
+            drag(e)
+            return true
+          }}
+          onResponderMove={drag}
+          style={styles.touch}
+        >
+          <View pointerEvents="none" style={styles.track}>
+            <View style={[styles.fill, { width: at }]} />
+          </View>
+          <View pointerEvents="none" style={[styles.thumb, { left: at }]} />
         </View>
-        <View pointerEvents="none" style={[styles.thumb, { left: at }]} />
-      </View>
+      </SideClaim>
       <Text style={[styles.percent, onMedia && { color: darkColors.textNormal }]}>{volumePercent(shown)}</Text>
     </View>
   )

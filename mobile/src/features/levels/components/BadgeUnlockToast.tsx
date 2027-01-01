@@ -4,6 +4,7 @@ import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { onWsEvent } from '../../../shared/api/ws'
 import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
+import { SwipeAway } from '../../../shared/ui/SwipeAway'
 import { useAuthStore } from '../../auth/store/authStore'
 import type { BadgeUnlockEvent } from '../api/badges'
 import { rarityMeta, unlockCount } from '../lib/badges'
@@ -37,7 +38,7 @@ function useUnlocks(): [BadgeUnlockEvent['unlocks'] | null, () => void] {
   return [unlocks, () => setUnlocks(null)]
 }
 
-/** Aviso discreto no topo quando VOCÊ alcança um badge novo (porte do desktop). Tocar abre os seus badges nele. */
+/** Aviso discreto no topo quando VOCÊ alcança um badge novo (porte do desktop). Tocar abre os seus badges nele; arrastar para fora fecha. */
 export function BadgeUnlockToast() {
   const [unlocks, dismiss] = useUnlocks()
   const me = useAuthStore((s) => s.user)
@@ -54,16 +55,18 @@ export function BadgeUnlockToast() {
   }
   return (
     <Animated.View entering={FadeInUp.duration(220)} exiting={FadeOutUp.duration(220)} pointerEvents="box-none" style={[styles.wrap, { top: top + spacing.sm + (levelBanner ? LEVEL_BANNER_SPACE : 0) }]}>
-      <Pressable accessibilityRole="button" accessibilityLiveRegion="polite" onPress={open} style={[styles.card, { borderColor: `${color}55`, shadowColor: color }]}>
-        <BadgeIcon category={first.category} tier={first.tier} rarity={first.rarity} size={36} />
-        <View style={styles.texts}>
-          <Text style={styles.title}>{count > 1 ? `${count} badges novos!` : 'Badge novo!'}</Text>
-          <Text numberOfLines={1} style={styles.detail}>
-            <Text style={{ color }}>{first.tier_name}</Text>
-            <Text>{` · ${first.name}${count > 1 ? ` e mais ${count - 1}` : ''}`}</Text>
-          </Text>
-        </View>
-      </Pressable>
+      <SwipeAway edge="up" onAway={dismiss} testID="badge-arrastar">
+        <Pressable accessibilityRole="button" accessibilityLiveRegion="polite" onPress={open} style={[styles.card, { borderColor: `${color}55`, shadowColor: color }]}>
+          <BadgeIcon category={first.category} tier={first.tier} rarity={first.rarity} size={36} />
+          <View style={styles.texts}>
+            <Text style={styles.title}>{count > 1 ? `${count} badges novos!` : 'Badge novo!'}</Text>
+            <Text numberOfLines={1} style={styles.detail}>
+              <Text style={{ color }}>{first.tier_name}</Text>
+              <Text>{` · ${first.name}${count > 1 ? ` e mais ${count - 1}` : ''}`}</Text>
+            </Text>
+          </View>
+        </Pressable>
+      </SwipeAway>
     </Animated.View>
   )
 }

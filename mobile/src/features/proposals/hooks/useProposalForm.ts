@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { showToast } from '../../../shared/store/toastStore'
 import type { Proposal } from '../api/proposals'
 import { saveProposalError } from '../lib/proposalErrors'
+import { formChanged } from '../lib/proposalDraft'
 import { useProposalStore } from '../store/proposalStore'
 import { useProposalImages } from './useProposalImages'
 
@@ -38,7 +39,8 @@ export function useProposalForm(proposal: Proposal | undefined, onDone: () => vo
     }
   }
 
-  return { title, setTitle, description, setDescription, images, saving, ready, submit }
+  const dirty = formChanged(proposal, { title, description, images: images.drafts.map((d) => d.key) })
+  return { title, setTitle, description, setDescription, images, saving, ready, dirty, submit }
 }
 
 /** O que o botão de salvar diz em cada momento. */

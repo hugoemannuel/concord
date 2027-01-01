@@ -1,12 +1,16 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { Vibration } from 'react-native'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import { drag } from '../../../../tests/mocks/drag'
 import type { WsEvent } from '../../../shared/api/ws'
 import { useToastStore } from '../../../shared/store/toastStore'
+import { SheetProvider } from '../../../shared/ui/sheet/sheetHost'
 import { useFriendsStore } from '../../friends/store/friendsStore'
 import { useAuthStore } from '../../auth/store/authStore'
 import { listFriends } from '../../friends/api/friends'
 import { fetchPresence } from '../../friends/api/presence'
 import { usePresenceStore } from '../../friends/store/presenceStore'
-import { getOrCreateConversationWith, hideConversation, listConversations, type ConversationPerson, type ConversationSummary } from '../api/conversations'
+import { getOrCreateConversationWith, hideConversation, listConversations, markConversationRead, type ConversationPerson, type ConversationSummary } from '../api/conversations'
 import { useConversationsStore } from '../store/conversationsStore'
 import { DirectMessages } from './DirectMessages'
 import { fetchActivities } from '../../activity/api/activities'
@@ -76,6 +80,54 @@ describe('DirectMessages', () => {
     await fireEvent.press(screen.getByRole('menuitem', { name: 'Fechar DM' }))
     expect(hide).toHaveBeenCalledWith('d1')
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Paulo Kogos' })).toBeNull())
+  })
+
+  describe('marcar como lida sem abrir', () => {
+    const inApp = () =>
+      render(
+        <GestureHandlerRootView>
+          <SheetProvider>
+            <DirectMessages onOpenConversation={onOpenConversation} onOpenFriends={onOpenFriends} />
+          </SheetProvider>
+        </GestureHandlerRootView>
+      )
+    beforeEach(() => {
+      jest.spyOn(Vibration, 'vibrate').mockImplementation(() => {})
+      jest.mocked(markConversationRead).mockResolvedValue(undefined)
+      list.mockResolvedValue([{ ...dm('d1', person('u1', 'Paulo Kogos'), T1), unread_count: 3 }, { ...group('g1', 'DEVS do SALINHA', T2), unread_count: 2 }])
+    })
+
+    it.each([['d1', 'Paulo Kogos'], ['g1', 'DEVS do SALINHA']])('arrastar a linha para a esquerda (%s)', async (id, name) => {
+      await inApp()
+      await screen.findByText(name)
+      await drag(`lida-${id}`, { translationX: -90 })
+      expect(markConversationRead).toHaveBeenCalledWith(id)
+      expect(screen.getByRole('button', { name })).toBeOnTheScreen()
+      expect(onOpenConversation).not.toHaveBeenCalled()
+      // Lida: não há mais o que marcar.
+      await drag(`lida-${id}`, { translationX: -90 })
+      expect(markConversationRead).toHaveBeenCalledTimes(1)
+    })
+
+    it('pelo menu da DM e pelos detalhes do grupo', async () => {
+      await inApp()
+      await fireEvent(await screen.findByRole('button', { name: /^Paulo Kogos/ }), 'longPress')
+      await fireEvent.press(screen.getByRole('menuitem', { name: 'Marcar como lida' }))
+      expect(markConversationRead).toHaveBeenCalledWith('d1')
+      await fireEvent(screen.getByRole('button', { name: /^DEVS do SALINHA/ }), 'longPress')
+      await fireEvent.press(screen.getByRole('button', { name: 'Marcar como lida' }))
+      expect(markConversationRead).toHaveBeenCalledWith('g1')
+      expect(screen.queryByRole('button', { name: 'Marcar como lida' })).toBeNull()
+    })
+
+    it('o servidor recusou: avisa e o selo volta', async () => {
+      jest.mocked(markConversationRead).mockRejectedValue(new Error('rede'))
+      await inApp()
+      await screen.findByText('Paulo Kogos')
+      await drag('lida-d1', { translationX: -90 })
+      expect(useToastStore.getState().current?.text).toBe('Não foi possível marcar como lida.')
+      expect(await screen.findByRole('button', { name: 'Paulo Kogos, 3 mensagens não lidas' })).toBeOnTheScreen()
+    })
   })
 
   it('falhou ao fechar: avisa e a DM continua', async () => {

@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native'
 import { areaFromPoint, hsvToHex, percent, stepArea, type Hsv } from '../../lib/hsv'
 import { colors, radius } from '../../theme/tokens'
 import { dragHandlers } from '../dragPoint'
+import { SideClaim } from '../SideClaim'
 
 interface ColorAreaProps {
   hsv: Hsv
@@ -26,23 +27,25 @@ const STEPS: Record<string, ['s' | 'v', 1 | -1]> = { increment: ['s', 1], decrem
 export function ColorArea({ hsv, label, onChange, onEnd }: ColorAreaProps) {
   const [size, setSize] = useState({ width: 0, height: 0 })
   return (
-    <View
-      accessible
-      accessibilityRole="adjustable"
-      accessibilityLabel={`${label}: saturação e brilho`}
-      accessibilityValue={{ text: `Saturação ${percent(hsv.s)}, brilho ${percent(hsv.v)}` }}
-      accessibilityActions={ACTIONS}
-      onAccessibilityAction={({ nativeEvent }) => {
-        const step = STEPS[nativeEvent.actionName]
-        if (step) onChange(stepArea(hsv, ...step))
-        onEnd()
-      }}
-      onLayout={({ nativeEvent }) => setSize(nativeEvent.layout)}
-      {...dragHandlers({ onPoint: (x, y) => onChange({ ...hsv, ...areaFromPoint(x, y, size) }), onEnd })}
-      style={[styles.area, { backgroundColor: hsvToHex({ h: hsv.h, s: 1, v: 1 }), backgroundImage: SHADES }]}
-    >
-      <View pointerEvents="none" style={[styles.thumb, { left: percent(hsv.s), top: percent(1 - hsv.v), backgroundColor: hsvToHex(hsv) }]} />
-    </View>
+    <SideClaim>
+      <View
+        accessible
+        accessibilityRole="adjustable"
+        accessibilityLabel={`${label}: saturação e brilho`}
+        accessibilityValue={{ text: `Saturação ${percent(hsv.s)}, brilho ${percent(hsv.v)}` }}
+        accessibilityActions={ACTIONS}
+        onAccessibilityAction={({ nativeEvent }) => {
+          const step = STEPS[nativeEvent.actionName]
+          if (step) onChange(stepArea(hsv, ...step))
+          onEnd()
+        }}
+        onLayout={({ nativeEvent }) => setSize(nativeEvent.layout)}
+        {...dragHandlers({ onPoint: (x, y) => onChange({ ...hsv, ...areaFromPoint(x, y, size) }), onEnd })}
+        style={[styles.area, { backgroundColor: hsvToHex({ h: hsv.h, s: 1, v: 1 }), backgroundImage: SHADES }]}
+      >
+        <View pointerEvents="none" style={[styles.thumb, { left: percent(hsv.s), top: percent(1 - hsv.v), backgroundColor: hsvToHex(hsv) }]} />
+      </View>
+    </SideClaim>
   )
 }
 
