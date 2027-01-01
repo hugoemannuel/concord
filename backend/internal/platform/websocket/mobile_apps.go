@@ -52,3 +52,11 @@ func (m *MobileApps) IsOpen(userID string) bool {
 func isMobileClient(q url.Values) bool {
 	return q.Get("client") == "mobile"
 }
+
+// deviceOf diz de que tipo de aparelho é a conexão.
+func deviceOf(q url.Values) activityDevice {
+	if isMobileClient(q) {
+		return onPhone
+	}
+	return onComputer
+}

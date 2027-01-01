@@ -49,11 +49,11 @@ func drainActivity(t *testing.T, c *Client) []activityEvent {
 }
 
 func setGame(h *Hub, id, name string) {
-	h.HandleActivity(id, "activity:set", json.RawMessage(`{"name":"`+name+`","kind":"game"}`))
+	h.HandleActivity(onComputer, id, "activity:set", json.RawMessage(`{"name":"`+name+`","kind":"game"}`))
 }
 
 func setApp(h *Hub, id, name string) {
-	h.HandleActivity(id, "activity:set", json.RawMessage(`{"name":"`+name+`","kind":"app"}`))
+	h.HandleActivity(onComputer, id, "activity:set", json.RawMessage(`{"name":"`+name+`","kind":"app"}`))
 }
 
 func activityHub() (*Hub, *Client, *Client, *Client) {
@@ -96,9 +96,9 @@ func TestActivityClearedOnLastDisconnect(t *testing.T) {
 
 func TestActivityInvalidInputIgnored(t *testing.T) {
 	h, _, friend, _ := activityHub()
-	h.HandleActivity("a", "activity:set", json.RawMessage(`{"name":"","kind":"game"}`))
-	h.HandleActivity("a", "activity:set", json.RawMessage(`{"name":"x","kind":"hack"}`))
-	h.HandleActivity("a", "activity:set", json.RawMessage(`nope`))
+	h.HandleActivity(onComputer, "a", "activity:set", json.RawMessage(`{"name":"","kind":"game"}`))
+	h.HandleActivity(onComputer, "a", "activity:set", json.RawMessage(`{"name":"x","kind":"hack"}`))
+	h.HandleActivity(onComputer, "a", "activity:set", json.RawMessage(`nope`))
 	long := make([]byte, 80)
 	for i := range long {
 		long[i] = 'x'
@@ -155,7 +155,7 @@ const testIconHash = "0e56e01c18bf303a65ba60dddfa842cc85d1da33"
 
 func TestActivityCarriesSteamAppID(t *testing.T) {
 	h, _, friend, _ := activityHub()
-	h.HandleActivity("a", "activity:set", json.RawMessage(`{"name":"Grounded 2","kind":"game","app_id":2661300,"icon_hash":"`+testIconHash+`"}`))
+	h.HandleActivity(onComputer, "a", "activity:set", json.RawMessage(`{"name":"Grounded 2","kind":"game","app_id":2661300,"icon_hash":"`+testIconHash+`"}`))
 	evs := drainActivity(t, friend)
 	if len(evs) != 1 || evs[0].Payload.Activity == nil || evs[0].Payload.Activity.AppID != 2661300 ||
 		evs[0].Payload.Activity.IconHash != testIconHash {
@@ -172,7 +172,7 @@ func TestActivityInvalidAppIDDropped(t *testing.T) {
 	}
 	for _, raw := range cases {
 		h, _, friend, _ := activityHub()
-		h.HandleActivity("a", "activity:set", json.RawMessage(`{"name":"Jogo","kind":"game",`+raw+`}`))
+		h.HandleActivity(onComputer, "a", "activity:set", json.RawMessage(`{"name":"Jogo","kind":"game",`+raw+`}`))
 		evs := drainActivity(t, friend)
 		if len(evs) != 1 || evs[0].Payload.Activity.AppID != 0 || evs[0].Payload.Activity.IconHash != "" {
 			t.Fatalf("%s deveria perder o ícone: %+v", raw, evs)
@@ -187,14 +187,14 @@ func TestActivitySameGameNotRepublished(t *testing.T) {
 
 	// Passado o limite de trocas, o mesmo jogo não avisa ninguém; outro, sim.
 	h.mu.Lock()
-	h.rich.games.setAt["a"] = time.Now().Add(-2 * activityMinInterval)
+	h.rich[onComputer].games.setAt["a"] = time.Now().Add(-2 * activityMinInterval)
 	h.mu.Unlock()
 	setGame(h, "a", "VALORANT")
 	if evs := drainActivity(t, friend); len(evs) != 0 {
 		t.Fatalf("mesmo jogo republicado: %+v", evs)
 	}
 	h.mu.Lock()
-	h.rich.games.setAt["a"] = time.Now().Add(-2 * activityMinInterval)
+	h.rich[onComputer].games.setAt["a"] = time.Now().Add(-2 * activityMinInterval)
 	h.mu.Unlock()
 	setGame(h, "a", "PUBG")
 	if evs := drainActivity(t, friend); len(evs) != 1 {
@@ -204,7 +204,7 @@ func TestActivitySameGameNotRepublished(t *testing.T) {
 
 func TestActivityDesktopAppAcceptedAndDropsSteamIcon(t *testing.T) {
 	h, a, friend, stranger := activityHub()
-	h.HandleActivity("a", "activity:set", json.RawMessage(
+	h.HandleActivity(onComputer, "a", "activity:set", json.RawMessage(
 		`{"name":"Visual Studio Code","kind":"app","app_id":730,"icon_hash":"`+testIconHash+`"}`,
 	))
 

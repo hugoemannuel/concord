@@ -44,17 +44,6 @@ type Activity struct {
 	HideTime bool `json:"hide_time,omitempty"`
 }
 
-// richPresence é o que cada usuário está fazendo agora, por tipo. Protegido
-// por Hub.mu.
-type richPresence struct {
-	games     activitySlot[Activity]
-	listening activitySlot[Listening]
-}
-
-func newRichPresence() richPresence {
-	return richPresence{games: newActivitySlot(sameGame), listening: newActivitySlot(sameListening)}
-}
-
 // ActivityEntry é o que alguém está fazendo agora. O jogo vai nos campos de
 // cima (o formato de antes, que apps antigos leem) e a música em "listening".
 type ActivityEntry struct {
@@ -66,40 +55,28 @@ func (e ActivityEntry) empty() bool {
 	return e.Activity == nil && e.Listening == nil
 }
 
-// of devolve uma cópia do que userID está fazendo.
-func (r *richPresence) of(userID string) ActivityEntry {
-	return ActivityEntry{Activity: r.games.get(userID), Listening: r.listening.get(userID)}
-}
-
 // sameGame: o mesmo jogo de novo (o início não conta) não avisa ninguém.
 func sameGame(prev, next Activity) bool {
 	prev.StartedAt, next.StartedAt = 0, 0
 	return prev == next
 }
 
-// drop esquece as atividades de quem saiu; devolve se havia alguma.
-func (r *richPresence) drop(userID string) bool {
-	hadGame := r.games.drop(userID)
-	hadListening := r.listening.drop(userID)
-	return hadGame || hadListening
-}
-
-// HandleActivity trata "activity:set" e "activity:clear" vindos do app. O
-// "kind" diz o tipo; sem ele (apps antigos), é o jogo.
-func (h *Hub) HandleActivity(userID, evType string, payload json.RawMessage) {
+// HandleActivity trata "activity:set" e "activity:clear" vindos do aparelho from.
+// O "kind" diz o tipo; sem ele (apps antigos), é o jogo.
+func (h *Hub) HandleActivity(from activityDevice, userID, evType string, payload json.RawMessage) {
 	listening := activityKind(payload) == ActivityKindListening
 	if evType == "activity:clear" {
-		h.clearActivity(userID, listening)
+		h.clearActivity(from, userID, listening)
 		return
 	}
 	if listening {
 		if l, ok := parseListening(payload, time.Now()); ok {
-			h.SetListening(userID, l)
+			h.setListening(from, userID, l)
 		}
 		return
 	}
 	if a, ok := parseGameActivity(payload, time.Now()); ok {
-		h.SetActivity(userID, a)
+		h.setActivity(from, userID, a)
 	}
 }
 
@@ -111,12 +88,12 @@ func activityKind(payload json.RawMessage) string {
 	return p.Kind
 }
 
-func (h *Hub) clearActivity(userID string, listening bool) {
+func (h *Hub) clearActivity(from activityDevice, userID string, listening bool) {
 	if listening {
-		h.SetListening(userID, nil)
+		h.setListening(from, userID, nil)
 		return
 	}
-	h.SetActivity(userID, nil)
+	h.setActivity(from, userID, nil)
 }
 
 // parseGameActivity valida o jogo que o app mandou; ok = false descarta.
@@ -171,32 +148,16 @@ func steamIcon(appID int64, hash string) (int64, string) {
 	return appID, hash
 }
 
-// SetActivity guarda (ou limpa, com nil) o jogo e avisa o público. Sem
-// conexão aberta, não guarda nada.
-func (h *Hub) SetActivity(userID string, a *Activity) {
-	h.changeActivity(userID, func(r *richPresence, now time.Time) bool {
+// setActivity guarda (ou limpa, com nil) o jogo do aparelho from e avisa o
+// público. Sem conexão aberta, não guarda nada.
+func (h *Hub) setActivity(from activityDevice, userID string, a *Activity) {
+	h.changeActivity(userID, func(r *richPresence, now time.Time) {
 		if a == nil {
-			return r.games.clear(userID)
+			r[from].games.clear(userID)
+			return
 		}
-		return r.games.set(userID, *a, now)
+		r[from].games.set(userID, *a, now)
 	})
-}
-
-// changeActivity aplica change sob o lock (só para quem está conectado) e, se
-// mudou algo, avisa o público. Invisível não avisa ninguém: já parece sem nada.
-func (h *Hub) changeActivity(userID string, change func(*richPresence, time.Time) bool) {
-	h.mu.Lock()
-	if h.presence[userID] <= 0 || !change(&h.rich, time.Now()) {
-		h.mu.Unlock()
-		return
-	}
-	entry := h.rich.of(userID)
-	hidden := h.statuses[userID] == user.StatusInvisible
-	h.mu.Unlock()
-
-	if !hidden {
-		h.publishActivity(userID, entry)
-	}
 }
 
 // republishOnVisibility: invisível esconde a atividade; ao voltar, ela reaparece.
