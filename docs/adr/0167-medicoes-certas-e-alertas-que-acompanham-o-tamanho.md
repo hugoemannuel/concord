@@ -45,7 +45,8 @@ feitos para ~15 pessoas em call, e a produção de 28 a 31/12/2026 mostrou onde 
 - **Regra que conta pessoas** usa um mínimo **e** uma fração de quem está usando. Regra de fila ou
   de erro olha a soma de 5 minutos, porque a crise vai e volta.
 - **Regras novas**: `api_burst`, `oom_kill`, `db_connections` e `cert_expiring`.
-- **Exemplos de desenho**: só os de 16 ms ou mais (4% do volume). As somas continuam completas.
+- **Exemplos de desenho**: só os de 16 ms ou mais (4% do volume). As somas continuam completas. Os rápidos já guardados
+  não são apagados: saem pela limpeza de 14 dias.
 - **`/healthz` e o vigia do banco** têm conexão própria: pool cheio não é banco fora do ar.
 
 ## Consequências
