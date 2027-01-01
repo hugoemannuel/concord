@@ -30,7 +30,7 @@ export const DmRow = memo(function DmRow({ conversation, onOpen, onMenu }: DmRow
   const presence = usePresenceStore((s) => (other ? (s.statuses[other.id] ?? 'offline') : 'none'))
   const title = conversationTitle(conversation, myId, nicknames)
   return (
-    <SwipeAction direction="left" icon="checkmark-done" enabled={conversation.unread_count > 0} onTrigger={() => void markDmRead(conversation.id)} testID={`lida-${conversation.id}`}>
+    <SwipeAction direction="left" icon="checkmark-done" idle={conversation.unread_count === 0} onTrigger={() => void markDmRead(conversation.id)} testID={`lida-${conversation.id}`}>
       <ConversationRow
         title={title}
         titleStyle={peerNameStyle(other, nicknames)}

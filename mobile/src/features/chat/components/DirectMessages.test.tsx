@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { Vibration } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
-import { getByGestureTestId } from 'react-native-gesture-handler/jest-utils'
 import { drag } from '../../../../tests/mocks/drag'
 import type { WsEvent } from '../../../shared/api/ws'
 import { useToastStore } from '../../../shared/store/toastStore'
@@ -106,7 +105,8 @@ describe('DirectMessages', () => {
       expect(screen.getByRole('button', { name })).toBeOnTheScreen()
       expect(onOpenConversation).not.toHaveBeenCalled()
       // Lida: não há mais o que marcar.
-      expect((getByGestureTestId(`lida-${id}`) as unknown as { config: { enabled: boolean } }).config.enabled).toBe(false)
+      await drag(`lida-${id}`, { translationX: -90 })
+      expect(markConversationRead).toHaveBeenCalledTimes(1)
     })
 
     it('pelo menu da DM e pelos detalhes do grupo', async () => {

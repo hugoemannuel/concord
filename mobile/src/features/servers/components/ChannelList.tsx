@@ -86,7 +86,7 @@ const ChannelRow = memo(function ChannelRow({ channel, muted, members, onPress, 
   return (
     <View>
       <UnsyncedDot channel={channel} />
-      <SwipeAction direction="left" icon="checkmark-done" enabled={Boolean(badge)} onTrigger={() => markChannelRead(channel.id, channel.server_id)} testID={`lido-${channel.id}`}>
+      <SwipeAction direction="left" icon="checkmark-done" idle={!badge} onTrigger={() => markChannelRead(channel.id, channel.server_id)} testID={`lido-${channel.id}`}>
         {/* O botão do chat fica ao lado, não dentro: errar por pouco não pode entrar na chamada. */}
         <View style={[styles.line, muted && !badge && styles.muted]}>
           <Pressable
