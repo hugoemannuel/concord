@@ -1,2 +1,2 @@
 -- Os exemplos rápidos apagados não voltam (eram só amostras da telemetria).
-SELECT 1;
+CREATE INDEX IF NOT EXISTS idx_apm_endpoint_windows_at ON apm_endpoint_windows (window_at DESC);

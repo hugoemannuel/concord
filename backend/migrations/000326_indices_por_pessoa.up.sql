@@ -9,7 +9,3 @@
 -- duas tabelas são pequenas (4.200 e 1.400 linhas): a trava dura milissegundos.
 CREATE INDEX IF NOT EXISTS idx_server_members_user ON server_members (user_id, server_id);
 CREATE INDEX IF NOT EXISTS idx_friendships_addressee ON friendships (addressee_id, requester_id);
-
--- O mesmo prefixo da chave primária (window_at, route, response_kind): só
--- custava escrita, 30 linhas por minuto.
-DROP INDEX IF EXISTS idx_apm_endpoint_windows_at;

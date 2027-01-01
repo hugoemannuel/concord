@@ -10,3 +10,7 @@ TRUNCATE apm_render_samples;
 INSERT INTO apm_render_samples (captured_at, screen, phase, actual_ms, base_ms, route_pattern, target, app_version)
     SELECT captured_at, screen, phase, actual_ms, base_ms, route_pattern, target, app_version
     FROM render_samples_lentas;
+
+-- O mesmo prefixo da chave primária (window_at, route, response_kind): só
+-- custava escrita, 30 linhas por minuto.
+DROP INDEX IF EXISTS idx_apm_endpoint_windows_at;

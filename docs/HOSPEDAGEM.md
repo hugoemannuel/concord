@@ -730,7 +730,7 @@ inofensivo: só diz `ok`/`starting`/`stopping`/`database unavailable`, e o banco
    manifestos (`latest*.yml`): nenhum app baixa uma versão cujo backend falhou.
 
 **systemd** ([`zero-downtime.conf`](../deploy/concord-server.service.d/zero-downtime.conf)):
-`KillSignal=SIGTERM`, `TimeoutStopSec=10` (o backend leva ~3,5 s no pior caso),
+`KillSignal=SIGTERM`, `TimeoutStopSec=15` (o backend leva até 10 s no pior caso),
 `RestartSec=1` com `StartLimitIntervalSec=0` (sem isso, cinco falhas em 10 s
 fariam o systemd desistir de vez), `After=`/`Wants=docker.service` e
 `Wants=`/`After=concord-server.socket` (`Wants` e não `Requires`: sem o arquivo
