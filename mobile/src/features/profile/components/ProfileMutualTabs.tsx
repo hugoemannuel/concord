@@ -1,7 +1,8 @@
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { mediaSrc } from '../../../shared/lib/mediaUrl'
+import { SideScroll } from '../../../shared/ui/SideScroll'
 import type { Friend, MutualServer } from '../../friends/api/friends'
 import type { ProfileTab, ProfileTabItem } from '../lib/profileTabs'
 
@@ -17,12 +18,7 @@ export function ProfileTabStrip({
 }) {
   if (tabs.length <= 1) return null
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      accessibilityRole="tablist"
-      contentContainerStyle={styles.tabRow}
-    >
+    <SideScroll accessibilityRole="tablist" contentContainerStyle={styles.tabRow}>
       {tabs.map((tab) => {
         const selected = tab.id === active
         return (
@@ -37,7 +33,7 @@ export function ProfileTabStrip({
           </Pressable>
         )
       })}
-    </ScrollView>
+    </SideScroll>
   )
 }
 

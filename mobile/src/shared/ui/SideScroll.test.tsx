@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
-import { Text } from 'react-native'
+import { FlatList, Text } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { getByGestureTestId } from 'react-native-gesture-handler/jest-utils'
 import { SheetProvider } from './sheet/sheetHost'
@@ -41,5 +41,19 @@ describe('SideScroll', () => {
       </SideScroll>
     )
     expect(screen.getByText('oi')).toBeOnTheScreen()
+  })
+
+  it('numa FlatList deitada, também fica com o arrasto', async () => {
+    await render(
+      <GestureHandlerRootView>
+        <SheetProvider>
+          <FlatList horizontal testID="codigo" data={['a', 'b']} renderItem={({ item }) => <Text>{item}</Text>} renderScrollComponent={(props) => <SideScroll {...props} />} />
+        </SheetProvider>
+      </GestureHandlerRootView>
+    )
+    expect(screen.getByText('b')).toBeOnTheScreen()
+    await fireEvent(screen.getByTestId('codigo'), 'layout', { nativeEvent: { layout: { width: 200, height: 40, x: 0, y: 0 } } })
+    await fireEvent(screen.getByTestId('codigo'), 'contentSizeChange', 900, 40)
+    expect(claim().enabled).toBe(true)
   })
 })

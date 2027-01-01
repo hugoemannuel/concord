@@ -1,5 +1,5 @@
-import { useMemo, useState, type ReactNode } from 'react'
-import { ScrollView, type StyleProp, type ViewStyle } from 'react-native'
+import { useMemo, useState, type Ref } from 'react'
+import { ScrollView, type LayoutChangeEvent, type ScrollViewInstance, type ScrollViewProps } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import { useHasSheetHost } from './sheet/sheetHost'
 
@@ -7,13 +7,9 @@ import { useHasSheetHost } from './sheet/sheetHost'
 const CLAIM_X = 6
 const FAIL_Y = 12
 
-interface SideScrollProps {
-  contentContainerStyle?: StyleProp<ViewStyle>
-  testID?: string
-  children: ReactNode
-}
+type SideScrollProps = Omit<ScrollViewProps, 'horizontal'> & { ref?: Ref<ScrollViewInstance> }
 
-function Claiming({ contentContainerStyle, testID, children }: SideScrollProps) {
+function Claiming({ testID, onLayout, onContentSizeChange, ...props }: SideScrollProps) {
   const [width, setWidth] = useState(0)
   const [content, setContent] = useState(0)
   const overflows = content > width + 1
@@ -21,34 +17,27 @@ function Claiming({ contentContainerStyle, testID, children }: SideScrollProps) 
     const claim = Gesture.Pan().enabled(overflows).activeOffsetX([-CLAIM_X, CLAIM_X]).failOffsetY([-FAIL_Y, FAIL_Y])
     return Gesture.Simultaneous(Gesture.Native(), testID ? claim.withTestId(testID) : claim)
   }, [overflows, testID])
+  const measured = (e: LayoutChangeEvent): void => {
+    setWidth(e.nativeEvent.layout.width)
+    onLayout?.(e)
+  }
+  const resized = (w: number, h: number): void => {
+    setContent(w)
+    onContentSizeChange?.(w, h)
+  }
   return (
     <GestureDetector gesture={gesture}>
-      <ScrollView
-        horizontal
-        keyboardShouldPersistTaps="handled"
-        testID={testID}
-        contentContainerStyle={contentContainerStyle}
-        showsHorizontalScrollIndicator={false}
-        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-        onContentSizeChange={setContent}
-      >
-        {children}
-      </ScrollView>
+      <ScrollView keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} {...props} horizontal testID={testID} onLayout={measured} onContentSizeChange={resized} />
     </GestureDetector>
   )
 }
 
 /**
- * Rolagem para o lado dentro de algo que também se arrasta (SwipeAction): se há o que rolar, arrastar aqui só rola.
- * Se o conteúdo cabe, o arrasto é de quem está em volta.
+ * Rolagem para o lado dentro de algo que também se arrasta (a mensagem que responde, a tela que volta): se há o que
+ * rolar, arrastar aqui só rola. Se o conteúdo cabe, o arrasto é de quem está em volta. Toda faixa que rola para o lado
+ * usa este componente; numa FlatList, em `renderScrollComponent`.
  */
 export function SideScroll(props: SideScrollProps) {
   // Fora do SheetProvider não há raiz de gestos garantida, nem SwipeAction ligada.
-  return useHasSheetHost() ? (
-    <Claiming {...props} />
-  ) : (
-    <ScrollView horizontal keyboardShouldPersistTaps="handled" testID={props.testID} contentContainerStyle={props.contentContainerStyle} showsHorizontalScrollIndicator={false}>
-      {props.children}
-    </ScrollView>
-  )
+  return useHasSheetHost() ? <Claiming {...props} /> : <ScrollView keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} {...props} horizontal />
 }
