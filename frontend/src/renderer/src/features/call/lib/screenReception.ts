@@ -1,6 +1,7 @@
 import { ConnectionState, Track } from 'livekit-client'
 import { liveAnnounced, onLivesAnnounced } from './announcedLives'
 import { receivesHevc, setHevcDropped } from './hevcReceive'
+import { watchSmallLives } from './liveLayer'
 import { RemoteSubscriptions, type RemoteParticipantLike } from './remoteSubscriptions'
 import { recoveryStep, type DecodeFailure, type ReserveState } from './screenDecodeRecovery'
 import { HeldScreens } from './screenHeld'
@@ -38,6 +39,7 @@ export class ScreenReception {
   private readonly watch: ScreenReceiveWatch
   private readonly held: HeldScreens
   private readonly stopPauseWatch: () => void
+  private readonly stopSizeWatch: () => void
   private readonly stopAnnounced: () => void
   /** O meu helper nativo na sala. */
   private ownScreen: string | null = null
@@ -66,6 +68,10 @@ export class ScreenReception {
     this.watch.start()
     this.stopPauseWatch = watchVideoPause((pause) => {
       if (this.subscriptions.setPause(pause)) this.apply()
+    })
+    this.stopSizeWatch = watchSmallLives((userIds) => {
+      this.subscriptions.setSmall(userIds)
+      this.apply()
     })
     // A live que eu segurava acabou mesmo: sai da tela já.
     this.stopAnnounced = onLivesAnnounced(() => {
@@ -133,6 +139,7 @@ export class ScreenReception {
   stop(): void {
     this.watch.stop()
     this.stopPauseWatch()
+    this.stopSizeWatch()
     this.stopAnnounced()
     this.held.keepOnly([])
   }

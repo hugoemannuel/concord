@@ -11,6 +11,9 @@ import {
   type LayoutNode,
   type LayoutPreset
 } from '../lib/streamLayout'
+import { tileAffordance, type TileInteraction } from '../lib/tileAffordance'
+import { LiveSizeBox, LiveSizeFrame, LiveSizeHandle } from './LiveSizeBox'
+import MosaicDivider from './MosaicDivider'
 
 const DRAG_TYPE = 'application/x-concord-stream'
 
@@ -54,13 +57,6 @@ function PresetGlyph({
   )
 }
 
-/**
- * Como se reorganiza cada formato: no Destaque, clicar numa transmissão a
- * leva para o bloco grande; nos demais, arrastar uma sobre a outra troca as
- * duas de lugar. Com uma transmissão só não há o que reorganizar.
- */
-export type TileInteraction = 'swap' | 'feature' | 'none'
-
 function Leaf({
   id,
   renderTile,
@@ -79,8 +75,7 @@ function Leaf({
   const feature = useStreamLayoutStore((s) => s.feature)
   const [over, setOver] = useState(false)
   const [dragging, setDragging] = useState(false)
-  const canDrag = interaction === 'swap'
-  const clickToFeature = interaction === 'feature' && !featured
+  const { canDrag, clickToFeature, title, cursor } = tileAffordance(interaction, featured)
 
   return (
     <div
@@ -116,18 +111,12 @@ function Leaf({
         e.stopPropagation()
         feature(id)
       }}
-      title={
-        canDrag
-          ? 'Arraste sobre outra transmissão para trocar de lugar'
-          : clickToFeature
-            ? 'Clique para pôr em destaque'
-            : undefined
-      }
-      className={`relative flex h-full w-full items-center justify-center transition-opacity [container-type:size] ${
-        canDrag ? 'cursor-grab active:cursor-grabbing' : clickToFeature ? 'cursor-pointer' : ''
-      } ${dragging ? 'opacity-40' : ''}`}
+      title={title}
+      className={`relative flex h-full w-full items-center justify-center transition-opacity [container-type:size] ${cursor} ${
+        dragging ? 'opacity-40' : ''
+      }`}
     >
-      {renderTile(id)}
+      {interaction === 'none' ? <LiveSizeFrame>{renderTile(id)}</LiveSizeFrame> : renderTile(id)}
 
       {over && (
         <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center rounded-lg bg-brand/30 ring-2 ring-brand">
@@ -136,57 +125,6 @@ function Leaf({
           </span>
         </div>
       )}
-    </div>
-  )
-}
-
-function Divider({
-  direction,
-  onDrag,
-  onReset
-}: {
-  direction: 'row' | 'column'
-  /** Deslocamento em px desde o último movimento. */
-  onDrag: (deltaPx: number) => void
-  onReset: () => void
-}): React.JSX.Element {
-  const last = useRef<number | null>(null)
-  const horizontal = direction === 'row'
-
-  return (
-    <div
-      role="separator"
-      aria-orientation={horizontal ? 'vertical' : 'horizontal'}
-      title="Arraste para redimensionar · duplo clique para igualar"
-      onPointerDown={(e) => {
-        e.preventDefault()
-        e.currentTarget.setPointerCapture(e.pointerId)
-        last.current = horizontal ? e.clientX : e.clientY
-      }}
-      onPointerMove={(e) => {
-        if (last.current === null) return
-        const pos = horizontal ? e.clientX : e.clientY
-        const delta = pos - last.current
-        if (delta !== 0) {
-          last.current = pos
-          onDrag(delta)
-        }
-      }}
-      onPointerUp={(e) => {
-        last.current = null
-        e.currentTarget.releasePointerCapture(e.pointerId)
-      }}
-      onDoubleClick={onReset}
-      style={horizontal ? { width: GUTTER } : { height: GUTTER }}
-      className={`group/divider relative flex shrink-0 touch-none items-center justify-center ${
-        horizontal ? 'cursor-col-resize' : 'cursor-row-resize'
-      }`}
-    >
-      <span
-        className={`rounded-full bg-fg/10 transition-colors group-hover/divider:bg-brand group-active/divider:bg-brand ${
-          horizontal ? 'h-10 w-1' : 'h-1 w-10'
-        }`}
-      />
     </div>
   )
 }
@@ -236,8 +174,9 @@ function NodeView({
       {node.children.map((child, i) => (
         <div key={leafIds(child).join('|')} className="contents">
           {i > 0 && (
-            <Divider
+            <MosaicDivider
               direction={node.direction}
+              percent={sharePercent(node.sizes[i - 1], node.sizes[i])}
               onDrag={(deltaPx) => resize(path, i - 1, deltaPx / usable, mins)}
               onReset={() => equalize(path)}
             />
@@ -259,6 +198,8 @@ function NodeView({
     </div>
   )
 }
+
+const sharePercent = (a: number, b: number): number => Math.round((a / (a + b)) * 100)
 
 /** Os formatos do mosaico (Grade, Lado a lado, Empilhado, Destaque) — ícones compactos na base. */
 function PresetPicker({ ids }: { ids: string[] }): React.JSX.Element {
@@ -331,24 +272,32 @@ function StreamMosaic({
     return same ? stored : syncLayout(stored, current, preset)
   }, [stored, idsKey, preset])
 
+  // Sozinha, a alça do tamanho fica no canto da própria live.
+  const alone = ids.length < 2
   const view = layout && size.width > 0 ? adaptToSize(layout, size.width, size.height) : layout
 
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col gap-3">
-      <div ref={containerRef} className="relative min-h-0 flex-1 overflow-hidden">
-        {view && (
-          <NodeView
-            node={view}
-            path={[]}
-            width={size.width}
-            height={size.height}
-            renderTile={renderTile}
-            nameOf={nameOf}
-            interaction={ids.length < 2 ? 'none' : preset === 'focus' ? 'feature' : 'swap'}
-            featuredId={preset === 'focus' ? featuredLeaf(layout) : null}
-          />
-        )}
-      </div>
+      <LiveSizeBox>
+        <div
+          ref={containerRef}
+          className={`relative h-full w-full ${alone ? '' : 'overflow-hidden'}`}
+        >
+          {view && (
+            <NodeView
+              node={view}
+              path={[]}
+              width={size.width}
+              height={size.height}
+              renderTile={renderTile}
+              nameOf={nameOf}
+              interaction={alone ? 'none' : preset === 'focus' ? 'feature' : 'swap'}
+              featuredId={preset === 'focus' ? featuredLeaf(layout) : null}
+            />
+          )}
+        </div>
+        {!alone && <LiveSizeHandle />}
+      </LiveSizeBox>
       {belowTiles}
       {(ids.length > 1 || extra) && (
         <div className="flex shrink-0 flex-wrap items-center justify-center gap-2">

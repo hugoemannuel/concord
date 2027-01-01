@@ -8,12 +8,14 @@ import { dispatchFocusedStageKey } from '../lib/focusedStageKeys'
 import { participantStripState } from '../lib/participantStrip'
 import { watchedExtras } from '../lib/stagePeople'
 import { useParticipantStripStore } from '../store/participantStripStore'
+import { LiveSizeBox, LiveSizeFrame } from './LiveSizeBox'
 import ParticipantStrip from './ParticipantStrip'
 import ParticipantTile from './ParticipantTile'
 import PalpitePanel from '../../palpites/components/PalpitePanel'
 
 /**
- * Foco grande (estilo Discord): a transmissão em destaque ocupa a tela com
+ * Foco grande (estilo Discord): a transmissão em destaque ocupa o palco (ou o
+ * tamanho que a pessoa escolheu, LiveSizeBox) com
  * faixa superior/inferior integradas no próprio tile e, embaixo, apenas as
  * outras lives/câmeras (ou participantes, se "Sem vídeo" estiver ligado).
  */
@@ -47,20 +49,22 @@ function FocusedStage({
   return (
     <div className="flex h-full w-full flex-col gap-3">
       <div className="flex min-h-0 flex-1 gap-4">
-        <div className="relative flex min-h-0 min-w-0 flex-1 items-center justify-center [container-type:size]">
-          <ParticipantTile
-            user={user}
-            videoStream={entry.stream}
-            isScreen
-            size="fill"
-            {...tile}
-            onExitFocus={() => setFocused(null)}
-            onClose={extras.onClose}
-            streamAudioUserId={extras.streamAudioUserId}
-            fullscreenable={extras.fullscreenable}
-            zoom={entry.local ? 'off' : 'always'}
-          />
-        </div>
+        <LiveSizeBox>
+          <LiveSizeFrame>
+            <ParticipantTile
+              user={user}
+              videoStream={entry.stream}
+              isScreen
+              size="fill"
+              {...tile}
+              onExitFocus={() => setFocused(null)}
+              onClose={extras.onClose}
+              streamAudioUserId={extras.streamAudioUserId}
+              fullscreenable={extras.fullscreenable}
+              zoom={entry.local ? 'off' : 'always'}
+            />
+          </LiveSizeFrame>
+        </LiveSizeBox>
         <PalpitePanel sharer={user} />
       </div>
       {strip !== null && strip !== undefined && (

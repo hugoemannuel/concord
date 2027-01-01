@@ -2,20 +2,21 @@ import { useNavigate } from 'react-router-dom'
 import { useCallStore } from '../store/callStore'
 import { useCallNicknames } from '../../servers/hooks/useServerNames'
 import { serverDisplayName } from '../../servers/lib/serverNames'
-import { useFloatingDrag } from '../hooks/useFloatingDrag'
-import { loadMiniPlayerOffset, saveMiniPlayerOffset } from '../lib/miniPlayerPosition'
+import { useMiniPlayerBox } from '../hooks/useMiniPlayerBox'
 import { miniPlayerTarget } from '../lib/screenWatch'
-import { XIcon } from '../../../shared/ui/icons'
+import CloseButton from '../../../shared/ui/CloseButton'
+import CornerHandle, { type CornerGrip } from './CornerHandle'
 import VideoFill from './VideoFill'
 import { currentCallRoute } from '../store/currentCallRoute'
 
-// w-72 + aspect-video (no render; nos eventos vale o tamanho medido).
-const MINI_PLAYER_SIZE = { width: 288, height: 162 }
+/** A alça fica no canto virado para o meio da janela, um pouco para fora. */
+const gripPlace = ({ left, top }: CornerGrip): string =>
+  `z-10 ${left ? '-left-2' : '-right-2'} ${top ? '-top-2' : '-bottom-2'}`
 
 /**
  * Transmissão assistida fora da tela da call (outro canal, servidor, DM ou
  * DM minimizada): miniatura que continua passando, no canto ou onde o usuário
- * arrastar (lembrado entre aberturas). O som segue no CallOverlay. Clicar sem
+ * arrastar, do tamanho que escolher (lembrados entre aberturas). O som segue no CallOverlay. Clicar sem
  * arrastar (ou Enter/Espaço) volta à call com a transmissão em destaque.
  */
 function ScreenMiniPlayer(): React.JSX.Element | null {
@@ -34,12 +35,8 @@ function ScreenMiniPlayer(): React.JSX.Element | null {
   const id = miniPlayerTarget(watchedScreenIds, focusedScreenUserId, screenStreams)
   const visible = status === 'active' && !stageVisible && !!id
 
-  const { ref, shown, dragging, handlers, takeClick } = useFloatingDrag({
-    visible,
-    size: MINI_PLAYER_SIZE,
-    load: loadMiniPlayerOffset,
-    save: saveMiniPlayerOffset
-  })
+  const { drag, width, resize } = useMiniPlayerBox(visible)
+  const { ref, shown, dragging, handlers, takeClick } = drag
 
   if (!visible || !id) return null
 
@@ -55,7 +52,7 @@ function ScreenMiniPlayer(): React.JSX.Element | null {
   }
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>): void => {
-    // Enter no X (que está dentro) é do X.
+    // Enter num botão de dentro (estatísticas, janela flutuante) é dele.
     if (e.target !== e.currentTarget) return
     if (e.key !== 'Enter' && e.key !== ' ') return
     e.preventDefault()
@@ -65,41 +62,47 @@ function ScreenMiniPlayer(): React.JSX.Element | null {
   return (
     <div
       ref={ref}
-      onClick={() => {
-        if (takeClick()) handleOpen()
-      }}
-      onKeyDown={handleKeyDown}
-      {...handlers}
-      role="button"
-      tabIndex={0}
-      aria-label={`Voltar para a chamada: transmissão de ${name}`}
-      title="Voltar para a chamada (arraste para mover)"
-      style={{ right: shown.right, bottom: shown.bottom }}
-      className={`on-media fixed z-40 aspect-video w-72 touch-none select-none overflow-hidden rounded-2xl bg-black shadow-xl ring-2 ring-success focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
-        dragging ? 'cursor-grabbing' : 'cursor-pointer'
-      }`}
+      style={{ right: shown.right, bottom: shown.bottom, width }}
+      className="on-media fixed z-40 aspect-video rounded-lg shadow-xl ring-2 ring-success"
     >
-      <VideoFill stream={screenStreams[id]} fit="contain" />
-      <div className="absolute left-2 top-2 flex items-center gap-1.5 rounded-md bg-danger-strong px-1.5 py-0.5">
-        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
-        <span className="text-[10px] font-bold uppercase tracking-wide text-white">Ao vivo</span>
-      </div>
-      <button
-        // O X não começa arrasto nem conta como clique de voltar à call.
-        onPointerDown={(e) => e.stopPropagation()}
-        onClick={(e) => {
-          e.stopPropagation()
-          stopWatchingScreen(id)
+      <div
+        onClick={() => {
+          if (takeClick()) handleOpen()
         }}
-        aria-label="Fechar transmissão"
-        title="Fechar transmissão"
-        className="absolute right-2 top-2 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-black/60 text-gray-200 backdrop-blur-sm transition-colors hover:bg-black/80 hover:text-white on-media"
+        onKeyDown={handleKeyDown}
+        {...handlers}
+        role="button"
+        tabIndex={0}
+        aria-label={`Voltar para a chamada: transmissão de ${name}`}
+        title="Voltar para a chamada (arraste para mover)"
+        className={`absolute inset-0 touch-none select-none overflow-hidden rounded-lg bg-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
+          dragging ? 'cursor-grabbing' : 'cursor-pointer'
+        }`}
       >
-        <XIcon className="h-3.5 w-3.5" />
-      </button>
-      <div className="absolute bottom-2 left-2 max-w-[calc(100%-1rem)] rounded-md bg-black/60 px-2 py-1 backdrop-blur-sm on-media">
-        <span className="block truncate text-xs font-semibold text-strong">{name}</span>
+        <VideoFill stream={screenStreams[id]} fit="contain" />
+        <div className="absolute left-2 top-2 flex items-center gap-1.5 rounded-md bg-danger-strong px-1.5 py-0.5">
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
+          <span className="text-ds-xxs font-bold uppercase tracking-wide text-white">Ao vivo</span>
+        </div>
+        <div className="absolute bottom-2 left-2 max-w-[calc(100%-1rem)] rounded-md bg-black/60 px-2 py-1 backdrop-blur-sm on-media">
+          <span className="block truncate text-ds-xs font-semibold text-strong">{name}</span>
+        </div>
       </div>
+      <CloseButton
+        size="sm"
+        variant="media"
+        label="Fechar transmissão"
+        onClick={() => stopWatchingScreen(id)}
+        className="absolute right-2 top-2 z-20"
+      />
+      <CornerHandle
+        label="Tamanho da miniatura"
+        percent={resize.percent}
+        min={resize.min}
+        grip={resize.grip}
+        className={gripPlace(resize.grip)}
+        handlers={resize.handlers}
+      />
     </div>
   )
 }

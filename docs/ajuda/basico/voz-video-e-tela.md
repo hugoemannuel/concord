@@ -73,6 +73,17 @@ No app do computador, durante a transmissão, abra **Opções da transmissão** 
 
 No app para Windows, ao transmitir uma janela ou um jogo, você pode enviar só o som dela. Os outros sons do computador ficam de fora.
 
+### Mudar o tamanho da transmissão
+
+No computador e no navegador, em janelas largas, a transmissão não precisa ocupar o palco inteiro:
+
+- **No palco da chamada**: arraste o canto da transmissão para aumentar ou diminuir. A proporção do vídeo não muda. Em tela de toque, a alça fica no canto inferior esquerdo.
+- **Na chamada de uma DM ou de um grupo**: arraste para cima a divisória que fica embaixo dos controles. A conversa abre embaixo da chamada, e você escreve sem parar de assistir.
+- **No canal de voz com o chat aberto**: arraste a borda do chat. Quanto mais largo o chat, menor a transmissão.
+- **Fora da chamada**: ao abrir outro canal ou uma DM, a transmissão continua numa miniatura. Arraste para mudar de lugar, puxe o canto dela para mudar o tamanho ou clique para voltar à chamada.
+
+A Salinha lembra os tamanhos que você escolheu, inclusive depois de fechar o app. Para voltar ao tamanho padrão, clique duas vezes na alça. Pelo teclado, use **Tab** até chegar à alça, as setas para mudar o tamanho e **Enter** para voltar ao padrão.
+
 ### Assistir a várias lives ao mesmo tempo
 
 Mais de uma pessoa pode transmitir a tela no mesmo canal. Você pode alternar o foco, fixar a transmissão principal ou assistir a várias telas lado a lado no palco.
