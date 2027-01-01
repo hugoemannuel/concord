@@ -14,13 +14,15 @@ import {
   resetMemberProfileImage,
   uploadMemberProfileImage
 } from '../api/memberProfiles'
+import { serverNoteMusic } from '../../noteMusic/lib/target'
+import type { NoteMusicSource } from '../../settings/components/profile/modals/NoteMusicSetting'
 import { applyMemberProfileChange } from '../lib/memberProfileApply'
 import {
   removeMemberProfile,
   resetServerField,
   type ServerResetDeps
 } from '../lib/memberProfileResets'
-import { effectiveUser, type MemberProfileField, type MemberProfileView } from '../lib/memberProfile'
+import { effectiveUser, isOverridden, type MemberProfileField, type MemberProfileView } from '../lib/memberProfile'
 import { useMemberProfileStore } from '../store/memberProfileStore'
 
 export interface MemberProfileEditor {
@@ -29,6 +31,7 @@ export interface MemberProfileEditor {
   failed: boolean
   cosmetics: CosmeticsTarget
   decoration: DecorationTarget
+  noteMusic: NoteMusicSource
   /** "Voltar ao padrão" de um bloco. */
   resetField: (field: MemberProfileField) => void
   resetMedia: (kind: ProfileImageKind) => void
@@ -131,6 +134,16 @@ export function useMemberProfileEditor(serverId: string): MemberProfileEditor {
       serverMode: true,
       save: (presetId) => run(() => patchMemberProfile(serverId, { avatar_decoration_id: presetId }))
     },
+    noteMusic: (text) =>
+      serverNoteMusic(
+        text,
+        {
+          serverId,
+          savedText: user?.status_text ?? '',
+          hasOverride: isOverridden('status_text', view)
+        },
+        commit
+      ),
     resetField: (field) => void run(() => resetServerField(field, resets)),
     resetMedia: (kind) => void run(() => resetMemberProfileImage(serverId, kind)),
     removeProfile: async () => commit(await removeMemberProfile(resets))

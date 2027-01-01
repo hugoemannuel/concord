@@ -45,7 +45,7 @@ func newRouter(t *testing.T, loggedAs string) (*gin.Engine, *fakeImages, *fakeSt
 		}
 		c.Next()
 	}
-	Routes(r.Group("/api"), NewHandler(svc, images), auth)
+	Routes(r.Group("/api"), NewHandler(svc, images, fakeMusic{}), auth)
 	return r, images, st
 }
 
@@ -75,6 +75,10 @@ func TestHandlerStatus(t *testing.T) {
 		{"edita", "ana", http.MethodPatch, base, `{"bio":"x"}`, http.StatusOK},
 		{"apaga", "ana", http.MethodDelete, base, "", http.StatusOK},
 		{"envia", "ana", http.MethodPost, base + "/banner", "", http.StatusOK},
+		{"não membro envia música", "ze", http.MethodPost, base + "/note-music", "", http.StatusForbidden},
+		{"envia música", "ana", http.MethodPost, base + "/note-music", "", http.StatusOK},
+		{"tira a música", "ana", http.MethodDelete, base + "/note-music", "", http.StatusOK},
+		{"não membro tira a música", "ze", http.MethodDelete, base + "/note-music", "", http.StatusForbidden},
 		{"reseta", "ana", http.MethodDelete, base + "/banner", "", http.StatusOK},
 	}
 	for _, tc := range cases {

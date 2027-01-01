@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { receivesHevc, setHevcDropped } from './hevcReceive'
 import { takeHevcDecodeFailure } from './screenHevcFailure'
+import { LAYER_SETTLE_MS } from './liveLayer'
+import { useLiveVideoSizeStore } from '../store/liveVideoSizeStore'
+import { VideoQuality } from 'livekit-client'
 import { RENEW_TIMEOUT_MS, ScreenReception, type ReceptionRoom } from './screenReception'
 
 const TICK = 2000
@@ -381,5 +384,23 @@ describe('ScreenReception — o decodificador caiu', () => {
       availableScreens: ['bia']
     })
     reception.stop()
+  })
+})
+
+describe('ScreenReception — tamanho da live na tela', () => {
+  it('encolher a live pede a camada de baixo depois de soltar; sair da chamada para de vigiar', async () => {
+    const { reception, screen } = setup()
+    const setVideoQuality = vi.fn()
+    Object.assign(screen, { setVideoQuality })
+    const { report, remove } = useLiveVideoSizeStore.getState()
+    report('v', 'bia', 200)
+    expect(setVideoQuality).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(LAYER_SETTLE_MS)
+    expect(setVideoQuality).toHaveBeenLastCalledWith(VideoQuality.LOW)
+    reception.stop()
+    report('v', 'bia', 900)
+    await vi.advanceTimersByTimeAsync(LAYER_SETTLE_MS)
+    expect(setVideoQuality).toHaveBeenCalledTimes(1)
+    remove('v')
   })
 })

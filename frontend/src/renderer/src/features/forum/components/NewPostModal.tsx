@@ -101,6 +101,7 @@ function NewPostModal({
           onChange={setContent}
           drafts={files.drafts}
           addFiles={has(perms, Perm.ATTACH_FILES) ? files.addFiles : undefined}
+          replace={files.replace}
           remove={files.remove}
         />
         <PostTagsField settings={settings} value={tagIds} onChange={setChosenTags} />

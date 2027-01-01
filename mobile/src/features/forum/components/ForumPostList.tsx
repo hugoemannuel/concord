@@ -1,5 +1,6 @@
 import { useMemo, useRef } from 'react'
 import { ActivityIndicator, FlatList, StyleSheet, useWindowDimensions, View } from 'react-native'
+import { usePullToRefresh } from '../../../shared/hooks/usePullToRefresh'
 import { colors, MAX_CONTENT_WIDTH, spacing } from '../../../shared/theme/tokens'
 import { Button } from '../../../shared/ui/Button'
 import { useUnreadStore } from '../../chat/store/unreadStore'
@@ -28,6 +29,9 @@ interface ForumPostListProps {
 export function ForumPostList({ channelId, serverId, filter, guidelines, canPost, onOpenPost }: ForumPostListProps) {
   const { sort, tags, tagId, q } = filter
   const { pinned, posts, status, loadingMore, loadMore, retry, missed, refresh } = useForumPosts(channelId, sort, tagId, q)
+  const refreshControl = usePullToRefresh(async () => {
+    if (!(await refresh())) throw new Error('fórum')
+  })
   const list = useRef<FlatList<Post[]>>(null)
   const layout = useForumLayoutStore((s) => s.layout)
   const columns = gridColumns(layout, useWindowDimensions().width)
@@ -38,7 +42,7 @@ export function ForumPostList({ channelId, serverId, filter, guidelines, canPost
   const order = sort ?? 'activity'
   const showNews = (): void => {
     list.current?.scrollToOffset({ offset: 0, animated: false })
-    refresh()
+    void refresh()
   }
 
   return (
@@ -73,7 +77,10 @@ export function ForumPostList({ channelId, serverId, filter, guidelines, canPost
         ListFooterComponent={loadingMore ? <ActivityIndicator color={colors.textMuted} /> : undefined}
         onEndReached={loadMore}
         onEndReachedThreshold={0.5}
+        testID="posts"
+        refreshControl={refreshControl}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         contentContainerStyle={styles.list}
       />
     </>

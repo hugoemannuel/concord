@@ -106,7 +106,7 @@ Precisa ter ao menos um destes: `title`, `description`, `fields`, `author`, `foo
 | `bot.start()`, `bot.stop()` | Liga (e reconecta sozinho) e desliga |
 | `bot.send(lugar, mensagem)`, `bot.dm(pessoaId, mensagem)` | Manda. Devolve a mensagem |
 | `bot.edit(msg, mudança)`, `bot.delete(msg)`, `bot.react(msg, emoji)`, `bot.unreact(msg, emoji)` | Mexe numa mensagem |
-| `bot.upload(lugar, nome, dados)` | Envia um arquivo de até 25 MB |
+| `bot.upload(lugar, nome, dados)` | Envia um arquivo de até 100 MB (acima de 25 MB, no máximo 20 por dia) |
 | `bot.addRole(servidorId, pessoaId, cargoId)`, `bot.removeRole(...)` | Dá ou tira um cargo |
 | `bot.member(servidorId, pessoaId)` | A pessoa no servidor: `username`, `display_name`, `nickname`, `role_ids`, `is_bot`. `null` se ela não está lá |
 | `bot.api(método, caminho, corpo?)` | Qualquer rota da [referência](/dev/api/): `bot.api('GET', '/servers/ID/channels')` |

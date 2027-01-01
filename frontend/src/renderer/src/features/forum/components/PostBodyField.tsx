@@ -7,7 +7,7 @@ import EmotePickerPopover from '../../chat/components/EmotePickerPopover'
 import MentionSuggestionList from '../../chat/components/MentionSuggestionList'
 import { useFileDropZone } from '../../chat/hooks/useFileDropZone'
 import type { MentionMenu } from '../../chat/hooks/useMentionMenu'
-import type { DraftAttachment } from '../../chat/lib/attachments'
+import type { DraftAttachment, ReplaceDraft } from '../../chat/lib/attachments'
 import { mentionKeyDown } from '../lib/mentionKeys'
 
 /** Texto do post com menções (@), anexar e emoji. Soltar ou colar arquivo também anexa. */
@@ -18,6 +18,7 @@ function PostBodyField({
   mention,
   drafts,
   addFiles,
+  replace,
   remove
 }: {
   inputRef: React.RefObject<HTMLTextAreaElement | null>
@@ -27,6 +28,7 @@ function PostBodyField({
   drafts: DraftAttachment[]
   /** Ausente: a pessoa não pode anexar aqui. */
   addFiles?: (files: File[]) => void
+  replace: ReplaceDraft
   remove: (localId: string) => void
 }): React.JSX.Element {
   const fileRef = useRef<HTMLInputElement>(null)
@@ -86,7 +88,7 @@ function PostBodyField({
           e.target.value = ''
         }}
       />
-      <ComposerAttachments drafts={drafts} onRemove={remove} />
+      <ComposerAttachments drafts={drafts} onRemove={remove} onReplace={replace} />
       {picking && emojiButton && (
         <EmotePickerPopover
           anchor={emojiButton}

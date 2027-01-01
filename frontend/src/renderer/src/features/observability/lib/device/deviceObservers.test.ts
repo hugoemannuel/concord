@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { longFrameType, observeDevicePerformance, type MeterSink } from './deviceObservers'
+import { blockedMs, longFrameType, observeDevicePerformance, type MeterSink } from './deviceObservers'
 
 type Callback = (list: { getEntries(): unknown[] }) => void
 
@@ -42,6 +42,20 @@ describe('longFrameType', () => {
   })
 })
 
+// Regressão: 843 linhas da produção tinham 30 s ou mais de "travada" por minuto com o
+// laço de eventos em 6 ms e a CPU do app em 1,7%: era o quadro esperando para desenhar.
+describe('blockedMs', () => {
+  it('conta só o tempo preso, não a espera para desenhar', () => {
+    expect(blockedMs({ duration: 10_010, blockingDuration: 0 })).toBe(0)
+    expect(blockedMs({ duration: 400, blockingDuration: 310 })).toBe(310)
+  })
+
+  it('longtask (sem blockingDuration): o que passa de 50 ms', () => {
+    expect(blockedMs({ duration: 180 })).toBe(130)
+    expect(blockedMs({ duration: 50 })).toBe(0)
+  })
+})
+
 describe('observeDevicePerformance', () => {
   it('sem PerformanceObserver não faz nada', () => {
     vi.stubGlobal('PerformanceObserver', undefined)
@@ -53,11 +67,12 @@ describe('observeDevicePerformance', () => {
     vi.stubGlobal('PerformanceObserver', FakeObserver)
     const meter = sink()
     const stop = observeDevicePerformance(meter)
-    byType('long-animation-frame').emit({ duration: 120 })
+    byType('long-animation-frame').emit({ duration: 220, blockingDuration: 120 }, { duration: 10_010, blockingDuration: 0 })
     expect(byType('event').init).toMatchObject({ durationThreshold: 104 })
     byType('event').emit({ interactionId: 5, duration: 240 }, { duration: 300 })
     const resource = { name: 'https://srv/api/me', duration: 80, initiatorType: 'fetch' }
     byType('resource').emit(resource)
+    expect(meter.longFrame).toHaveBeenCalledTimes(1)
     expect(meter.longFrame).toHaveBeenCalledWith(120)
     expect(meter.interaction).toHaveBeenCalledWith(5, 240)
     expect(meter.interaction).toHaveBeenCalledWith(0, 300)

@@ -32,6 +32,16 @@ describe('CardNote', () => {
     expect(html).not.toContain('group/note')
   })
 
+  it('com música: o botão de tocar embaixo do texto, ou sozinho', () => {
+    const music = { url: '/api/note-music/0b6e7a52-3c1f-4c47-9d0e-2f6a8b1c4d5e', title: 'Evidências', duration_ms: 9_000 }
+    const both = renderToStaticMarkup(<CardNote note="ouvindo" music={music} />)
+    expect(both).toContain('ouvindo')
+    expect(both).toContain('aria-label="Tocar Evidências"')
+    const alone = renderToStaticMarkup(<CardNote music={music} />)
+    expect(alone).toContain('Tocar Evidências')
+    expect(alone).not.toContain('Adicionar uma nota')
+  })
+
   it('no cartão de outra pessoa renderiza apenas o texto estático', () => {
     const html = renderToStaticMarkup(<CardNote note="só leitura" />)
     expect(html).toContain('só leitura')

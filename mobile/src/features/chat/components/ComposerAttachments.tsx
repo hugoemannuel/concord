@@ -1,8 +1,10 @@
 import { Ionicons } from '@expo/vector-icons'
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
 import { colors, darkColors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../shared/theme/tokens'
+import { SideScroll } from '../../../shared/ui/SideScroll'
 import type { AttachmentKind } from '../api/messages'
-import { formatBytes, type DraftAttachment } from '../lib/attachments'
+import { EditablePreview } from '../../imageEditor/components/EditablePreview'
+import { formatBytes, type DraftAttachment, type ReplaceDraft } from '../lib/attachments'
 
 /** Ligar a visualização única do único anexo (só aparece quando a sala e o anexo permitem). */
 export interface ViewOnceControl {
@@ -37,9 +39,25 @@ function Preview({ draft }: { draft: DraftAttachment }) {
   )
 }
 
+/** A miniatura; a da foto abre o editor. */
+function DraftPreview({ draft, onReplace }: { draft: DraftAttachment; onReplace?: ReplaceDraft }) {
+  const preview = <Preview draft={draft} />
+  if (!onReplace || draft.kind !== 'image') return preview
+  return (
+    <EditablePreview draft={draft} onReplace={onReplace}>
+      {preview}
+    </EditablePreview>
+  )
+}
+
+const percentOf = (draft: DraftAttachment): number => Math.round(draft.progress * 100)
+
+/** "80 MB"; subindo, "40% de 80 MB" (arquivo grande demora: a barra sozinha parece parada). */
+const sizeLabel = (draft: DraftAttachment): string => (draft.status === 'uploading' ? `${percentOf(draft)}% de ${formatBytes(draft.file.size)}` : formatBytes(draft.file.size))
+
 function UploadState({ draft, onRetry }: { draft: DraftAttachment; onRetry?: (draft: DraftAttachment) => void }) {
   if (draft.status === 'uploading') {
-    const percent = Math.round(draft.progress * 100)
+    const percent = percentOf(draft)
     return (
       <View accessible accessibilityRole="progressbar" accessibilityLabel={`Enviando ${draft.file.name}`} accessibilityValue={{ min: 0, max: 100, now: percent }} style={styles.bar}>
         <View style={[styles.barFill, { width: `${percent}%` }]} />
@@ -64,21 +82,23 @@ interface ComposerAttachmentsProps {
   /** Tira o anexo; subindo, cancela. */
   onRemove: (localId: string) => void
   onRetry?: (draft: DraftAttachment) => void
+  /** Liga o "Editar foto" ao tocar na miniatura. */
+  onReplace?: ReplaceDraft
   viewOnce?: ViewOnceControl | null
 }
 
 /** Fileira de anexos acima do campo de texto, com progresso, erro e cancelar (igual ao desktop). */
-export function ComposerAttachments({ drafts, onRemove, onRetry, viewOnce }: ComposerAttachmentsProps) {
+export function ComposerAttachments({ drafts, onRemove, onRetry, onReplace, viewOnce }: ComposerAttachmentsProps) {
   if (drafts.length === 0) return null
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroll} contentContainerStyle={styles.row} keyboardShouldPersistTaps="handled">
+    <SideScroll style={styles.scroll} contentContainerStyle={styles.row}>
       {drafts.map((d) => (
         <View key={d.localId} style={[styles.card, d.status === 'error' && styles.cardError]}>
-          <Preview draft={d} />
+          <DraftPreview draft={d} onReplace={onReplace} />
           <Text style={styles.name} numberOfLines={1}>
             {d.file.name}
           </Text>
-          <Text style={styles.size}>{formatBytes(d.file.size)}</Text>
+          <Text style={styles.size}>{sizeLabel(d)}</Text>
           <UploadState draft={d} onRetry={onRetry} />
           {viewOnce?.on ? (
             <View style={styles.badge}>
@@ -89,10 +109,10 @@ export function ComposerAttachments({ drafts, onRemove, onRetry, viewOnce }: Com
           {viewOnce ? (
             <CornerButton side="left" icon={viewOnce.on ? 'eye' : 'eye-outline'} active={viewOnce.on} accessibilityRole="switch" accessibilityLabel="Visualização única" accessibilityState={{ checked: viewOnce.on }} onPress={viewOnce.onToggle} />
           ) : null}
-          <CornerButton side="right" icon="close" accessibilityRole="button" accessibilityLabel={`Remover anexo ${d.file.name}`} onPress={() => onRemove(d.localId)} />
+          <CornerButton side="right" icon="close" accessibilityRole="button" accessibilityLabel={`${d.status === 'uploading' ? 'Cancelar envio de' : 'Remover anexo'} ${d.file.name}`} onPress={() => onRemove(d.localId)} />
         </View>
       ))}
-    </ScrollView>
+    </SideScroll>
   )
 }
 

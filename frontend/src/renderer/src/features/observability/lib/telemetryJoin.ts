@@ -34,6 +34,14 @@ function abandoned(why: string, prev: CallConnection, now: number): TelemetryEve
   return { type: 'entrada_abandonada', detail: `${why} · ${step} · ${seconds(now - prev.since)}` }
 }
 
+/**
+ * Saiu durante a entrada: só é desistência se já demorava. Das 235 da quinzena até 31/12/2026,
+ * 231 foram antes de 3 s (mediana de 1 s): gente trocando de canal, não entrada travada.
+ */
+function gaveUp(prev: CallConnection, now: number): TelemetryEvent | null {
+  return now - prev.since > SLOW_JOIN_MS ? abandoned('saiu', prev, now) : null
+}
+
 /** Mesma entrada em andamento (só a etapa pode mudar). */
 const sameAttempt = (prev: CallConnection, next: CallConnection): boolean =>
   prev.phase === 'connecting' && next.phase === 'connecting' && prev.since === next.since
@@ -62,7 +70,7 @@ export function createJoinTracker(): (
   function left(prev: CallConnection, next: CallConnection, now: number): TelemetryEvent | null {
     const steps = starts
     starts = {}
-    if (next.phase === 'idle') return abandoned('saiu', prev, now)
+    if (next.phase === 'idle') return gaveUp(prev, now)
     const total = next.since - prev.since
     if (next.phase !== 'connected' || total <= SLOW_JOIN_MS) return null
     return { type: 'entrada_lenta', detail: stepTimes(steps, next.since) }

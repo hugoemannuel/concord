@@ -9,6 +9,8 @@ import (
 
 	"gin-quickstart/backend/internal/platform/clientgone"
 	"gin-quickstart/backend/internal/platform/clientip"
+	"gin-quickstart/backend/internal/platform/clientwait"
+	"gin-quickstart/backend/internal/platform/database"
 	"gin-quickstart/backend/internal/platform/health"
 	"gin-quickstart/backend/internal/platform/httplog"
 	"gin-quickstart/backend/internal/platform/lifecycle"
@@ -31,10 +33,13 @@ func newRouter(db *pgxpool.Pool) (*gin.Engine, *lifecycle.Streams, *health.Readi
 	log.Printf("trusted proxies: %v", trustedProxies)
 	// O deploy e o apply-caddyfile consultam /healthz em laço: fora do log.
 	// recovery.Middleware é o gin.Recovery() com observadores de panic (ADR 0068).
-	router.Use(gin.LoggerWithConfig(gin.LoggerConfig{Formatter: httplog.Formatter, SkipPaths: []string{"/healthz"}}), recovery.Middleware())
+	router.Use(gin.LoggerWithConfig(gin.LoggerConfig{Formatter: httplog.Formatter, SkipPaths: []string{"/healthz"}, Skip: httplog.SkipTelemetry}), recovery.Middleware())
 	// Pedido que o cliente abandonou é 499, não 5xx: antes de todos os que leem o
 	// status ou trocam o contexto do pedido.
 	router.Use(clientgone.Middleware())
+	// A espera pela internet do cliente não conta como tempo do servidor: antes de
+	// quem mede a latência.
+	router.Use(clientwait.Middleware())
 
 	// Downloads longos não seguram o desligamento (ver isLongDownload).
 	streams := lifecycle.NewStreams()
@@ -48,7 +53,7 @@ func newRouter(db *pgxpool.Pool) (*gin.Engine, *lifecycle.Streams, *health.Readi
 	})
 
 	// Pronto só depois de recarregar as chamadas (ver SetReady em main).
-	readiness := health.New(db.Ping)
+	readiness := health.New(database.Probe(db))
 	router.GET("/healthz", readiness.Handler)
 
 	router.Use(cors.New(cors.Config{

@@ -54,6 +54,13 @@ func (h *Handler) changed(c *gin.Context) {
 	notifyChanged(h.notify, c.GetString("userID"))
 }
 
+// release apaga os arquivos que ninguém mais usa.
+func (h *Handler) release(urls []*string) {
+	for _, url := range urls {
+		h.media.RemoveMediaURL(url)
+	}
+}
+
 func savedID(c *gin.Context) (string, bool) {
 	id := c.Param("id")
 	if _, err := uuid.Parse(id); err != nil {
@@ -133,8 +140,7 @@ func (h *Handler) Overwrite(c *gin.Context) {
 		fail(c, err)
 		return
 	}
-	h.media.RemoveMediaURL(old.AvatarURL)
-	h.media.RemoveMediaURL(old.BannerURL)
+	h.release(old.media())
 	h.changed(c)
 	c.JSON(http.StatusOK, sp)
 }
@@ -151,8 +157,7 @@ func (h *Handler) Delete(c *gin.Context) {
 		fail(c, err)
 		return
 	}
-	h.media.RemoveMediaURL(sp.AvatarURL)
-	h.media.RemoveMediaURL(sp.BannerURL)
+	h.release(sp.media())
 	h.changed(c)
 	c.Status(http.StatusNoContent)
 }
@@ -169,9 +174,7 @@ func (h *Handler) Apply(c *gin.Context) {
 		fail(c, err)
 		return
 	}
-	for _, url := range old {
-		h.media.RemoveMediaURL(url)
-	}
+	h.release(old)
 	h.changed(c)
 	c.JSON(http.StatusOK, u.Self())
 }

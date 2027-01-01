@@ -3,8 +3,10 @@ package sticker
 import (
 	"context"
 	"gin-quickstart/backend/internal/audit"
+	"image/jpeg"
 	"log"
 	"net/http"
+	"slices"
 
 	"gin-quickstart/backend/internal/expression"
 	"gin-quickstart/backend/internal/permission"
@@ -61,7 +63,7 @@ func (h *Handler) receiveSticker(c *gin.Context, sticker *Sticker) *uploadErr {
 	if e != nil {
 		return e
 	}
-	if e := fillSticker(sticker, form); e != nil {
+	if e := h.fillSticker(sticker, form); e != nil {
 		_ = h.store.Remove(sticker.ID)
 		return e
 	}
@@ -131,21 +133,37 @@ func formError(err error) *uploadErr {
 }
 
 // fillSticker valida o nome e o tipo da imagem e preenche a figurinha.
-func fillSticker(sticker *Sticker, form media.Form) *uploadErr {
+func (h *Handler) fillSticker(sticker *Sticker, form media.Form) *uploadErr {
 	name, err := sanitizeName(form.Fields["name"])
 	if err != nil {
 		return fail(http.StatusBadRequest, err.Error())
 	}
 	kind, contentType, ok := media.Sniff(form.Head, form.Declared)
 	if !ok || kind != media.KindImage || !allowedImage(contentType) {
-		return fail(http.StatusUnsupportedMediaType, "only image files (png, webp, gif) are allowed for stickers")
+		return fail(http.StatusUnsupportedMediaType, "only image files (png, jpg, webp, gif) are allowed for stickers")
 	}
 	sticker.Name = name
 	sticker.ContentType = contentType
 	sticker.SizeBytes = form.Size
+	if contentType == "image/jpeg" {
+		return h.checkPhoto(sticker.ID)
+	}
+	return nil
+}
+
+// checkPhoto: o JPEG precisa abrir (o Sniff só olha os três primeiros bytes).
+func (h *Handler) checkPhoto(id string) *uploadErr {
+	file, err := h.store.Open(id)
+	if err != nil {
+		return formError(err)
+	}
+	defer file.Close()
+	if _, err := jpeg.DecodeConfig(file); err != nil {
+		return fail(http.StatusUnsupportedMediaType, "invalid jpeg image")
+	}
 	return nil
 }
 
 func allowedImage(contentType string) bool {
-	return contentType == "image/png" || contentType == "image/webp" || contentType == "image/gif"
+	return slices.Contains([]string{"image/png", "image/jpeg", "image/webp", "image/gif"}, contentType)
 }

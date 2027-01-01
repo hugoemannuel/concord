@@ -122,3 +122,26 @@ export function messageMenuGroups(input: MessageMenuInput): MessageMenuItem[][] 
     .map((group) => group.filter((item): item is MessageMenuItem => item !== false))
     .filter((group) => group.length > 0)
 }
+
+/** A ordem dos atalhos da barra completa (Shift apertado), como no Discord. */
+const SHIFT_ORDER: readonly MessageMenuAction[] = [
+  'copy',
+  'favorite',
+  'unfavorite',
+  'pin',
+  'unpin',
+  'reply',
+  'react',
+  'edit',
+  'forward',
+  'delete'
+]
+
+/**
+ * Os atalhos da barra completa: os mesmos itens do "Mais" (e as mesmas permissões),
+ * lado a lado. O que é raro (tópico, lembrete, denúncia) continua só no menu.
+ */
+export function shiftActions(groups: MessageMenuItem[][]): MessageMenuItem[] {
+  const items = groups.flat()
+  return SHIFT_ORDER.flatMap((action) => items.filter((item) => item.action === action))
+}

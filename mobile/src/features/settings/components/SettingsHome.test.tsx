@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { openBrowserAsync } from 'expo-web-browser'
 import { useAuthStore } from '../../auth/store/authStore'
@@ -142,5 +143,13 @@ describe('SettingsHome', () => {
     await render(<SettingsHome {...props} />)
     await fireEvent.press(screen.getByRole('button', { name: 'Área do time' }))
     expect(mockPush).toHaveBeenCalledWith('/time')
+  })
+})
+
+describe('SettingsHome: estilo do nome (#1040)', () => {
+  it('o topo mostra o meu nome com o meu estilo', async () => {
+    useAuthStore.setState({ ...useAuthStore.getInitialState(), status: 'signedIn', user: { ...user, name_style: { effect: 'solid', colors: ['#00ff00'] } } })
+    await render(<SettingsHome {...props} />)
+    expect(StyleSheet.flatten(screen.getByText('Ana').props.style).color).toBe('#00ff00')
   })
 })

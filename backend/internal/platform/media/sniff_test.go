@@ -64,8 +64,8 @@ func TestSniff(t *testing.T) {
 	}
 }
 
-func TestMaxFileBytesIs25MiB(t *testing.T) {
-	if MaxFileBytes != 26214400 {
-		t.Fatalf("MaxFileBytes = %d, want 26214400", MaxFileBytes)
+func TestMaxFileBytesIs100MiB(t *testing.T) {
+	if MaxFileBytes != 104857600 {
+		t.Fatalf("MaxFileBytes = %d, want 104857600", MaxFileBytes)
 	}
 }

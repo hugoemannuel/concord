@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import { useShiftHeld } from '../../../shared/hooks/useShiftHeld'
 import { createLongPress, swallowNextClick, type LongPress } from '../../../shared/lib/longPress'
+import { isTextField } from '../lib/composerFocus'
 import { useReactionPicker } from './useReactionPicker'
 
 export interface MessageActionsState {
@@ -8,6 +10,8 @@ export interface MessageActionsState {
    * teclado dentro da linha, seletor de emoji ou menu "Mais" abertos.
    */
   showBar: boolean
+  /** Mouse em cima com o Shift apertado: a barra mostra a versão completa. */
+  expanded: boolean
   pickerOpen: boolean
   /** O seletor abriu para mandar super reação. */
   pickerSuper: boolean
@@ -63,12 +67,35 @@ function focusLeft(e: React.FocusEvent<HTMLElement>): boolean {
   return !e.currentTarget.contains(e.relatedTarget as Node | null)
 }
 
+/**
+ * Só o foco do teclado (Tab): clicar no nome ou no avatar não prende a barra. O
+ * campo de edição também não conta: ele some ao salvar sem avisar que perdeu o foco.
+ */
+export function isKeyboardFocus(el: HTMLElement): boolean {
+  return el.matches(':focus-visible') && !isTextField(el)
+}
+
+/**
+ * A barra completa é só do mouse: trocar os botões tiraria o foco de quem anda
+ * por eles com Tab e Shift+Tab, e a âncora do "Mais" ou do seletor aberto.
+ */
+export function isExpanded(s: {
+  hover: boolean
+  focused: boolean
+  pickerOpen: boolean
+  menuOpen: boolean
+  shiftHeld: boolean
+}): boolean {
+  return s.shiftHeld && s.hover && !(s.focused || s.pickerOpen || s.menuOpen)
+}
+
 /** Estado da barra de ações de uma mensagem, do seletor de emoji e do menu "Mais". */
 export function useMessageActionsState(): MessageActionsState {
   const [hover, setHover] = useState(false)
   const [focused, setFocused] = useState(false)
   const picker = useReactionPicker()
   const [menuOpen, setMenuOpen] = useState(false)
+  const shiftHeld = useShiftHeld(hover)
   const [longPress] = useState(() =>
     createLongPress(() => {
       setMenuOpen(true)
@@ -78,6 +105,7 @@ export function useMessageActionsState(): MessageActionsState {
   )
   return {
     showBar: hover || focused || picker.open || menuOpen,
+    expanded: isExpanded({ hover, focused, pickerOpen: picker.open, menuOpen, shiftHeld }),
     pickerOpen: picker.open,
     pickerSuper: picker.isSuper,
     pickerAnchor: picker.anchor,
@@ -89,8 +117,7 @@ export function useMessageActionsState(): MessageActionsState {
     rowProps: {
       onMouseEnter: () => setHover(true),
       onMouseLeave: () => setHover(false),
-      // Só o foco do teclado (Tab): clicar no nome ou no avatar não prende a barra.
-      onFocus: (e) => setFocused(e.target.matches(':focus-visible')),
+      onFocus: (e) => setFocused(isKeyboardFocus(e.target)),
       onBlur: (e) => {
         if (focusLeft(e)) setFocused(false)
       },

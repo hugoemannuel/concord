@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect } from 'react'
+import type { AppFilter } from '../api/observability'
 import { stateForKey } from '../lib/stateForKey'
 import type { ReportState } from './useLiveReport'
 
@@ -13,18 +14,23 @@ export interface SharedLiveReport {
   reload: () => void
   /** Pede o relatório do período; o provider só busca quando alguma aba pede. */
   request: (days: number) => void
+  /** Um app só ou todos; vale para as abas do relatório. */
+  filter: AppFilter
+  setFilter: (filter: AppFilter) => void
 }
 
 export const LiveReportContext = createContext<SharedLiveReport | null>(null)
 
 /** O relatório dos últimos `days` dias, compartilhado entre as abas do painel. */
-export function useSharedLiveReport(days: number): { state: ReportState; reload: () => void } {
+export function useSharedLiveReport(
+  days: number
+): Pick<SharedLiveReport, 'state' | 'reload' | 'filter' | 'setFilter'> {
   const shared = useContext(LiveReportContext)
   if (!shared) throw new Error('useSharedLiveReport fora do LiveReportProvider')
   const { request } = shared
   useEffect(() => request(days), [request, days])
   const state = stateForKey({ key: shared.days, state: shared.state }, days, LOADING)
-  return { state, reload: shared.reload }
+  return { ...shared, state }
 }
 
 const LOADING: ReportState = { status: 'loading' }

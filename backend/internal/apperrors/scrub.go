@@ -26,6 +26,9 @@ var (
 	reBearer    = regexp.MustCompile(`(?i)\bBearer\s+[^\s'"]+`)
 	reJWT       = regexp.MustCompile(`eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*`)
 	reLongToken = regexp.MustCompile(`[A-Za-z0-9_-]{32,}`)
+	// impressão de certificado (22:8C:4D:…, no WebRTC): muda a cada chamada e
+	// separava o mesmo erro em vários grupos. O fim pode vir cortado.
+	reCertHash = regexp.MustCompile(`(?i)\b(?:[0-9a-f]{2}:){7,}[0-9a-f]{0,2}`)
 	// 3. e-mail e UUID. O e-mail seguido de ":número" é quadro do Hermes/JSC
 	// (fn@arquivo.bundle:1:2), não e-mail.
 	reEmail = regexp.MustCompile(`[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}(:\d+)?`)
@@ -48,6 +51,7 @@ func scrubText(s string) string {
 	s = reJWT.ReplaceAllString(s, "<token>")
 	s = reEmail.ReplaceAllStringFunc(s, maskEmail)
 	s = reUUID.ReplaceAllString(s, "<id>")
+	s = reCertHash.ReplaceAllString(s, "<token>")
 	s = reLongToken.ReplaceAllStringFunc(s, maskToken)
 	s = reWinUser.ReplaceAllString(s, "${1}<user>")
 	s = reUnixUser.ReplaceAllString(s, "${1}<user>")

@@ -93,6 +93,7 @@ export default function MemberProfileEditor({
           profile={profile}
           cosmetics={editor.cosmetics}
           decoration={editor.decoration}
+          noteMusic={editor.noteMusic}
           nameLocked={!view.can_change_nickname}
           mediaControls={{
             avatar: Boolean(view.profile.avatar_url),

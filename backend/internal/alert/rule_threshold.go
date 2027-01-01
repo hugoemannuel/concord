@@ -51,3 +51,20 @@ func levelFor(v float64, lim limits, format string) Reading {
 	}
 	return Reading{Level: LevelOK}
 }
+
+// cached: refaz a conta só a cada every e repete a leitura no meio tempo, para as
+// regras de janela longa com consulta pesada. Erro não é guardado.
+func cached(every time.Duration, check func(context.Context, time.Time) (Reading, error)) func(context.Context, time.Time) (Reading, error) {
+	var at time.Time
+	var last Reading
+	return func(ctx context.Context, now time.Time) (Reading, error) {
+		if !at.IsZero() && now.After(at) && now.Sub(at) < every {
+			return last, nil
+		}
+		r, err := check(ctx, now)
+		if err == nil {
+			at, last = now, r
+		}
+		return r, err
+	}
+}

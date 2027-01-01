@@ -109,6 +109,12 @@ func TestRepositoryFontes(t *testing.T) {
 	if n, _ := repo.PeopleWithEvent(ctx, "conexao_falhou", "entrando (mídia)", t0.Add(time.Minute)); n != 0 {
 		t.Fatalf("contou evento fora da janela: %d", n)
 	}
+	if n, err := repo.PeoplePresent(ctx, "call", time.Now().Add(-time.Minute)); err != nil || n != 2 {
+		t.Fatalf("em call = %d, %v; quer 2", n, err)
+	}
+	if n, _ := repo.PeoplePresent(ctx, "assiste", time.Now().Add(-time.Minute)); n != 0 {
+		t.Fatalf("assistindo = %d, quer 0", n)
+	}
 }
 
 func mustExec(t *testing.T, repo *Repository, sql string, args ...any) {

@@ -65,6 +65,15 @@ export interface SmtcSources {
   log?: (message: string) => void
 }
 
+/** null se o Windows nem deixou abrir (EPERM do antivírus): aí o spawn lança em vez de emitir 'error'. */
+function openSource(open: () => ChildProcess): ChildProcess | null {
+  try {
+    return open()
+  } catch {
+    return null
+  }
+}
+
 /**
  * Mantém a fonte aberta e repassa cada leitura: o helper nativo enquanto ele
  * funciona; se ele sair logo sem ler nada (exe antigo, SMTC falhou nele), o
@@ -103,7 +112,9 @@ export function watchSmtc(
     const helper = useHelper ? sources.helper : null
     const viaHelper = helper !== null
     let gotLine = false
-    child = helper ? helper() : sources.powershell()
+    child = openSource(helper ?? sources.powershell)
+    // O sistema não deixou abrir: vale como uma fonte que saiu na hora.
+    if (!child) return onExit(viaHelper, 0, false)
     child.stdout?.setEncoding('utf8')
     child.stdout?.on(
       'data',

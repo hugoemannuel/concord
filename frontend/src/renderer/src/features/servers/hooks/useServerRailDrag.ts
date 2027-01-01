@@ -165,6 +165,11 @@ export function completeRailDrag(
   return executeRailDrop(items, source, landed)
 }
 
+/** A parte do trilho que rola: a área visível do arrasto e a que anda ao chegar perto da borda. */
+export function railScroller(el: Element): HTMLElement | null {
+  return el.closest<HTMLElement>('[data-rail-scroll]') ?? el.closest<HTMLElement>('[data-dnd="rail-list"]')
+}
+
 function scrollRail(scroller: HTMLElement | null, y: number): boolean {
   if (!scroller) return false
   const rect = scroller.getBoundingClientRect()
@@ -299,7 +304,7 @@ export function useServerRailDrag(
       if (!canStartPress(event)) return
       cancelGesture.current?.()
       const el = event.currentTarget
-      const scroller = el.closest<HTMLElement>('[data-dnd="rail-list"]')
+      const scroller = railScroller(el)
       pointer.current = { x: event.clientX, y: event.clientY }
       const env: GestureEnv = {
         events: window,

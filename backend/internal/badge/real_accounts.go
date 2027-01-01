@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"sync"
 	"time"
 
 	"gin-quickstart/backend/internal/call"
@@ -42,11 +43,16 @@ const (
 	realAccountErrLog  = 10 * time.Minute
 )
 
-// RealAccountCache guarda, só de quem está em call, se é conta real e quando
-// foi conferido. Só um tick usa (sem mutex). Também serve ao nível do
-// servidor (NewPeopleCache).
+// RealAccountCache guarda se cada usuário é conta real e quando foi conferido.
+// O tick da call e cada mensagem do chat (level.ChatXP, uma goroutine por
+// mensagem) usam ao mesmo tempo: em 30/12/2026, sem o mutex, duas mensagens
+// juntas derrubaram o processo ("concurrent map writes"). Também serve ao nível
+// do servidor (NewPeopleCache).
 type RealAccountCache struct {
-	src     RealAccountSource
+	src RealAccountSource
+
+	// mu protege checked e errAt; a consulta ao banco roda fora dele.
+	mu      sync.Mutex
 	checked map[string]realEntry
 	errAt   time.Time
 }
@@ -98,25 +104,34 @@ func (s *Service) realAccountsIn(ctx context.Context, snaps []call.CallSnapshot,
 }
 
 // Lookup consulta o banco só para quem não foi conferido nos últimos 10 min.
-// Banco fora do ar: quem nunca foi conferido não conta neste tick. Quem não
-// está em ids sai do cache.
+// Banco fora do ar: vale a última conferência, e quem nunca foi conferido não
+// conta desta vez. Quem não é perguntado há 10 min sai do cache.
 func (r *RealAccountCache) Lookup(ctx context.Context, ids []string, now time.Time) map[string]bool {
-	var stale []string
-	for _, id := range ids {
-		if e, ok := r.checked[id]; !ok || now.Sub(e.at) >= realAccountTTL {
-			stale = append(stale, id)
-		}
-	}
-	if len(stale) > 0 {
+	if stale := r.stale(ids, now); len(stale) > 0 {
 		r.refresh(ctx, stale, now)
 	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
 	out := make(map[string]bool, len(ids))
 	for _, id := range ids {
 		out[id] = r.checked[id].real
 	}
-	for id := range r.checked {
-		if _, inCall := out[id]; !inCall {
+	for id, e := range r.checked {
+		if _, asked := out[id]; !asked && now.Sub(e.at) >= realAccountTTL {
 			delete(r.checked, id)
+		}
+	}
+	return out
+}
+
+// stale: quem nunca foi conferido ou foi há 10 min ou mais.
+func (r *RealAccountCache) stale(ids []string, now time.Time) []string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	var out []string
+	for _, id := range ids {
+		if e, ok := r.checked[id]; !ok || now.Sub(e.at) >= realAccountTTL {
+			out = append(out, id)
 		}
 	}
 	return out
@@ -126,6 +141,8 @@ func (r *RealAccountCache) refresh(ctx context.Context, ids []string, now time.T
 	cctx, cancel := context.WithTimeout(ctx, realAccountTimeout)
 	defer cancel()
 	real, err := r.src.RealAccounts(cctx, ids)
+	r.mu.Lock()
+	defer r.mu.Unlock()
 	if err != nil {
 		if now.Sub(r.errAt) >= realAccountErrLog {
 			r.errAt = now

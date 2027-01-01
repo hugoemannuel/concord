@@ -28,9 +28,17 @@ export function CreateGroupButton({ myId, onOpenConversation }: { myId: string |
   )
 }
 
+interface GroupInfoButtonProps {
+  conversationId: string
+  /** Quem abre é a conversa: o nome do grupo no topo leva para o mesmo lugar. */
+  open: boolean
+  setOpen: (open: boolean) => void
+  onLeft: () => void
+  onOpenProfile?: (userId: string) => void
+}
+
 /** Botão do cabeçalho do grupo: abre ícone, nome, membros, adicionar e sair. */
-export function GroupInfoButton({ conversationId, onLeft, onOpenProfile }: { conversationId: string; onLeft: () => void; onOpenProfile?: (userId: string) => void }) {
-  const [open, setOpen] = useState(false)
+export function GroupInfoButton({ conversationId, open, setOpen, onLeft, onOpenProfile }: GroupInfoButtonProps) {
   return (
     <>
       <IconButton icon="people" label="Detalhes do grupo" onPress={() => setOpen(true)} />

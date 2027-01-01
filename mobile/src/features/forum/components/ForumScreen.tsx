@@ -50,7 +50,9 @@ export function ForumScreen({ channelId, name, serverId, onOpenPost, onNewPost, 
   return (
     <View style={styles.screen}>
       <ChannelHeader name={title} prefix="" onBack={onBack} extra={<HeaderTools onSettings={canManage ? () => setAdjusting(true) : undefined} onNotifications={notifications} />} />
-      <ForumPostList channelId={channelId} serverId={serverId} filter={filter} guidelines={settings?.guidelines ?? ''} canPost={canPost} onOpenPost={onOpenPost} />
+      <View style={styles.list}>
+        <ForumPostList channelId={channelId} serverId={serverId} filter={filter} guidelines={settings?.guidelines ?? ''} canPost={canPost} onOpenPost={onOpenPost} />
+      </View>
       <RulesGate serverId={serverId}>
         {canPost ? (
           <View style={styles.footer}>
@@ -65,5 +67,6 @@ export function ForumScreen({ channelId, name, serverId, onOpenPost, onNewPost, 
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bgPrimary },
+  list: { flex: 1 },
   footer: { padding: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderSubtle }
 })

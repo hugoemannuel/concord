@@ -1,4 +1,4 @@
-import { execFile } from 'child_process'
+import { execText } from './execText'
 import { encodePowerShell } from './smtcPowerShell'
 
 // Quais processos têm janela visível. O `MainWindowHandle` do .NET só aponta
@@ -34,12 +34,9 @@ export function parseWindowed(output: string): Set<string> {
  * Os executáveis de `exes` com janela visível. Se o PowerShell falhar, devolve
  * todos (melhor mostrar o jogo como antes do que escondê-lo sempre).
  */
-export function exesWithVisibleWindow(exes: readonly string[]): Promise<Set<string>> {
+export async function exesWithVisibleWindow(exes: readonly string[]): Promise<Set<string>> {
   const args = ['-NoProfile', '-NonInteractive', '-EncodedCommand']
   args.push(encodePowerShell(visibleWindowScript(exes)))
-  return new Promise((resolve) => {
-    execFile('powershell', args, { windowsHide: true, timeout: TIMEOUT_MS }, (error, stdout) =>
-      resolve(error ? new Set(exes) : parseWindowed(stdout))
-    )
-  })
+  const output = await execText('powershell', args, { windowsHide: true, timeout: TIMEOUT_MS })
+  return output === null ? new Set(exes) : parseWindowed(output)
 }

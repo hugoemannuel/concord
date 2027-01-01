@@ -4,7 +4,7 @@ Veja o ranking das pessoas por XP e dos servidores por nível, entenda como cada
 
 ## Como abrir
 
-Na barra lateral de servidores, clique no ícone de diamante **Melhorias** e escolha o cartão **Rank global**. O caminho é o mesmo no computador e no celular. Quando você já tem posição, o cartão mostra o resumo "sua posição".
+No rodapé da barra lateral de servidores, clique no ícone de diamante **Melhorias** e escolha o cartão **Rank global**. O caminho é o mesmo no computador e no celular. Quando você já tem posição, o cartão mostra o resumo "sua posição".
 
 A tela tem duas abas: **Pessoas** e **Servidores**. No navegador, a aba Servidores fica no endereço `/ranking?aba=servidores`.
 

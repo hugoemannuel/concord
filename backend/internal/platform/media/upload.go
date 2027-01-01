@@ -29,11 +29,12 @@ type UploadSpec struct {
 // partes. Recusas, nesta ordem: syscall.ENOSPC (o Content-Length, ou
 // spec.Room sem ele, não cabe no disco), ErrTooLarge (Content-Length acima de
 // spec.Limit) e ErrNotMultipart. spec.SizeFirst e spec.FixedRoom mudam as
-// duas primeiras.
+// duas primeiras. Quem parar de mandar por StallTimeout é cortado.
 func OpenUpload(w http.ResponseWriter, r *http.Request, space Room, spec UploadSpec) (*multipart.Reader, error) {
 	if err := spec.checkBody(r.ContentLength, space); err != nil {
 		return nil, err
 	}
+	r.Body = newStallBody(w, r.Body, StallTimeout)
 	if spec.Cap {
 		r.Body = http.MaxBytesReader(w, r.Body, spec.Limit)
 	}

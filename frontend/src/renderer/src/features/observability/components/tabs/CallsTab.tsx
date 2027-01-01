@@ -1,18 +1,22 @@
 import { worstLists } from '../../lib/worstByKind'
-import { LiveReportGate } from '../LiveReportGate'
+import { CallHealthTable } from '../CallHealthTable'
+import { FilteredReportGate } from '../LiveReportGate'
 import { WorstSessions } from '../WorstSessions'
 
-/** Aba Chamadas: as piores sessões de voz das calls e o motivo provável. */
+/** Aba Chamadas: a voz por app e versão e as piores sessões, com o motivo provável. */
 export default function CallsTab({ days }: { days: number }): React.JSX.Element {
   return (
-    <LiveReportGate days={days}>
+    <FilteredReportGate days={days}>
       {(report) => (
-        <WorstSessions
-          title="Piores chamadas e por quê"
-          empty="Nenhuma chamada ruim no período."
-          rows={worstLists(report).calls}
-        />
+        <>
+          {report.call_health && <CallHealthTable rows={report.call_health} />}
+          <WorstSessions
+            title="Piores chamadas e por quê"
+            empty="Nenhuma chamada ruim no período."
+            rows={worstLists(report).calls}
+          />
+        </>
       )}
-    </LiveReportGate>
+    </FilteredReportGate>
   )
 }

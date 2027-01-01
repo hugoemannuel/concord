@@ -60,6 +60,7 @@ func TestRepositoryDB(t *testing.T) {
 		Fields:             user.ProfileInput{DisplayName: "Mugis", BannerColor: &color, Links: []user.ProfileLink{{URL: "https://x.com"}}, NameStyle: &style, ProfileTheme: &theme},
 		AvatarURL:          &a,
 		AvatarDecorationID: &dec,
+		NoteMusic:          &user.NoteMusic{URL: "/api/note-music/" + uuid.NewString(), Title: "Uma", DurationMs: 9000},
 	}
 	sp, err := repo.Create(ctx, me, "Gamer", snap)
 	if err != nil {
@@ -71,6 +72,13 @@ func TestRepositoryDB(t *testing.T) {
 	}
 	if got.Fields.DisplayName != "Mugis" || *got.Fields.BannerColor != color || got.Fields.ProfileTheme == nil || *got.AvatarURL != a || got.BannerURL != nil || got.AvatarDecorationID == nil || *got.AvatarDecorationID != dec {
 		t.Fatalf("lido = %+v", got)
+	}
+
+	if got.NoteMusic == nil || *got.NoteMusic != *snap.NoteMusic {
+		t.Fatalf("música = %+v", got.NoteMusic)
+	}
+	if used, err := repo.MediaInUse(ctx, snap.NoteMusic.URL); err != nil || !used {
+		t.Fatalf("música em uso = %v, %v", used, err)
 	}
 
 	if _, err := repo.Create(ctx, me, "GAMER", snap); !errors.Is(err, ErrNameTaken) {
@@ -152,7 +160,7 @@ func TestApplySnapshotDB(t *testing.T) {
 	if u.DisplayName != "Outro" || u.Bio != "oi" || *u.AvatarURL != a || u.BannerURL != nil || u.ProfileTheme.Border != "neon" || u.AvatarDecorationID == nil || *u.AvatarDecorationID != dec {
 		t.Fatalf("usuário = %+v", u)
 	}
-	if len(old) != 2 || *old[0] != b || old[1] != nil {
+	if len(old) != 3 || *old[0] != b || old[1] != nil || old[2] != nil {
 		t.Fatalf("antigas = %v", old)
 	}
 	if _, _, err := users.ApplySnapshot(ctx, uuid.NewString(), user.ProfileSnapshot{}); err == nil {

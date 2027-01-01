@@ -1,5 +1,5 @@
 import * as Clipboard from 'expo-clipboard'
-import { Directory, File, Paths } from 'expo-file-system'
+import { Directory, File, FileMode, Paths } from 'expo-file-system'
 import { startActivityAsync } from 'expo-intent-launcher'
 import { shareAsync } from 'expo-sharing'
 import { mediaSrc } from '../../../shared/lib/mediaUrl'
@@ -82,15 +82,37 @@ export async function copyChatImage(file: ChatFile): Promise<void> {
   await Clipboard.setImageAsync(await local.base64())
 }
 
+const COPY_CHUNK = 4 * 1024 * 1024
+
+/** Copia aos pedaços: um arquivo de 100 MB inteiro na memória derruba o app. */
+async function copyInChunks(from: File, to: File): Promise<void> {
+  const source = from.open(FileMode.ReadOnly)
+  try {
+    const dest = to.open(FileMode.WriteOnly)
+    try {
+      for (let chunk = await source.readBytes(COPY_CHUNK); chunk.length > 0; chunk = await source.readBytes(COPY_CHUNK)) await dest.writeBytes(chunk)
+    } finally {
+      dest.close()
+    }
+  } finally {
+    source.close()
+  }
+}
+
 /** O Android pergunta onde guardar (Downloads vem primeiro), com o nome já escrito; false = a pessoa desistiu. */
-export async function saveChatFile(file: ChatFile): Promise<boolean> {
-  const local = await cachedChatFile(file)
+export async function saveLocalFile(uri: string, filename: string, mimeType: string): Promise<boolean> {
   const chosen = await startActivityAsync('android.intent.action.CREATE_DOCUMENT', {
-    type: file.mimeType,
+    type: mimeType,
     category: 'android.intent.category.OPENABLE',
-    extra: { 'android.intent.extra.TITLE': safeFilename(file.filename) }
+    extra: { 'android.intent.extra.TITLE': safeFilename(filename) }
   })
   if (!chosen.data) return false
-  await new File(chosen.data).write(await local.bytes())
+  await copyInChunks(new File(uri), new File(chosen.data))
   return true
+}
+
+/** Salva um arquivo da conversa onde a pessoa escolher; false = desistiu. */
+export async function saveChatFile(file: ChatFile): Promise<boolean> {
+  const local = await cachedChatFile(file)
+  return saveLocalFile(local.uri, file.filename, file.mimeType)
 }

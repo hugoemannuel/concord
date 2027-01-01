@@ -46,6 +46,8 @@ As expressões personalizadas ficam divididas em três seções dedicadas nas co
 | **Figurinhas** | Figurinhas exclusivas do servidor para enviar nas conversas | Quem tem **Adicionar figurinhas** | Quem enviou (as próprias) ou quem tem **Gerenciar expressões** (todas) |
 | **Sons** | Áudios curtos para tocar na mesa de áudio durante chamadas de voz | Quem tem **Adicionar sons** | Quem enviou (os próprios) ou quem tem **Gerenciar expressões** (todos) |
 
+Uma figurinha pode ser PNG, JPG, WebP ou GIF, de até 1 MB. Foto JPG pode ter até 20 MB: a Salinha a deixa menor e tira o local e os dados da câmera antes de enviar.
+
 Quem sai do servidor deixa de poder editar ou apagar os emojis, figurinhas e sons que havia enviado.
 
 ### Uso em outros servidores

@@ -131,6 +131,6 @@ func TestFerramentasDeEventoEEmoji(t *testing.T) {
 		{name: "todos", tool: "listar_emojis", args: `{}`, answers: map[string]string{"GET /api/emojis": `[]`, "GET /api/stickers": `[{"server_id":"#3","server_name":"S","stickers":[{"id":"#4","name":"b"}]}]`}, says: []string{`"name":"b"`}},
 		{tool: "criar_emoji", args: `{"server_id":"#1","name":"oi","image_url":"` + png + `"}`, writes: []string{"POST /api/servers/#1/emojis [imagem.png image/png map[name:[oi]]]"}},
 		{name: "figurinha", tool: "criar_emoji", args: `{"server_id":"#1","kind":"sticker","name":"oi","image_url":"` + png + `"}`, writes: []string{"POST /api/servers/#1/stickers [imagem.png image/png map[name:[oi]]]"}},
-		{name: "figurinha em jpg", tool: "criar_emoji", args: `{"server_id":"#1","kind":"sticker","name":"oi","image_url":"` + jpg + `"}`, fails: true, says: []string{"não pode ser jpg"}},
+		{name: "figurinha em jpg", tool: "criar_emoji", args: `{"server_id":"#1","kind":"sticker","name":"oi","image_url":"` + jpg + `"}`, writes: []string{"POST /api/servers/#1/stickers [imagem.jpeg image/jpeg map[name:[oi]]]"}},
 	})
 }

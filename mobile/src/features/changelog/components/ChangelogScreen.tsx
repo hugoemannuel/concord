@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { usePullToRefresh } from '../../../shared/hooks/usePullToRefresh'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { IconButton } from '../../../shared/ui/IconButton'
 import { NameVoteCard } from '../../namevote/components/NameVoteCard'
@@ -36,6 +37,8 @@ export function ChangelogScreen({ onBack }: { onBack: () => void }) {
       .catch(() => setState({ status: 'failed' }))
   }, [])
   useEffect(load, [load])
+  // Puxar mantém a lista na tela; se falhar, sai só o aviso.
+  const refreshControl = usePullToRefresh(async () => setState({ status: 'ready', releases: await fetchChangelog() }))
 
   return (
     <View style={styles.screen}>
@@ -45,7 +48,7 @@ export function ChangelogScreen({ onBack }: { onBack: () => void }) {
           Novidades
         </Text>
       </View>
-      <ScrollView ref={scroll.ref} contentContainerStyle={styles.content} onContentSizeChange={scroll.onContentReady}>
+      <ScrollView ref={scroll.ref} testID="novidades" refreshControl={refreshControl} contentContainerStyle={styles.content} onContentSizeChange={scroll.onContentReady}>
         <NameVoteCard />
         {state.status === 'loading' ? <ActivityIndicator testID="changelog-loading" accessibilityLabel="Carregando" color={colors.brand} /> : null}
         {state.status === 'failed' ? <LoadFailed text="Não foi possível carregar as novidades." onRetry={load} /> : null}

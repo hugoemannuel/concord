@@ -312,6 +312,30 @@ describe('playSound: sons de nível nunca se sobrepõem', () => {
   })
 })
 
+// Regressão ("Failed to start the audio device" no iPhone): a recusa virava promessa rejeitada sem dono.
+describe('playSound: aparelho que recusa abrir o áudio', () => {
+  it('não deixa a recusa sem tratamento e tenta de novo no próximo som', async () => {
+    const unhandled = vi.fn()
+    process.on('unhandledRejection', unhandled)
+    // Função comum: o vi.fn trata a promessa que devolve e esconderia a falha.
+    let resumes = 0
+    const context = FakeContext.last
+    context.resume = () => {
+      resumes++
+      return Promise.reject(new Error('Failed to start the audio device'))
+    }
+    vi.stubGlobal('AudioContext', FakeContext)
+    playSound('mute')
+    playSound('mute')
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    process.off('unhandledRejection', unhandled)
+    vi.unstubAllGlobals()
+    context.resume = () => Promise.resolve()
+    expect(resumes).toBe(2)
+    expect(unhandled).not.toHaveBeenCalled()
+  })
+})
+
 describe('playSound: troca pelos sons escolhidos', () => {
   afterEach(() => {
     setSoundHandler(null)

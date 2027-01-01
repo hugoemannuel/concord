@@ -1,5 +1,6 @@
 import type { LinkClick } from '../../guests/lib/guestLink'
 import { INVITE_WEB_ORIGIN } from '../../servers/lib/inviteLink'
+import { parseUrl } from '../../../shared/lib/parseUrl'
 
 // Endereço do app web colado numa conversa (servidor, canal, tópico, grupo, Propostas, Rank...): é uma tela que
 // este app também tem. Convite, visitante, bot e votação do nome têm a confirmação deles, em outro lugar. Puro.
@@ -35,15 +36,15 @@ export function linkClickOf(e: MouseEvent): LinkClick {
   return { href: anchor?.href ?? null, button, ctrlKey, metaKey, shiftKey, defaultPrevented }
 }
 
-const originOf = (raw: string | undefined): string | null => (raw && URL.canParse(raw) ? new URL(raw).origin : null)
+const originOf = (raw: string | undefined): string | null => (raw ? (parseUrl(raw)?.origin ?? null) : null)
 
 const isPlain = (c: LinkClick): boolean =>
   c.button === 0 && !c.ctrlKey && !c.metaKey && !c.shiftKey && !c.defaultPrevented
 
 /** O endereço é de uma tela nossa? → o caminho dela no app; senão, null (abre no navegador). */
 export function appPathFromUrl(raw: string, origins: readonly (string | undefined)[]): string | null {
-  if (!URL.canParse(raw)) return null
-  const url = new URL(raw)
+  const url = parseUrl(raw)
+  if (!url) return null
   const ours = [INVITE_WEB_ORIGIN, ...origins].some((o) => originOf(o) === url.origin)
   if (!ours || url.username || url.password || !PATH.test(url.pathname)) return null
   return url.pathname + url.search

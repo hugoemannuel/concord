@@ -1,0 +1,16 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+
+  <!--
+    "Acesso ao uso": só vale depois que a pessoa liga nas configurações do Android (ADR 0164). Acesso a notificações,
+    acessibilidade e SMS não entram: com eles o Google Play Protect bloqueia a instalação do APK.
+  -->
+  <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
+
+  <!-- Para perguntar ao Android se o app aberto é um jogo. Só os que têm ícone na tela inicial; sem QUERY_ALL_PACKAGES. -->
+  <queries>
+    <intent>
+      <action android:name="android.intent.action.MAIN" />
+      <category android:name="android.intent.category.LAUNCHER" />
+    </intent>
+  </queries>
+</manifest>

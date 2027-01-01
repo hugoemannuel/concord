@@ -31,6 +31,17 @@ export function groupCallErrorMessage(err: unknown): string {
   return (err instanceof ApiError && GROUP_BY_STATUS[err.status]) || callErrorMessage(err)
 }
 
+const DM_BY_STATUS: Record<number, string> = {
+  403: 'Não foi possível entrar nessa chamada. Tente ligar de novo.',
+  404: 'Essa chamada já acabou.',
+  409: 'Você já está em outra chamada. Saia dela e tente de novo.'
+}
+
+/** O mesmo para a chamada direta: aqui não há canal de voz nem permissão. */
+export function dmCallErrorMessage(err: unknown): string {
+  return (err instanceof ApiError && DM_BY_STATUS[err.status]) || callErrorMessage(err)
+}
+
 /** Texto para o aviso quando `POST /calls` (ou o token) falha. */
 export function callErrorMessage(err: unknown): string {
   if (!(err instanceof ApiError)) return GENERIC

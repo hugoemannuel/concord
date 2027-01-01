@@ -35,6 +35,8 @@ type APIMinute struct {
 	DBMax         int       `json:"db_max"`
 	DBWaits       int       `json:"db_waits"`
 	DBWaitMs      float64   `json:"db_wait_ms"`
+	// Buckets: pedidos por faixa de latência (nil nas linhas de antes do ADR 0167).
+	Buckets []int64 `json:"-"`
 }
 
 // RouteWindow: uma linha de api_route_metrics (5 min, Minute = fim da janela).
@@ -48,6 +50,7 @@ type RouteWindow struct {
 	P95Ms     *float64  `json:"p95_ms"`
 	MaxMs     *float64  `json:"max_ms"`
 	TotalMs   float64   `json:"total_ms"`
+	Buckets   []int64   `json:"-"`
 }
 
 // HostMinute: uma linha de host_metrics (nil = não deu para ler).
@@ -88,6 +91,10 @@ type HostMinute struct {
 	BackupAt        *time.Time `json:"backup_at"`
 	BackupBytes     *int64     `json:"backup_bytes"`
 	BootAt          *time.Time `json:"boot_at"`
+	// OOMKills: processos que o kernel matou por falta de memória no minuto.
+	OOMKills *int64 `json:"oom_kills"`
+	// DBMaxConnections: o max_connections do Postgres.
+	DBMaxConnections *int `json:"db_max_connections"`
 }
 
 // TableSize: tamanho de uma tabela com índices e TOAST.

@@ -42,6 +42,13 @@ describe('CardNoteEditor', () => {
     expect(html).toContain('aria-label="Cancelar"')
   })
 
+  it('no meu cartão dá para adicionar música; sem as ações, nada', () => {
+    const base = { initialNote: '', scope: { kind: 'global' as const }, onSave: vi.fn(async () => true), onClose: vi.fn() }
+    const actions = { onPick: vi.fn(), onRemove: vi.fn(async () => {}) }
+    expect(renderToStaticMarkup(<CardNoteEditor {...base} musicActions={actions} />)).toContain('Adicionar música')
+    expect(renderToStaticMarkup(<CardNoteEditor {...base} />)).not.toContain('Adicionar música')
+  })
+
   it('mostra erro quando a nota inicial excede 128 caracteres', () => {
     const html = renderToStaticMarkup(
       <CardNoteEditor

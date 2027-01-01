@@ -11,7 +11,7 @@ import (
 )
 
 func setListening(h *Hub, id, raw string) {
-	h.HandleActivity(id, "activity:set", json.RawMessage(`{"kind":"listening",`+raw+`}`))
+	h.HandleActivity(onComputer, id, "activity:set", json.RawMessage(`{"kind":"listening",`+raw+`}`))
 }
 
 const spotifyTrack = `"app":"Spotify","title":"Águas de Março","artist":"Elis Regina","album":"Elis & Tom","position_ms":83000,"duration_ms":225000`
@@ -60,14 +60,14 @@ func TestActivityClearByKind(t *testing.T) {
 	setListening(h, "a", spotifyTrack)
 	drainActivity(t, friend)
 
-	h.HandleActivity("a", "activity:clear", json.RawMessage(`{"kind":"listening"}`))
+	h.HandleActivity(onComputer, "a", "activity:clear", json.RawMessage(`{"kind":"listening"}`))
 	evs := drainActivity(t, friend)
 	if len(evs) != 1 || evs[0].Payload.Listening != nil || evs[0].Payload.Activity == nil {
 		t.Fatalf("limpar a música não pode limpar o jogo: %+v", evs)
 	}
 
 	// App antigo manda activity:clear sem tipo: é o jogo.
-	h.HandleActivity("a", "activity:clear", json.RawMessage(`{}`))
+	h.HandleActivity(onComputer, "a", "activity:clear", json.RawMessage(`{}`))
 	evs = drainActivity(t, friend)
 	if len(evs) != 1 || evs[0].Payload.Activity != nil {
 		t.Fatalf("clear sem tipo devia limpar o jogo: %+v", evs)
@@ -133,7 +133,7 @@ func TestListeningSameTrackNotRepublished(t *testing.T) {
 
 	// Passado o limite de trocas, a mesma faixa na mesma posição não avisa ninguém.
 	h.mu.Lock()
-	h.rich.listening.setAt["a"] = time.Now().Add(-2 * activityMinInterval)
+	h.rich[onComputer].listening.setAt["a"] = time.Now().Add(-2 * activityMinInterval)
 	h.mu.Unlock()
 	setListening(h, "a", spotifyTrack)
 	if evs := drainActivity(t, friend); len(evs) != 0 {
@@ -142,7 +142,7 @@ func TestListeningSameTrackNotRepublished(t *testing.T) {
 
 	// Pulou para outro ponto da faixa (seek): avisa.
 	h.mu.Lock()
-	h.rich.listening.setAt["a"] = time.Now().Add(-2 * activityMinInterval)
+	h.rich[onComputer].listening.setAt["a"] = time.Now().Add(-2 * activityMinInterval)
 	h.mu.Unlock()
 	setListening(h, "a", strings.Replace(spotifyTrack, `"position_ms":83000`, `"position_ms":150000`, 1))
 	if evs := drainActivity(t, friend); len(evs) != 1 {

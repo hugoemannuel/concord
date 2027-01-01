@@ -27,8 +27,10 @@ func (h *Hub) PublishUserServerTag(event serverprofile.UserTagEvent) {
 func (h *Hub) PlayingGames() []serverprofile.PlayedGame {
 	h.mu.RLock()
 	defer h.mu.RUnlock()
-	plays := make([]serverprofile.PlayedGame, 0, len(h.rich.games.byUser))
-	for userID, game := range h.rich.games.byUser {
+	playing := h.rich.users()
+	plays := make([]serverprofile.PlayedGame, 0, len(playing))
+	for userID := range playing {
+		game := h.rich.of(userID).Activity
 		if game.Kind != ActivityKindGame || h.effectiveStatusLocked(userID) == user.StatusOffline {
 			continue
 		}

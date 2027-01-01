@@ -1,18 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { uploadCommentAttachment } from '../api/proposals'
 import type { ProposalComment } from '../api/proposals'
-import { ApiError } from '../../../shared/api/client'
 import { searchUsers } from '../../profile/api/users'
 import {
   ACCEPT_ATTRIBUTE,
   canSubmit,
-  draftStatus,
-  uploadErrorMessage
+  draftStatus
 } from '../../chat/lib/attachments'
 import { applyMention, mentionQuery, mentionSuggestions } from '../../chat/lib/mentions'
 import { MAX_COMMENT, mentionIdsIn } from '../lib/proposals'
 import { commentButtonLabel, commentPlaceholder } from '../lib/commentComposer'
-import { commentError } from '../lib/proposalErrors'
+import { commentError, voiceCommentError } from '../lib/proposalErrors'
 import type { PublicUser } from '../../auth/store/authStore'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useProposalStore } from '../store/proposalStore'
@@ -61,7 +59,7 @@ function CommentComposer({
   const picked = useRef(new Map<string, string>())
   const input = useRef<HTMLTextAreaElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
-  const { drafts, addFiles, remove, clear } = useAttachmentDraft(
+  const { drafts, addFiles, replace, remove, clear } = useAttachmentDraft(
     proposalId,
     uploadForComment,
     'media'
@@ -154,11 +152,7 @@ function CommentComposer({
       await addComment(proposalId, '', [], replyingTo?.id ?? null, [attachment.id])
       onCancelReply()
     } catch (err) {
-      showToast.error(
-        err instanceof ApiError && err.status !== 400
-          ? uploadErrorMessage(err.status)
-          : commentError(err)
-      )
+      showToast.error(voiceCommentError(err))
     } finally {
       setSendingVoice(false)
     }
@@ -227,7 +221,7 @@ function CommentComposer({
         onPick={pick}
         onHighlight={setHighlight}
       />
-      <ComposerAttachments drafts={drafts} onRemove={remove} />
+      <ComposerAttachments drafts={drafts} onRemove={remove} onReplace={replace} />
       <CommentReplyBar replyingTo={replyingTo} onCancel={onCancelReply} />
       <textarea
         ref={input}

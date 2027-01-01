@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Attachment } from '../api/messages'
 import { formatDuration, playableDuration } from '../lib/attachments'
+import { claimSoloAudio } from '../../../shared/lib/soloAudio'
 import { PauseIcon, PlayIcon } from '../../../shared/ui/icons'
 import { useMediaSrc } from '../hooks/useMediaSrc'
 
@@ -16,6 +17,16 @@ function AudioPlayer({ attachment }: { attachment: Attachment }): React.JSX.Elem
   // token novo no meio.
   const playWhenReady = useRef(false)
   const resumeAt = useRef(0)
+  const release = useRef<() => void>(() => {})
+  const started = (): void => {
+    setPlaying(true)
+    // Um áudio por vez: a música de uma nota ou outro áudio do chat para.
+    release.current = claimSoloAudio(() => audioRef.current?.pause())
+  }
+  const stopped = (): void => {
+    setPlaying(false)
+    release.current()
+  }
 
   const total = playableDuration(elementDuration, attachment.duration_ms)
   const fraction = total ? Math.min(1, current / total) : 0
@@ -86,9 +97,9 @@ function AudioPlayer({ attachment }: { attachment: Attachment }): React.JSX.Elem
           ref={audioRef}
           src={src ?? undefined}
           preload="none"
-          onPlay={() => setPlaying(true)}
-          onPause={() => setPlaying(false)}
-          onEnded={() => setPlaying(false)}
+          onPlay={started}
+          onPause={stopped}
+          onEnded={stopped}
           onTimeUpdate={(e) => setCurrent(e.currentTarget.currentTime)}
           onDurationChange={(e) => setElementDuration(e.currentTarget.duration)}
           onLoadedMetadata={(e) => {

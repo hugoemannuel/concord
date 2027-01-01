@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { usePullToRefresh } from '../../../shared/hooks/usePullToRefresh'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { IconButton } from '../../../shared/ui/IconButton'
 import { JoinRequestSheet } from '../../joinrequests/components/JoinRequestSheet'
@@ -18,12 +19,13 @@ function PeopleTab({ onOpenProfile }: { onOpenProfile: (userId: string) => void 
   const loading = useRankingStore((s) => s.loading)
   const error = useRankingStore((s) => s.error)
   const fetch = useRankingStore((s) => s.fetch)
+  const refreshControl = usePullToRefresh(fetch)
   useEffect(() => {
     void fetch()
   }, [fetch])
   return (
     <>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView testID="rank-pessoas" refreshControl={refreshControl} contentContainerStyle={styles.content}>
         <PeopleRankingContent ranking={ranking} loading={loading} error={error} onRetry={() => void fetch()} onOpenProfile={onOpenProfile} />
       </ScrollView>
       {ranking && ranking.entries.length > 0 ? <MyRankBar me={ranking.me} /> : null}
@@ -38,12 +40,13 @@ function ServersTab() {
   const error = useServerRankingStore((s) => s.error)
   const fetch = useServerRankingStore((s) => s.fetch)
   const [open, setOpen] = useState<ServerRankingEntry | null>(null)
+  const refreshControl = usePullToRefresh(fetch)
   useEffect(() => {
     void fetch()
   }, [fetch])
   return (
     <>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView testID="rank-servidores" refreshControl={refreshControl} contentContainerStyle={styles.content}>
         <ServerRankingContent ranking={ranking} loading={loading} error={error} onRetry={() => void fetch()} onOpen={setOpen} />
       </ScrollView>
       <ServerRankingFooter ranking={ranking} />

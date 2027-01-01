@@ -324,7 +324,14 @@ Numa VPS com IP público não precisa de playit, e dá para ter HTTPS de graça.
      imagens de fora usadas por bots e webhooks (`external-images`, dentro de
      `UPLOADS_DIR`). Cada servidor da Salinha usa até 10% disso.
    - `UPLOADS_MIN_FREE_GB` (opcional; padrão 5): abaixo desse espaço livre no
-     disco o servidor recusa uploads novos.
+     disco o servidor recusa uploads novos. Anexo acima de 25 MB (o limite é
+     100 MB) já é recusado com o **dobro** disso livre (10 GB no padrão), para
+     as fotos do dia a dia continuarem entrando quando o disco aperta
+     ([ADR 0162](adr/0162-anexos-de-ate-100-mb.md)).
+     Fotos e vídeos novos já são guardados sem a localização. Para os que
+     entraram antes disso, `./concord-server clean-media uploads` conta quantos
+     têm e `./concord-server clean-media --apply uploads` apaga, com o servidor
+     no ar ([ADR 0169](adr/0169-midia-sem-localizacao.md)).
    - `KLIPY_API_KEY` (opcional): chave da aba de GIFs (partner.klipy.com →
      API Keys). Sem ela a aba mostra "GIFs indisponíveis". Os apps chamam a
      KLIPY direto; o servidor só entrega a chave (`GET /api/gifs/config`).
@@ -727,7 +734,7 @@ inofensivo: só diz `ok`/`starting`/`stopping`/`database unavailable`, e o banco
    manifestos (`latest*.yml`): nenhum app baixa uma versão cujo backend falhou.
 
 **systemd** ([`zero-downtime.conf`](../deploy/concord-server.service.d/zero-downtime.conf)):
-`KillSignal=SIGTERM`, `TimeoutStopSec=10` (o backend leva ~3,5 s no pior caso),
+`KillSignal=SIGTERM`, `TimeoutStopSec=15` (o backend leva até 10 s no pior caso),
 `RestartSec=1` com `StartLimitIntervalSec=0` (sem isso, cinco falhas em 10 s
 fariam o systemd desistir de vez), `After=`/`Wants=docker.service` e
 `Wants=`/`After=concord-server.socket` (`Wants` e não `Requires`: sem o arquivo
@@ -943,10 +950,12 @@ ficam como estão).
 > sem o domínio no ar, o botão leva a um erro. Confira com
 > `curl -sI https://app-salinha.bhrx.com.br/` antes do merge.
 
-1. **DNS:** no Cloudflare, registro `A` `app-salinha` → IP da VPS. Hoje está
-   com o proxy ligado (nuvem laranja) e funciona, inclusive WebSocket e `/rtc`;
-   o limite de upload do Cloudflare (100 MB no plano grátis) fica acima dos
-   25 MB do chat. Confira com `dig +short app-salinha.bhrx.com.br`.
+1. **DNS:** no Cloudflare, registro `A` `app-salinha` → IP da VPS, com o proxy
+   **desligado** (nuvem cinza). Não ligue: o plano grátis do Cloudflare recusa
+   pedido acima de 100 MB, e um anexo de 100 MB (o limite do chat, mais o
+   cabeçalho do envio) passa disso; além disso o Caddy deixaria de ver o IP de
+   quem conecta. Confira com `curl -sI https://app-salinha.bhrx.com.br/`: a
+   resposta traz `server: Caddy` e nenhum `cf-ray`.
 2. **Caddy:** o bloco `app-salinha.bhrx.com.br` está no
    [`deploy/Caddyfile`](../deploy/Caddyfile): `/rtc*` direto no LiveKit,
    `/api`, `/api/*` e `/ws` no backend, `/assets/*` com cache longo e o resto
@@ -1066,6 +1075,58 @@ não mexe nos arquivos. Restaure o banco antes de 7 dias para não perder mídia
    estava errado: `mv /opt/concord/uploads/.trash/* /opt/concord/uploads/`.
    É seguro: o que for órfão de verdade volta para a lixeira na próxima limpeza.
 4. Suba o backend: `systemctl start concord-server`.
+
+O dump leva a estrutura de todas as tabelas, mas não as linhas da telemetria
+(`apm_*`, `live_samples`, `device_samples`, `*_metrics`): elas duram 14 dias, se
+refazem sozinhas e eram quase todo o tamanho do banco (690 de 792 MB em
+31/12/2026). Na primeira noite depois dessa mudança o arquivo encolhe para menos
+da metade e a regra `backup_late` avisa uma vez.
+
+### Ajustes da máquina (VPS)
+
+Não vêm do deploy: rode uma vez em cada VPS nova, como root. Conferidos na de
+Dallas em 31/12/2026, onde nenhum estava aplicado.
+
+**Buffer de UDP** (o LiveKit perde pacotes de voz sem isso; o alerta é o
+`udp_buffer`). O buffer é lido quando o LiveKit abre a porta: o reinício derruba
+as chamadas por alguns segundos, então faça sem ninguém em call.
+```bash
+printf 'net.core.rmem_max=5000000\nnet.core.wmem_max=5000000\n' > /etc/sysctl.d/60-salinha-udp.conf
+sysctl --system
+docker restart concord-livekit
+docker logs --since 1m concord-livekit 2>&1 | grep -i 'receive buffer'   # não pode aparecer nada
+```
+
+**Swap** (sem ele, faltou memória = o kernel mata um processo na hora):
+```bash
+fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+echo '/swapfile none swap sw 0 0' >> /etc/fstab
+echo 'vm.swappiness=10' > /etc/sysctl.d/60-salinha-swap.conf && sysctl --system
+free -m
+```
+
+**Postgres** (padrões pensados para disco girando e máquina só dele; tudo aqui
+vale com o reload, sem reiniciar):
+```bash
+docker exec -i concord-postgres psql -U concord-user -d concord <<'SQL'
+ALTER SYSTEM SET random_page_cost = 1.1;
+ALTER SYSTEM SET effective_cache_size = '1500MB';
+ALTER SYSTEM SET jit = off;
+ALTER SYSTEM SET max_parallel_workers_per_gather = 0;
+ALTER SYSTEM SET idle_in_transaction_session_timeout = '60s';
+ALTER SYSTEM SET log_min_duration_statement = '1s';
+SELECT pg_reload_conf();
+SQL
+```
+`max_parallel_workers_per_gather = 0`: com 2 vCPUs divididas com a voz, uma
+consulta do painel não pode ocupar as duas.
+
+**Journal** (sem teto: 2,8 GB em 31/12/2026, com o endereço IP de cada pedido):
+```bash
+mkdir -p /etc/systemd/journald.conf.d
+printf '[Journal]\nSystemMaxUse=1G\nMaxRetentionSec=14day\n' > /etc/systemd/journald.conf.d/salinha.conf
+systemctl restart systemd-journald
+```
 
 ### Métricas do LiveKit (observabilidade das lives)
 

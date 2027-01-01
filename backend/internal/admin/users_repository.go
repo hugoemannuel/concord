@@ -66,13 +66,14 @@ func (r *UsersRepository) Account(ctx context.Context, id string) (UserDetail, e
 			EXISTS (SELECT 1 FROM dev_badge_users d WHERE d.user_id = u.id),
 			EXISTS (SELECT 1 FROM global_moderators g WHERE g.user_id = u.id),
 			COALESCE(u.banner_url, '') <> '', COALESCE(u.bio, ''), COALESCE(u.status_text, ''),
+			COALESCE(u.note_music->>'title', ''),
 			COALESCE(ts.phrase_id, ''), COALESCE(ts.custom_text, '')
 		FROM users u
 		LEFT JOIN typing_styles ts ON ts.user_id = u.id
 		WHERE u.id = $1::uuid AND NOT u.is_guest`, id).
 		Scan(&d.ID, &d.Username, &d.DisplayName, &d.AvatarURL, &d.Email, &d.EmailVerifiedAt,
 			&d.CreatedAt, &d.SuspendedAt, &d.Removed, &d.IsBot, &d.CommunityBot, &d.Founder, &d.Moderator,
-			&d.Profile.HasBanner, &d.Profile.Bio, &d.Profile.StatusText, &phraseID, &customText)
+			&d.Profile.HasBanner, &d.Profile.Bio, &d.Profile.StatusText, &d.Profile.NoteMusic, &phraseID, &customText)
 	d.Profile.HasAvatar = d.AvatarURL != ""
 	d.Profile.TypingPhrase = (typingstyle.Style{PhraseID: phraseID, Text: customText}).Phrase()
 	return d, notFound(err)

@@ -1,4 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import { drag } from '../../../../tests/mocks/drag'
 import type { WsEvent } from '../../../shared/api/ws'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useBadgeStore } from '../store/badgeStore'
@@ -13,6 +15,14 @@ const unlock = (category: string, tier = 1) => ({ category, name: 'Tempo em call
 const emit = (unlocks: object[]) => act(async () => mockListeners.forEach((l) => l({ type: 'badge:unlock', payload: { user_id: 'eu', unlocks } })))
 const ensureBadges = jest.fn(() => Promise.resolve())
 
+/** Como no app: dentro da raiz de gestos. */
+const show = () =>
+  render(
+    <GestureHandlerRootView>
+      <BadgeUnlockToast />
+    </GestureHandlerRootView>
+  )
+
 describe('BadgeUnlockToast', () => {
   beforeEach(() => {
     jest.clearAllMocks()
@@ -22,7 +32,7 @@ describe('BadgeUnlockToast', () => {
   })
 
   it('badge nova: mostra o nome, relê as badges e tocar abre nela', async () => {
-    await render(<BadgeUnlockToast />)
+    await show()
     await emit([unlock('voz')])
     expect(screen.getByText('Badge novo!')).toBeOnTheScreen()
     expect(screen.getByText('Locutor')).toBeOnTheScreen()
@@ -33,7 +43,7 @@ describe('BadgeUnlockToast', () => {
   })
 
   it('várias de uma vez contam as badges, não os níveis delas', async () => {
-    await render(<BadgeUnlockToast />)
+    await show()
     await emit([unlock('voz', 1), unlock('voz', 2), unlock('chat')])
     expect(screen.getByText('2 badges novos!')).toBeOnTheScreen()
     expect(screen.getByText(/e mais 1/)).toBeOnTheScreen()
@@ -41,10 +51,18 @@ describe('BadgeUnlockToast', () => {
 
   it('some sozinha em 5 segundos', async () => {
     jest.useFakeTimers()
-    await render(<BadgeUnlockToast />)
+    await show()
     await emit([unlock('voz')])
     await act(async () => jest.advanceTimersByTime(5000))
     expect(screen.queryByText('Badge novo!')).toBeNull()
     jest.useRealTimers()
+  })
+
+  it('arrastar para cima fecha, sem abrir as badges', async () => {
+    await show()
+    await emit([unlock('voz')])
+    await drag('badge-arrastar', { translationY: -60 })
+    expect(screen.queryByText('Badge novo!')).toBeNull()
+    expect(useBadgeStore.getState().modal).toBeNull()
   })
 })

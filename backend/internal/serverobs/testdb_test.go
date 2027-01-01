@@ -12,7 +12,7 @@ import (
 
 // newTestDB: só as migrations deste pacote, num schema descartável do
 // Postgres de TEST_DATABASE_URL (sem rodar as migrations todas).
-func newTestDB(t *testing.T, migrations ...string) *pgxpool.Pool {
+func newTestDB(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	url := os.Getenv("TEST_DATABASE_URL")
 	if url == "" {
@@ -39,7 +39,8 @@ func newTestDB(t *testing.T, migrations ...string) *pgxpool.Pool {
 		t.Fatal(err)
 	}
 	t.Cleanup(db.Close)
-	for _, m := range migrations {
+	// A 327 mexe nas tabelas das duas.
+	for _, m := range []string{apiMigration, hostMigration, "000327_metricas_somaveis.up.sql"} {
 		sql, err := os.ReadFile("../../migrations/" + m)
 		if err != nil {
 			t.Fatal(err)

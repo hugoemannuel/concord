@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { hasErrors, type ProfileDraft } from '../../../../profile/lib/profileValidation'
 import { patchErrors, patchedDraft, type DraftPatch } from '../../../lib/draftPatch'
 import ProfilePreview, { type PreviewBase } from '../ProfilePreview'
@@ -15,6 +15,7 @@ export default function FieldModal({
   base,
   draft,
   busy,
+  extra,
   onClose,
   onApply
 }: {
@@ -22,6 +23,8 @@ export default function FieldModal({
   base: PreviewBase
   draft: ProfileDraft
   busy?: boolean
+  /** O que vem embaixo do campo e salva sozinho (a música da nota). */
+  extra?: ReactNode
   onClose: () => void
   onApply: (patch: DraftPatch) => void
 }): React.JSX.Element {
@@ -48,6 +51,7 @@ export default function FieldModal({
       }
     >
       {field.render(value, errors, setValue)}
+      {extra}
     </EditModalShell>
   )
 }

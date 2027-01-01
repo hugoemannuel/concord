@@ -41,6 +41,20 @@ describe('VoiceRecordSlot', () => {
     expect(onRecorded).not.toHaveBeenCalled()
   })
 
+  // Na proposta, a tela inteira volta ao arrastar para a direita: gravando, o dedo é só do microfone.
+  it('fica com o dedo desde o toque (o `true` do grant)', async () => {
+    await render(
+      <VoiceRecordSlot showMic onRecorded={jest.fn()}>
+        <Text>campo</Text>
+      </VoiceRecordSlot>
+    )
+    let kept: unknown
+    await act(async () => {
+      kept = screen.getByRole('button', { name: 'Gravar áudio' }).props.onResponderGrant(touch(100))
+    })
+    expect(kept).toBe(true)
+  })
+
   it('arrastar para cima guarda a gravação para ouvir; dali envia ou descarta', async () => {
     const onRecorded = jest.fn().mockResolvedValue(true)
     await render(

@@ -41,7 +41,7 @@ func asJPEG(t *testing.T, img image.Image, orientation uint16) []byte {
 		return out.Bytes()
 	}
 	tiff := []byte("Exif\x00\x00II*\x00\x08\x00\x00\x00\x01\x00")
-	tiff = binary.LittleEndian.AppendUint16(tiff, orientationTag)
+	tiff = binary.LittleEndian.AppendUint16(tiff, 0x0112)
 	tiff = append(tiff, 3, 0, 1, 0, 0, 0)
 	tiff = binary.LittleEndian.AppendUint16(tiff, orientation)
 	tiff = append(tiff, 0, 0, 0, 0, 0, 0)

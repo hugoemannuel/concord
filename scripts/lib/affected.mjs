@@ -30,6 +30,10 @@ const DOCS_SOURCES = ['docs/dev/', 'site/dev/', 'scripts/lib/devDocs/', 'backend
   'frontend/src/renderer/src/features/bots/lib/devLinks.ts']
 const isDocs = (f) => DOCS_SOURCES.some((source) => f.startsWith(source))
 const DOCS_CHECK = 'scripts/dev-docs.mjs'
+// O cortador da música da nota roda igual no app Android: o arquivo gerado e o código do desktop andam juntos.
+const CLIP_SOURCES = ['frontend/src/renderer/src/features/noteMusic/lib/clip/', 'frontend/src/renderer/src/features/noteMusic/pages/', 'mobile/src/features/noteMusic/lib/noteClipHtml.generated.ts']
+const isNoteClip = (f) => CLIP_SOURCES.some((source) => f.startsWith(source))
+const NOTE_CLIP_CHECK = 'scripts/build-note-clip.mjs'
 // Os exemplos rodam contra um backend de verdade (com TEST_DATABASE_URL).
 const BOT_SERVER = ['botapp', 'botcommand', 'botevent', 'botgateway', 'botrules', 'interaction', 'richmessage', 'webhook'].map((p) => `backend/internal/${p}/`)
 const isBotExample = (f) => f.startsWith('site/dev/exemplos/') || f === 'site/dev/salinha.js' || BOT_SERVER.some((dir) => f.startsWith(dir))
@@ -37,7 +41,7 @@ const EXAMPLES_CHECK = 'scripts/dev-exemplos.test.mjs'
 
 export function classify(files) {
   const scripts = files.filter(isScript)
-  for (const [matches, check] of [[isDsp, DSP_CHECK], [isDocs, DOCS_CHECK], [isBotExample, EXAMPLES_CHECK]]) {
+  for (const [matches, check] of [[isDsp, DSP_CHECK], [isDocs, DOCS_CHECK], [isNoteClip, NOTE_CLIP_CHECK], [isBotExample, EXAMPLES_CHECK]]) {
     if (files.some(matches) && !scripts.includes(check)) scripts.push(check)
   }
   return {

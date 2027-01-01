@@ -62,6 +62,25 @@ export function firstFrame(stack: string): string {
   return frame?.trim() ?? ''
 }
 
+// Quadro com lugar (linha:coluna), nos dois formatos: "at f (url:1:2)" e "f@url:1:2" (a url pode vir vazia).
+const FRAME_PLACE = /(?:^|[\s(@])([^\s(@]*):\d+:\d+\)?\s*$/
+
+/** O quadro aponta a própria página (https://…/friends) ou lugar nenhum, e não um arquivo. */
+function isPageItself(place: string): boolean {
+  if (place === '') return true
+  const path = /^https?:\/\/[^/]+(\/[^?#]*)?/.exec(place)
+  return path !== null && !(path[1] ?? '').split('/').pop()?.includes('.')
+}
+
+/**
+ * Script que o navegador do celular põe na página (Firefox e apps com navegador embutido no iPhone): todos os quadros
+ * apontam a própria página. Código nosso nunca roda assim: a CSP proíbe script no HTML e ele vem sempre de um arquivo.
+ */
+function isInjected(stack: string): boolean {
+  const places = stack.split('\n').flatMap((line) => FRAME_PLACE.exec(line)?.[1] ?? [])
+  return places.length > 0 && places.every(isPageItself)
+}
+
 /** Resposta de rota do react-router (404 etc.): não é erro do código. */
 function isRouteResponse(value: unknown): boolean {
   return isRecord(value) && typeof value.status === 'number' && typeof value.statusText === 'string'
@@ -71,7 +90,7 @@ function isRouteResponse(value: unknown): boolean {
 export function isExpected(value: unknown, raw: CapturedError): boolean {
   if (value instanceof ApiError || isRouteResponse(value)) return true
   if (raw.kind === 'AbortError' || EXPECTED_MESSAGE.test(raw.message)) return true
-  return EXTENSION_FRAME.test(firstFrame(raw.stack))
+  return EXTENSION_FRAME.test(firstFrame(raw.stack)) || isInjected(raw.stack)
 }
 
 function scrubbed(raw: CapturedError): CapturedError {

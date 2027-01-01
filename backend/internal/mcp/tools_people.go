@@ -32,7 +32,7 @@ var (
 	// sameStyle e sameTheme: o mesmo formato, sem repetir as listas.
 	sameStyle   = param{name: "name_style", schema: nameStyle.schema.hidden("properties", "required").with("description", "Como em editar_perfil.")}
 	sameTheme   = param{name: "profile_theme", schema: profileTheme.schema.hidden("properties", "required").with("description", "Como em editar_perfil.")}
-	aboutParams = []param{text("pronouns", "").max(40), text("bio", "Sobre mim.").max(190), text("status_text", "A nota no balão do perfil.").max(128),
+	aboutParams = []param{text("pronouns", "").max(40), text("bio", "Sobre mim.").max(190), text("status_text", "A nota no balão do perfil. A música dela (note_music) só muda no app.").max(128),
 		text("banner_color", "#rrggbb; vazio tira."), texts("links", "Endereços http(s).").max(5)}
 )
 

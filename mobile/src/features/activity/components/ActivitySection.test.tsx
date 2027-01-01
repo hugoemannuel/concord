@@ -20,7 +20,7 @@ describe('Configurações → Atividade no celular', () => {
     await render(<ActivitySection />)
     expect(await screen.findByText('Celeste')).toBeOnTheScreen()
     expect(screen.queryByText(/Nada aparece agora/)).toBeNull()
-    expect(screen.getByText(/Salinha do computador/)).toBeOnTheScreen()
+    expect(screen.getByText(/na Salinha do computador/)).toBeOnTheScreen()
   })
 
   it('sem nada: diz que só o online aparece', async () => {

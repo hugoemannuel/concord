@@ -31,6 +31,7 @@ type Client struct {
 	hub        *Hub
 	conn       *websocket.Conn
 	userID     string
+	device     activityDevice // computador ou celular (activity_device.go)
 	send       chan []byte
 	rooms      map[string]struct{}
 	validator  subscribeValidator
@@ -95,7 +96,7 @@ func (c *Client) dispatch(ctx context.Context, ev inboundEvent) {
 	case "ping":
 		c.pong()
 	case "activity:set", "activity:clear":
-		c.hub.HandleActivity(c.userID, ev.Type, ev.Payload)
+		c.hub.HandleActivity(c.device, c.userID, ev.Type, ev.Payload)
 	default:
 		if callEvents[ev.Type] && c.callRouter != nil {
 			c.callRouter.HandleCallMessage(c.userID, ev.Type, ev.Payload)

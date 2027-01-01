@@ -36,7 +36,8 @@ function applyToSession(profile: PublicProfile): void {
     auth.setUser({
       ...auth.user,
       ...profile,
-      // Ausente no evento = tirou (o JSON omite): não fica a faixa velha.
+      // Ausente no evento = tirou (o JSON omite): não fica a música nem a faixa velha.
+      note_music: profile.note_music ?? null,
       nameplate_url: profile.nameplate_url ?? null,
       avatar_decoration_url: profile.avatar_decoration_url ?? null,
       status: auth.user.status

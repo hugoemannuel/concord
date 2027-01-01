@@ -5,7 +5,7 @@
 // (padrão backend/uploads, o padrão de `go run ./cmd` dentro de backend/).
 //   API=http://localhost:8080/api APP=http://localhost:5174/ BACKEND_LOG=<saída do backend> node scripts/e2e-media.mjs
 import { createRequire } from 'module'
-import { existsSync } from 'fs'
+import { existsSync, statSync } from 'fs'
 import { join, resolve } from 'path'
 import { fileURLToPath } from 'url'
 import { createE2E } from './lib/e2e.mjs'
@@ -17,6 +17,8 @@ const APP = process.env.APP ?? 'http://localhost:5174/'
 const UPLOADS_DIR = resolve(
   process.env.UPLOADS_DIR ?? join(fileURLToPath(new URL('..', import.meta.url)), 'backend', 'uploads')
 )
+// APP_WEB=1: o app web (yarn dev:web ou build:web) usa rota sem #.
+const route = (path) => (process.env.APP_WEB ? new URL(path, APP).href : `${APP}#${path}`)
 const run = Date.now().toString(36)
 const { request: api, makeUser } = createE2E({ api: API, run })
 
@@ -100,16 +102,23 @@ try {
   const carlaUpload = await upload(carla.token, channelPath, 'x.png', 'image/png', PNG)
   check('carla não sobe arquivo no canal', carlaUpload.status === 403, carlaUpload.status)
 
-  // 5. Mais de 25 MB.
-  const big = Buffer.alloc(30 * 1024 * 1024)
+  // 5. Arquivo grande: 100 MB entra, um byte a mais não; imagem grande só baixa.
+  const MB = 1024 * 1024
+  const video = Buffer.alloc(100 * MB + 1)
+  Buffer.from('\x00\x00\x00\x18ftypisom\x00\x00\x00\x00isommp42', 'latin1').copy(video)
+  const full = await upload(ana.token, channelPath, 'grande.mp4', 'video/mp4', video.subarray(0, 100 * MB))
+  check('vídeo de 100 MB entra', full.status === 201 && full.body.kind === 'video', full.status)
+  const tooBig = await upload(ana.token, channelPath, 'grande.mp4', 'video/mp4', video)
+  check('100 MB + 1 byte é recusado (413)', tooBig.status === 413, tooBig)
+  const big = Buffer.alloc(30 * MB)
   PNG.copy(big)
-  const tooBig = await upload(ana.token, channelPath, 'grande.png', 'image/png', big)
-  check('arquivo de 30 MB é recusado (413)', tooBig.status === 413, tooBig.status)
+  const bigImage = await upload(ana.token, channelPath, 'grande.png', 'image/png', big)
+  check('imagem de 30 MB vira arquivo para baixar', bigImage.status === 201 && bigImage.body.kind === 'file', bigImage)
 
   // 6. HTML disfarçado de PNG.
   const html = Buffer.from('<!doctype html><script>alert(1)</script>')
   const disguised = await upload(ana.token, channelPath, 'foto.png', 'image/png', html)
-  check('HTML renomeado para .png é recusado (415)', disguised.status === 415, disguised.status)
+  check('HTML renomeado para .png vira arquivo, nunca imagem', disguised.status === 201 && disguised.body.kind === 'file', disguised)
 
   // 7. Anexo pendente da Ana: a Bia não pode usar; a Ana pode.
   const pending = await upload(ana.token, channelPath, 'outra.png', 'image/png', PNG)
@@ -166,12 +175,12 @@ try {
       }
     }
   })
-  await page.goto(APP + '#/login')
+  await page.goto(route('/login'))
   await page.fill('input[autocomplete=username]', bia.email)
   await page.fill('input[type=password]', bia.password)
   await page.click('button[type=submit]')
   await page.getByText('Adicionar amigo').first().waitFor({ timeout: 30000 })
-  await page.goto(APP + `#/servers/${serverId}/channels/${channel.id}`)
+  await page.goto(route(`/servers/${serverId}/channels/${channel.id}`))
   await page.getByText('agora sim').first().waitFor({ timeout: 15000 })
   const before = await page.evaluate(() => document.querySelectorAll('img[src*="/media/"]').length)
 
@@ -187,7 +196,17 @@ try {
   }
   check('bia vê a imagem nova em até 5 s (tempo real)', loaded, { before })
 
-  // 10. Apagar a mensagem apaga o arquivo.
+  // 10. Bia baixa o arquivo grande pelo cartão: é o navegador que baixa, direto para o disco.
+  await api(`${channelPath}/messages`, { token: ana.token, method: 'POST', body: { content: 'arquivo grande', attachment_ids: [bigImage.body.id] } })
+  const [download] = await Promise.all([
+    page.waitForEvent('download', { timeout: 20000 }),
+    // Um aviso de novidade pode estar por cima: o clique vai direto no botão.
+    page.locator('button[aria-label="Baixar grande.png"]').first().dispatchEvent('click')
+  ])
+  check('bia baixa o arquivo de 30 MB com o nome certo', download.suggestedFilename() === 'grande.png' && statSync(await download.path()).size === big.length, download.suggestedFilename())
+  check('e o app continua aberto', page.url().includes(channel.id), page.url())
+
+  // 11. Apagar a mensagem apaga o arquivo.
   const del = await api(`${channelPath}/messages/${msg.body.id}`, { token: ana.token, method: 'DELETE' })
   check('ana apaga a mensagem', del.status === 200, del.status)
   check('arquivo apagado não abre mais', (await fetchFile(png.body.id, biaMedia)).status === 404)

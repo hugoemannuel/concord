@@ -25,7 +25,7 @@ var expressionOps = map[string]op{
 
 	"GET /api/stickers":             {answer: []sticker.ServerStickers{}, note: "A imagem abre em /api/stickers/{id}/file?token={token de /api/media/token}."},
 	"GET /api/servers/:id/stickers": {answer: []sticker.Sticker{}},
-	"POST /api/servers/:id/stickers": {file: []field{file("file", "PNG, WebP ou GIF, até 1 MB.").must(), stickerName}, answer: sticker.Sticker{}, status: http.StatusCreated,
+	"POST /api/servers/:id/stickers": {file: []field{file("file", "PNG, JPG, WebP ou GIF, até 1 MB.").must(), stickerName}, answer: sticker.Sticker{}, status: http.StatusCreated,
 		note: "Pede Adicionar figurinhas. Até 60 por servidor."},
 	"PATCH /api/servers/:id/stickers/:stickerId":  {body: []field{stickerName}, answer: sticker.Sticker{}, note: manageExpression},
 	"DELETE /api/servers/:id/stickers/:stickerId": {fields: doneAnswer, note: manageExpression},

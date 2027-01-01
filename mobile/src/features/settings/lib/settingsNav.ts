@@ -33,7 +33,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
       'tag do servidor', 'digitando', 'frase', 'animação'
     ]
   },
-  { id: 'activity', label: 'Atividade', group: 'user', keywords: ['atividade', 'jogo', 'jogando', 'app', 'usando', 'música', 'ouvindo', 'spotify', 'steam', 'esconder', 'pausar', 'em atividade'] },
+  { id: 'activity', label: 'Atividade', group: 'user', keywords: ['atividade', 'jogo', 'jogando', 'app', 'usando', 'música', 'ouvindo', 'spotify', 'steam', 'esconder', 'pausar', 'em atividade', 'acesso ao uso'] },
   { id: 'privacy', label: 'Privacidade e segurança', group: 'user', keywords: ['privacidade', 'segurança', 'bloquear', 'bloqueados', 'pedido de amizade', 'amigos', 'mensagem direta', 'dm', '18+', 'idade', 'maiores de 18'] },
   { id: 'ia', label: 'IA (MCP)', group: 'user', keywords: ['conectar ia', 'inteligência artificial', 'claude', 'chatgpt', 'cursor'] },
   { id: 'plugins', label: 'Plugins', group: 'user', keywords: ['criar plugin', 'meus plugins', 'vitrine', 'inteligência artificial', 'claude', 'chatgpt', 'html', 'enquete rápida', 'cronômetro', 'sorteio'] },

@@ -23,6 +23,10 @@ func freezesPerMin(s SessionStats) float64 {
 	return 0
 }
 
+// highRTTMs: bem acima do normal. Desde a mudança para Dallas (21/12/2026) o normal do
+// Brasil é ~157 ms, e o limite antigo (150) marcava 70% das sessões; assim, ~2%.
+const highRTTMs = 300
+
 var reasonRules = []reasonRule{
 	{"PC de quem transmite no limite (CPU)", func(s SessionStats) bool { return s.CPURatio >= 0.3 }},
 	{"Conexão de quem transmite no limite (banda)", func(s SessionStats) bool { return s.BandwidthRatio >= 0.3 }},
@@ -31,7 +35,7 @@ var reasonRules = []reasonRule{
 	{"Reserva ligada (alguém sem o codec)", func(s SessionStats) bool { return s.BackupRatio >= 0.3 }},
 	{"Perda de pacotes", func(s SessionStats) bool { return ratioAtLeast(s.LossPct, 2) }},
 	{"Congelamentos", func(s SessionStats) bool { return freezesPerMin(s) >= 1 }},
-	{"Latência alta", func(s SessionStats) bool { return ratioAtLeast(s.RTTMs, 150) }},
+	{"Latência alta", func(s SessionStats) bool { return ratioAtLeast(s.RTTMs, highRTTMs) }},
 	{"Conexão por TCP", func(s SessionStats) bool { return s.Transport == "tcp" }},
 	{"Conexão por TURN", func(s SessionStats) bool { return s.Transport == "relay" }},
 }

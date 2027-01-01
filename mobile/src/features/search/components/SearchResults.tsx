@@ -99,6 +99,7 @@ export function SearchResults({ nicknameOf, onOpen }: { nicknameOf: (userId: str
           keyExtractor={(r) => r.id}
           contentContainerStyle={[styles.list, loading && styles.dim]}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           renderItem={({ item }) => <SearchResultItem result={item} terms={terms} nickname={nicknameOf(item.author_id)} onOpen={() => onOpen(item)} />}
           ListFooterComponent={<Pager />}
         />

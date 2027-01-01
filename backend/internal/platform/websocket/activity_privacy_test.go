@@ -10,7 +10,7 @@ import (
 
 func TestGameHideTimeGoesToAudience(t *testing.T) {
 	h, _, friend, _ := activityHub()
-	h.HandleActivity("a", "activity:set", json.RawMessage(`{"name":"VALORANT","kind":"game","hide_time":true}`))
+	h.HandleActivity(onComputer, "a", "activity:set", json.RawMessage(`{"name":"VALORANT","kind":"game","hide_time":true}`))
 
 	evs := drainActivity(t, friend)
 	if len(evs) != 1 || evs[0].Payload.Activity == nil || !evs[0].Payload.Activity.HideTime {

@@ -21,6 +21,7 @@ type profileRepo interface {
 	SetEntranceSound(ctx context.Context, id string, url *string) (*User, *string, error)
 	SetExitSound(ctx context.Context, id string, url *string) (*User, *string, error)
 	SetLiveSound(ctx context.Context, id string, url *string) (*User, *string, error)
+	SetNoteMusic(ctx context.Context, id string, music *NoteMusic) (*User, *NoteMusic, error)
 	SetStatus(ctx context.Context, id string, status string) (*User, error)
 	SetStatusText(ctx context.Context, id string, statusText string) (*User, error)
 	ClearTexts(ctx context.Context, id string, bio, status bool) (*User, error)

@@ -136,6 +136,7 @@ type app struct {
 
 	uploadsDir     string
 	uploadSpace    *media.Space
+	largeUploads   *message.LargeUploads
 	messageService *message.Service
 	messageHandler *message.Handler
 	roomAccess     *message.ServiceRoomAccess
@@ -160,6 +161,8 @@ type app struct {
 	// badgeDone fecha quando os badges, o nível do servidor e o Maestro
 	// terminam de gravar no desligamento.
 	badgeDone chan struct{}
+	// finalWrites: gravações do fim do desligamento (onExit).
+	finalWrites []finalWrite
 
 	// usage conta o uso das funções que passam pelo servidor (wireUsage).
 	usage *usageobs.Recorder

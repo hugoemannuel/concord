@@ -4,7 +4,7 @@ import { durationText, type CallEventLog } from './callEventLog'
 // segundo plano? caiu ao trocar Wi-Fi ↔ dados? a queixa de áudio é do Bluetooth ou do alto-falante? Puro: quem
 // ouve o AppState e o NetInfo é o hook.
 
-/** Ordem em que o AudioSwitch do LiveKit escolhe a saída (o app nunca escolhe à mão). */
+/** Ordem em que o AudioSwitch do LiveKit escolhe a saída sozinho. */
 const ROUTE_PRIORITY = ['bluetooth', 'headset', 'speaker', 'earpiece']
 
 export interface NetInfoLike {
@@ -19,8 +19,9 @@ export function networkLabel(state: NetInfoLike): string {
   return generation ? `cellular-${generation}` : 'cellular'
 }
 
-/** A saída de áudio em uso, inferida das disponíveis; '' sem dado. */
-export function audioRoute(outputs: string[]): string {
+/** A saída de áudio em uso: a que a pessoa escolheu, se ainda está ligada, ou a que o aparelho escolhe; '' sem dado. */
+export function audioRoute(outputs: string[], chosen: string | null = null): string {
+  if (chosen && outputs.includes(chosen)) return chosen
   return ROUTE_PRIORITY.find((route) => outputs.includes(route)) ?? ''
 }
 
@@ -45,8 +46,8 @@ export function createDeviceSignals(log: CallEventLog, now: () => number = Date.
       network = label
       current = label
     },
-    route(outputs: string[]): void {
-      const next = audioRoute(outputs)
+    route(outputs: string[], chosen: string | null = null): void {
+      const next = audioRoute(outputs, chosen)
       if (next && next !== route) log.add('rota_do_audio', next)
       route = next || route
     },

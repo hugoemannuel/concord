@@ -4,17 +4,28 @@ import { Button } from '../../../shared/ui/Button'
 import { IconButton } from '../../../shared/ui/IconButton'
 import { Input } from '../../../shared/ui/Input'
 import { KeyboardScreen } from '../../../shared/ui/KeyboardScreen'
+import { UnsavedGuard, useUnsavedMark } from '../../../shared/ui/UnsavedGuard'
 import { submitLabel, useProposalForm } from '../hooks/useProposalForm'
 import { pickImages } from '../lib/pickImages'
 import { MAX_DESCRIPTION, MAX_IMAGES, MAX_TITLE } from '../lib/proposals'
 import { useProposalStore } from '../store/proposalStore'
 import { ImageStrip } from './ImageStrip'
 
-/** Proposta nova, ou a edição da que veio em `proposalId`. */
-export function ProposalFormScreen({ proposalId, onClose }: { proposalId?: string; onClose: () => void }) {
+interface ProposalFormScreenProps {
+  proposalId?: string
+  onClose: () => void
+}
+
+/** Proposta nova, ou a edição da que veio em `proposalId`. Com algo escrito, voltar pergunta antes. */
+export function ProposalFormScreen(props: ProposalFormScreenProps) {
+  return <UnsavedGuard onBack={props.onClose}>{(back) => <Form {...props} onBack={back} />}</UnsavedGuard>
+}
+
+function Form({ proposalId, onClose, onBack }: ProposalFormScreenProps & { onBack: () => void }) {
   const proposal = useProposalStore((s) => s.proposals.find((p) => p.id === proposalId))
   const form = useProposalForm(proposal, onClose)
   const { images, saving } = form
+  useUnsavedMark(form.dirty)
   const editing = Boolean(proposal)
   const full = images.drafts.length >= MAX_IMAGES
   const addImages = async (): Promise<void> => images.add(await pickImages(MAX_IMAGES - images.drafts.length).catch(() => []))
@@ -22,7 +33,7 @@ export function ProposalFormScreen({ proposalId, onClose }: { proposalId?: strin
   return (
     <KeyboardScreen style={styles.screen}>
       <View style={styles.header}>
-        <IconButton icon="arrow-back" label="Voltar" onPress={onClose} />
+        <IconButton icon="arrow-back" label="Voltar" onPress={onBack} />
         <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
           {editing ? 'Editar proposta' : 'Propor uma melhoria'}
         </Text>

@@ -6,6 +6,9 @@ import { View } from 'react-native'
 export const BlendMode = { SrcOver: 3, DstIn: 6, DstOut: 8, SrcATop: 9, Plus: 12 } as const
 export const PaintStyle = { Fill: 0, Stroke: 1 } as const
 export const StrokeCap = { Butt: 0, Round: 1, Square: 2 } as const
+export const StrokeJoin = { Miter: 0, Round: 1, Bevel: 2 } as const
+export const TextAlign = { Center: 2 } as const
+export const FontWeight = { SemiBold: 600 } as const
 export const TileMode = { Clamp: 0, Decal: 3 } as const
 export const FilterMode = { Nearest: 0, Linear: 1 } as const
 export const MipmapMode = { None: 0, Nearest: 1, Linear: 2 } as const
@@ -79,6 +82,9 @@ class MockPaint {
     this.state.setCalls++
     this.state.cap = c
   }
+  setStrokeJoin(): void {
+    this.state.setCalls++
+  }
   snapshot(): PaintSnapshot {
     return { ...this.state, color: [...this.state.color] }
   }
@@ -139,6 +145,8 @@ export function createRecordingCanvas(): { calls: CanvasCall[] } & Record<string
     drawCircle: (x: number, y: number, r: number, paint: MockPaint) => rec('drawCircle', { x, y, r, paint: paint.snapshot() }),
     drawRect: (rect: unknown, paint: MockPaint) => rec('drawRect', { rect, paint: paint.snapshot() }),
     drawPath: (path: unknown, paint: MockPaint) => rec('drawPath', { path, paint: paint.snapshot() }),
+    drawRRect: (rrect: unknown, paint: MockPaint) => rec('drawRRect', { rrect, paint: paint.snapshot() }),
+    drawImageRectOptions: (image: unknown, from: unknown, to: unknown, filter: number, mipmap: number) => rec('drawImage', { image, from, to, filter, mipmap }),
     drawText: (text: string, x: number, y: number, paint: MockPaint, font: { size: number; family: string }) =>
       rec('drawText', { text, x, y, size: font.size, family: font.family, paint: paint.snapshot() })
   }
@@ -161,11 +169,46 @@ export class MockFont {
 
 const gradient = (kind: string) => (...args: unknown[]) => ({ kind, args })
 
+/** Parágrafo com letra de largura fixa (0,6 da altura), para as contas dos testes. */
+class MockParagraph {
+  constructor(readonly style: { fontSize: number; heightMultiplier?: number }, readonly text: string) {}
+  layout(): void {}
+  getLongestLine(): number {
+    return Math.max(...this.text.split('\n').map((l) => l.length)) * this.style.fontSize * 0.6
+  }
+  getHeight(): number {
+    return this.text.split('\n').length * this.style.fontSize * (this.style.heightMultiplier ?? 1)
+  }
+  paint(canvas: { calls: CanvasCall[] }, x: number, y: number): void {
+    canvas.calls.push({ op: 'paragraph', text: this.text, x, y, style: this.style })
+  }
+}
+
+function paragraphBuilder() {
+  let style = { fontSize: 14 }
+  let text = ''
+  const builder = {
+    pushStyle: (s: { fontSize: number }) => {
+      style = s
+      return builder
+    },
+    addText: (t: string) => {
+      text += t
+      return builder
+    },
+    build: () => new MockParagraph(style, text)
+  }
+  return builder
+}
+
 export const Skia = {
+  ParagraphBuilder: { Make: paragraphBuilder },
+  RRectXY: (rect: unknown, rx: number, ry: number) => ({ rect, rx, ry }),
   Paint: () => new MockPaint(),
   Color: parseColor,
   XYWHRect: (x: number, y: number, width: number, height: number) => ({ x, y, width, height }),
   PathBuilder: { Make: () => new MockPathBuilder() },
+  Path: { MakeFromSVGString: (svg: string) => (svg ? { svg } : null) },
   Shader: { MakeLinearGradient: gradient('linear'), MakeTwoPointConicalGradient: gradient('conical') },
   ImageFilter: { MakeBlur: (...args: unknown[]) => ({ kind: 'blur', args }) },
   // O Skia real recusa fonte sem typeface ("Expected Typeface but got non-object"): o mock também.
@@ -177,6 +220,13 @@ export const Skia = {
     beginRecording: () => createRecordingCanvas(),
     finishRecordingAsPicture: () => ({ recorded: true })
   })
+}
+
+/** Como no Skia: o desenho gravado, com as chamadas para conferir. */
+export const createPicture = (draw: (canvas: ReturnType<typeof createRecordingCanvas>) => void) => {
+  const canvas = createRecordingCanvas()
+  draw(canvas)
+  return { calls: canvas.calls }
 }
 
 // Componentes: viram View com o nome no testID (que os testes podem trocar) e todas as props, para conferir

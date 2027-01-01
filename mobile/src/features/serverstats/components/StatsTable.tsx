@@ -1,6 +1,7 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
 import { Fold } from '../../../shared/ui/Fold'
+import { SideScroll } from '../../../shared/ui/SideScroll'
 
 interface StatsTableProps {
   /** O botão que abre a tabela. */
@@ -18,7 +19,7 @@ const rowLabel = (head: string[], [first, ...values]: string[]): string => [firs
 export function StatsTable({ summary, label, head, rows }: StatsTableProps) {
   return (
     <Fold title={summary}>
-      <ScrollView horizontal accessibilityLabel={label} style={styles.box} contentContainerStyle={styles.content}>
+      <SideScroll showsHorizontalScrollIndicator accessibilityLabel={label} style={styles.box} contentContainerStyle={styles.content}>
         <View style={styles.table}>
           <View style={[styles.row, styles.head]}>
             {head.map((title) => (
@@ -37,7 +38,7 @@ export function StatsTable({ summary, label, head, rows }: StatsTableProps) {
             </View>
           ))}
         </View>
-      </ScrollView>
+      </SideScroll>
     </Fold>
   )
 }

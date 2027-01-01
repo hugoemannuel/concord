@@ -5,6 +5,7 @@ import { useAuthStore } from '../../auth/store/authStore'
 import { useLoadCallRoles } from '../hooks/useCallNameInk'
 import { callGrid } from '../lib/callGrid'
 import type { CallUser } from '../lib/callTypes'
+import { CallSwipeZone } from './CallSwipe'
 import { CallTile } from './CallTile'
 
 interface CallPeopleGridProps {
@@ -26,18 +27,20 @@ export function CallPeopleGrid({ people, onWatch, onOpenAudio, onFullscreen, ren
   const onLayout = ({ nativeEvent }: LayoutChangeEvent): void => setGridHeight(nativeEvent.layout.height)
   return (
     <View style={styles.body} onLayout={onLayout}>
-      <FlatList
-        key={grid.columns}
-        data={people}
-        numColumns={grid.columns}
-        scrollEnabled={grid.scroll}
-        keyExtractor={(p) => p.id}
-        columnWrapperStyle={grid.columns > 1 ? styles.row : undefined}
-        contentContainerStyle={styles.grid}
-        renderItem={({ item }) => (
-          <CallTile user={item} isMe={item.id === meId} height={grid.tileHeight} avatarSize={grid.avatar} onWatch={onWatch} onOpenAudio={onOpenAudio} onFullscreen={onFullscreen} renderCamera={renderCamera} />
-        )}
-      />
+      <CallSwipeZone name="pessoas" rolls={grid.scroll} style={styles.body}>
+        <FlatList
+          key={grid.columns}
+          data={people}
+          numColumns={grid.columns}
+          scrollEnabled={grid.scroll}
+          keyExtractor={(p) => p.id}
+          columnWrapperStyle={grid.columns > 1 ? styles.row : undefined}
+          contentContainerStyle={styles.grid}
+          renderItem={({ item }) => (
+            <CallTile user={item} isMe={item.id === meId} height={grid.tileHeight} avatarSize={grid.avatar} onWatch={onWatch} onOpenAudio={onOpenAudio} onFullscreen={onFullscreen} renderCamera={renderCamera} />
+          )}
+        />
+      </CallSwipeZone>
     </View>
   )
 }

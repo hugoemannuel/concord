@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError } from '../../../shared/api/client'
 import type { Attachment } from '../api/messages'
 import { uploadAttachment, type UploadOptions } from '../api/upload'
-import { acceptFiles, uploadErrorMessage, type DraftAttachment, type PickedFile } from '../lib/attachments'
+import { acceptFiles, MAX_ATTACHMENT_BYTES, uploadErrorMessage, type DraftAttachment, type PickedFile, type ReplaceDraft } from '../lib/attachments'
 
 export type DraftUploader = (room: string, file: PickedFile, opts?: UploadOptions) => Promise<Attachment>
 
@@ -12,7 +12,7 @@ let nextLocalId = 0
  * Anexos do campo de envio: cada arquivo começa a subir assim que entra. Remover, trocar de sala ou
  * sair cancelam o que ainda está subindo (nada vai parar na sala nova). Igual ao hook do desktop.
  */
-export function useAttachmentDraft(room: string, upload: DraftUploader = uploadAttachment) {
+export function useAttachmentDraft(room: string, upload: DraftUploader = uploadAttachment, maxBytes = MAX_ATTACHMENT_BYTES) {
   const [drafts, setDrafts] = useState<DraftAttachment[]>([])
   const [errors, setErrors] = useState<string[]>([])
   const uploads = useRef(new Map<string, AbortController>())
@@ -41,23 +41,24 @@ export function useAttachmentDraft(room: string, upload: DraftUploader = uploadA
       const controller = new AbortController()
       uploads.current.set(draft.localId, controller)
       try {
-        const attachment = await upload(room, draft.file, { signal: controller.signal, onProgress: (progress) => update(draft.localId, { progress }) })
+        const attachment = await upload(room, draft.file, { signal: controller.signal, onProgress: (progress) => !controller.signal.aborted && update(draft.localId, { progress }) })
         if (!controller.signal.aborted) update(draft.localId, { status: 'done', progress: 1, attachment })
       } catch (err) {
         if (controller.signal.aborted) return
-        const error = uploadErrorMessage(err instanceof ApiError ? err.status : 0)
+        const { status, code } = err instanceof ApiError ? err : { status: 0, code: undefined }
+        const error = uploadErrorMessage(status, code, maxBytes)
         update(draft.localId, { status: 'error', error })
         setErrors((e) => [...e, `"${draft.file.name}": ${error}`])
       } finally {
         if (uploads.current.get(draft.localId) === controller) uploads.current.delete(draft.localId)
       }
     },
-    [room, update, upload]
+    [room, update, upload, maxBytes]
   )
 
   const addFiles = useCallback(
     (files: PickedFile[]) => {
-      const { accepted, errors: rejected } = acceptFiles(ids.current.size, files)
+      const { accepted, errors: rejected } = acceptFiles(ids.current.size, files, maxBytes)
       setErrors(rejected)
       if (accepted.length === 0) return
       const added: DraftAttachment[] = accepted.map(({ file, kind }) => ({ localId: `d${nextLocalId++}`, file, kind, status: 'uploading', progress: 0 }))
@@ -65,7 +66,7 @@ export function useAttachmentDraft(room: string, upload: DraftUploader = uploadA
       setDrafts((ds) => [...ds, ...added])
       added.forEach((d) => void start(d))
     },
-    [start]
+    [start, maxBytes]
   )
 
   /** Tira o anexo (e cancela, se ainda estava subindo). O de outra sala, que já saiu, não mexe na conta. */
@@ -74,6 +75,19 @@ export function useAttachmentDraft(room: string, upload: DraftUploader = uploadA
     uploads.current.delete(localId)
     if (ids.current.delete(localId)) setDrafts((ds) => ds.filter((d) => d.localId !== localId))
   }, [])
+
+  /** Põe a foto editada no lugar do arquivo (o anexo continua o mesmo) e sobe de novo. */
+  const replace = useCallback<ReplaceDraft>(
+    (localId, { file, edit }) => {
+      // Trocou de sala ou tirou o anexo com o editor aberto: não há mais o que trocar.
+      if (!ids.current.has(localId)) return
+      uploads.current.get(localId)?.abort()
+      const fresh: DraftAttachment = { localId, file, edit, kind: 'image', status: 'uploading', progress: 0 }
+      setDrafts((ds) => ds.map((d) => (d.localId === localId ? fresh : d)))
+      void start(fresh)
+    },
+    [start]
+  )
 
   /** Sobe de novo o que falhou. */
   const retry = useCallback(
@@ -85,5 +99,5 @@ export function useAttachmentDraft(room: string, upload: DraftUploader = uploadA
     [start, update]
   )
 
-  return { drafts, errors, addFiles, remove, retry }
+  return { drafts, errors, addFiles, replace, remove, retry }
 }

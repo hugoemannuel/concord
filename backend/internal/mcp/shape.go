@@ -201,6 +201,8 @@ func shapeProfile(m map[string]any) any {
 	for _, field := range []string{"avatar_url", "banner_url"} {
 		out["has_"+strings.TrimSuffix(field, "_url")] = str(m, field) != ""
 	}
+	// A IA não ouve: da música da nota só interessa o nome.
+	out["note_music"] = str(obj(m["note_music"]), "title")
 	out["name_style_atual"], out["profile_theme_atual"], out["moldura"] = m["name_style"], m["profile_theme"], m["avatar_decoration_id"]
 	return map[string]any(out)
 }

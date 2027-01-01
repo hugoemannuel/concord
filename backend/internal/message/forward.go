@@ -4,9 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"log"
-	"os"
 	"strings"
 	"unicode/utf8"
 
@@ -64,8 +62,7 @@ type forwardStore interface {
 
 // forwardFiles: o disco dos anexos (media.Store).
 type forwardFiles interface {
-	Open(id string) (*os.File, error)
-	Save(id string, r io.Reader, limit int64) (int64, []byte, error)
+	Copy(from, to string) error
 	Remove(name string) error
 }
 
@@ -259,12 +256,7 @@ func (f *Forwarder) copyFile(a Attachment, req ForwardRequest) (storedAttachment
 	id := copied.ID
 	copied.Attachment = a
 	copied.ID = id
-	in, err := f.files.Open(a.ID)
-	if err != nil {
-		return storedAttachment{}, fmt.Errorf("abrir anexo %s: %w", a.ID, err)
-	}
-	defer in.Close()
-	if _, _, err := f.files.Save(id, in, a.SizeBytes); err != nil {
+	if err := f.files.Copy(a.ID, id); err != nil {
 		return storedAttachment{}, fmt.Errorf("copiar anexo %s: %w", a.ID, err)
 	}
 	return copied, nil

@@ -11,6 +11,7 @@ import type { VoiceRosterMember } from '../../call/lib/voiceRoster'
 import { useSpeakingStore } from '../../call/store/speakingStore'
 import { GuestBadge } from '../../guests/components/GuestBadge'
 import { GUEST_COPY } from '../../guests/lib/guestCopy'
+import { useServerNameStyle } from '../../memberProfiles/hooks/useServerNameStyle'
 import { StyledName } from '../../profile/components/name/StyledName'
 import { useOpenProfile } from '../../profile/hooks/useOpenProfile'
 
@@ -32,6 +33,7 @@ export function VoiceMemberRow({ member, channelId, serverId }: { member: VoiceR
   const isMe = useAuthStore((s) => s.user?.id === member.id)
   const speaking = useSpeakingStore((s) => s.speaking.includes(member.id))
   const arrived = useRecentArrival(channelId, member.id)
+  const nameLook = useServerNameStyle(serverId, member)
   const icon = voiceIcon(member)
   // A linha é lida de uma vez: os selos e o ícone entram no rótulo.
   const label = [member.display_name, member.guest && GUEST_COPY.badge, arrived && 'chegou', speaking && 'falando', icon?.label, member.live && 'ao vivo'].filter(Boolean).join(', ')
@@ -46,7 +48,7 @@ export function VoiceMemberRow({ member, channelId, serverId }: { member: VoiceR
         <View style={[styles.ring, speaking && styles.speaking]}>
           <Avatar name={member.display_name} uri={member.avatar_url} size={24} decorationUrl={member.avatar_decoration_url} />
         </View>
-        <StyledName name={member.display_name} userId={member.id} nameStyle={member.name_style} style={[styles.name, speaking && styles.nameSpeaking]} />
+        <StyledName name={member.display_name} {...nameLook} style={[styles.name, speaking && styles.nameSpeaking]} />
         {member.guest ? <GuestBadge /> : null}
         <View style={styles.badges}>
           <ArrivalBadge channelId={channelId} userId={member.id} />

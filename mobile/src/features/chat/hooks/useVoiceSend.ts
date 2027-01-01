@@ -17,7 +17,7 @@ export function useVoiceSend(room: string, onSend: (text: string, extra?: ExtraM
       const attachment = await uploadAttachment(room, file)
       return sendNotice(await onSend('', { attachmentIds: [attachment.id] }), forbiddenNotice)
     } catch (err) {
-      return uploadErrorMessage(err instanceof ApiError ? err.status : 0)
+      return err instanceof ApiError ? uploadErrorMessage(err.status, err.code) : uploadErrorMessage(0)
     } finally {
       setSendingVoice(false)
     }

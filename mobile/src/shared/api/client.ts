@@ -25,13 +25,19 @@ export class ApiError extends Error {
 
 const REQUEST_TIMEOUT_MS = 15_000
 
-async function fetchWithTimeout(url: string, init: RequestInit): Promise<Response> {
+export interface RequestOptions extends RequestInit {
+  /** Para um envio que demora mais que um pedido comum. */
+  timeoutMs?: number
+}
+
+async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = REQUEST_TIMEOUT_MS): Promise<Response> {
   const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+  const timeout = setTimeout(() => controller.abort(), timeoutMs)
   try {
     return await fetch(url, { ...init, signal: controller.signal })
   } catch (err) {
-    if (err instanceof Error && err.name === 'AbortError') throw new ApiError(0, 'Request timed out')
+    // Só o prazo cancela aqui; o nome do erro muda entre versões do fetch do Expo.
+    if (controller.signal.aborted) throw new ApiError(0, 'Request timed out')
     throw err
   } finally {
     clearTimeout(timeout)
@@ -45,14 +51,15 @@ async function errorFrom(response: Response): Promise<ApiError> {
   return new ApiError(response.status, error ?? 'Request failed', code, record)
 }
 
-async function rawRequest<T>(path: string, options: RequestInit = {}, token?: string): Promise<T> {
+async function rawRequest<T>(path: string, options: RequestOptions = {}, token?: string): Promise<T> {
+  const { timeoutMs, ...init } = options
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
-    ...(options.headers as Record<string, string> | undefined)
+    ...(init.headers as Record<string, string> | undefined)
   }
   if (token) headers['Authorization'] = `Bearer ${token}`
 
-  const response = await fetchWithTimeout(`${API_BASE_URL}${path}`, { ...options, headers })
+  const response = await fetchWithTimeout(`${API_BASE_URL}${path}`, { ...init, headers }, timeoutMs)
   if (!response.ok) throw await errorFrom(response)
   if (response.status === 204) return undefined as T
   return (await response.json()) as T
@@ -117,7 +124,7 @@ function refreshSession(failedAccessToken: string | null = session().tokens().ac
   return inflight
 }
 
-async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { accessToken } = session().tokens()
   try {
     return await rawRequest<T>(path, options, accessToken ?? undefined)

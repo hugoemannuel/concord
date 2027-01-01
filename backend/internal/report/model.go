@@ -94,17 +94,25 @@ type MessageSnapshot struct {
 	CreatedAt    time.Time            `json:"created_at"`
 }
 
+// NoteMusic é a música da nota congelada na prova (os campos de user.NoteMusic).
+type NoteMusic struct {
+	URL        string `json:"url"`
+	Title      string `json:"title"`
+	DurationMs int    `json:"duration_ms"`
+}
+
 type ServerProfileSnapshot struct {
-	ServerID    string   `json:"server_id"`
-	ServerName  string   `json:"server_name,omitempty"`
-	Nickname    *string  `json:"nickname,omitempty"`
-	AvatarURL   *string  `json:"avatar_url,omitempty"`
-	BannerURL   *string  `json:"banner_url,omitempty"`
-	BannerColor *string  `json:"banner_color,omitempty"`
-	Pronouns    *string  `json:"pronouns,omitempty"`
-	Bio         *string  `json:"bio,omitempty"`
-	StatusText  *string  `json:"status_text,omitempty"`
-	Links       []string `json:"links,omitempty"`
+	ServerID    string     `json:"server_id"`
+	ServerName  string     `json:"server_name,omitempty"`
+	Nickname    *string    `json:"nickname,omitempty"`
+	AvatarURL   *string    `json:"avatar_url,omitempty"`
+	BannerURL   *string    `json:"banner_url,omitempty"`
+	BannerColor *string    `json:"banner_color,omitempty"`
+	Pronouns    *string    `json:"pronouns,omitempty"`
+	Bio         *string    `json:"bio,omitempty"`
+	StatusText  *string    `json:"status_text,omitempty"`
+	NoteMusic   *NoteMusic `json:"note_music,omitempty"`
+	Links       []string   `json:"links,omitempty"`
 }
 
 type ProfileSnapshot struct {
@@ -117,6 +125,7 @@ type ProfileSnapshot struct {
 	Pronouns      string                 `json:"pronouns,omitempty"`
 	Bio           string                 `json:"bio,omitempty"`
 	StatusText    string                 `json:"status_text,omitempty"`
+	NoteMusic     *NoteMusic             `json:"note_music,omitempty"`
 	Links         []string               `json:"links,omitempty"`
 	TypingText    string                 `json:"typing_text,omitempty"`
 	ServerProfile *ServerProfileSnapshot `json:"server_profile,omitempty"`

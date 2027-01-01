@@ -18,7 +18,8 @@ func (r *fakeProfileRepo) ApplySnapshot(_ context.Context, id string, s ProfileS
 	if err != nil {
 		return nil, nil, err
 	}
-	old := []*string{u.AvatarURL, u.BannerURL}
+	old := []*string{u.AvatarURL, u.BannerURL, noteMusicURL(u.NoteMusic)}
+	u.NoteMusic = s.NoteMusic
 	u.AvatarURL, u.BannerURL = s.AvatarURL, s.BannerURL
 	u.AvatarDecorationID = clonePtr(s.AvatarDecorationID)
 	u.AvatarDecorationURL = cosmetics.DecorationURL(s.AvatarDecorationID)

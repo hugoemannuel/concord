@@ -5,25 +5,26 @@ import { durationText, type CallEventLog } from './callEventLog'
 // demorou para entrar e quanto tempo ficou fora quando caiu e voltou. As falhas vêm da sonda (connectionProbe).
 
 export interface ConnectionObserver {
-  observe(prev: CallPhase, next: CallPhase): void
-  /** Tempo para entrar da última entrada (uma vez); null se não houve. */
-  takeConnectMs(): number | null
+  observe(prev: CallPhase, next: CallPhase, callId: string): void
+  /** Tempo para entrar nessa chamada (uma vez); null se não houve. O de outra chamada fica para a sessão dela. */
+  takeConnectMs(callId: string): number | null
 }
 
 export function createConnectionObserver(log: CallEventLog, now: () => number = Date.now): ConnectionObserver {
   let since = now()
-  let connectMs: number | null = null
+  let connect: { ms: number; callId: string } | null = null
   return {
-    observe(prev, next) {
+    observe(prev, next, callId) {
       if (prev === next) return
-      if (next === 'active' && prev === 'connecting') connectMs = now() - since
+      if (next === 'active' && prev === 'connecting') connect = { ms: now() - since, callId }
       if (next === 'active' && prev === 'reconnecting') log.add('reconectou', durationText(now() - since))
       since = now()
     },
-    takeConnectMs() {
-      const value = connectMs
-      connectMs = null
-      return value
+    takeConnectMs(callId) {
+      if (connect?.callId !== callId) return null
+      const { ms } = connect
+      connect = null
+      return ms
     }
   }
 }

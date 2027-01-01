@@ -7,6 +7,7 @@ import { Button } from '../../../../../shared/ui/Button'
 import { ModalSheet } from '../../../../../shared/ui/ModalSheet'
 import { Nameplate } from '../../../../../shared/ui/Nameplate'
 import type { User } from '../../../../auth/store/authStore'
+import { StyledName } from '../../../../profile/components/name/StyledName'
 import type { ProfileEditing } from '../../../hooks/useProfileApply'
 import { ChipGroup } from '../controls'
 
@@ -27,9 +28,7 @@ export function NameplateSheet({ user, editing, onClose }: { user: User; editing
       <View accessibilityLabel="Prévia" style={styles.preview}>
         <Nameplate url={user.nameplate_url} fade={colors.bgSurface} />
         <Avatar name={name} uri={user.avatar_url} size={36} decorationUrl={user.avatar_decoration_url} />
-        <Text numberOfLines={1} style={styles.name}>
-          {name}
-        </Text>
+        <StyledName name={name} nameStyle={user.name_style} style={styles.name} />
       </View>
       <ChipGroup label="Faixa" options={OPTIONS} value={resolveNameplateMode(user.nameplate_mode)} onPick={(id) => void (editing.saving || choose(id as NameplateMode))} />
       {user.nameplate_custom_url ? (

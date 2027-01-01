@@ -3,6 +3,7 @@ import { QUICK_EMOTES } from './emotes'
 import {
   messageMenuGroups,
   quickReactions,
+  shiftActions,
   type MessageMenuInput
 } from './messageMenu'
 
@@ -113,5 +114,28 @@ describe('messageMenuGroups', () => {
   it('denunciar mensagem entra no último grupo em vermelho quando habilitado', () => {
     const groups = messageMenuGroups({ ...all, canEdit: false, canDelete: false, canReport: true })
     expect(groups[2]).toEqual([{ action: 'report', label: 'Denunciar mensagem', danger: true }])
+  })
+})
+
+describe('shiftActions', () => {
+  const actions = (input: Partial<MessageMenuInput>): string[] =>
+    shiftActions(messageMenuGroups({ ...all, ...input })).map((i) => i.action)
+
+  it('tudo o que dá para fazer, na ordem da barra, com excluir no fim e em vermelho', () => {
+    const input = { ...all, canFavorite: true, canForward: true }
+    expect(actions(input)).toEqual(['copy', 'favorite', 'pin', 'reply', 'react', 'edit', 'forward', 'delete'])
+    expect(shiftActions(messageMenuGroups(input)).at(-1)).toMatchObject({ label: 'Excluir mensagem', danger: true })
+  })
+
+  it('só o que a pessoa já pode no menu: mensagem de outra pessoa, sem moderação', () => {
+    expect(actions({ canEdit: false, canPin: false, canDelete: false })).toEqual(['copy', 'reply', 'react'])
+  })
+
+  it('fixada e favorita: oferece o contrário', () => {
+    expect(actions({ canFavorite: true, isFavorite: true, isPinned: true }).slice(0, 3)).toEqual(['copy', 'unfavorite', 'unpin'])
+  })
+
+  it('o que é raro (super reação, tópico, lembrete, denúncia) continua só no "Mais"', () => {
+    expect(actions({ canSuperReact: true, topic: 'create', canRemind: true, canReport: true })).toEqual(['copy', 'pin', 'reply', 'react', 'edit', 'delete'])
   })
 })

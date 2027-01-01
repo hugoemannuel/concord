@@ -40,4 +40,6 @@ func (a *app) wireLiveObs() {
 		liveobs.EngineRoutes(api, engine, a.authMiddleware)
 	})
 	go liveobs.NewRetention(servers, telemetry).Run(a.ctx)
+	// O resumo de cada sessão, para o painel não reler as amostras (docs/adr/0168).
+	go reports.RunStats(a.ctx)
 }

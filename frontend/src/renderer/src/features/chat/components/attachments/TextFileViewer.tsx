@@ -48,7 +48,7 @@ function TextFileViewer({
           </Button>
           <Button
             icon={DownloadIcon}
-            onClick={() => void downloadAttachment(attachment).catch(() => undefined)}
+            onClick={() => void downloadAttachment(attachment)}
           >
             Baixar
           </Button>

@@ -157,6 +157,7 @@ function MessageActions({
           onDelete={bar.onDelete}
           deleteTitle={bar.deleteTitle}
           onReport={bar.onReport}
+          expanded={actions.expanded}
           menuOpen={actions.menuOpen}
           onMenuOpenChange={actions.setMenuOpen}
         />

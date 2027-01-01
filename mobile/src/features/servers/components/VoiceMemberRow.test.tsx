@@ -1,3 +1,5 @@
+import { StyleSheet } from 'react-native'
+import { useServerMembersStore } from '../store/serverMembersStore'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { act } from 'react'
 import { useAuthStore } from '../../auth/store/authStore'
@@ -67,5 +69,14 @@ describe('VoiceMemberRow', () => {
     await render(<VoiceMemberRow channelId="v1" serverId="s1" member={{ ...ana, id: 'me' }} />)
     await fireEvent.press(screen.getByRole('button', { name: 'Ana' }))
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/perfil/[id]', params: { id: 'me', servidor: 's1' } })
+  })
+})
+
+describe('VoiceMemberRow: estilo do nome neste servidor (#1040)', () => {
+  it('o que a pessoa escolheu para o servidor ganha do estilo de sempre', async () => {
+    const styled = (color: string) => ({ font: 'default', effect: 'solid', colors: [color] })
+    useServerMembersStore.setState({ byServer: { s1: [{ user_id: 'u1', member_profile: { name_style: styled('#00ff00') } }] } } as never)
+    await render(<VoiceMemberRow channelId="v1" serverId="s1" member={{ ...ana, name_style: styled('#ff0000') }} />)
+    expect(StyleSheet.flatten(screen.getByText('Ana').props.style).color).toBe('#00ff00')
   })
 })

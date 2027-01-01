@@ -6,6 +6,7 @@ import type { DraftPatch } from '../../../lib/draftPatch'
 import type { PreviewBase } from '../ProfilePreview'
 import CosmeticsEditor from '../cosmetics/CosmeticsEditor'
 import DecorationEditor, { type DecorationTarget } from '../decorations/DecorationEditor'
+import NoteMusicSetting, { type NoteMusicSource } from './NoteMusicSetting'
 import FieldModal from './FieldModal'
 import NameStyleModal from './NameStyleModal'
 import ProfileSoundModal from './ProfileSoundModal'
@@ -34,6 +35,7 @@ export default function ProfileEditModal({
   busy,
   cosmetics,
   decoration,
+  noteMusic,
   onClose,
   onApply
 }: {
@@ -44,6 +46,8 @@ export default function ProfileEditModal({
   cosmetics?: CosmeticsTarget
   /** Perfil de servidor: moldura salva nele. */
   decoration?: DecorationTarget
+  /** Perfil de servidor: música da nota salva nele. */
+  noteMusic?: NoteMusicSource
   onClose: () => void
   onApply: (patch: DraftPatch) => Promise<boolean>
 }): React.JSX.Element | null {
@@ -84,6 +88,7 @@ export default function ProfileEditModal({
       base={base}
       draft={draft}
       busy={busy}
+      extra={modal === 'note' && <NoteMusicSetting user={base.user} source={noteMusic} />}
       onClose={onClose}
       onApply={(patch) => void apply(patch)}
     />

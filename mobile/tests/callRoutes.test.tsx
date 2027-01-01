@@ -2,6 +2,7 @@ import { act, fireEvent } from '@testing-library/react-native'
 import { router, Stack } from 'expo-router'
 import { renderRouter, screen } from 'expo-router/testing-library'
 import { Text } from 'react-native'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import CallRoute from '../app/(app)/chamada'
 import IncomingCallRoute from '../app/(app)/chamada-recebida'
 import FullscreenRoute from '../app/(app)/tela-cheia'
@@ -36,11 +37,11 @@ const settle = () => act(async () => void (await jest.advanceTimersByTimeAsync(5
 function Layout() {
   useIncomingCallRoute()
   return (
-    <>
+    <GestureHandlerRootView>
       <IncomingCallBanner />
       <Stack screenOptions={{ headerShown: false, animation: 'none' }} />
       <LiveMini />
-    </>
+    </GestureHandlerRootView>
   )
 }
 

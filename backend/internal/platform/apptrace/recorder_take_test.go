@@ -41,11 +41,15 @@ func TestTakeMinuteTotalContaTodasAsRotas(t *testing.T) {
 		t.Fatalf("tempos do total = %+v", got.Total)
 	}
 	// Rota falhando entra na frente, mesmo gastando pouco tempo.
-	if len(got.Endpoints) != 2 || got.Endpoints[0].Route != "GET /d" || got.Endpoints[1].Route != "GET /a" {
+	if len(got.Endpoints) != 3 || got.Endpoints[0].Route != "GET /d" || got.Endpoints[1].Route != "GET /a" {
 		t.Fatalf("rotas = %+v", got.Endpoints)
 	}
 	if s := got.Endpoints[0].Statuses; s[500] != 1 || s[502] != 1 || got.Endpoints[0].Errors5xx != 2 {
 		t.Fatalf("status = %+v", got.Endpoints[0])
+	}
+	// As que não couberam vão somadas: a soma das rotas bate com o total.
+	if rest := got.Endpoints[2]; rest.Route != OtherRoutes || rest.Requests != 2 || rest.Statuses[404] != 1 || rest.TotalMs != 101 {
+		t.Fatalf("resto = %+v", rest)
 	}
 	if empty := r.TakeMinute(2); empty.Total.Requests != 0 || len(empty.Endpoints) != 0 {
 		t.Fatalf("a janela não zerou: %+v", empty)

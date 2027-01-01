@@ -2,6 +2,7 @@ package httpmetrics
 
 import (
 	"cmp"
+	"maps"
 	"slices"
 	"sync"
 
@@ -11,6 +12,10 @@ import (
 // NoRoute: pedidos que não casaram com rota nenhuma (404). Sem o método: o
 // método de um pedido sem rota é texto livre do cliente.
 const NoRoute = "(sem rota)"
+
+// OtherRoutes: a soma das rotas que não couberam no teto da janela. Sem ela, em
+// 29/12/2026, 56% dos pedidos não apareciam em rota nenhuma.
+const OtherRoutes = "(demais rotas)"
 
 // Config: ConnectionRoute (o /ws) conta como conexão, não como pedido; Skip
 // tira o pedido da conta (healthz, downloads longos, outros WebSockets).
@@ -67,21 +72,40 @@ func (r *Recorder) TakeMinute() Minute {
 	return m
 }
 
+func (a *routeAcc) merge(o *routeAcc) {
+	a.hist.Merge(&o.hist)
+	a.status4xx += o.status4xx
+	a.status5xx += o.status5xx
+}
+
+func (a *routeAcc) route(name string) Route {
+	return Route{Route: name, Status4xx: a.status4xx, Status5xx: a.status5xx, Summary: a.hist.Summary()}
+}
+
 // TakeRoutes devolve até limit rotas (mais 5xx primeiro, depois mais tempo
-// total gasto) e zera as rotas.
+// total gasto), a soma das que sobraram em OtherRoutes, e zera as rotas.
 func (r *Recorder) TakeRoutes(limit int) []Route {
 	r.mu.Lock()
 	acc := r.routes
 	r.routes = map[string]*routeAcc{}
 	r.mu.Unlock()
-	out := make([]Route, 0, len(acc))
-	for name, a := range acc {
-		out = append(out, Route{Route: name, Status4xx: a.status4xx, Status5xx: a.status5xx, Summary: a.hist.Summary()})
-	}
-	slices.SortFunc(out, func(a, b Route) int {
-		return cmp.Or(cmp.Compare(b.Status5xx, a.Status5xx), cmp.Compare(b.TotalMs, a.TotalMs), cmp.Compare(a.Route, b.Route))
+	names := slices.SortedFunc(maps.Keys(acc), func(x, y string) int {
+		a, b := acc[x], acc[y]
+		return cmp.Or(cmp.Compare(b.status5xx, a.status5xx), cmp.Compare(b.hist.totalMs, a.hist.totalMs), cmp.Compare(x, y))
 	})
-	return out[:min(limit, len(out))]
+	limit = min(limit, len(names))
+	out := make([]Route, 0, limit+1)
+	for _, name := range names[:limit] {
+		out = append(out, acc[name].route(name))
+	}
+	if len(names) == limit {
+		return out
+	}
+	var rest routeAcc
+	for _, name := range names[limit:] {
+		rest.merge(acc[name])
+	}
+	return append(out, rest.route(OtherRoutes))
 }
 
 func (r *Recorder) begin() {

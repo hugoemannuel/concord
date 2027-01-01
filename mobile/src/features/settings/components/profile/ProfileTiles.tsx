@@ -40,7 +40,19 @@ export function MediaTiles({ user, busy, onPick, onRemove, removable }: MediaTil
   )
 }
 
-export function Tile({ title, value, empty, onPress, label, aside }: { title: string; value: string | null; empty?: string; onPress: () => void; label: string; /** Ao lado do título (num servidor: "Herdado" ou "Voltar ao padrão"). */ aside?: ReactNode }) {
+interface TileProps {
+  title: string
+  value: string | null
+  empty?: string
+  onPress: () => void
+  label: string
+  /** Ao lado do título (num servidor: "Herdado" ou "Voltar ao padrão"). */
+  aside?: ReactNode
+  /** Como fica (o nome com o estilo), em cima do valor, que vira o resumo. */
+  preview?: ReactNode
+}
+
+export function Tile({ title, value, empty, onPress, label, aside, preview }: TileProps) {
   return (
     <View style={styles.tileGroup}>
       <View style={styles.titleRow}>
@@ -48,9 +60,12 @@ export function Tile({ title, value, empty, onPress, label, aside }: { title: st
         {aside}
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.tile}>
-        <Text style={[styles.tileText, !value && styles.tileEmpty]} numberOfLines={2}>
-          {value ?? empty ?? ''}
-        </Text>
+        <View style={styles.tileBody}>
+          {preview}
+          <Text style={[styles.tileText, !value && styles.tileEmpty, preview ? styles.tileSummary : null]} numberOfLines={2}>
+            {value ?? empty ?? ''}
+          </Text>
+        </View>
         <Ionicons name="pencil" size={16} color={colors.textMuted} />
       </Pressable>
     </View>
@@ -62,7 +77,9 @@ const styles = StyleSheet.create({
   tileGroup: { gap: spacing.xs },
   tileTitle: { color: colors.textMuted, fontSize: fontSize.xs, fontWeight: '700', textTransform: 'uppercase' },
   tile: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: veil(0.05) },
-  tileText: { flex: 1, color: colors.textStrong, fontSize: fontSize.md },
+  tileBody: { flex: 1, minWidth: 0, paddingVertical: spacing.xs },
+  tileText: { color: colors.textStrong, fontSize: fontSize.md },
+  tileSummary: { color: colors.textMuted, fontSize: fontSize.xs },
   tileEmpty: { color: colors.textFaint },
   media: { flexDirection: 'row', gap: spacing.sm },
   avatarTile: { width: 80, height: 80, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: veil(0.05) },

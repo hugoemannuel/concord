@@ -60,7 +60,9 @@ function applyToCard(profile: ProfileData, look: Look): void {
   if (cards[profile.id]) put({ ...cards[profile.id], ...profile, ...look })
 }
 
-export function applyUserUpdate(profile: ProfileData): void {
+export function applyUserUpdate(update: ProfileData): void {
+  // Ausente no evento = tirou a música da nota: não fica a velha.
+  const profile = { ...update, note_music: update.note_music ?? null }
   const look = lookOf(profile)
   if (profile.name_style) useNameStyleStore.getState().put(profile.id, profile.name_style)
   applyToSession(profile, look)

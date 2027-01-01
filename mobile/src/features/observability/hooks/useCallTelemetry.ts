@@ -2,6 +2,7 @@ import NetInfo from '@react-native-community/netinfo'
 import { useEffect } from 'react'
 import { AppState } from 'react-native'
 import { readActiveAudioOutputs, readActiveCall, readActiveScreen } from '../../call/lib/callStatsSource'
+import { useAudioOutputStore } from '../../call/store/audioOutputStore'
 import { useCallSessionStore } from '../../call/store/callSessionStore'
 import { useScreenShareStore } from '../../call/store/screenShareStore'
 import { postTelemetry } from '../api/telemetry'
@@ -49,10 +50,11 @@ export function useCallTelemetry(): void {
       context: async () => loadClientContext(signals.currentNetwork()),
       send: postTelemetry,
       newId: () => newSessionId(),
-      callExtras: async () => {
-        signals.route(await readActiveAudioOutputs())
-        return { connectMs: connection.takeConnectMs(), events: callEventLog.take() }
-      }
+      callExtras: async (callId) => {
+        signals.route(await readActiveAudioOutputs(), useAudioOutputStore.getState().chosen)
+        return { connectMs: connection.takeConnectMs(callId), events: callEventLog.take(callId) }
+      },
+      strayEvents: callEventLog.takeStray
     })
     let unwatch = (): void => {}
     const loop = createTelemetryLoop(
@@ -69,7 +71,7 @@ export function useCallTelemetry(): void {
     )
     loop.sync(inCall(useCallSessionStore.getState()))
     const off = useCallSessionStore.subscribe((state, prev) => {
-      connection.observe(prev.phase, state.phase)
+      connection.observe(prev.phase, state.phase, state.callId ?? '')
       loop.sync(inCall(state))
     })
     return () => {

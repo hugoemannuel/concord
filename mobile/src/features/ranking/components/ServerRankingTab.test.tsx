@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
+import { pullToRefresh } from '../../../../tests/mocks/pull'
 import { colors } from '../../../shared/theme/tokens'
 import type { ServerRanking, ServerRankingEntry } from '../api/serverRanking'
 import { useServerLevelUpStore } from '../../serverlevel/store/serverLevelUpStore'
@@ -143,5 +144,12 @@ describe('RankingScreen: pedir para entrar', () => {
     expect(screen.queryByRole('button', { name: /5º lugar/ })).toBeNull()
     await fireEvent.press(screen.getByRole('button', { name: 'Servidor 4, 4º lugar' }))
     expect(await screen.findByText('4º no rank · Nível 16 · 12 membros')).toBeOnTheScreen()
+  })
+
+  it('puxar para atualizar lê o rank de novo', async () => {
+    const fetch = seedServers({ entries: [entry(1)], mine: [] })
+    await render(<RankingScreen {...props} initialTab="servidores" />)
+    await pullToRefresh('rank-servidores')
+    expect(fetch).toHaveBeenCalledTimes(2)
   })
 })

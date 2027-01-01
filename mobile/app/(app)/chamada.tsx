@@ -30,6 +30,7 @@ export default function CallRoute() {
   return (
     <CallScreen
       onBack={goBack}
+      onOpenList={() => router.dismissTo('/')}
       onLeave={() => void callController.leave()}
       onOpenSettings={() => void Linking.openSettings()}
       onToggleShare={() => void callController.toggleScreenShare()}

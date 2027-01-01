@@ -35,6 +35,7 @@ type UserData struct {
 	Pronouns    string
 	Bio         string
 	StatusText  string
+	NoteMusic   *NoteMusic
 	Links       []string
 	// TypingText: a frase do "digitando" personalizado ("" = a padrão).
 	TypingText string
@@ -51,6 +52,7 @@ type MemberSnapshotData struct {
 	Pronouns    *string
 	Bio         *string
 	StatusText  *string
+	NoteMusic   *NoteMusic
 	Links       []string
 }
 
@@ -89,6 +91,7 @@ func buildProfileSnapshot(u *UserData, member *MemberSnapshotData) (json.RawMess
 		Pronouns:    u.Pronouns,
 		Bio:         u.Bio,
 		StatusText:  u.StatusText,
+		NoteMusic:   u.NoteMusic,
 		Links:       u.Links,
 		TypingText:  u.TypingText,
 	}
@@ -103,6 +106,7 @@ func buildProfileSnapshot(u *UserData, member *MemberSnapshotData) (json.RawMess
 			Pronouns:    member.Pronouns,
 			Bio:         member.Bio,
 			StatusText:  member.StatusText,
+			NoteMusic:   member.NoteMusic,
 			Links:       member.Links,
 		}
 	}

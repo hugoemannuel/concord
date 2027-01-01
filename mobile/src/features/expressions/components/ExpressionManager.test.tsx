@@ -8,6 +8,7 @@ import { Perm } from '../../servers/lib/permissions'
 import { ExpressionManager } from './ExpressionManager'
 
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
+jest.mock('../../appearance/lib/themeImageFile', () => ({ shrinkImage: jest.fn().mockResolvedValue({ uri: 'menor', name: 'menor.webp', mimeType: 'image/webp' }) }))
 jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }))
 jest.mock('../../chat/store/mediaToken', () => ({ ensureMediaToken: jest.fn().mockResolvedValue('tk') }))
 jest.mock('../../chat/api/stickers', () => ({ fetchServerStickers: jest.fn() }))
@@ -101,6 +102,18 @@ describe('ExpressionManager', () => {
     await waitFor(() => expect(screen.getByLabelText('Nome da figurinha').props.value).toBe('risada'))
     await fireEvent.press(screen.getByRole('button', { name: 'Enviar' }))
     await waitFor(() => expect(useToastStore.getState().current?.text).toBe('Figurinha adicionada com sucesso!'))
+  })
+
+  it('figurinha em JPG vai reduzida, com o nome do arquivo escolhido', async () => {
+    jest.mocked(fetchServerStickers).mockResolvedValue([])
+    jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValue({ canceled: false, assets: [{ uri: 'u', fileName: 'praia.jpg', mimeType: 'image/jpeg', fileSize: 5_000_000 }] } as never)
+    jest.mocked(uploadServerSticker).mockResolvedValue({ id: 'f1', uploader_id: 'ana', name: 'praia' } as never)
+    await render(<ExpressionManager kind="sticker" serverId="s1" perms={Perm.ADD_STICKERS} />)
+    await fireEvent.press(await screen.findByRole('button', { name: 'Adicionar figurinha' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Escolher imagem' }))
+    await waitFor(() => expect(screen.getByLabelText('Nome da figurinha').props.value).toBe('praia'))
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar' }))
+    await waitFor(() => expect(uploadServerSticker).toHaveBeenCalledWith('s1', 'praia', expect.objectContaining({ uri: 'menor' })))
   })
 
   it('falha ao carregar: tentar de novo', async () => {

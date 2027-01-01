@@ -1,10 +1,10 @@
-import { execFile } from 'child_process'
 import {
   detectDesktopApp,
   type ActivityPlatform
 } from '../../shared/desktopApps'
 import { detectGame, exesNeedingWindow, withoutHiddenGames } from '../../shared/gameCatalog'
 import { detectSteamGame, type SteamGame } from './steamGames'
+import { execText } from './execText'
 import { exesWithVisibleWindow } from './visibleWindows'
 
 // "Em atividade": olha os processos em andamento (como o Discord, não só a
@@ -98,23 +98,13 @@ export async function visibleGameExes(
   return withoutHiddenGames(runningExes, await checkWindows(needing))
 }
 
-function listProcessesWin(): Promise<string[]> {
-  return new Promise((resolve) => {
-    execFile(
-      'tasklist',
-      ['/fo', 'csv', '/nh'],
-      { windowsHide: true, maxBuffer: 8 * 1024 * 1024 },
-      (error, stdout) => resolve(error ? [] : parseTasklist(stdout))
-    )
-  })
+async function listProcessesWin(): Promise<string[]> {
+  const options = { windowsHide: true, maxBuffer: 8 * 1024 * 1024 }
+  return parseTasklist((await execText('tasklist', ['/fo', 'csv', '/nh'], options)) ?? '')
 }
 
-function listProcessesLinux(): Promise<string[]> {
-  return new Promise((resolve) => {
-    execFile('ps', ['-e', '-o', 'comm='], { maxBuffer: 4 * 1024 * 1024 }, (error, stdout) =>
-      resolve(error ? [] : parsePsComm(stdout))
-    )
-  })
+async function listProcessesLinux(): Promise<string[]> {
+  return parsePsComm((await execText('ps', ['-e', '-o', 'comm='], { maxBuffer: 4 * 1024 * 1024 })) ?? '')
 }
 
 async function sampleActivity(

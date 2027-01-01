@@ -289,11 +289,13 @@ describe('ServerRailList — E2E integrado (ordenação, pastas, menu e modal)',
     ])
   })
 
-  it('lista rolável ocupa toda a largura do trilho sem px-2 para não recortar o indicador lateral', () => {
+  it('a lista ocupa toda a largura do trilho sem px-2 para não recortar o indicador lateral', () => {
     const html = renderRail('/servers/s1')
     const listMatch = html.match(/data-dnd="rail-list"[^>]*class="([^"]*)"/)
     expect(listMatch).not.toBeNull()
     expect(listMatch?.[1].split(/\s+/)).toContain('w-full')
     expect(listMatch?.[1].split(/\s+/)).not.toContain('px-2')
+    // Quem rola é o trilho: duas rolagens, uma dentro da outra, esconderiam servidores em janela baixa.
+    expect(listMatch?.[1]).not.toContain('overflow')
   })
 })

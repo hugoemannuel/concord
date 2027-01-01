@@ -7,7 +7,7 @@ import (
 )
 
 func TestHostRepositoryGravaLeEApaga(t *testing.T) {
-	db := newTestDB(t, hostMigration)
+	db := newTestDB(t)
 	repo := NewHostRepository(db)
 	ctx := context.Background()
 	now := time.Now().UTC().Truncate(time.Minute)
@@ -49,16 +49,16 @@ func TestHostRepositoryGravaLeEApaga(t *testing.T) {
 }
 
 func TestHostRepositoryTabelasEBanco(t *testing.T) {
-	db := newTestDB(t, hostMigration)
+	db := newTestDB(t)
 	repo := NewHostRepository(db)
 	ctx := context.Background()
 	stats, err := repo.DatabaseStats(ctx)
-	if err != nil || stats.SizeBytes <= 0 || stats.Connections < 1 {
+	if err != nil || stats.SizeBytes <= 0 || stats.Connections < 1 || stats.MaxConnections < stats.Connections {
 		t.Fatalf("banco = %+v, %v", stats, err)
 	}
 	tables, err := repo.LargestTables(ctx, 10)
-	if err != nil || len(tables) != 2 {
-		t.Fatalf("tabelas = %+v, %v; quer as 2 do schema", tables, err)
+	if err != nil || len(tables) != 4 {
+		t.Fatalf("tabelas = %+v, %v; quer as 4 do schema", tables, err)
 	}
 	hour := time.Date(2026, 11, 25, 12, 0, 0, 0, time.UTC)
 	if err := repo.InsertTableSizes(ctx, hour.Add(-time.Hour), []TableSize{{Name: "velha", Bytes: 1}}); err != nil {
@@ -71,7 +71,7 @@ func TestHostRepositoryTabelasEBanco(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, err := repo.LatestTables(ctx)
-	if err != nil || len(got) != 2 || got[0].Bytes < got[1].Bytes {
-		t.Errorf("últimas tabelas = %+v, %v; quer as 2 da hora mais nova, da maior à menor", got, err)
+	if err != nil || len(got) != 4 || got[0].Bytes < got[1].Bytes {
+		t.Errorf("últimas tabelas = %+v, %v; quer as 4 da hora mais nova, da maior à menor", got, err)
 	}
 }

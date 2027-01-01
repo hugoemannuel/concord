@@ -76,6 +76,9 @@ describe('currentSavedProfileId', () => {
     expect(currentSavedProfileId([saved({ banner_url: '/api/profile-media/b' })], me)).toBeNull()
     expect(currentSavedProfileId([saved({ avatar_decoration_id: 'anel_dourado' })], me)).toBeNull()
     expect(currentSavedProfileId([saved({ avatar_decoration_id: null })], me)).toBeNull()
+    const music = { url: '/api/note-music/a', title: 'Uma', duration_ms: 9_000 }
+    expect(currentSavedProfileId([saved({ note_music: music })], me)).toBeNull()
+    expect(currentSavedProfileId([saved({ note_music: music })], { ...me, note_music: music })).toBe('s1')
     expect(
       currentSavedProfileId([saved({ fields: { ...saved().fields, bio: 'tchau' } })], me)
     ).toBeNull()

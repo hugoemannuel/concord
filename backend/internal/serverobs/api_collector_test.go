@@ -116,3 +116,30 @@ func TestRouteBatchUmaLinhaPorRota(t *testing.T) {
 		t.Errorf("batch = %d consultas", b.Len())
 	}
 }
+
+// No desligamento, o pedaço que faltava vai no minuto e na janela em curso, os
+// mesmos em que o processo novo grava.
+func TestAPICollectorGravaOPedacoFinalNoDesligamento(t *testing.T) {
+	rec := &fakeRecorder{minute: httpmetrics.Minute{Requests: 7}, routes: []httpmetrics.Route{{Route: "GET /api/a"}}}
+	store := &fakeAPIStore{}
+	start := time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC)
+	now := start
+	c := NewAPICollector(rec, func() PoolStats { return PoolStats{} }, store)
+	c.now = func() time.Time { return now }
+	c.start(start)
+	now = start.Add(6 * time.Minute)
+	if err := c.Tick(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	now = now.Add(20 * time.Second)
+	if err := c.Flush(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	last := store.minutes[len(store.minutes)-1]
+	if len(store.minutes) != 2 || !last.Minute.Equal(start.Add(7*time.Minute)) || last.Seconds != 20 || last.Requests != 7 {
+		t.Errorf("minuto final = %+v, quer 12:07 com 20 s", last)
+	}
+	if len(store.routes) != 2 || !store.routes[1].Minute.Equal(start.Add(10*time.Minute)) {
+		t.Errorf("rotas = %+v, quer a janela de 12:10", store.routes)
+	}
+}

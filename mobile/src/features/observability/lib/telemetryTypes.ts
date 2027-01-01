@@ -54,7 +54,7 @@ export interface TelemetrySample {
   /** Call: o processamento do microfone. O app não tem (sem RNNoise nem efeitos). */
   dsp_underrun_pct: number | null
   dsp: string | null
-  /** Call: % do áudio tocado que a saída do aparelho sintetizou (media-playout). */
+  /** Call: a saída do aparelho. O WebRTC do Android não traz o media-playout (0 de 54 mil leituras): sempre nulo. */
   playout_synth_pct: number | null
   /** Call: a minha câmera enviada e os congelamentos das recebidas. Sem leitura no Android (só o microfone). */
   cam_fps: number | null
@@ -66,6 +66,8 @@ export interface TelemetrySample {
 export interface TelemetryEvent {
   type: string
   detail: string
+  /** Há quantos ms aconteceu (o servidor grava a hora do fato). */
+  ago_ms?: number
 }
 
 export interface ClientContext {
@@ -93,6 +95,8 @@ export interface TelemetryReport {
   sample: TelemetrySample | null
   events: TelemetryEvent[]
   ended: boolean
+  /** Há quantos ms foi montado (o reenvio chega depois). */
+  ago_ms?: number
 }
 
 export function emptySample(): TelemetrySample {

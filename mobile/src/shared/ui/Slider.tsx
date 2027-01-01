@@ -4,6 +4,7 @@ import { percent } from '../lib/hsv'
 import { clampTo, fractionOf, valueAt, type SliderRange } from '../lib/sliderValue'
 import { colors, MIN_TOUCH, radius, veil } from '../theme/tokens'
 import { sidewaysHandlers, type DragStart } from './dragPoint'
+import { SideClaim } from './SideClaim'
 
 interface SliderProps extends SliderRange {
   label: string
@@ -23,22 +24,24 @@ export function Slider({ label, display, value, onChange, ...range }: SliderProp
   const at = (x: number): void => set(valueAt(x, width, range))
   const filled = percent(fractionOf(value, range))
   return (
-    <View onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)} {...sidewaysHandlers(start, { onPoint: at })} style={styles.slider}>
-      <Pressable
-        accessibilityRole="adjustable"
-        accessibilityLabel={label}
-        accessibilityValue={{ text: display }}
-        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-        onAccessibilityAction={({ nativeEvent }) => set(clampTo(value + (nativeEvent.actionName === 'increment' ? range.step : -range.step), range))}
-        onPress={({ nativeEvent }) => at(nativeEvent.locationX)}
-        style={styles.touch}
-      >
-        <View pointerEvents="none" style={styles.track}>
-          <View style={[styles.fill, { width: filled }]} />
-          <View style={[styles.thumb, { left: filled }]} />
-        </View>
-      </Pressable>
-    </View>
+    <SideClaim>
+      <View onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)} {...sidewaysHandlers(start, { onPoint: at })} style={styles.slider}>
+        <Pressable
+          accessibilityRole="adjustable"
+          accessibilityLabel={label}
+          accessibilityValue={{ text: display }}
+          accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+          onAccessibilityAction={({ nativeEvent }) => set(clampTo(value + (nativeEvent.actionName === 'increment' ? range.step : -range.step), range))}
+          onPress={({ nativeEvent }) => at(nativeEvent.locationX)}
+          style={styles.touch}
+        >
+          <View pointerEvents="none" style={styles.track}>
+            <View style={[styles.fill, { width: filled }]} />
+            <View style={[styles.thumb, { left: filled }]} />
+          </View>
+        </Pressable>
+      </View>
+    </SideClaim>
   )
 }
 

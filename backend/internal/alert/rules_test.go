@@ -3,6 +3,7 @@ package alert
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -15,6 +16,7 @@ type fakeSources struct {
 	minutes []Minute // do mais novo ao mais antigo
 	crashed int
 	people  map[string]int
+	present map[string]int // quem estava em sessões de cada tipo
 	err     error
 
 	host        []serverobs.HostMinute // da mais antiga à mais nova
@@ -73,8 +75,8 @@ func TestHostRules(t *testing.T) {
 		{"cpu sem número", hostCPURule, []Minute{minute(time.Minute, nil, nil)}, Reading{Level: LevelUnknown}},
 		{"minuto velho = sem dado", hostCPURule, []Minute{minute(10*time.Minute, num(99), nil)}, Reading{Level: LevelUnknown}},
 		{"sem linhas", hostCPURule, nil, Reading{Level: LevelUnknown}},
-		{"memória aviso", hostMemRule, []Minute{minute(time.Minute, nil, num(91))}, Reading{LevelWarning, "memória da máquina em 91% (limite 90%)"}},
-		{"memória crítico", hostMemRule, []Minute{minute(time.Minute, nil, num(96))}, Reading{LevelCritical, "memória da máquina em 96% (limite 95%)"}},
+		{"memória aviso", hostMemRule, []Minute{minute(time.Minute, nil, num(86))}, Reading{LevelWarning, "memória da máquina em 86% (limite 85%)"}},
+		{"memória crítico", hostMemRule, []Minute{minute(time.Minute, nil, num(96))}, Reading{LevelCritical, "memória da máquina em 96% (limite 93%)"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -137,6 +139,15 @@ func TestCallRules(t *testing.T) {
 	if got := check(t, callReconnectsRule(src), now); got.Level != LevelWarning ||
 		got.Text != "5 pessoas com a voz caindo e voltando em 3 min (limite 4); costuma ser o LiveKit reiniciando ou a rede da VPS" {
 		t.Errorf("5 reconexões = %+v", got)
+	}
+	// 5 de 76 em call é a internet delas; 8 já é um décimo de todo mundo.
+	src.present = map[string]int{"call": 76}
+	if got := check(t, callReconnectsRule(src), now); got.Level != LevelOK {
+		t.Errorf("5 de 76 reconectando = %+v", got)
+	}
+	src.people["reconectou|"] = 8
+	if got := check(t, callReconnectsRule(src), now); got.Level != LevelWarning || !strings.Contains(got.Text, "(limite 8)") {
+		t.Errorf("8 de 76 reconectando = %+v", got)
 	}
 }
 

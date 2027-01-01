@@ -60,3 +60,14 @@ func (r *Repository) PeopleWithEvent(ctx context.Context, eventType, detailPrefi
 	}
 	return n, nil
 }
+
+// PeoplePresent: quantas pessoas diferentes tinham uma sessão de kind ("call",
+// "transmite", "assiste") viva desde since.
+func (r *Repository) PeoplePresent(ctx context.Context, kind string, since time.Time) (int, error) {
+	var n int
+	err := r.db.QueryRow(ctx, `SELECT count(DISTINCT user_id) FROM live_sessions WHERE last_seen_at >= $1 AND kind = $2`, since, kind).Scan(&n)
+	if err != nil {
+		return 0, fmt.Errorf("contar quem estava em %s: %w", kind, err)
+	}
+	return n, nil
+}

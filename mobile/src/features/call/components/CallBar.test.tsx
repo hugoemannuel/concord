@@ -1,3 +1,5 @@
+import { StyleSheet } from 'react-native'
+import { useConversationsStore } from '../../chat/store/conversationsStore'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { useVoiceControlsStore } from '../../voice/store/voiceControlsStore'
 import { useCallSessionStore } from '../store/callSessionStore'
@@ -41,5 +43,15 @@ describe('CallBar', () => {
     expect(onLeave).toHaveBeenCalled()
     await fireEvent.press(screen.getByRole('button', { name: 'Silenciar microfone' }))
     expect(useVoiceControlsStore.getState().muted).toBe(true)
+  })
+})
+
+describe('CallBar: chamada direta (#1040)', () => {
+  it('o nome da pessoa aparece com o estilo dela', async () => {
+    const ana = { id: 'u1', username: 'ana', display_name: 'Ana', name_style: { effect: 'solid', colors: ['#00ff00'] } }
+    useConversationsStore.setState({ conversations: [{ id: 'd1', type: 'dm', name: '', other_user: ana, members: [ana], unread_count: 0, created_at: '', updated_at: '' }] })
+    useCallSessionStore.getState().begin({ callId: 'c1', kind: 'dm', conversationId: 'd1', phase: 'active', name: 'Ana' })
+    await render(<CallBar onOpen={jest.fn()} onLeave={jest.fn()} />)
+    expect(StyleSheet.flatten(screen.getByText('Ana').props.style).color).toBe('#00ff00')
   })
 })

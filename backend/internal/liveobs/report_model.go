@@ -127,19 +127,31 @@ type EventRow struct {
 	Detail   string    `json:"detail"`
 	Kind     string    `json:"kind"`
 	Username string    `json:"username"`
+	// De que app veio (desktop, web, android) e a versão.
+	Target     string `json:"target"`
+	AppVersion string `json:"app_version"`
 }
 
 // LiveReport: a resposta do painel.
 type LiveReport struct {
-	From      time.Time     `json:"from"`
-	To        time.Time     `json:"to"`
-	BucketMin int           `json:"bucket_minutes"`
-	Server    []ServerPoint `json:"server"`
-	Lives     []LiveRow     `json:"lives"`
+	From      time.Time `json:"from"`
+	To        time.Time `json:"to"`
+	BucketMin int       `json:"bucket_minutes"`
+	// Sessions e People: quantas entraram na conta; Truncated: o período tinha mais
+	// sessões que o teto e só as mais novas entraram.
+	Sessions  int  `json:"sessions"`
+	People    int  `json:"people"`
+	Truncated bool `json:"truncated"`
+	// Apps: o que há no período, para filtrar (sem o filtro aplicado).
+	Apps   []AppCount    `json:"apps"`
+	Server []ServerPoint `json:"server"`
+	Lives  []LiveRow     `json:"lives"`
 	// Worst: as duas listas juntas, para o app de antes (que separa por kind).
-	Worst      []WorstRow                `json:"worst"`
-	WorstLives []WorstRow                `json:"worst_lives"`
-	WorstCalls []WorstRow                `json:"worst_calls"`
+	Worst      []WorstRow `json:"worst"`
+	WorstLives []WorstRow `json:"worst_lives"`
+	WorstCalls []WorstRow `json:"worst_calls"`
+	// CallHealth: a voz por app e versão (report_call_health.go).
+	CallHealth []CallHealthRow           `json:"call_health"`
 	Breakdown  map[string][]BreakdownRow `json:"breakdown"`
 	Events     []EventRow                `json:"events"`
 	// CallEvents: quedas e falhas da voz do período inteiro (Events são só

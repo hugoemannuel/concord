@@ -36,6 +36,7 @@ import { usePushRegistration } from '../src/features/notifications/hooks/usePush
 import { useThemeSync } from '../src/features/appearance/hooks/useThemeSync'
 import { usePendingLink } from '../src/features/links/hooks/usePendingLink'
 import { useGuestsLive } from '../src/features/guests/hooks/useGuestsLive'
+import { usePhoneActivity } from '../src/features/activity/hooks/usePhoneActivity'
 import { useUsage } from '../src/features/usage/hooks/useUsage'
 import { touchedApp } from '../src/features/usage/lib/usageStart'
 import { useAppSounds } from '../src/features/appsounds/hooks/useAppSounds'
@@ -106,6 +107,7 @@ function Gate() {
   useThemeSync()
   useAppSounds()
   useUsage()
+  usePhoneActivity()
   usePendingLink()
   useGuestsLive()
 

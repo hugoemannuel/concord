@@ -271,7 +271,7 @@ func TestOpenUnicoDestinatarioArquivoContinua(t *testing.T) {
 	}
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
-	h := NewAttachmentHandler(repo, store, fakeSpace{ok: true}, fakeAccess{}, openTokens{})
+	h := NewAttachmentHandler(repo, store, fakeSpace{ok: true}, NewLargeUploads(), fakeAccess{}, openTokens{})
 	AttachmentRoutes(router.Group("/api"), h, func(c *gin.Context) {})
 	for rangeHeader, want := range map[string]int{"": http.StatusOK, "bytes=0-3": http.StatusPartialContent} {
 		req := httptest.NewRequest(http.MethodGet, "/api/media/"+att+"?token="+token, nil)

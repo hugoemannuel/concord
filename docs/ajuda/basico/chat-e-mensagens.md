@@ -16,18 +16,19 @@ Ao passar o mouse sobre uma mensagem (ou tocar e segurar no celular), você aces
 - **Me lembrar**: agenda um lembrete pessoal para aquela mensagem.
 - **Copiar texto**: copia o conteúdo da mensagem.
 - **Fixar mensagem**: fixa no topo do canal (quando você tem permissão).
-- **Apagar** (no celular, **Excluir mensagem**): remove a mensagem da conversa.
+- **Excluir mensagem**: remove a mensagem da conversa.
+
+No computador, passe o mouse sobre a mensagem e segure `Shift`: a barra mostra lado a lado as ações que você pode usar nela, como copiar, favoritar, fixar, responder, editar, encaminhar e excluir.
 
 Se uma mensagem não sair, no celular ela aparece como **Não enviada**, com as opções de tentar de novo, copiar o texto ou descartar.
 
 ### Gestos no app Android
 
-- **Arrastar a mensagem para a esquerda**: responde. O celular vibra de leve quando já dá para soltar.
-- **Arrastar a conversa para a direita**: volta para a lista de canais ou de conversas.
-- **Tocar no nome do canal**, no topo: mostra os membros.
+- **Arrastar a mensagem para a esquerda**: responde.
+- **Arrastar a conversa para a direita**: volta para a lista.
 - **Tocar e segurar a mensagem**: abre todas as ações.
 
-Se você começou a arrastar sem querer, leve o dedo de volta antes de soltar.
+Há mais gestos no chat, na chamada e no resto do app. Veja todos em [Gestos no app Android](/ajuda/basico/gestos-no-android/).
 
 ## Formatação de texto
 
@@ -61,8 +62,26 @@ Use `@` para chamar a atenção de pessoas ou grupos específicos:
 Além de texto, você pode enriquecer a conversa pelo menu do campo de mensagem:
 
 - **Arquivos e imagens**: clique no botão de anexo ou arraste o arquivo direto para a janela do chat. Você também pode colar prints com `Ctrl + V`. No celular, toque no **`+`** ao lado do campo e escolha **Fotos e vídeos**, **Câmera** ou **Arquivos**. Se você copiou uma imagem, aparece também **Colar imagem**.
+- **Tamanho**: cada arquivo pode ter até **100 MB**, e cada mensagem leva até 10 arquivos. Enquanto sobe, o cartão mostra quanto já foi; o **X** cancela o envio. Acima de 25 MB, dá para mandar 20 arquivos a cada 24 horas, e a imagem vai como arquivo para baixar.
+- **Localização**: fotos e vídeos do celular costumam guardar onde foram feitos. A Salinha apaga o local antes de guardar o arquivo, então quem recebe não vê. Outros arquivos, como PDF e ZIP, ficam como você enviou.
 - **Emojis**: abra o seletor de emojis para usar emojis padrão ou personalizados do servidor.
 - **Figurinhas e GIFs**: envie figurinhas animadas ou pesquise GIFs para reagir rápido na conversa.
+
+### Editar a foto antes de enviar
+
+Depois de anexar uma foto, clique no lápis em cima da miniatura (no celular, toque na miniatura). O editor abre em tela cheia:
+
+- **Recortar e girar**: puxe os cantos e os lados, ou escolha uma proporção (1:1, 4:3 ou 16:9). Tocar de novo na proporção escolhida troca deitado por em pé. **Girar** vira 90° e **Espelhar** inverte os lados.
+- **Figurinhas e emojis**: ponha por cima da foto as figurinhas e os emojis que você já usa na Salinha.
+- **Texto**: escreva, escolha a cor e, se quiser, ligue o **Fundo**. Toque de novo no texto para mudar o que está escrito.
+- **Desenhar**: risque à mão com a cor e a espessura que escolher.
+- **Baixar**: salva a foto editada no seu aparelho, sem enviar.
+
+Para mexer num texto ou numa figurinha, arraste. No celular, use dois dedos para aumentar e girar; no computador, puxe a bolinha do canto.
+
+**Desfazer** volta um passo de cada vez, e **Voltar ao original** tira tudo. Quando terminar, clique em **Concluir** e envie a mensagem. Até lá, dá para abrir o editor de novo e continuar de onde parou.
+
+GIFs e imagens animadas não abrem no editor, nem imagens de mais de 25 MB. No celular, fotos de mais de 52 megapixels também não.
 
 ### Abrir, salvar e compartilhar no celular
 

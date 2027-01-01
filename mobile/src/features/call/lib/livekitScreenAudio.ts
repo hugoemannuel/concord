@@ -2,6 +2,7 @@ import { requireOptionalNativeModule } from 'expo'
 import { MediaStreamTrack } from '@livekit/react-native-webrtc'
 import { AudioPresets, Room, RoomEvent, Track, type TrackPublishOptions } from 'livekit-client'
 import { releaseNativeTrack } from './releaseNativeTrack'
+import { sealTransports } from './sealTransports'
 import type { ScreenAudioInput, ScreenAudioLink } from './screenAudioShare'
 import { routeScreenPeers, SCREEN_RTC_CONFIG } from './screenPeerRouting'
 
@@ -35,6 +36,7 @@ export async function openScreenAudio({ url, token, videoTrackId }: ScreenAudioI
   if (!native || !trackId) return null
   routeScreenPeers((on) => native.useScreenFactory(on))
   const room = new Room()
+  sealTransports(room as never)
   const track = localTrack(trackId)
   let closing: Promise<void> | null = null
   const close = (): Promise<void> =>

@@ -3,7 +3,7 @@ import Modal from '../../../shared/ui/Modal'
 import Button from '../../../shared/ui/Button'
 import Input from '../../../shared/ui/Input'
 import { MAX_STICKER_NAME_LEN } from '../api/stickers'
-import { pickStickerFile, submitSticker } from '../lib/stickerUpload'
+import { pickStickerFile, STICKER_ACCEPT, submitSticker } from '../lib/stickerUpload'
 import { useStickerStore } from '../store/stickerStore'
 import { useObjectUrl } from '../../../shared/hooks/useObjectUrl'
 import { showToast } from '../../../shared/store/toastStore'
@@ -41,13 +41,13 @@ export default function StickerUploadModal({
     onClose()
   }
 
-  const onSelectFile = (selected: File | undefined): void => {
-    const picked = pickStickerFile(selected, name)
+  const onSelectFile = async (selected: File | undefined): Promise<void> => {
+    const picked = await pickStickerFile(selected, name)
     if (!picked) return
     setError(picked.error)
     if (!picked.file) return
     setFile(picked.file)
-    setName(picked.name)
+    setName((typed) => typed || picked.name)
   }
 
   const handleSubmit = (e: React.FormEvent): Promise<void> => {
@@ -76,9 +76,9 @@ export default function StickerUploadModal({
           <input
             ref={fileInputRef}
             type="file"
-            accept="image/png,image/webp,image/gif"
+            accept={STICKER_ACCEPT}
             hidden
-            onChange={(e) => onSelectFile(e.target.files?.[0])}
+            onChange={(e) => void onSelectFile(e.target.files?.[0])}
           />
           {previewUrl ? (
             <div className="flex flex-col items-center gap-2">
@@ -93,7 +93,7 @@ export default function StickerUploadModal({
             <div className="flex flex-col items-center gap-1 text-center">
               <ImageIcon size={24} className="text-muted" />
               <span className="text-ds-xs font-medium text-white">Escolha ou arraste uma imagem</span>
-              <span className="text-ds-xxs text-muted">PNG, WebP ou GIF (máx. 1 MB)</span>
+              <span className="text-ds-xxs text-muted">PNG, JPG, WebP ou GIF (máx. 1 MB)</span>
             </div>
           )}
         </div>

@@ -12,6 +12,17 @@ let watcher: ChildProcess | null = null
 // call/desligar o overlay) — um exe velho sairia na hora, em laço.
 let gaveUp = false
 
+/** null se o Windows nem deixou abrir (EPERM do antivírus): aí o Node lança em vez de emitir 'error'. */
+function openHelper(path: string): ChildProcess | null {
+  try {
+    // stdin aberto: quando a Salinha morre, o pipe fecha e o helper sai junto.
+    return spawn(path, ['foreground'], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true })
+  } catch (err) {
+    logAudio(`overlay: o sistema não deixou abrir o helper: ${String(err)}`)
+    return null
+  }
+}
+
 /** Sobe o helper (uma vez só); `onChange(null)` se ele sair. */
 export function startForegroundWatch(onChange: (foreground: Foreground) => void): void {
   if (watcher || gaveUp) return
@@ -22,8 +33,11 @@ export function startForegroundWatch(onChange: (foreground: Foreground) => void)
     return
   }
   logAudio('overlay: olhando a janela em primeiro plano')
-  // stdin aberto: quando a Salinha morre, o pipe fecha e o helper sai junto.
-  const child = spawn(path, ['foreground'], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true })
+  const child = openHelper(path)
+  if (!child) {
+    gaveUp = true
+    return
+  }
   watcher = child
   const gone = (): void => {
     if (watcher !== child) return
