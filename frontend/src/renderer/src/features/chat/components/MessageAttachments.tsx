@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import type { Attachment } from '../api/messages'
 import { fitMedia, formatBytes, groupAttachments, isTextFile } from '../lib/attachments'
+import { downloadAttachment } from '../lib/downloadFile'
 import { imageMenuHandler } from '../store/imageMenuStore'
 import { PlayIcon } from '../../../shared/ui/icons'
 import AudioPlayer from './AudioPlayer'
@@ -23,7 +24,10 @@ function ImageAttachment({
   const { src, onError, failed } = useMediaSrc(attachment.id, near, attachment.url)
   const [open, setOpen] = useState(false)
   const box = fitMedia(attachment.width, attachment.height)
-  const onMenu = copyImages ? imageMenuHandler(attachment.id, attachment.content_type) : undefined
+  const onMenu = copyImages
+    ? imageMenuHandler(attachment.id, attachment.content_type, attachment.filename)
+    : undefined
+  const onDownload = copyImages ? () => void downloadAttachment(attachment) : undefined
 
   return (
     <>
@@ -59,6 +63,7 @@ function ImageAttachment({
           alt={attachment.filename}
           onClose={() => setOpen(false)}
           onContextMenu={onMenu}
+          onDownload={onDownload}
         />
       )}
     </>
@@ -126,7 +131,7 @@ function VideoAttachment({ attachment }: { attachment: Attachment }): React.JSX.
 /**
  * Anexos de uma mensagem: imagens e vídeos lado a lado; áudios e arquivos um
  * por linha (arquivo de texto com prévia, o resto como cartão para baixar).
- * copyImages liga o "Copiar imagem" no botão direito das imagens (chat).
+ * copyImages liga o menu ("Copiar imagem" e "Baixar imagem") e o download no lightbox.
  */
 function MessageAttachments({
   attachments,

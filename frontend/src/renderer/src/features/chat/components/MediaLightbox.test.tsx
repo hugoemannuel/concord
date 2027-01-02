@@ -32,5 +32,16 @@ describe('MediaLightbox', () => {
     expect(html).toContain('aria-label="Aumentar zoom"')
     expect(html).not.toMatch(/>\d+%</)
     expect(html.match(/aria-disabled="true"/g)).toHaveLength(1)
+    expect(html).not.toContain('aria-label="Baixar imagem"')
+  })
+
+  it('com onDownload, mostra o botão de baixar imagem acessível', () => {
+    vi.stubGlobal('document', { body: {} })
+    const html = renderToStaticMarkup(
+      <MediaLightbox src="blob:foto" alt="foto.png" onClose={() => {}} onDownload={() => {}} />
+    )
+
+    expect(html).toContain('aria-label="Baixar imagem"')
+    expect(html).toContain('focus-ring')
   })
 })
