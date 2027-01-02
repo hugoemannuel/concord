@@ -16,14 +16,19 @@ vi.mock('../hooks/useCallMusic', () => ({ useCallMusic: () => {} }))
 vi.mock('../hooks/useMusicDucking', () => ({ useMusicDucking: () => 1 }))
 vi.mock('../hooks/useYouTubePlayer', () => ({ useYouTubePlayer: () => ({ ref: { current: null }, ...mock.player }) }))
 
-import { renderToStaticMarkup } from 'react-dom/server'
+import { renderToReadableStream } from 'react-dom/server'
 import YouTubeMusicHost from './YouTubeMusicHost'
 
 const SRC = 'https://www.youtube-nocookie.com/embed/kXYiU_JCYtU'
 const playing = (embed: boolean): Record<string, unknown> => ({
   state: { channel_id: 'v1', now: { item: { id: 'n', video_id: 'kXYiU_JCYtU', title: 'Numb', embed }, started_at: 0 } }
 })
-const render = (): string => renderToStaticMarkup(<YouTubeMusicHost />)
+const render = async (): Promise<string> => {
+  const stream = await renderToReadableStream(<YouTubeMusicHost />)
+  await stream.allReady
+  // Remove marcadores <!--$--><!--/$--> emitidos pelo Suspense no streaming.
+  return (await new Response(stream).text()).replace(/<!--[\s\S]*?-->/g, '')
+}
 
 beforeAll(() => {
   vi.stubGlobal('document', { documentElement: {} })
@@ -39,32 +44,32 @@ describe('YouTubeMusicHost', () => {
     mock.player = { src: SRC, blocked: false }
   })
 
-  it('só abre na música que depende do player e que não parei de ouvir', () => {
-    expect(render()).toContain(SRC)
+  it('só abre na música que depende do player e que não parei de ouvir', async () => {
+    expect(await render()).toContain(SRC)
     mock.youtube.stoppedId = 'n'
-    expect(render()).toBe('')
+    expect(await render()).toBe('')
     mock.youtube.stoppedId = null
     mock.music = playing(false)
-    expect(render()).toBe('')
+    expect(await render()).toBe('')
     mock.music = { state: null }
-    expect(render()).toBe('')
+    expect(await render()).toBe('')
   })
 
-  it('segue as regras do player: identifica o site e mostra o vídeo com 200 px ou mais', () => {
-    const html = render()
+  it('segue as regras do player: identifica o site e mostra o vídeo com 200 px ou mais', async () => {
+    const html = await render()
     expect(html).toMatch(/referrerpolicy="strict-origin-when-cross-origin"/i)
     expect(html).toContain('min-h-[200px]')
     expect(html).toContain('Parar de ouvir')
   })
 
-  it('pede o play só quando o navegador segura a música', () => {
-    expect(render()).not.toContain('Dê play')
+  it('pede o play só quando o navegador segura a música', async () => {
+    expect(await render()).not.toContain('Dê play')
     mock.player.blocked = true
-    expect(render()).toContain('Dê play no vídeo para ouvir junto.')
+    expect(await render()).toContain('Dê play no vídeo para ouvir junto.')
   })
 
-  it('endereço de vídeo inválido não abre nada', () => {
+  it('endereço de vídeo inválido não abre nada', async () => {
     mock.player.src = null
-    expect(render()).toBe('')
+    expect(await render()).toBe('')
   })
 })

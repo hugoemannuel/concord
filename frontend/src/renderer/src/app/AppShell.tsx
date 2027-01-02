@@ -1,3 +1,5 @@
+import { lazy } from 'react'
+import { LazyMount } from '../shared/ui/LazyView'
 import AgendaHost from '../features/agenda/components/AgendaHost'
 import NotifySettingsModal from '../features/notifications/components/NotifySettingsModal'
 import ServerMenuHosts from '../features/servers/components/ServerMenuHosts'
@@ -13,28 +15,26 @@ import XpEventBanner from '../features/xpEvents/components/XpEventBanner'
 import ConnectionBanner from '../shared/ui/ConnectionBanner'
 import ScreenMiniPlayer from '../features/call/components/ScreenMiniPlayer'
 import YouTubeMusicHost from '../features/music/components/YouTubeMusicHost'
-import ActivityPanel from '../features/call/components/ActivityPanel'
+import ActivityPanelHost from '../features/call/components/ActivityPanelHost'
 import ScreenSharePrompt from '../features/call/components/ScreenSharePrompt'
-import VideoBackgroundModal from '../features/call/components/VideoBackgroundModal'
+import VideoBackgroundHost from '../features/call/components/VideoBackgroundHost'
 import JoinRequestsStack from '../features/call/components/JoinRequestsStack'
 import CastigoHost from '../features/castigo/components/CastigoHost'
 import ModerateUserHost from '../features/moderacao/components/ModerateUserHost'
 import LevelUpBanner from '../features/levels/components/LevelUpBanner'
 import BoostBanner from '../features/levels/components/BoostBanner'
-import LevelUpScreen from '../features/levels/components/LevelUpScreen'
+import LevelCelebrationHost from '../features/levels/components/LevelCelebrationHost'
 import InviteConfirmModal from '../features/servers/components/InviteConfirmModal'
-import LevelUpMilestone from '../features/levels/components/LevelUpMilestone'
-import ServerLevelUpOverlay from '../features/serverlevel/components/ServerLevelUpOverlay'
+import ServerLevelUpHost from '../features/serverlevel/components/ServerLevelUpHost'
 import { useFlushPendingLevelUp } from '../features/levels/hooks/useScreenCelebration'
-import BadgesModal from '../features/levels/components/BadgesModal'
+import BadgesHost from '../features/levels/components/BadgesHost'
 import BadgeUnlockToast from '../features/levels/components/BadgeUnlockToast'
-import ForwardMessageModal from '../features/chat/components/forward/ForwardMessageModal'
+import ForwardMessageHost from '../features/chat/components/forward/ForwardMessageHost'
 import BotsHost from '../features/botMessages/components/BotsHost'
 import AddBotHost from '../features/bots/components/add/AddBotHost'
 import NotifyUserModal from '../features/announcements/components/NotifyUserModal'
-import ReportModal from '../features/reports/components/ReportModal'
-import QuickSwitcherModal from '../features/friends/components/QuickSwitcherModal'
-import ShortcutsModal from '../features/settings/components/ShortcutsModal'
+import ReportModalHost from '../features/reports/components/ReportModalHost'
+import ShortcutsHost from '../features/settings/components/ShortcutsHost'
 import { useGlobalShortcuts } from '../features/settings/hooks/useGlobalShortcuts'
 import { useInviteLinkClicks } from '../features/servers/hooks/useInviteLinkClicks'
 import { useGuestLinkClicks } from '../features/guests/hooks/useGuestLinkClicks'
@@ -50,6 +50,8 @@ import { useUIStore } from '../shared/store/uiStore'
 import { useAppViewportHeight } from '../shared/hooks/useAppViewportHeight'
 import { useMobileShell } from '../features/navigation/hooks/useMobileShell'
 import { RenderProfiler } from '../features/apm/components/RenderProfiler'
+
+const QuickSwitcherModal = lazy(() => import('../features/friends/components/QuickSwitcherModal'))
 
 // A coluna ao lado do trilho: a do servidor, a da visita (link de visitante)
 // ou, no resto, as DMs.
@@ -111,29 +113,30 @@ function AppShell(): React.JSX.Element {
       <BirthdayModal />
       <ScreenMiniPlayer />
       <YouTubeMusicHost />
-      <ActivityPanel />
+      <ActivityPanelHost />
       <ScreenSharePrompt />
-      <VideoBackgroundModal />
-      <LevelUpScreen />
+      <VideoBackgroundHost />
+      <LevelCelebrationHost />
       <InviteConfirmModal />
-      <ForwardMessageModal />
+      <ForwardMessageHost />
       <AgendaHost />
       <NotifyUserModal />
-      <ReportModal />
+      <ReportModalHost />
       <BotsHost />
       <AddBotHost />
       <GuestVisitConfirmModal />
-      <LevelUpMilestone />
-      <ServerLevelUpOverlay />
+      <ServerLevelUpHost />
 
       <LevelUpBanner />
       <BoostBanner />
       <BadgeUnlockToast />
-      <BadgesModal />
+      <BadgesHost />
       <NotifySettingsModal />
       <ServerMenuHosts />
-      {quickSwitcherOpen && <QuickSwitcherModal open onClose={() => setQuickSwitcherOpen(false)} />}
-      <ShortcutsModal />
+      <LazyMount when={quickSwitcherOpen}>
+        <QuickSwitcherModal open onClose={() => setQuickSwitcherOpen(false)} />
+      </LazyMount>
+      <ShortcutsHost />
     </div>
   )
 }
