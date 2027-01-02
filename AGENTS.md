@@ -48,6 +48,11 @@ e o áudio de janela no Windows (`native/concord-audio`).
     [atualizar-ajuda](.claude/skills/atualizar-ajuda/SKILL.md) para atualizar ou
     enriquecer os artigos relacionados em `docs/ajuda/` e regerar `site/ajuda/`
     (`node scripts/ajuda-docs.mjs`).
+12. **Lazy loading no bundle inicial.** Rotas secundárias em `app/router.tsx`
+    usam `React.lazy` + `<LazyRoute>`, modais/telas globais ficam atrás de Host
+    fino com `<LazyMount>` e assets pesados (`?inline`) usam `import()` dinâmico.
+    A catraca `scripts/check-lazy.mjs` barra o diff que piora.
+    → [docs/ai/exemplos/lazy-loading.md](docs/ai/exemplos/lazy-loading.md)
 
 ## Fluxo de trabalho (da ideia ao PR)
 
@@ -70,11 +75,12 @@ valem igual.
 ```bash
 # Pipeline de verificação (raiz do repo)
 node scripts/affected-tests.mjs loop    # a cada ciclo TDD: só os testes afetados
-node scripts/affected-tests.mjs pr      # antes do PR: afetados + vet/typecheck + estrutura + design + CRAP
+node scripts/affected-tests.mjs pr      # antes do PR: afetados + vet/typecheck + estrutura + design + lazy + CRAP
 node scripts/affected-tests.mjs full    # suíte inteira
 node scripts/crap.mjs [--files a b | --base <ref>]
 node scripts/check-structure.mjs        # pastas + catraca anti-god
 node scripts/check-design.mjs           # catraca de design (--all: inventário do renderer)
+node scripts/check-lazy.mjs             # catraca de lazy loading (--all: inventário do renderer)
 
 # Backend (backend/, Go 1.26, módulo gin-quickstart/backend)
 go build ./... && go vet ./...

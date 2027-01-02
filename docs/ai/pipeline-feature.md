@@ -39,7 +39,8 @@ clara. Se a descrição for vaga ou tiver vários caminhos possíveis, rode ante
 7. **Refatoração obrigatória**: toda função tocada fica com CRAP ≤ 15 e todo god
    file tocado sai menor ([exemplos/crap.md](exemplos/crap.md),
    [exemplos/god-files.md](exemplos/god-files.md)).
-8. **UI**: confira o responsivo em 360/768/1280 px ([exemplos/responsivo.md](exemplos/responsivo.md))
+8. **UI**: confira o responsivo em 360/768/1280 px ([exemplos/responsivo.md](exemplos/responsivo.md)),
+   o lazy loading de rotas/modais/assets pesados ([exemplos/lazy-loading.md](exemplos/lazy-loading.md))
    e rode a skill `web-design-guidelines` nos arquivos de UI alterados.
 9. **Central de Ajuda**: rode a skill
    [atualizar-ajuda](../../.claude/skills/atualizar-ajuda/SKILL.md) para revisar
@@ -47,7 +48,7 @@ clara. Se a descrição for vaga ou tiver vários caminhos possíveis, rode ante
    `site/ajuda/` (`node scripts/ajuda-docs.mjs`).
 10. **Pré-PR**:
    ```bash
-   node scripts/affected-tests.mjs pr   # afetados + vet/typecheck + estrutura + CRAP
+   node scripts/affected-tests.mjs pr   # afetados + vet/typecheck + estrutura + design + lazy + CRAP
    ```
    Skill `superpowers:verification-before-completion`: só diga que está pronto
    com a saída dos comandos na mão.

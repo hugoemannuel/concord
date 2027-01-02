@@ -25,6 +25,11 @@ paths:
   escala, foco com `focus-ring`. Ver
   [docs/ai/exemplos/design.md](../../docs/ai/exemplos/design.md); o
   `scripts/check-design.mjs` (no `affected-tests pr`) barra o diff que piora.
+- **Lazy loading**: rotas secundárias em `app/router.tsx` com `React.lazy` +
+  `<LazyRoute>`, modais globais atrás de Host fino com `<LazyMount>` e assets
+  pesados (`?inline`) com `import()` dinâmico. Ver
+  [docs/ai/exemplos/lazy-loading.md](../../docs/ai/exemplos/lazy-loading.md); o
+  `scripts/check-lazy.mjs` (no `affected-tests pr`) barra o diff que piora.
 - Não rode `prettier --write` em arquivos existentes (o checkout é CRLF e ele
   reescreve todas as linhas). No lint, só os erros (`severity 2`) importam.
 - Skills: [composition-patterns](../skills/composition-patterns/SKILL.md)
