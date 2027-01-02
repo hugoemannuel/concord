@@ -11,6 +11,8 @@ import { useMusicPrefsStore } from '../store/musicPrefsStore'
 import { useMusicStore } from '../store/musicStore'
 
 const CHECK_MS = 2000
+// Isola o toque reenviado pelo expo-video no Android para não vazar para a folha ou rolagem; o botão por cima segue clicável.
+const claimTouch = (): boolean => true
 
 interface MusicVideoProps {
   serverId: string
@@ -36,7 +38,9 @@ function SyncedVideo({ src, title, startedAt }: { src: string; title: string; st
   }, [player, startedAt])
   return (
     <>
-      <VideoView ref={view} testID="music-video" accessibilityLabel={title} player={player} nativeControls={false} contentFit="contain" style={StyleSheet.absoluteFill} />
+      <View testID="music-video-caixa" onStartShouldSetResponder={claimTouch} onResponderTerminationRequest={claimTouch} style={StyleSheet.absoluteFill}>
+        <VideoView ref={view} testID="music-video" accessibilityLabel={title} player={player} nativeControls={false} surfaceType="textureView" contentFit="contain" style={StyleSheet.absoluteFill} />
+      </View>
       <View style={styles.full}>
         <IconButton icon="expand" label={T20.fullscreen} onMedia onPress={() => void view.current?.enterFullscreen()} />
       </View>

@@ -15,9 +15,9 @@ jest.mock('expo-video', () => ({
     setup({ play: mockPlay })
     return { src, status: 'readyToPlay' }
   },
-  VideoView: (props: { testID: string; player: { src: string } }) => {
+  VideoView: (props: { testID: string; player: { src: string }; surfaceType?: string }) => {
     const { View } = jest.requireActual('react-native')
-    return <View testID={props.testID} accessibilityLabel={props.player.src} />
+    return <View testID={props.testID} accessibilityLabel={props.player.src} accessibilityValue={{ text: props.surfaceType ?? '' }} />
   }
 }))
 jest.mock('../api/viewOnce', () => ({ openViewOnce: jest.fn() }))
@@ -54,7 +54,9 @@ describe('ViewOnceMessage', () => {
     await render(<ViewOnceMessage message={msg({ kind: 'video' })} />)
     await fireEvent.press(screen.getByRole('button', { name: 'Abrir vídeo de visualização única' }))
     await fireEvent.press(screen.getByRole('button', { name: 'Ver' }))
-    expect((await screen.findByTestId('visualizacao-unica-video')).props.accessibilityLabel).toMatch(/\/media\/a1\?token=tk$/)
+    const video = await screen.findByTestId('visualizacao-unica-video')
+    expect(video.props.accessibilityLabel).toMatch(/\/media\/a1\?token=tk$/)
+    expect(video.props.accessibilityValue.text).toBe('textureView')
     expect(mockPlay).toHaveBeenCalled()
     expect(outside).not.toHaveBeenCalled()
     await fireEvent.press(screen.getByRole('button', { name: 'Fechar' }))

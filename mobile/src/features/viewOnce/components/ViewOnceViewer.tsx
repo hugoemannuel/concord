@@ -32,7 +32,7 @@ function StageVideo({ src }: { src: string }) {
   const player = useVideoPlayer(src, (p) => p.play())
   const { status } = useEvent(player, 'statusChange', { status: player.status })
   if (status === 'error') return <Text style={styles.failed}>Não foi possível carregar o vídeo.</Text>
-  return <VideoView testID="visualizacao-unica-video" player={player} nativeControls allowsPictureInPicture={false} fullscreenOptions={{ enable: false }} contentFit="contain" style={styles.media} />
+  return <VideoView testID="visualizacao-unica-video" player={player} nativeControls surfaceType="textureView" allowsPictureInPicture={false} fullscreenOptions={{ enable: false }} contentFit="contain" style={styles.media} />
 }
 
 /** Confirma, abre e mostra a visualização única; avisa o resultado ao fechar. */
