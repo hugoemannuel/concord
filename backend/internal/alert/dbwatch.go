@@ -12,8 +12,7 @@ const (
 	dbPingEvery   = 15 * time.Second
 	dbPingTimeout = 5 * time.Second
 	// dbDownAfter: pings seguidos sem resposta para contar como queda (~45 s).
-	// O ping usa o pool: com o pool esgotado ele também falha, e 3 seguidos
-	// evitam o "banco fora" de um pico de uso.
+	// O ping tem conexão própria (database.Probe): pool cheio não é banco fora.
 	dbDownAfter = 3
 )
 

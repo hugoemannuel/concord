@@ -87,6 +87,52 @@ describe('MessageActionsBar', () => {
   })
 })
 
+describe('MessageActionsBar com o Shift apertado', () => {
+  const full = {
+    canReact: true,
+    onReact: noop,
+    onTogglePicker: noop,
+    onReply: noop,
+    onCopy: noop,
+    onEdit: noop,
+    onForward: noop,
+    canPin: true,
+    onTogglePin: noop,
+    onToggleFavorite: noop,
+    onDelete: noop
+  }
+  const labels = (html: string): string[] => [...html.matchAll(/aria-label="([^"]+)"/g)].map((m) => m[1])
+
+  it('vira a versão completa, com um atalho por ação', () => {
+    const html = renderToStaticMarkup(<MessageActionsBar {...full} expanded />)
+    expect(labels(html)).toEqual([
+      'Ações da mensagem',
+      'Copiar texto',
+      'Favoritar',
+      'Fixar mensagem',
+      'Responder',
+      'Adicionar reação',
+      'Editar mensagem',
+      'Encaminhar',
+      'Excluir mensagem'
+    ])
+    expect(html).toContain('text-danger!')
+  })
+
+  it('sem o Shift, a barra de sempre', () => {
+    const html = renderToStaticMarkup(<MessageActionsBar {...full} />)
+    expect(labels(html)).toContain('Mais')
+    expect(labels(html)).not.toContain('Excluir mensagem')
+  })
+
+  it('só o que a pessoa pode: sem excluir, editar nem fixar', () => {
+    const html = renderToStaticMarkup(
+      <MessageActionsBar {...full} expanded onDelete={undefined} onEdit={undefined} canPin={false} canReact={false} />
+    )
+    expect(labels(html)).toEqual(['Ações da mensagem', 'Copiar texto', 'Favoritar', 'Responder', 'Encaminhar'])
+  })
+})
+
 describe('ActionMenu', () => {
   const anchor = {
     getBoundingClientRect: () => ({ top: 100, bottom: 132, left: 300, right: 332 }),

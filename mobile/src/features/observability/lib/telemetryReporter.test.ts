@@ -1,4 +1,5 @@
 import type { ScreenStatsInput } from '../../call/lib/callStatsSource'
+import type { StrayEvents } from './callEventLog'
 import { createTelemetryReporter, type CallExtras, type CallSnapshot, type ReporterDeps } from './telemetryReporter'
 import { statsReport as report } from './testReport'
 import type { TelemetryReport } from './telemetryTypes'
@@ -28,11 +29,12 @@ function setup(initial: CallSnapshot) {
   let clock = 0
   let ids = 0
   let extras: CallExtras = NOTHING
+  let stray: StrayEvents[] = []
   const sent: TelemetryReport[][] = []
   const deps: ReporterDeps = {
     snapshot: () => snap,
     readScreen: async (_userId, local) => (local ? sending(clock) : receiving(clock)),
-    readCall: async () => report({ r: { type: 'remote-inbound-rtp', timestamp: clock, fractionLost: 0 } }),
+    readCall: async () => report({ r: { type: 'remote-inbound-rtp', kind: 'audio', timestamp: clock } }),
     context: async () => ({ os: 'Android 14', app_version: '0.1.0', target: 'android', gpu: '', network: 'wifi', cores: 0, device: 'samsung SM-A515F' }),
     send: jest.fn(async (reports: TelemetryReport[]) => {
       sent.push(reports)
@@ -42,14 +44,20 @@ function setup(initial: CallSnapshot) {
       const out = extras
       extras = NOTHING
       return out
-    })
+    }),
+    strayEvents: () => {
+      const out = stray
+      stray = []
+      return out
+    },
+    now: () => clock
   }
   const reporter = createTelemetryReporter(deps)
   const tick = async (): Promise<void> => {
     clock += 20_000
     await reporter.tick()
   }
-  return { reporter, tick, sent, deps, set: (next: CallSnapshot) => (snap = next), pending: (next: CallExtras) => (extras = next) }
+  return { reporter, tick, sent, deps, set: (next: CallSnapshot) => (snap = next), pending: (next: CallExtras) => (extras = next), lost: (next: StrayEvents[]) => (stray = next) }
 }
 
 const kinds = (reports: TelemetryReport[]): string[] => reports.map((r) => r.kind).sort()
@@ -88,7 +96,8 @@ describe('createTelemetryReporter (Android)', () => {
     await t.tick()
     const call = t.sent[0][0]
     expect(call.sample?.connect_ms).toBe(1850)
-    expect(call.events).toEqual([{ type: 'rota_do_audio', detail: 'speaker' }])
+    expect(call.events).toMatchObject([{ type: 'rota_do_audio', detail: 'speaker' }])
+    expect(t.deps.callExtras).toHaveBeenCalledWith('c1')
     await t.tick()
     expect(t.deps.callExtras).toHaveBeenCalledTimes(1)
   })
@@ -106,11 +115,37 @@ describe('createTelemetryReporter (Android)', () => {
 
   it('a entrada falhou antes de existir sessão: manda uma sessão de voz só com os eventos', async () => {
     const t = setup(IDLE)
-    t.pending({ connectMs: null, events: [{ type: 'conexao_falhou', detail: 'entrando (voz): x' }] })
+    t.lost([{ callId: 'c0', events: [{ type: 'conexao_falhou', detail: 'entrando (voz): x', at: 5000 }] }])
     await t.tick()
     expect(t.sent[0]).toEqual([
-      expect.objectContaining({ kind: 'call', call_id: '', sample: null, ended: true, events: [{ type: 'conexao_falhou', detail: 'entrando (voz): x' }] })
+      expect.objectContaining({ kind: 'call', call_id: 'c0', sample: null, ended: true, events: [{ type: 'conexao_falhou', detail: 'entrando (voz): x', ago_ms: 15_000 }] })
     ])
+  })
+
+  // Regressão: sem rede (justamente na troca Wi-Fi ↔ dados), a queda e o fim da sessão sumiam.
+  it('o envio falhou: o evento e o fim vão no ciclo seguinte, com a hora do fato; a amostra, não', async () => {
+    const t = setup({ callId: 'c1', sharing: false, watching: [] })
+    const online = t.deps.send
+    t.deps.send = jest.fn().mockRejectedValue(new Error('Network request failed'))
+    t.pending({ connectMs: null, events: [{ type: 'reconectou', detail: '3 s', at: 12_000 }] })
+    await t.tick()
+    t.deps.send = online
+    t.set(IDLE)
+    await t.tick()
+    expect(t.sent[0]).toHaveLength(2)
+    expect(t.sent[0][0]).toMatchObject({ sample: null, ended: false, ago_ms: 20_000, events: [{ type: 'reconectou', ago_ms: 28_000 }] })
+    expect(t.sent[0][1]).toMatchObject({ ended: true, ago_ms: 0 })
+  })
+
+  it('recusa definitiva do servidor (4xx) não volta para a fila', async () => {
+    const t = setup({ callId: 'c1', sharing: false, watching: [] })
+    const online = t.deps.send
+    t.deps.send = jest.fn().mockRejectedValue(Object.assign(new Error('x'), { status: 400 }))
+    t.pending({ connectMs: null, events: [{ type: 'reconectou', detail: '3 s' }] })
+    await t.tick()
+    t.deps.send = online
+    await t.tick()
+    expect(t.sent).toEqual([])
   })
 
   it('outra call: as sessões antigas terminam e nascem novas', async () => {
@@ -191,7 +226,7 @@ describe('createTelemetryReporter (Android)', () => {
       return input
     }
     await t.tick()
-    expect(t.sent[0].find((r) => r.kind === 'transmite')!.events).toEqual([{ type: 'encoder_software', detail: 'VP8 · libvpx' }])
+    expect(t.sent[0].find((r) => r.kind === 'transmite')!.events).toMatchObject([{ type: 'encoder_software', detail: 'VP8 · libvpx' }])
   })
 
   it('mais de 8 sessões: divide em pedidos', async () => {

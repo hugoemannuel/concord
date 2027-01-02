@@ -173,5 +173,38 @@ describe('RemoteSubscriptions', () => {
     subs.apply(people)
     expect(screen.setVideoQuality).toHaveBeenLastCalledWith(VideoQuality.HIGH)
   })
+
+  it('live pequena na tela: camada de baixo; de volta ao tamanho normal, a de cima', () => {
+    const screen = { ...publication('screen_share', 'video'), setVideoQuality: vi.fn() }
+    const camera = { ...publication('camera', 'video'), setVideoQuality: vi.fn() }
+    // Pelo helper nativo a live vem noutra identidade, mas é da mesma pessoa.
+    const people = [participant('bia:screen', [screen]), participant('bia', [camera])]
+    const subs = new RemoteSubscriptions()
+    subs.setWatched(['bia'])
+    subs.setSmall(new Set(['bia']))
+    subs.apply(people)
+    expect(screen.setVideoQuality).toHaveBeenLastCalledWith(VideoQuality.LOW)
+    subs.setSmall(new Set())
+    subs.apply(people)
+    expect(screen.setVideoQuality).toHaveBeenLastCalledWith(VideoQuality.HIGH)
+    expect(camera.setVideoQuality).not.toHaveBeenCalled()
+  })
+
+  it('aumentar a live não passa por cima do decodificador que não dá conta', () => {
+    const screen = { ...publication('screen_share', 'video'), setVideoQuality: vi.fn() }
+    const people = [participant('bia', [screen])]
+    const subs = new RemoteSubscriptions()
+    subs.setWatched(['bia'])
+    subs.setDecodeLimited('bia', true)
+    subs.setSmall(new Set(['bia']))
+    subs.apply(people)
+    subs.setSmall(new Set())
+    subs.apply(people)
+    expect(screen.setVideoQuality).toHaveBeenLastCalledWith(VideoQuality.LOW)
+    subs.setSmall(new Set(['bia']))
+    subs.setDecodeLimited('bia', false)
+    subs.apply(people)
+    expect(screen.setVideoQuality).toHaveBeenLastCalledWith(VideoQuality.LOW)
+  })
 })
 

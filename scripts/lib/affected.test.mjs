@@ -18,6 +18,11 @@ test('classify: mexer no DSP em Rust ou no .wasm dele confere o .wasm commitado'
   assert.deepEqual(classify(['native/concord-audio/src/main.rs']).scripts, [])
 })
 
+test('classify: o cortador da música da nota chama a conferência da cópia do Android', () => {
+  assert.deepEqual(classify(['frontend/src/renderer/src/features/noteMusic/lib/clip/opus.ts']).scripts, ['scripts/build-note-clip.mjs'])
+  assert.deepEqual(classify(['frontend/src/renderer/src/features/noteMusic/lib/noteMusic.ts']).scripts, [])
+})
+
 test('goPackages: diretórios únicos relativos a backend/', () => {
   assert.deepEqual(goPackages(['backend/internal/call/a.go', 'backend/internal/call/b_test.go', 'backend/cmd/main.go']), ['./cmd', './internal/call'])
 })

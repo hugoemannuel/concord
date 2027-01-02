@@ -3,12 +3,14 @@ import { MembersSheet } from '../../servers/components/MembersSheet'
 import { useKnownNicknames } from '../../servers/hooks/useServerNicknames'
 import { useServersStore } from '../../servers/store/serversStore'
 import { IconButton } from '../../../shared/ui/IconButton'
+import { SwipeAction } from '../../../shared/ui/SwipeAction'
 import { PinnedMessageBar } from '../../pins/components/PinnedMessageBar'
 import { PinnedMessagesSheet } from '../../pins/components/PinnedMessagesSheet'
 import { useChannelPins } from '../../pins/hooks/useChannelPins'
 import { SearchSheet } from '../../search/components/SearchSheet'
 import type { SearchScope } from '../../search/api/search'
 import { useConversationTop } from '../hooks/useConversationTop'
+import { usePeerNameStyle } from '../hooks/usePeerNameStyle'
 import { ChannelHeader } from './ChannelHeader'
 import { ChannelOptionsSheet } from './ChannelOptionsSheet'
 import { PluginsOption } from '../../plugins/components/channel/PluginsOption'
@@ -125,26 +127,32 @@ export function ChatTop({ kind, id, title, prefix, serverId, onBack, onPressName
   const serverName = useServersStore((s) => s.servers.find((sv) => sv.id === channelServer)?.name)
   const nicknames = useKnownNicknames(channelServer)
   const conversation = useConversationTop(kind === 'conversation' ? id : null, title)
+  const nameLook = usePeerNameStyle(kind === 'conversation' ? id : null)
   const scope = searchScopeOf(kind, id, channelServer)
   const close = () => setPanel(null)
   const openMembers = channelServer ? () => setPanel('members') : undefined
+  // Quem está aqui: os membros do canal ou do grupo, ou o perfil da pessoa. Na mensagem, esse lado já é responder.
+  const openPeople = onPressName ?? openMembers
   const jump = (messageId: string) => {
     close()
     jumpTo(messageId)
   }
   return (
     <>
-      <ChannelHeader
-        name={title}
-        prefix={prefix}
-        avatar={conversation.avatar}
-        subtitle={topic?.subtitle ?? conversation.subtitle}
-        onBack={onBack}
-        onPressName={onPressName ?? openMembers}
-        onCall={onCall}
-        onOpenMembers={openMembers}
-        extra={<HeaderTools clock={clock} tools={tools} canSearch={scope !== null} optionsLabel={optionsLabelOf(kind, topic)} open={setPanel} />}
-      />
+      <SwipeAction direction="left" icon="people" enabled={Boolean(openPeople)} onTrigger={() => openPeople?.()} testID="topo-lateral">
+        <ChannelHeader
+          name={title}
+          nameLook={nameLook}
+          prefix={prefix}
+          avatar={conversation.avatar}
+          subtitle={topic?.subtitle ?? conversation.subtitle}
+          onBack={onBack}
+          onPressName={openPeople}
+          onCall={onCall}
+          onOpenMembers={openMembers}
+          extra={<HeaderTools clock={clock} tools={tools} canSearch={scope !== null} optionsLabel={optionsLabelOf(kind, topic)} open={setPanel} />}
+        />
+      </SwipeAction>
       <PinnedMessageBar pins={pins} nicknames={nicknames} onJump={jumpTo} onOpenList={() => setPanel('pins')} />
       {panel === 'search' && scope ? (
         <SearchSheet scope={scope} name={serverName ?? title} room={`${kind}:${id}`} onClose={close} onOpenChannel={(...target) => onOpenChannel?.(...target)} />

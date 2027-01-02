@@ -59,6 +59,7 @@ import { openSplash } from './splash/openSplash'
 import { createMainWindowStartup } from './splash/mainWindowStartup'
 import { takeHiddenRelaunch } from './splash/splashMarks'
 import { setupErrorReport } from './errorReport/setupErrorReport'
+import { downloadServers, registerAttachmentDownload } from './downloads/attachmentDownload'
 
 let mainWindow: BrowserWindow | null = null
 /** Endereço do servidor que respondeu ao abrir (undefined no dev: o do build). */
@@ -200,6 +201,7 @@ app.whenReady().then(() => {
   setupBackground(() => mainWindow, appIconFiles)
   registerAppIcon(() => mainWindow, refreshAppIcon)
   registerContentProtection(() => mainWindow)
+  registerAttachmentDownload(() => mainWindow, downloadServers(__CONCORD_SERVER_URLS__, is.dev))
   setupOverlay(() => mainWindow)
   setupGlobalKeybinds(() => mainWindow)
   setupPushToTalk(() => mainWindow, screenFlow !== 'portal')

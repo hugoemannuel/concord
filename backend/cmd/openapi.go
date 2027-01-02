@@ -27,6 +27,8 @@ func offline(args []string, out io.Writer) (done bool, err error) {
 		}
 		_, err = out.Write(doc)
 		return true, err
+	case isSubcommand(args, "clean-media"):
+		return true, cleanMedia(args[2:], out)
 	}
 	return false, nil
 }

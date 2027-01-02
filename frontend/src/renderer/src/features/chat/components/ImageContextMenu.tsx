@@ -38,9 +38,7 @@ function ImageContextMenu(): React.JSX.Element | null {
 
   const download = (): void => {
     close()
-    downloadAttachment({ id: target.attachmentId, filename: target.filename }).catch(() =>
-      showToast.error('Não deu para baixar a imagem.')
-    )
+    void downloadAttachment({ id: target.attachmentId, filename: target.filename })
   }
 
   return (

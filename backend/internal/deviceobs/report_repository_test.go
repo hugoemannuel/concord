@@ -2,7 +2,9 @@ package deviceobs
 
 import (
 	"context"
+	"fmt"
 	"math"
+	"slices"
 	"testing"
 	"time"
 
@@ -80,12 +82,12 @@ func TestReportRepositoryPeople(t *testing.T) {
 		{"cpu do app (pelo tempo)", a.CPUApp, (26.0*60 + 3*240 + 30*60) / 360},
 		{"renderer em call", a.CPURendererCall, 25},
 		{"memória (pelo tempo)", a.MemAppMB, (1400.0*60 + 1000*240) / 300},
-		{"memória livre mínima", a.MemFreeMinMB, 600},
+		{"memória livre (o décimo pior)", a.MemFreeMinMB, 630},
 		{"memória total", a.MemTotalMB, 8000},
 		{"lag (mediana)", a.LagP95Ms, 60},
 		{"quadros longos por minuto visível", a.LongMsPerMin, 3000.0 / 4},
 		{"rtt (mediana)", a.WSRTTMs, 50},
-		{"pior abertura", a.StartupMs, 16000},
+		{"abertura típica", a.StartupMs, 16000},
 	}
 	for _, c := range checks {
 		if !near(c.got, c.want) {
@@ -143,6 +145,29 @@ func TestReportRepositoryVersions(t *testing.T) {
 	}
 	if rows[0].SoftwareGPUPeople != 0 || !near(rows[0].CPUAppCall, 30) {
 		t.Errorf("1.41.0 = %+v", rows[0])
+	}
+}
+
+// Regressão: em ordem de texto, 0.8.9 aparecia como a versão mais nova, antes de 0.8.34.
+func TestReportRepositoryVersoesEmOrdemDeVersao(t *testing.T) {
+	db := newTestDB(t)
+	for i, v := range []string{"0.8.9", "0.8.34", "teste", "0.10.0"} {
+		b := Batch{Session: Session{ID: fmt.Sprintf("6f1c1b7e-8a5e-4a51-9f2a-%012d", i), AppVersion: v, Target: "desktop"},
+			Samples: []Sample{{Seconds: 60, State: StateIdle}}}
+		if err := NewRepository(db).Save(context.Background(), userAna, b); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rows, err := NewReportRepository(db).Versions(context.Background(), time.Now().Add(-time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := []string{}
+	for _, r := range rows {
+		got = append(got, r.AppVersion)
+	}
+	if want := []string{"0.10.0", "0.8.34", "0.8.9", "teste"}; !slices.Equal(got, want) {
+		t.Errorf("ordem = %q, quer %q", got, want)
 	}
 }
 

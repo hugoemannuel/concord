@@ -152,3 +152,35 @@ func TestCollectorAndRetentionRunStopOnCancel(t *testing.T) {
 		t.Fatalf("esperava ao menos 1 tick")
 	}
 }
+
+// No desligamento, o pedaço que faltava vai no minuto e na janela em curso.
+func TestCollectorGravaOPedacoFinalNoDesligamento(t *testing.T) {
+	base := time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC)
+	src := &fakeTraceSource{
+		minute:  apptrace.Minute{Total: apptrace.EndpointStat{Requests: 9}},
+		queries: []apptrace.QueryStat{{Shape: apptrace.ShapeOf("SELECT 1"), Route: "GET /x", Calls: 4}},
+	}
+	store := &fakeCollectorStore{}
+	c := NewCollector(src, store)
+	c.window = base
+	c.now = func() time.Time { return base.Add(2*time.Minute + 20*time.Second) }
+	if err := c.Flush(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if len(store.minutes) != 1 || store.minutes[0].Requests != 9 || !store.minutes[0].WindowAt.Equal(base.Add(3*time.Minute)) {
+		t.Errorf("minuto final = %+v, quer 12:03", store.minutes)
+	}
+	if len(store.queries) != 1 || !store.queries[0].WindowAt.Equal(base.Add(5*time.Minute)) {
+		t.Errorf("consultas = %+v, quer a janela de 12:05", store.queries)
+	}
+}
+
+func TestColetaSegueOMinutoCheioDoRelogio(t *testing.T) {
+	at := time.Date(2026, 12, 30, 12, 0, 29, 0, time.UTC)
+	if got := untilNext(at, time.Minute); got != 31*time.Second {
+		t.Errorf("próxima coleta em %v, quer 31 s (12:01:00)", got)
+	}
+	if got := untilNext(at.Truncate(time.Minute), time.Minute); got != time.Minute {
+		t.Errorf("no minuto cheio, próxima em %v, quer 1 min", got)
+	}
+}

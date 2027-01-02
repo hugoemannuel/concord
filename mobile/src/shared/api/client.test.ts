@@ -26,6 +26,22 @@ describe('rawRequest', () => {
     expect(init.headers).toMatchObject({ 'Content-Type': 'application/json', Authorization: 'Bearer tok' })
   })
 
+  // Regressão: o fetch do Expo cancela com TypeError ("Fetch request has been canceled"), não AbortError, e o prazo
+  // esgotado passava como erro cru (40 entradas em chamada, 25 pessoas, de 23 a 31/12/2026).
+  it('servidor que não responde em 15 s: prazo esgotado, com qualquer nome de erro', async () => {
+    jest.useFakeTimers()
+    fetchMock.mockImplementationOnce(
+      (_url: string, init: RequestInit) =>
+        new Promise((_, reject) => {
+          init.signal?.addEventListener('abort', () => reject(new TypeError('fetch failed: Fetch request has been canceled')))
+        })
+    )
+    const failed = expect(rawRequest('/x')).rejects.toMatchObject({ status: 0, message: 'Request timed out' })
+    jest.advanceTimersByTime(15_000)
+    await failed
+    jest.useRealTimers()
+  })
+
   it('204 devolve undefined', async () => {
     fetchMock.mockReturnValueOnce(json(204))
     expect(await rawRequest('/x')).toBeUndefined()
@@ -41,7 +57,10 @@ describe('rawRequest', () => {
     await expect(rawRequest('/x')).rejects.toMatchObject({ status: 500, message: 'Request failed' })
   })
 
-  it('estoura o tempo em 15 s: ApiError(0)', async () => {
+  it.each([
+    ['em 15 s', undefined, 15_000],
+    ['no limite do pedido', 60_000, 60_000]
+  ])('estoura o tempo %s: ApiError(0)', async (_name, timeoutMs, limit) => {
     jest.useFakeTimers()
     fetchMock.mockImplementationOnce(
       (_url: string, init: RequestInit) =>
@@ -49,10 +68,13 @@ describe('rawRequest', () => {
           init.signal?.addEventListener('abort', () => reject(new DOMException('abort', 'AbortError')))
         })
     )
-    const pending = rawRequest('/x')
-    const assertion = expect(pending).rejects.toMatchObject({ status: 0 })
-    await jest.advanceTimersByTimeAsync(15_000)
-    await assertion
+    const failed = jest.fn()
+    const pending = rawRequest('/x', { timeoutMs }).catch(failed)
+    await jest.advanceTimersByTimeAsync(limit - 1)
+    expect(failed).not.toHaveBeenCalled()
+    await jest.advanceTimersByTimeAsync(1)
+    await pending
+    expect(failed).toHaveBeenCalledWith(expect.objectContaining({ status: 0 }))
     jest.useRealTimers()
   })
 })

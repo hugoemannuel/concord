@@ -1,5 +1,5 @@
 import { ApiError } from '../../../shared/api/client'
-import { callErrorMessage, groupCallErrorMessage } from './callErrors'
+import { callErrorMessage, dmCallErrorMessage, groupCallErrorMessage } from './callErrors'
 
 describe('callErrorMessage', () => {
   it('sala trancada (423)', () => {
@@ -34,5 +34,15 @@ describe('groupCallErrorMessage', () => {
     expect(groupCallErrorMessage(new ApiError(404, 'x'))).toBe('Essa chamada já acabou.')
     expect(groupCallErrorMessage(new ApiError(429, 'x'))).toContain('várias vezes seguidas')
     expect(groupCallErrorMessage(new Error('rede'))).toBe('Não foi possível entrar na chamada. Tente de novo.')
+  })
+})
+
+describe('dmCallErrorMessage', () => {
+  it('nunca fala de canal de voz', () => {
+    expect(dmCallErrorMessage(new ApiError(403, 'x'))).toBe('Não foi possível entrar nessa chamada. Tente ligar de novo.')
+    expect(dmCallErrorMessage(new ApiError(404, 'x'))).toBe('Essa chamada já acabou.')
+    expect(dmCallErrorMessage(new ApiError(409, 'x'))).toBe('Você já está em outra chamada. Saia dela e tente de novo.')
+    expect(dmCallErrorMessage(new ApiError(429, 'x'))).toContain('várias vezes seguidas')
+    expect(dmCallErrorMessage(new Error('rede'))).toBe('Não foi possível entrar na chamada. Tente de novo.')
   })
 })

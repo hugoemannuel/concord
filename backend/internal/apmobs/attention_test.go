@@ -1,6 +1,10 @@
 package apmobs
 
-import "testing"
+import (
+	"testing"
+
+	"gin-quickstart/backend/internal/platform/apptrace"
+)
 
 func ptr(v float64) *float64 { return &v }
 
@@ -100,5 +104,19 @@ func TestAttentionListaCurtaComOMaisUrgenteNaFrente(t *testing.T) {
 	}
 	if got[0].Kind != AttentionFailing || got[0].Severity != severityHigh || got[0].Pct != 10 {
 		t.Fatalf("primeiro = %+v", got[0])
+	}
+}
+
+// A soma das rotas que passaram do teto pesa muito, mas não é uma rota para arrumar.
+func TestAttentionIgnoraASomaDasDemaisRotas(t *testing.T) {
+	rest := route(func(r *EndpointRow) {
+		r.Route, r.TotalMs, r.TimeSharePct = apptrace.OtherRoutes, 1_000_000, 80
+	})
+	rows := []EndpointRow{rest}
+	for range hogMinRoutes {
+		rows = append(rows, route(func(*EndpointRow) {}))
+	}
+	if got := kinds(buildAttention(attentionInput{routes: rows})); len(got) != 0 {
+		t.Errorf("avisos = %v, quer nenhum", got)
 	}
 }

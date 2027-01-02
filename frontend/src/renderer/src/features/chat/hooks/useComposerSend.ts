@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
-import { ApiError } from '../../../shared/api/client'
 import { showToast } from '../../../shared/store/toastStore'
 import { uploadAttachment } from '../api/attachments'
 import type { Message } from '../api/messages'
 import {
   canSubmit,
   draftStatus,
-  uploadErrorMessage,
   type DraftAttachment
 } from '../lib/attachments'
+import { uploadFailure } from '../lib/draftUpload'
 import {
   reportSendFailure,
   sendErrorText,
@@ -54,7 +53,7 @@ const doneDraftIds = (drafts: DraftAttachment[]): string[] =>
 const voiceErrorText = (err: unknown): string => {
   const retryAfter = slowmodeRetryAfter(err)
   if (retryAfter !== null) return slowmodeErrorText(retryAfter)
-  return uploadErrorMessage(err instanceof ApiError ? err.status : 0)
+  return uploadFailure(err)
 }
 
 /** Envio do campo de mensagem (texto, anexos, resposta) e do áudio gravado. */

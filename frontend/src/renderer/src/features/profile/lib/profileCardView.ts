@@ -177,6 +177,7 @@ export function cardProfileOf(
     pronouns: source?.pronouns,
     bio: source?.bio,
     status_text: source?.status_text,
+    note_music: source?.note_music,
     links: source?.links?.map((l) => l.url) ?? [],
     is_bot: isBot,
     profile_theme: source?.profile_theme

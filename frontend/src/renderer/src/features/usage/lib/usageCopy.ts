@@ -75,6 +75,7 @@ export const FEATURE_LABELS: Record<string, string> = {
   etiqueta_do_servidor: 'Etiqueta do servidor',
   sons_do_app: 'Sons do app',
   som_de_entrada: 'Som de entrada e saída',
+  musica_na_nota: 'Música na nota',
   tema: 'Tema diferente do padrão',
   tema_proprio: 'Tema próprio',
   icone_do_app: 'Ícone do app',

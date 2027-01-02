@@ -30,7 +30,7 @@ function FileCard({
           icon={DownloadIcon}
           label={`Baixar ${attachment.filename}`}
           size="lg"
-          onClick={() => void downloadAttachment(attachment).catch(() => undefined)}
+          onClick={() => void downloadAttachment(attachment)}
         />
       </div>
       {children}

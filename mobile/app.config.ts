@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs'
 import type { ExpoConfig } from 'expo/config'
+import { appVersion } from './plugins/appVersion'
 import { withCallForegroundService } from './plugins/withCallForegroundService'
 import { withProguardRules } from './plugins/withProguardRules'
 
@@ -17,7 +18,8 @@ const config: ExpoConfig = {
   name: 'Salinha',
   slug: 'salinha',
   scheme: 'salinha',
-  version: '0.1.0',
+  // Muda a cada build (plugins/appVersion.js): é ela que separa as versões nos painéis do time.
+  version: appVersion(process.env.SALINHA_VERSION_CODE),
   orientation: 'portrait',
   // O tema é escolhido no app (ADR 0134); "seguir o sistema" precisa ler o modo do aparelho.
   userInterfaceStyle: 'automatic',

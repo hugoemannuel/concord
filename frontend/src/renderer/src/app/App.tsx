@@ -29,6 +29,7 @@ import SuperReactionBursts from '../features/chat/components/SuperReactionBursts
 import UserProfileCard from '../features/profile/components/UserProfileCard'
 import UserProfileModal from '../features/profile/components/UserProfileModal'
 import CopyProfileHost from '../features/profile/components/CopyProfileHost'
+import NoteMusicHost from '../features/noteMusic/components/NoteMusicHost'
 import FriendActionsHost from '../features/friends/components/FriendActionsHost'
 import SettingsScreen from '../features/settings/components/SettingsScreen'
 import { ThemeEditorHost } from '../features/appearance/components/ThemeEditorHost'
@@ -37,6 +38,7 @@ import { SeasonalDecor } from '../features/seasonal/components/SeasonalDecor'
 import ServerCardHost from '../features/serverprofile/components/ServerCardHost'
 import ServerSettingsScreen from '../features/servers/components/ServerSettingsScreen'
 import ModerationHost from '../features/call/components/ModerationHost'
+import ImageEditorHost from '../features/imageEditor/components/ImageEditorHost'
 import StreamJoinHost from './StreamJoinHost'
 import TitleBar from '../shared/ui/TitleBar'
 import TitleBarServerSlot from './TitleBarServerSlot'
@@ -89,11 +91,14 @@ function App(): React.JSX.Element {
       <SuperReactionBursts />
       <FriendActionsHost />
       <CopyProfileHost />
+      <NoteMusicHost />
       <SettingsScreen />
       <ThemeEditorHost />
       <ServerSettingsScreen />
       <ModerationHost />
       <StreamJoinHost />
+      {/* "Editar foto" dos anexos, antes de enviar. */}
+      <ImageEditorHost />
       {/* Atualização obrigatória (desktop) e novidades (desktop e web); sem nada disso, os anúncios e a votação do nome. */}
       <ReleaseGate
         idle={

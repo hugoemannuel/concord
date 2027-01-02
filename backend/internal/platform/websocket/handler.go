@@ -97,7 +97,7 @@ func (h *Handler) ServeWS(c *gin.Context) {
 		return
 	}
 	defer h.trackMobile(c.Request.URL.Query(), userID)()
-	h.serve(c.Request.Context(), conn, userID)
+	h.serve(c.Request.Context(), conn, userID, deviceOf(c.Request.URL.Query()))
 }
 
 // trackMobile conta a conexão se ela é do app do celular (?client=mobile) e devolve o "fechou".
@@ -115,7 +115,7 @@ func (h *Handler) WithMobileApps(m *MobileApps) *Handler {
 }
 
 // serve registra a conexão no hub e fica lendo até ela fechar.
-func (h *Handler) serve(parent context.Context, conn *websocket.Conn, userID string) {
+func (h *Handler) serve(parent context.Context, conn *websocket.Conn, userID string, device activityDevice) {
 	ctx, cancel := context.WithCancel(parent)
 	defer cancel()
 
@@ -124,6 +124,7 @@ func (h *Handler) serve(parent context.Context, conn *websocket.Conn, userID str
 		hub:        h.hub,
 		conn:       conn,
 		userID:     userID,
+		device:     device,
 		send:       make(chan []byte, 32),
 		rooms:      make(map[string]struct{}),
 		validator:  h.validator,

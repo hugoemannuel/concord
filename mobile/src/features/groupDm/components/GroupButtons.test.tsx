@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
+import { useState } from 'react'
 import { useConversationsStore } from '../../chat/store/conversationsStore'
 import { CreateGroupButton, GroupInfoButton } from './GroupButtons'
 
@@ -37,7 +38,11 @@ describe('GroupInfoButton', () => {
     useConversationsStore.setState({
       conversations: [{ id: 'g9', type: 'group', name: 'Turma', members: [person('me', 'Eu')], unread_count: 0, created_at: '', updated_at: '' }]
     })
-    await render(<GroupInfoButton conversationId="g9" onLeft={jest.fn()} />)
+    const Subject = () => {
+      const [open, setOpen] = useState(false)
+      return <GroupInfoButton conversationId="g9" open={open} setOpen={setOpen} onLeft={jest.fn()} />
+    }
+    await render(<Subject />)
     await fireEvent.press(screen.getByRole('button', { name: 'Detalhes do grupo' }))
     expect(screen.getByText('Membros — 1')).toBeOnTheScreen()
   })

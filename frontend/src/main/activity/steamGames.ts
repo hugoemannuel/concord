@@ -1,6 +1,6 @@
-import { execFile } from 'child_process'
 import { readdir, readFile } from 'fs/promises'
 import { join } from 'path'
+import { execText } from './execText'
 
 // Jogos da Steam fora do catálogo: a Steam grava o appid do jogo aberto no
 // registro e o nome fica no manifest local. Nada sai do PC além do título.
@@ -42,12 +42,8 @@ export function findIconHash(fileNames: readonly string[]): string | undefined {
   return undefined
 }
 
-function regQuery(value: string): Promise<string> {
-  return new Promise((resolve) => {
-    execFile('reg', ['query', STEAM_KEY, '/v', value], { windowsHide: true }, (error, stdout) =>
-      resolve(error ? '' : stdout)
-    )
-  })
+async function regQuery(value: string): Promise<string> {
+  return (await execText('reg', ['query', STEAM_KEY, '/v', value], { windowsHide: true })) ?? ''
 }
 
 const names = new Map<number, string>()

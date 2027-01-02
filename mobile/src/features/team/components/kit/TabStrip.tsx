@@ -1,6 +1,7 @@
-import { useEffect, useRef, type ComponentRef } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native'
+import { useEffect, useRef } from 'react'
+import { Pressable, StyleSheet, Text, type ScrollViewInstance } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../../shared/theme/tokens'
+import { SideScroll } from '../../../../shared/ui/SideScroll'
 
 interface TabStripProps<T extends string> {
   /** Nome da faixa para o leitor de tela. */
@@ -14,7 +15,7 @@ interface TabStripProps<T extends string> {
 
 /** Abas numa faixa que rola para o lado; a escolhida sempre fica à vista. */
 export function TabStrip<T extends string>({ label, tabs, active, onSelect, bleed = false }: TabStripProps<T>) {
-  const scroller = useRef<ComponentRef<typeof ScrollView>>(null)
+  const scroller = useRef<ScrollViewInstance>(null)
   const places = useRef<Partial<Record<T, number>>>({})
   const show = (id: T): void => {
     const x = places.current[id]
@@ -23,15 +24,12 @@ export function TabStrip<T extends string>({ label, tabs, active, onSelect, blee
   useEffect(() => show(active), [active])
 
   return (
-    <ScrollView
+    <SideScroll
       ref={scroller}
-      horizontal
-      showsHorizontalScrollIndicator={false}
       accessibilityRole="tablist"
       accessibilityLabel={label}
       style={[styles.strip, bleed && styles.bleed]}
       contentContainerStyle={styles.tabs}
-      keyboardShouldPersistTaps="handled"
     >
       {tabs.map((t) => {
         const selected = t.id === active
@@ -52,7 +50,7 @@ export function TabStrip<T extends string>({ label, tabs, active, onSelect, blee
           </Pressable>
         )
       })}
-    </ScrollView>
+    </SideScroll>
   )
 }
 

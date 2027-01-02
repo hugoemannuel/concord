@@ -67,6 +67,8 @@ export interface UserProfileSummary {
   has_banner: boolean
   bio: string
   status_text: string
+  /** O nome da música da nota ('' = sem música). */
+  note_music?: string
   typing_phrase: string
 }
 

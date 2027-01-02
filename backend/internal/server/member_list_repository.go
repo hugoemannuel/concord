@@ -6,6 +6,8 @@ import (
 
 	"gin-quickstart/backend/internal/memberprofile"
 	"gin-quickstart/backend/internal/permission"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // Leitura dos membros de um servidor (a lista e um membro só), com o estilo do
@@ -30,9 +32,11 @@ var legacyRoleColumn = fmt.Sprintf(`CASE WHEN EXISTS (
 				))
 			) THEN 'admin' ELSE 'member' END`, permission.ManageChannels|permission.Administrator)
 
-// memberColumns: avatar, estilo e faixa/moldura efetivos (sem perfil do
-// servidor, os globais) mais os campos sobrescritos, na mesma consulta.
-var memberColumns = `
+// memberColumnsWith: avatar, estilo e faixa/moldura efetivos (sem perfil do
+// servidor, os globais) mais os campos sobrescritos, na mesma consulta. role e
+// roleIDs são as expressões do cargo antigo e dos ids dos cargos.
+func memberColumnsWith(role, roleIDs string) string {
+	return `
 			sm.server_id,
 			sm.user_id,
 			u.username,
@@ -42,85 +46,66 @@ var memberColumns = `
 			` + memberprofile.LookExpr("smp", "u") + `,
 			u.is_bot,
 			sm.nickname,
-			` + legacyRoleColumn + `,
-			` + memberRoleIDsColumn + `,
+			` + role + `,
+			` + roleIDs + `,
 			sm.joined_at,
 			sm.updated_at,
 			` + memberprofile.OverridesExpr("smp", "u")
+}
+
+// findMemberSQL: um membro só ($1 = servidor, $2 = pessoa).
+var findMemberSQL = `SELECT ` + memberColumnsWith(legacyRoleColumn, memberRoleIDsColumn) + memberFrom + `
+		WHERE sm.server_id = $1 AND sm.user_id = $2`
+
+// listMembersSQL: a lista inteira ($1 = servidor). Os cargos saem de uma leitura
+// só, agrupada por pessoa: com as subconsultas do findMemberSQL eram três idas
+// aos índices por membro (100 ms no servidor oficial, com 2.110 pessoas).
+var listMembersSQL = fmt.Sprintf(`
+		WITH admin_roles AS MATERIALIZED (
+			SELECT id, is_default FROM roles WHERE server_id = $1 AND (permissions & %d) <> 0
+		), held AS MATERIALIZED (
+			SELECT mr.user_id, array_agg(mr.role_id::text) AS role_ids,
+				bool_or(mr.role_id IN (SELECT id FROM admin_roles)) AS is_admin
+			FROM member_roles mr WHERE mr.server_id = $1 GROUP BY mr.user_id
+		), srv AS MATERIALIZED (
+			SELECT owner_id, EXISTS (SELECT 1 FROM admin_roles WHERE is_default) AS all_admin FROM servers WHERE id = $1
+		)
+		SELECT `, permission.ManageChannels|permission.Administrator) +
+	memberColumnsWith(
+		`CASE WHEN srv.owner_id = sm.user_id OR srv.all_admin OR held.is_admin THEN 'admin' ELSE 'member' END`,
+		`COALESCE(held.role_ids, '{}')`,
+	) + memberFrom + `
+		LEFT JOIN held ON held.user_id = sm.user_id
+		CROSS JOIN srv
+		WHERE sm.server_id = $1
+		ORDER BY sm.joined_at`
 
 const memberFrom = `
 		FROM server_members sm
 		JOIN users u ON u.id = sm.user_id
 		LEFT JOIN server_member_profiles smp ON smp.server_id = sm.server_id AND smp.user_id = sm.user_id`
 
+// ListMembers traz todos os membros. A lista pode ser a mesma de outro pedido
+// (sharedMemberList): só leitura.
 func (r *Repository) ListMembers(ctx context.Context, serverID string) ([]ServerMember, error) {
-	rows, err := r.db.Query(
-		ctx,
-		`
-		SELECT `+memberColumns+memberFrom+`
-		WHERE sm.server_id = $1
-		ORDER BY sm.joined_at
-		`,
-		serverID,
-	)
+	return r.members.List(ctx, serverID)
+}
+
+// readMembers: erro no meio da leitura (prazo esgotado) devolve o erro, nunca uma
+// lista pela metade; servidor sem ninguém é lista vazia, não nula.
+func (r *Repository) readMembers(ctx context.Context, serverID string) ([]ServerMember, error) {
+	rows, _ := r.db.Query(ctx, listMembersSQL, serverID)
+	members, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (ServerMember, error) { return scanMember(row) })
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("ler membros: %w", err)
 	}
-	defer rows.Close()
-
-	var members []ServerMember
-	for rows.Next() {
-		var m ServerMember
-		if err := rows.Scan(
-			&m.ServerID,
-			&m.UserID,
-			&m.Username,
-			&m.DisplayName,
-			&m.AvatarURL,
-			&m.NameStyle,
-			&m.Look,
-			&m.IsBot,
-			&m.Nickname,
-			&m.Role,
-			&m.RoleIDs,
-			&m.JoinedAt,
-			&m.UpdatedAt,
-			&m.MemberProfile,
-		); err != nil {
-			return nil, err
-		}
-		members = append(members, m)
-	}
-
-	if members == nil {
-		members = []ServerMember{}
-	}
-
 	return members, nil
 }
 
-func (r *Repository) IsMember(ctx context.Context, serverID string, userID string) (bool, error) {
-	var exists bool
-	err := r.db.QueryRow(
-		ctx,
-		`SELECT EXISTS(SELECT 1 FROM server_members WHERE server_id = $1 AND user_id = $2)`,
-		serverID,
-		userID,
-	).Scan(&exists)
-	return exists, err
-}
-
-func (r *Repository) FindMemberByUserID(ctx context.Context, serverID string, userID string) (*ServerMember, error) {
-	m := &ServerMember{}
-	err := r.db.QueryRow(
-		ctx,
-		`
-		SELECT `+memberColumns+memberFrom+`
-		WHERE sm.server_id = $1 AND sm.user_id = $2
-		`,
-		serverID,
-		userID,
-	).Scan(
+// scanMember lê as colunas de memberColumnsWith.
+func scanMember(row pgx.Row) (ServerMember, error) {
+	var m ServerMember
+	err := row.Scan(
 		&m.ServerID,
 		&m.UserID,
 		&m.Username,
@@ -136,8 +121,24 @@ func (r *Repository) FindMemberByUserID(ctx context.Context, serverID string, us
 		&m.UpdatedAt,
 		&m.MemberProfile,
 	)
+	return m, err
+}
+
+func (r *Repository) IsMember(ctx context.Context, serverID string, userID string) (bool, error) {
+	var exists bool
+	err := r.db.QueryRow(
+		ctx,
+		`SELECT EXISTS(SELECT 1 FROM server_members WHERE server_id = $1 AND user_id = $2)`,
+		serverID,
+		userID,
+	).Scan(&exists)
+	return exists, err
+}
+
+func (r *Repository) FindMemberByUserID(ctx context.Context, serverID string, userID string) (*ServerMember, error) {
+	m, err := scanMember(r.db.QueryRow(ctx, findMemberSQL, serverID, userID))
 	if err != nil {
 		return nil, err
 	}
-	return m, nil
+	return &m, nil
 }

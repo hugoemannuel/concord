@@ -28,7 +28,11 @@ const (
 	engineShare    = 0.10
 	// engineTimes: quantas vezes a fração da semana anterior; engineBaselinePeople: abaixo disso
 	// (menos que um dia comum) a semana não diz o que é normal: a versão acabou de sair.
-	engineTimes          = 2.0
+	engineTimes = 2.0
+	// engineRefresh: a conta lê as amostras da semana inteira (0,5 s de três
+	// processos do banco em 31/12/2026, crescendo) e a janela é de um dia: não
+	// precisa ser refeita a cada minuto.
+	engineRefresh        = 15 * time.Minute
 	engineBaselinePeople = 10
 
 	// 6 leituras de 20 s = 2 min medidos. 0,45 e não 0,5: 60 → 30 fps é o controle de
@@ -87,7 +91,7 @@ func liveEngineRule(src liveHealthSource) Rule {
 	return Rule{
 		ID: "live_engine", Title: "Motor da live caindo", Channel: ChannelQuality, Tab: "motor",
 		Hold: Hold{Clear: 30 * time.Minute},
-		Check: func(ctx context.Context, now time.Time) (Reading, error) {
+		Check: cached(engineRefresh, func(ctx context.Context, now time.Time) (Reading, error) {
 			from := now.Add(-engineWindow)
 			falls, err := src.EngineFalls(ctx, from, now)
 			if err != nil || falls.Fell < enginePeople || share(falls.Fell, falls.Tried) < engineShare {
@@ -104,7 +108,7 @@ func liveEngineRule(src liveHealthSource) Rule {
 			}
 			return Reading{Level: LevelWarning, Text: fmt.Sprintf("motor nativo da live caiu para o Chromium com %d de %d pessoas em 24 h (limite %d pessoas, %.0f%% e o dobro da semana anterior); motivo mais comum: %s, versão %s; veja a aba Motor da live",
 				falls.Fell, falls.Tried, enginePeople, engineShare*100, technical(falls.Reason), technical(falls.Version))}, nil
-		},
+		}),
 	}
 }
 

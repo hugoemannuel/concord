@@ -17,6 +17,7 @@ type raw struct {
 	netName string
 	net     *netCounters
 	udp     *UDP
+	oom     *uint64
 	self    *uint64
 	selfMem *processMemory
 	pg      map[string]uint64
@@ -31,6 +32,7 @@ func (m *MachineReader) collect() raw {
 	r.load = parseWith(m.read, "/proc/loadavg", parseLoadAvg)
 	r.mem = parseWith(m.read, "/proc/meminfo", parseMemory)
 	r.udp = parseWith(m.read, "/proc/net/snmp", parseUDP)
+	r.oom = parseWith(m.read, "/proc/vmstat", parseOOMKills)
 	r.disk = opt(m.statfs(m.diskPath))
 	r.diskIO = m.diskCounters()
 	r.netName, r.net = m.netCounters()

@@ -52,6 +52,11 @@ async function saveNickname(
   return nickname
 }
 
+/** Texto igual ao global volta a herdar, mas isso levaria a música da nota daqui: aí ele fica gravado. */
+function keepServerNote(body: Record<string, unknown>, view: MemberProfileView, user: User): void {
+  if (body.status_text === null && view.profile.note_music) body.status_text = user.status_text ?? ''
+}
+
 /** Salva o que o modal mudou; erro sobe para quem mostra. */
 export async function applyMemberFields(fields: Partial<ProfileFields>, deps: ServerApplyDeps): Promise<void> {
   const user = deps.user()
@@ -65,5 +70,6 @@ export async function applyMemberFields(fields: Partial<ProfileFields>, deps: Se
   const keepsStyle = view.nickname && !nickname && sameStyle(next.name_style, before.name_style)
   const keys = FIELD_KEYS.filter((key) => key in fields && !(key === 'name_style' && keepsStyle))
   const body = patchFromFields(pick(next, keys), shown, globalFieldValues(user, nickname))
+  keepServerNote(body, view, user)
   if (Object.keys(body).length > 0) deps.commit(await deps.patch(body))
 }

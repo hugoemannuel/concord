@@ -1,4 +1,5 @@
 import { nextAnnouncement } from './nextAnnouncement'
+import type { AnnouncementContext } from './types'
 
 const a = { id: 'a' }
 const b = { id: 'b' }
@@ -36,4 +37,11 @@ describe('nextAnnouncement com data de novidade (news)', () => {
     expect(next('')).toBe(lancado)
     expect(next('ontem')).toBe(lancado)
   })
+})
+
+it('com `ownSeen`, a lista do aparelho não esconde: quem decide é a condição', () => {
+  const own = { id: 'p', ownSeen: true as const, available: (ctx: AnnouncementContext) => Boolean(ctx.phoneActivity) }
+  const next = (phoneActivity: boolean) => nextAnnouncement([own, b], ['p'], { natalOn: false, apoioOpen: false, retrospectivaOpen: false, phoneActivity })
+  expect(next(true)).toBe(own)
+  expect(next(false)).toBe(b)
 })

@@ -46,6 +46,7 @@ func TestEvaluateAbaixoDosLimites(t *testing.T) {
 		{CPURendererCall: fp(19.9), CPUApp: fp(24.9), LagP95Ms: fp(99), SlowInputs: 4, MemAppMB: fp(1499)},
 		{MemFreeMinMB: fp(2000), MemTotalMB: fp(16000)},
 		{MemFreeMinMB: fp(1024)},
+		{SlowInputs: 40, VisibleMinutes: 600}, // 1 clique lento a cada 15 min
 		{SysCPU: fp(84.9), WSRTTMs: fp(299), StartupMs: fp(14999)},
 	}
 	for i, p := range ok {

@@ -1,24 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { uploadAttachment, type UploadMeta, type UploadOptions } from '../api/attachments'
-import type { Attachment } from '../api/messages'
-import { ApiError } from '../../../shared/api/client'
-import {
-  acceptFiles,
-  hasVisualPreview,
-  uploadErrorMessage,
-  type AcceptMode,
-  type DraftAttachment
-} from '../lib/attachments'
+import { uploadAttachment } from '../api/attachments'
+import { acceptFiles, type AcceptMode, type DraftAttachment, type ReplaceDraft } from '../lib/attachments'
+import { newDraft, uploadDraft, type DraftUploader } from '../lib/draftUpload'
 import { showToast } from '../../../shared/store/toastStore'
-import { readMediaMeta } from '../lib/readMediaMeta'
 
-/** Como um arquivo sobe: `key` é a sala (ou o que identifica o destino). */
-export type DraftUploader = (
-  key: string,
-  file: Blob,
-  meta: UploadMeta,
-  opts?: UploadOptions
-) => Promise<Attachment>
+export type { DraftUploader }
 
 /**
  * Anexos do campo de envio: cada arquivo começa a subir assim que entra.
@@ -33,6 +19,8 @@ export function useAttachmentDraft(
 ): {
   drafts: DraftAttachment[]
   addFiles: (files: File[]) => void
+  /** Põe a foto editada no lugar do arquivo (o anexo continua o mesmo) e sobe de novo. */
+  replace: ReplaceDraft
   remove: (localId: string) => void
   clear: () => void
 } {
@@ -68,53 +56,54 @@ export function useAttachmentDraft(
     setDrafts((ds) => ds.map((d) => (d.localId === localId ? { ...d, ...patch } : d)))
   }, [])
 
+  const start = useCallback(
+    (draft: DraftAttachment) => {
+      const { localId } = draft
+      const controller = new AbortController()
+      uploads.current.set(localId, controller)
+      void uploadDraft(draft, {
+        room,
+        upload,
+        accept,
+        signal: controller.signal,
+        update: (patch) => update(localId, patch),
+        notify: showToast.error
+      }).finally(() => {
+        if (uploads.current.get(localId) === controller) uploads.current.delete(localId)
+      })
+    },
+    [room, update, upload, accept]
+  )
+
+  /** Guarda a prévia (blob:) para liberar quando o anexo sair ou for trocado. */
+  const keepPreview = useCallback(({ localId, previewUrl }: DraftAttachment) => {
+    if (previewUrl) previews.current.set(localId, previewUrl)
+  }, [])
+
   const addFiles = useCallback(
     (files: File[]) => {
       const { accepted, errors } = acceptFiles(ids.current.size, files, accept)
       errors.forEach((msg) => showToast.error(msg))
-      if (accepted.length === 0) return
-
-      const added: DraftAttachment[] = accepted.map(({ file, kind }) => {
-        const localId = crypto.randomUUID()
-        ids.current.add(localId)
-        const previewUrl = hasVisualPreview(kind) ? URL.createObjectURL(file) : null
-        if (previewUrl) previews.current.set(localId, previewUrl)
-        return { localId, file, kind, previewUrl, status: 'uploading', progress: 0 }
-      })
+      const added = accepted.map(({ file, kind }) => newDraft(file, kind))
+      added.forEach(keepPreview)
+      added.forEach((d) => ids.current.add(d.localId))
       setDrafts((ds) => [...ds, ...added])
-
-      for (const draft of added) {
-        const controller = new AbortController()
-        uploads.current.set(draft.localId, controller)
-        void (async () => {
-          try {
-            const meta = await readMediaMeta(draft.file, draft.kind)
-            if (controller.signal.aborted) return
-            const attachment = await upload(
-              room,
-              draft.file,
-              { filename: draft.file.name || 'arquivo', ...meta },
-              {
-                signal: controller.signal,
-                onProgress: (progress) => update(draft.localId, { progress })
-              }
-            )
-            if (controller.signal.aborted) return
-            update(draft.localId, { status: 'done', progress: 1, attachment })
-          } catch (err) {
-            if (controller.signal.aborted) return
-            const error = uploadErrorMessage(err instanceof ApiError ? err.status : 0)
-            update(draft.localId, { status: 'error', error })
-            showToast.error(`"${draft.file.name}": ${error}`)
-          } finally {
-            if (uploads.current.get(draft.localId) === controller) {
-              uploads.current.delete(draft.localId)
-            }
-          }
-        })()
-      }
+      added.forEach(start)
     },
-    [room, update, upload, accept]
+    [start, accept, keepPreview]
+  )
+
+  const replace = useCallback<ReplaceDraft>(
+    (localId, { file, edit }) => {
+      // Trocou de sala ou removeu o anexo com o editor aberto: não há mais o que trocar.
+      if (!ids.current.has(localId)) return
+      release(localId)
+      const fresh: DraftAttachment = { ...newDraft(file, 'image'), localId, edit }
+      keepPreview(fresh)
+      setDrafts((ds) => ds.map((d) => (d.localId === localId ? fresh : d)))
+      start(fresh)
+    },
+    [release, keepPreview, start]
   )
 
   const remove = useCallback(
@@ -131,5 +120,5 @@ export function useAttachmentDraft(
     setDrafts([])
   }, [releaseAll])
 
-  return { drafts, addFiles, remove, clear }
+  return { drafts, addFiles, replace, remove, clear }
 }

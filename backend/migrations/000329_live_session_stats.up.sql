@@ -1,0 +1,55 @@
+-- Resumo de cada sessão de live e call, para o painel do time não reler as amostras a
+-- cada abertura (docs/adr/0168). Uma linha por sessão, refeita enquanto ela manda dado e
+-- apagada junto com ela (14 dias). Só números e nomes técnicos que já estão em
+-- live_samples e live_events: nada novo é coletado.
+CREATE TABLE live_session_stats (
+    session_id UUID PRIMARY KEY REFERENCES live_sessions(id) ON DELETE CASCADE,
+    -- o último sinal da sessão quando o resumo foi feito (diz de onde continuar).
+    seen_at TIMESTAMPTZ NOT NULL,
+    seconds DOUBLE PRECISION NOT NULL,
+    codec TEXT NOT NULL,
+    transport TEXT NOT NULL,
+    fps DOUBLE PRECISION,
+    target_fps DOUBLE PRECISION,
+    height DOUBLE PRECISION,
+    hardware_ratio DOUBLE PRECISION,
+    below_ratio DOUBLE PRECISION,
+    cpu_ratio DOUBLE PRECISION NOT NULL,
+    bandwidth_ratio DOUBLE PRECISION NOT NULL,
+    backup_ratio DOUBLE PRECISION NOT NULL,
+    paused_ratio DOUBLE PRECISION NOT NULL,
+    freezes BIGINT NOT NULL,
+    freeze_ms BIGINT NOT NULL,
+    step_changes BIGINT NOT NULL,
+    bitrate_kbps DOUBLE PRECISION,
+    loss_pct DOUBLE PRECISION,
+    rtt_ms DOUBLE PRECISION,
+    capture_fps DOUBLE PRECISION,
+    recv_fps DOUBLE PRECISION,
+    codec_ms DOUBLE PRECISION,
+    concealed_pct DOUBLE PRECISION,
+    recv_loss_pct DOUBLE PRECISION,
+    connect_ms DOUBLE PRECISION,
+    robotic_minutes DOUBLE PRECISION NOT NULL,
+    loss_minutes DOUBLE PRECISION NOT NULL,
+    bad_minutes DOUBLE PRECISION NOT NULL,
+    reconnects BIGINT NOT NULL,
+    failures BIGINT NOT NULL,
+    access_failures BIGINT NOT NULL,
+    backgrounds BIGINT NOT NULL,
+    network_changes BIGINT NOT NULL,
+    static_freezes BIGINT NOT NULL,
+    qp DOUBLE PRECISION,
+    start_ms DOUBLE PRECISION,
+    source_height DOUBLE PRECISION,
+    surface TEXT NOT NULL,
+    engine TEXT NOT NULL,
+    dsp_underrun_pct DOUBLE PRECISION,
+    dsp TEXT NOT NULL,
+    playout_synth_pct DOUBLE PRECISION,
+    cam_fps DOUBLE PRECISION,
+    cam_freezes BIGINT NOT NULL,
+    cam_seconds DOUBLE PRECISION NOT NULL
+);
+
+CREATE INDEX live_session_stats_seen_idx ON live_session_stats (seen_at DESC);

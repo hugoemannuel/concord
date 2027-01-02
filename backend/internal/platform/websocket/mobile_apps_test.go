@@ -73,3 +73,12 @@ func TestHandlerTrackMobile(t *testing.T) {
 		t.Fatal("ao fechar, deixa de contar")
 	}
 }
+
+func TestDeviceOfPeloEndereco(t *testing.T) {
+	for query, want := range map[string]activityDevice{"client=mobile": onPhone, "client=web": onComputer, "": onComputer} {
+		q, _ := url.ParseQuery(query)
+		if got := deviceOf(q); got != want {
+			t.Errorf("deviceOf(%q) = %v, quer %v", query, got, want)
+		}
+	}
+}

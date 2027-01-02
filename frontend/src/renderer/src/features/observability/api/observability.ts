@@ -120,6 +120,36 @@ export interface EventRow {
   detail: string
   kind: string
   username: string
+  /** De que app e versão (ausentes num backend de antes). */
+  target?: string
+  app_version?: string
+}
+
+/** Um app numa versão e quantas pessoas a usaram no período (as opções do filtro). */
+export interface AppCount {
+  target: string
+  version: string
+  people: number
+}
+
+/** A voz de um app; `version` vazia = todas as versões dele (docs/adr/0168). */
+export interface CallHealthRow {
+  target: string
+  version: string
+  people: number
+  calls: number
+  hours: number
+  bad_ratio: number | null
+  reconnects_per_hour: number | null
+  failed_ratio: number | null
+  connect_p50_ms: number | null
+  connect_p90_ms: number | null
+}
+
+/** Vazio = todos. */
+export interface AppFilter {
+  target: string
+  version: string
 }
 
 /** Minutos seguidos sem nenhuma linha do coletor (o backend ou a VPS fora). */
@@ -141,6 +171,12 @@ export interface LiveReport {
   from: string
   to: string
   bucket_minutes: number
+  /** Quantas sessões e pessoas entraram na conta; truncated: só as mais novas (ausentes num backend de antes). */
+  sessions?: number
+  people?: number
+  truncated?: boolean
+  apps?: AppCount[]
+  call_health?: CallHealthRow[]
   server: ServerPoint[]
   lives: LiveRow[]
   /** As duas listas juntas (para o app de antes). */
@@ -153,7 +189,7 @@ export interface LiveReport {
     BreakdownRow[]
   > &
     /** Fonte e motor da live (docs/adr/0074; ausentes num backend de antes). */
-    Partial<Record<'surface' | 'engine', BreakdownRow[]>>
+    Partial<Record<'surface' | 'engine' | 'version', BreakdownRow[]>>
   events: EventRow[]
   /** Quedas e falhas da voz do período inteiro (ausente num backend de antes). */
   call_events?: EventRow[]
@@ -162,6 +198,7 @@ export interface LiveReport {
   livekit_restarts?: LiveKitRestart[]
 }
 
-export function fetchLiveReport(days: number): Promise<LiveReport> {
-  return request<LiveReport>(`/obs/lives?days=${days}`)
+export function fetchLiveReport(days: number, { target, version }: AppFilter): Promise<LiveReport> {
+  const query = new URLSearchParams({ days: String(days), target, version })
+  return request<LiveReport>(`/obs/lives?${query}`)
 }

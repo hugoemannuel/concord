@@ -22,9 +22,10 @@ type PersonStats struct {
 	// CPURendererCall: média do renderer nas linhas call/transmitindo.
 	CPURendererCall *float64 `json:"cpu_renderer_call"`
 	MemAppMB        *float64 `json:"mem_app_mb"`
-	MemFreeMinMB    *float64 `json:"mem_free_min_mb"`
-	MemTotalMB      *float64 `json:"mem_total_mb"`
-	SysCPU          *float64 `json:"sys_cpu"`
+	// MemFreeMinMB: o décimo pior das linhas (não o mínimo absoluto).
+	MemFreeMinMB *float64 `json:"mem_free_min_mb"`
+	MemTotalMB   *float64 `json:"mem_total_mb"`
+	SysCPU       *float64 `json:"sys_cpu"`
 	// LagP95Ms: mediana do lag_p95 das linhas.
 	LagP95Ms *float64 `json:"lag_p95_ms"`
 	// LongMsPerMin: soma de long_ms / minutos com a janela visível.
@@ -34,7 +35,7 @@ type PersonStats struct {
 	GPUCrashes   int64    `json:"gpu_crashes"`
 	// SoftwareGPU: alguma sessão com gpu_status software ou disabled.
 	SoftwareGPU bool `json:"software_gpu"`
-	// WSRTTMs: mediana; StartupMs: a pior abertura.
+	// WSRTTMs e StartupMs: medianas.
 	WSRTTMs   *float64 `json:"ws_rtt_ms"`
 	StartupMs *float64 `json:"startup_ms"`
 	// Só para as regras e os totais (fora do JSON).

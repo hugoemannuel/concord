@@ -20,7 +20,7 @@ const toastError = (error: string | null): void => {
 
 /** Configurações → Perfis no modo servidor: os mesmos blocos, com o valor herdado até ser alterado. */
 export function MemberProfileEditor({ serverId, serverName }: { serverId: string; serverName: string }) {
-  const { editing, view, failed, reload, resetField, removeProfile } = useMemberProfileEditor(serverId)
+  const { noteMusic, editing, view, failed, reload, resetField, removeProfile } = useMemberProfileEditor(serverId)
   const globalDecoration = useAuthStore((s) => s.user?.avatar_decoration_id ?? null)
   const [removing, setRemoving] = useState(false)
   if (failed) return <LoadFailed text="Não foi possível carregar o perfil deste servidor." onRetry={reload} />
@@ -31,7 +31,8 @@ export function MemberProfileEditor({ serverId, serverName }: { serverId: string
     aside,
     removable: { avatar: Boolean(view.profile.avatar_url), banner: Boolean(view.profile.banner_url) },
     decoration: { own: view.profile.avatar_decoration_id ?? null, globalId: globalDecoration },
-    nameLocked: !view.can_change_nickname
+    nameLocked: !view.can_change_nickname,
+    noteMusic
   }
   return (
     <View style={styles.editor}>

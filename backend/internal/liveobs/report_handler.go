@@ -29,8 +29,8 @@ type devSource interface {
 type reportSource interface {
 	devSource
 	Sessions(ctx context.Context, from time.Time) ([]SessionStats, error)
-	Events(ctx context.Context, from time.Time, limit int) ([]EventRow, error)
-	CallEvents(ctx context.Context, from time.Time, limit int) ([]EventRow, error)
+	Events(ctx context.Context, from time.Time, limit int, only AppFilter) ([]EventRow, error)
+	CallEvents(ctx context.Context, from time.Time, limit int, only AppFilter) ([]EventRow, error)
 }
 
 type seriesSource interface {
@@ -48,13 +48,14 @@ func NewReportHandler(reports reportSource, series seriesSource) *ReportHandler 
 	return &ReportHandler{reports: reports, series: series, now: time.Now}
 }
 
-// Lives: GET /obs/lives?days=N (1–14, padrão 7).
+// Lives: GET /obs/lives?days=N&target=&version= (1–14, padrão 7; sem target e version, todos).
 func (h *ReportHandler) Lives(c *gin.Context) {
 	from, to, ok := openPanel(c, h.reports, h.now())
 	if !ok {
 		return
 	}
-	report, err := h.load(c.Request.Context(), from, to)
+	only := AppFilter{Target: oneOf(c.Query("target"), targets), Version: cut(c.Query("version"), maxCodec*2)}
+	report, err := h.load(c.Request.Context(), from, to, only)
 	if err != nil {
 		panelFailed(c, err)
 		return
@@ -97,16 +98,16 @@ func parseDays(raw string) (int, error) {
 	return days, nil
 }
 
-func (h *ReportHandler) load(ctx context.Context, from, to time.Time) (LiveReport, error) {
+func (h *ReportHandler) load(ctx context.Context, from, to time.Time, only AppFilter) (LiveReport, error) {
 	sessions, err := h.reports.Sessions(ctx, from)
 	if err != nil {
 		return LiveReport{}, err
 	}
-	events, err := h.reports.Events(ctx, from, maxEventRows)
+	events, err := h.reports.Events(ctx, from, maxEventRows, only)
 	if err != nil {
 		return LiveReport{}, err
 	}
-	callEvents, err := h.reports.CallEvents(ctx, from, maxCallEventRows)
+	callEvents, err := h.reports.CallEvents(ctx, from, maxCallEventRows, only)
 	if err != nil {
 		return LiveReport{}, err
 	}
@@ -114,7 +115,8 @@ func (h *ReportHandler) load(ctx context.Context, from, to time.Time) (LiveRepor
 	if err != nil {
 		return LiveReport{}, fmt.Errorf("série do LiveKit: %w", err)
 	}
-	report := buildReport(from, to, sessions, minutes, events)
+	report := buildReport(from, to, only.apply(sessions), minutes, events)
 	report.CallEvents = callEvents
+	report.Apps, report.Truncated = appCounts(sessions), len(sessions) >= maxSessions
 	return report, nil
 }

@@ -55,6 +55,8 @@ const base: SessionStats = {
   failures: 0
 }
 
+const NO_FILTER = { filter: { target: '', version: '' }, setFilter: () => {} }
+
 const report = (up: boolean): LiveReport => ({
   from: '2026-10-22T20:00:00Z',
   to: '2026-10-29T20:00:00Z',
@@ -137,14 +139,16 @@ const report = (up: boolean): LiveReport => ({
       type: 'degrau_caiu',
       detail: '0 → 1 (cpu)',
       kind: 'transmite',
-      username: 'ana'
+      username: 'ana',
+      target: 'desktop',
+      app_version: '0.8.34'
     }
   ]
 })
 
 const render = (Tab: React.ComponentType<{ days: number }>, state: ReportState): string =>
   renderToStaticMarkup(
-    <LiveReportContext.Provider value={{ days: 7, state, reload: () => {}, request: () => {} }}>
+    <LiveReportContext.Provider value={{ days: 7, state, reload: () => {}, request: () => {}, ...NO_FILTER }}>
       <Tab days={7} />
     </LiveReportContext.Provider>
   )
@@ -206,6 +210,65 @@ describe('abas do relatório das lives', () => {
     expect(render(LivesTab, state)).toContain(
       '1º quadro em 1,2 s · 3 congel. de tela parada descontados'
     )
+  })
+  it('Chamadas: a voz por app e versão', () => {
+    const health = {
+      target: 'desktop',
+      version: '',
+      people: 258,
+      calls: 2197,
+      hours: 2595.4,
+      bad_ratio: 0.0023,
+      reconnects_per_hour: 0.054,
+      failed_ratio: 0.012,
+      connect_p50_ms: 1621,
+      connect_p90_ms: 2483
+    }
+    const state: ReportState = {
+      status: 'ready',
+      report: {
+        ...report(true),
+        call_health: [health, { ...health, version: '0.8.34', connect_p50_ms: null }]
+      }
+    }
+    const html = render(CallsTab, state)
+    for (const text of ['Voz por app e versão', 'Desktop', '0.8.34', '0,2%', '0,05', '1,2%', '1,6 s', '2,5 s'])
+      expect(html).toContain(text)
+    // Backend de antes, sem o campo: a tabela não aparece.
+    expect(render(CallsTab, ready())).not.toContain('Voz por app e versão')
+  })
+  it('filtro por app e versão, com o tamanho da conta; a aba Servidor não tem', () => {
+    const state: ReportState = {
+      status: 'ready',
+      report: {
+        ...report(true),
+        sessions: 3000,
+        people: 411,
+        truncated: true,
+        apps: [{ target: 'desktop', version: '0.8.34', people: 109 }]
+      }
+    }
+    const withFilter = (target: string): string =>
+      renderToStaticMarkup(
+        <LiveReportContext.Provider
+          value={{
+            days: 7,
+            state,
+            reload: () => {},
+            request: () => {},
+            filter: { target, version: '' },
+            setFilter: () => {}
+          }}
+        >
+          <LivesTab days={7} />
+        </LiveReportContext.Provider>
+      )
+    const all = withFilter('')
+    expect(all).toContain('3.000 sessões de 411 pessoas no período.')
+    expect(all).toContain('só as mais novas entraram na conta')
+    expect(all).not.toContain('Todas as versões')
+    expect(withFilter('desktop')).toContain('0.8.34 (109 pessoas)')
+    expect(render(ServerTab, state)).not.toContain('aria-label="App"')
   })
   it('Chamadas sem sessão ruim', () => {
     const empty: ReportState = { status: 'ready', report: { ...report(true), worst: [] } }
@@ -295,6 +358,7 @@ describe('abas do relatório das lives', () => {
     expect(breakdown).toContain('aria-label="Sistema"')
     const events = render(EventsTab, ready())
     expect(events).toContain('Qualidade caiu')
+    expect(events).toContain('Transmitindo · Desktop 0.8.34')
     expect(events).toContain('0 → 1 (cpu)')
   })
   it('Eventos: as quedas e falhas da voz do período inteiro, à parte', () => {
@@ -327,7 +391,7 @@ describe('abas do relatório das lives', () => {
   it('relatório de outro período: carregando, não os dados antigos', () => {
     const html = renderToStaticMarkup(
       <LiveReportContext.Provider
-        value={{ days: 7, state: ready(), reload: () => {}, request: () => {} }}
+        value={{ days: 7, state: ready(), reload: () => {}, request: () => {}, ...NO_FILTER }}
       >
         <LivesTab days={1} />
       </LiveReportContext.Provider>

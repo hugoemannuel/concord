@@ -28,6 +28,8 @@ type ProfileHandler struct {
 	keeper MediaKeeper
 	// small: a versão pequena das fotos. Nil = só a original.
 	small *SmallMedia
+	// noteMusic: os trechos da nota (ver NewNoteMusicHandler). Nil = desligado.
+	noteMusic *media.Store
 }
 
 func NewProfileHandler(service *ProfileService, store, static *media.Store, space spaceChecker) *ProfileHandler {
@@ -193,8 +195,12 @@ func (h *ProfileHandler) remove(c *gin.Context, set mediaSetter) {
 	c.JSON(http.StatusOK, ownAccount(c, u))
 }
 
-// removeMedia apaga o arquivo (e o quadro parado) de uma URL antiga.
+// removeMedia apaga o arquivo (e o quadro parado) de uma URL antiga: imagem do
+// perfil ou música da nota.
 func (h *ProfileHandler) removeMedia(url *string) {
+	if h.removeNoteMusic(url) {
+		return
+	}
 	id, ok := mediaIDFromURL(url)
 	if !ok || h.inUse(*url) {
 		return

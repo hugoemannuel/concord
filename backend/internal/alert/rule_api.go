@@ -3,8 +3,10 @@ package alert
 import (
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
+	"gin-quickstart/backend/internal/platform/httpmetrics"
 	"gin-quickstart/backend/internal/serverobs"
 )
 
@@ -30,6 +32,12 @@ const (
 	apiErrWarnRatio = 0.05
 	apiErrCritRatio = 0.25
 	apiErrCritMin   = 50
+
+	// Rajada: 100 respostas 5xx em 5 min, qualquer que seja a fração. A regra de
+	// cima pede minutos seguidos de erro; as quedas de 28 a 30/12/2026 duraram um
+	// ou dois minutos (416 erros às 22:31 do dia 29) e nenhuma avisou.
+	apiBurstErrors   = 100
+	apiBurstClearFor = 30 * time.Minute
 
 	panicWindowMin = 15
 	panicClearFor  = 30 * time.Minute
@@ -67,6 +75,29 @@ func apiErrorsRule(src apiSource) Rule {
 	}
 }
 
+func apiBurstRule(src apiSource) Rule {
+	return Rule{
+		ID: "api_burst", Title: "Rajada de erros 5xx", Channel: ChannelInfra, Tab: "servidor",
+		Hold: Hold{Clear: apiBurstClearFor},
+		Check: func(ctx context.Context, now time.Time) (Reading, error) {
+			rows, err := recentAPI(ctx, src, now, apiErrWindowMin)
+			if err != nil || rows == nil {
+				return Reading{Level: LevelUnknown}, err
+			}
+			errs := 0
+			for _, m := range rows {
+				errs += m.Status5xx
+			}
+			if errs < apiBurstErrors {
+				return Reading{Level: LevelOK}, nil
+			}
+			return Reading{Level: LevelWarning, Text: fmt.Sprintf(
+				"%d pedidos falharam com 5xx em 5 min (limite %d)%s; se foi logo depois de um reinício, o banco não deu conta de todos voltando juntos",
+				errs, apiBurstErrors, worstRoute(ctx, src, now))}, nil
+		},
+	}
+}
+
 func errorLevel(requests, errs int) Level {
 	if errs < apiErrMinErrors || requests == 0 {
 		return LevelOK
@@ -100,11 +131,21 @@ func recentAPI(ctx context.Context, src apiSource, now time.Time, minutes int) (
 
 // worstRoute: "; a rota que mais errou: GET /api/x (12)" ("" sem rota com 5xx).
 func worstRoute(ctx context.Context, src apiSource, now time.Time) string {
-	routes, err := src.Routes(ctx, now.Add(-routeLookback), now, 1)
-	if err != nil || len(routes) == 0 || routes[0].Status5xx == 0 {
+	routes := namedRoutes(ctx, src, now, 2)
+	if len(routes) == 0 || routes[0].Status5xx == 0 {
 		return ""
 	}
 	return fmt.Sprintf("; a rota que mais errou: %s (%d)", routes[0].Route, routes[0].Status5xx)
+}
+
+// namedRoutes: as rotas das últimas janelas, sem a soma das que passaram do teto
+// (não é uma rota para olhar). Erro ao ler só tira o detalhe da mensagem.
+func namedRoutes(ctx context.Context, src apiSource, now time.Time, limit int) []serverobs.RouteRow {
+	routes, err := src.Routes(ctx, now.Add(-routeLookback), now, limit)
+	if err != nil {
+		return nil
+	}
+	return slices.DeleteFunc(slices.Clone(routes), func(r serverobs.RouteRow) bool { return r.Route == httpmetrics.OtherRoutes })
 }
 
 func apiPanicsRule(src apiSource) Rule {
@@ -152,10 +193,7 @@ func apiSlowRule(src apiSource) Rule {
 
 // slowestRoute: "; a rota mais lenta: GET /api/x (p95 3200 ms)" (só rota com 5+ pedidos).
 func slowestRoute(ctx context.Context, src apiSource, now time.Time) string {
-	routes, err := src.Routes(ctx, now.Add(-routeLookback), now, routeTop)
-	if err != nil {
-		return ""
-	}
+	routes := namedRoutes(ctx, src, now, routeTop)
 	var worst *serverobs.RouteRow
 	for i, r := range routes {
 		if r.P95Ms != nil && r.Requests >= 5 && (worst == nil || *r.P95Ms > *worst.P95Ms) {

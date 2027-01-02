@@ -21,7 +21,9 @@ func (a *app) wireServerObs() {
 	a.middlewares = append(a.middlewares, recorder.Middleware())
 	apiRepo := serverobs.NewAPIRepository(a.db)
 	hostRepo := serverobs.NewHostRepository(a.db)
-	go serverobs.NewAPICollector(recorder, serverobs.PoolStatsOf(a.db), apiRepo).Run(a.ctx)
+	collector := serverobs.NewAPICollector(recorder, serverobs.PoolStatsOf(a.db), apiRepo)
+	go collector.Run(a.ctx)
+	a.onExit("métricas da API", collector.Flush)
 	// Disco da pasta de dados e backups: relativos à pasta de trabalho do
 	// serviço (/opt/concord na VPS). Sem a pasta de backups, fica nulo.
 	machine := hoststats.NewMachine(envOr("OBS_DISK_PATH", "."))

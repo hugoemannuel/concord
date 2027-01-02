@@ -187,6 +187,7 @@ func toUserData(usr *user.User) *report.UserData {
 		Pronouns:    usr.Pronouns,
 		Bio:         usr.Bio,
 		StatusText:  usr.StatusText,
+		NoteMusic:   (*report.NoteMusic)(usr.NoteMusic),
 		Links:       links,
 	}
 }
@@ -244,6 +245,7 @@ func toMemberSnapshot(serverID string, nick *string, ov memberprofile.Overrides)
 		Pronouns:    ov.Pronouns,
 		Bio:         ov.Bio,
 		StatusText:  ov.StatusText,
+		NoteMusic:   (*report.NoteMusic)(ov.NoteMusic),
 		Links:       links,
 	}
 }

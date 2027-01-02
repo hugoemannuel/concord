@@ -25,6 +25,9 @@ type Summary struct {
 	TotalMs       float64
 	P50, P95, P99 *float64
 	Max           *float64
+	// Buckets: quantos em cada faixa de Bounds (a última é o que passou). É o que
+	// se soma para ter o percentil de vários minutos: média de p95 não é p95.
+	Buckets []int64
 }
 
 func (h *Histogram) Observe(d time.Duration) {
@@ -44,10 +47,23 @@ func bucketOf(ms float64) int {
 	return len(bounds)
 }
 
+// Merge soma outro histograma neste.
+func (h *Histogram) Merge(o *Histogram) {
+	for i, n := range o.counts {
+		h.counts[i] += n
+	}
+	h.count += o.count
+	h.totalMs += o.totalMs
+	h.maxMs = math.Max(h.maxMs, o.maxMs)
+}
+
 func (h *Histogram) Reset() { *h = Histogram{} }
 
 func (h *Histogram) Summary() Summary {
-	s := Summary{Count: h.count, TotalMs: h.totalMs}
+	s := Summary{Count: h.count, TotalMs: h.totalMs, Buckets: make([]int64, len(h.counts))}
+	for i, n := range h.counts {
+		s.Buckets[i] = int64(n)
+	}
 	if h.count == 0 {
 		return s
 	}

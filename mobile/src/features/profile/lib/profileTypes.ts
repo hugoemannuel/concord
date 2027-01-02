@@ -1,3 +1,4 @@
+import type { NoteMusic } from '../../noteMusic/lib/noteMusic'
 import type { NameStyle } from './nameStyle'
 import type { ProfileTheme } from './profileTheme'
 
@@ -13,6 +14,8 @@ export interface ProfileAppearance {
   pronouns?: string
   bio?: string
   status_text?: string
+  /** A música da nota; ausente = sem música. */
+  note_music?: NoteMusic | null
   /** O backend manda cada link como { url }. */
   links?: { url: string }[]
   name_style?: Partial<NameStyle> | null

@@ -9,7 +9,15 @@ Você pode conversar por voz de duas maneiras:
 - **Em um servidor**: clique em qualquer canal de voz na lista à esquerda. Você entra imediatamente e pode continuar navegando pelos canais de texto enquanto fala.
 - **Em uma mensagem direta (DM)**: abra a conversa com um amigo e clique no ícone de chamada no topo da tela.
 
-No celular é igual: toque no canal de voz ou no telefone no topo da conversa. A seta **Minimizar chamada** deixa você usar o resto do app, e uma barra acima do painel de baixo leva de volta à chamada.
+No celular é igual: toque no canal de voz ou no telefone no topo da conversa. A seta **Minimizar chamada** deixa você usar o resto do app, e uma barra pequena leva de volta à chamada. No início ela fica acima do painel de baixo; nas conversas e nas outras telas, fica no topo. Nela você também silencia o microfone e sai da chamada.
+
+No app Android, a tela da chamada também aceita gestos, pelo topo ou pela área das pessoas:
+
+- **Arrastar para baixo**: minimiza a chamada.
+- **Arrastar para a direita**: vai direto para a lista de canais e conversas.
+- **Arrastar para a esquerda**: abre o chat do canal de voz.
+
+Em nenhum deles você sai da chamada. Se houver tanta gente que a lista role, arraste para baixo pelo topo. Veja os outros em [Gestos no app Android](/ajuda/basico/gestos-no-android/).
 
 Se um amigo já estiver em um canal de voz de um servidor em comum, você também pode entrar direto na chamada dele a partir do perfil ou da lista de amigos.
 
@@ -65,6 +73,17 @@ No app do computador, durante a transmissão, abra **Opções da transmissão** 
 
 No app para Windows, ao transmitir uma janela ou um jogo, você pode enviar só o som dela. Os outros sons do computador ficam de fora.
 
+### Mudar o tamanho da transmissão
+
+No computador e no navegador, em janelas largas, a transmissão não precisa ocupar o palco inteiro:
+
+- **No palco da chamada**: arraste o canto da transmissão para aumentar ou diminuir. A proporção do vídeo não muda. Em tela de toque, a alça fica no canto inferior esquerdo.
+- **Na chamada de uma DM ou de um grupo**: arraste para cima a divisória que fica embaixo dos controles. A conversa abre embaixo da chamada, e você escreve sem parar de assistir.
+- **No canal de voz com o chat aberto**: arraste a borda do chat. Quanto mais largo o chat, menor a transmissão.
+- **Fora da chamada**: ao abrir outro canal ou uma DM, a transmissão continua numa miniatura. Arraste para mudar de lugar, puxe o canto dela para mudar o tamanho ou clique para voltar à chamada.
+
+A Salinha lembra os tamanhos que você escolheu, inclusive depois de fechar o app. Para voltar ao tamanho padrão, clique duas vezes na alça. Pelo teclado, use **Tab** até chegar à alça, as setas para mudar o tamanho e **Enter** para voltar ao padrão.
+
 ### Assistir a várias lives ao mesmo tempo
 
 Mais de uma pessoa pode transmitir a tela no mesmo canal. Você pode alternar o foco, fixar a transmissão principal ou assistir a várias telas lado a lado no palco.
@@ -76,4 +95,4 @@ No celular:
 - Em tela cheia, use dois dedos para dar zoom.
 - Ajuste o volume de cada transmissão só para você, ou use **Ouvir só esta live** para silenciar as outras.
 - Com **Desenhar**, você marca a tela com caneta, marca-texto ou laser para todos verem.
-- Ao sair da tela da chamada, a transmissão continua numa miniatura. Arraste para mudar de lugar ou toque para voltar.
+- Ao sair da tela da chamada, a transmissão continua numa miniatura. Arraste para mudar de lugar, toque para voltar ou jogue para fora por um dos lados para parar de assistir.

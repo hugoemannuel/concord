@@ -25,8 +25,9 @@ type HostReport struct {
 	Tables []TableSize `json:"tables"`
 }
 
-// APIPoint: um balde. Somas para contadores, pior valor para latência e
-// gauges (p95, conexões, pool), média para p50.
+// APIPoint: um balde. Somas para contadores e pior valor para gauges (conexões,
+// pool). P50Ms e P95PeriodMs são os percentis de todos os pedidos do balde
+// (P95PeriodMs nulo nas linhas de antes do ADR 0167); P95Ms é o p95 do pior minuto.
 type APIPoint struct {
 	At            time.Time `json:"at"`
 	Minutes       int       `json:"minutes"`
@@ -35,6 +36,7 @@ type APIPoint struct {
 	Status5xx     int       `json:"status_5xx"`
 	P50Ms         *float64  `json:"p50_ms"`
 	P95Ms         *float64  `json:"p95_ms"`
+	P95PeriodMs   *float64  `json:"p95_period_ms"`
 	MaxMs         *float64  `json:"max_ms"`
 	Panics        int       `json:"panics"`
 	WSOpen        int       `json:"ws_open"`

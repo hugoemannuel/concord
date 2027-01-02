@@ -54,7 +54,7 @@ Quase todo erro é um JSON com `error`, um texto para gente (alguns ainda em ing
 ### Mensagens
 
 - `POST /api/channels/{channelId}/attachments` (bot ou pessoa (mensagens.enviar)): Envia um arquivo para anexar a uma mensagem do canal. Mande o id em attachment_ids na mensagem.
-  - formulário (multipart): `{ file: string /* Até 25 MB. */ }`
+  - formulário (multipart): `{ file: string /* Até 100 MB. Acima de 25 MB, no máximo 20 por dia, e imagem vira arquivo para baixar. Fotos e vídeos são guardados sem o local e os dados da câmera. */ }`
   - devolve 201: `Anexo`
 - `GET /api/channels/{channelId}/messages` (bot ou pessoa (mensagens.ler)): Lista as mensagens de um canal. Da mais nova para a mais antiga. O bot precisa ter a leitura de mensagens ligada neste servidor.
   - busca: `{ limit?: integer /* Padrão 50. */, before?: string /* Só as anteriores a esta mensagem (id). */, after?: string /* Só as posteriores. */, around?: string /* Em volta desta mensagem. */ }`
@@ -115,7 +115,7 @@ Quase todo erro é um JSON com `error`, um texto para gente (alguns ainda em ing
   - corpo: `{ name: string }`
   - devolve 200: `Detail`
 - `POST /api/conversations/{id}/attachments` (bot ou pessoa (mensagens.enviar)): Envia um arquivo para anexar a uma mensagem da conversa. Mande o id em attachment_ids na mensagem.
-  - formulário (multipart): `{ file: string /* Até 25 MB. */ }`
+  - formulário (multipart): `{ file: string /* Até 100 MB. Acima de 25 MB, no máximo 20 por dia, e imagem vira arquivo para baixar. Fotos e vídeos são guardados sem o local e os dados da câmera. */ }`
   - devolve 201: `Anexo`
 - `POST /api/conversations/{id}/icon` (pessoa (mensagens.enviar)): Troca a imagem de um grupo.
   - formulário (multipart): `{ file: string /* PNG, JPEG, WebP ou GIF. */, static?: string /* O quadro parado, quando file é um GIF. */ }`
@@ -568,7 +568,7 @@ Quase todo erro é um JSON com `error`, um texto para gente (alguns ainda em ing
 - `GET /api/servers/{id}/stickers` (bot ou pessoa (servidores.ler)): Lista as figurinhas de um servidor.
   - devolve 200: `Sticker[]`
 - `POST /api/servers/{id}/stickers` (bot ou pessoa (servidores.gerenciar)): Envia uma figurinha. Pede Adicionar figurinhas. Até 60 por servidor.
-  - formulário (multipart): `{ file: string /* PNG, WebP ou GIF, até 1 MB. */, name: string /* até 32 letras */ }`
+  - formulário (multipart): `{ file: string /* PNG, JPG, WebP ou GIF, até 1 MB. */, name: string /* até 32 letras */ }`
   - devolve 201: `Sticker`
 - `PATCH /api/servers/{id}/stickers/{stickerId}` (bot ou pessoa (servidores.gerenciar)): Muda o nome de uma figurinha. Quem enviou pode; de outra pessoa, pede Gerenciar mesa de áudio (MANAGE_EXPRESSIONS).
   - corpo: `{ name: string /* até 32 letras */ }`
@@ -605,9 +605,9 @@ Quase todo erro é um JSON com `error`, um texto para gente (alguns ainda em ing
 
 ### Perfil
 
-- `GET /api/servers/{id}/my-profile` (pessoa (perfil.ler)): Mostra o seu perfil num servidor. profile só traz o que é diferente do seu perfil comum.
+- `GET /api/servers/{id}/my-profile` (pessoa (perfil.ler)): Mostra o seu perfil num servidor. profile só traz o que é diferente do seu perfil comum. A nota vale inteira: com status_text próprio, note_music é a música só deste servidor, e ausente quer dizer sem música.
   - devolve 200: `View`
-- `PATCH /api/servers/{id}/my-profile` (pessoa (perfil.editar)): Muda o seu perfil num servidor. Campo que não veio fica como está; null volta ao do perfil comum. O nome no servidor é o apelido, que não muda por aqui.
+- `PATCH /api/servers/{id}/my-profile` (pessoa (perfil.editar)): Muda o seu perfil num servidor. Campo que não veio fica como está; null volta ao do perfil comum (em status_text, junto com a música da nota). O nome no servidor é o apelido, que não muda por aqui.
   - corpo: `{ avatar_decoration_id?: string | null /* Id de uma moldura (ex.: gato_preto, coroa_real, sakura_caindo). none tira só neste servidor. */, banner_color?: string | null /* #rrggbb. */, bio?: string | null /* até 190 letras. Sobre mim. */, links?: { url: string /* até 256 letras. http ou https. */ }[] | null /* até 5. Sem repetir. */, name_style?: { colors?: string[] /* até 2. #rrggbb. gradient, flow e shadow3d pedem 2; neon, toon, pop e glow, 1; rainbow, fire e chrome, nenhuma; nos outros é opcional. */, effect: "solid" | "gradient" | "neon" | "toon" | "pop" | "rainbow" | "pulse" | "flow" | "glow" | "glitch" | "fire" | "wave" | "shimmer" | "sparkle" | "typewriter" | "chrome" | "shadow3d", font: "default" | "tempo" | "sakura" | "jellybean" | "modern" | "medieval" | "bit8" | "vampyre" | "handwritten" | "slab" | "condensed" | "mono" | "retro" | "pixel" | "terminal" | "script" | "elegant" | "gothic" | "space" | "rounded" | "soft" | "marquee" | "arcade" | "disco" | "cartoon" | "scifi" | "horror" } | null /* Vai inteiro. */, nameplate_mode?: "off" | "banner" | "custom" | null | null /* off: sem faixa; banner: usa o banner; custom: a imagem enviada. */, profile_theme?: { background: "default" | "solid" | "gradient" | "pride", background_angle?: integer /* de 0 até 360. Em graus; padrão 180. */, background_colors?: string[] /* até 2. #rrggbb. solid leva 1; gradient, 2; os outros, nenhuma. */, border: "none" | "solid" | "neon" | "rainbow" | "gradient", border_animation?: "default" | "static" | "pulse" | "spin", border_colors?: string[] /* até 2. #rrggbb. solid e neon levam 1; gradient, 2; as outras, nenhuma. */, border_width?: integer /* de 0 até 6. Padrão 2. */, effect: "none" | "particles" | "sparkles" | "snow" | "fire" | "matrix" | "glitch" | "storm" | "galaxy" | "aurora" | "hearts" | "confetti" | "synthwave" | "rain" | "fireflies" | "sakura" | "leaves" | "bubbles" | "ocean" | "meteors" | "fog" | "sunbeams" | "lava" | "money" | "clouds" | "hexagons" | "pixels" | "bunting" | "fireworks", effect_area?: "full" | "banner", effect_color?: string /* #rrggbb. */, effect_color2?: string /* #rrggbb; a segunda cor da mistura duo. */, effect_density?: integer /* de 0 até 100. Padrão 50. */, effect_direction?: "default" | "up" | "down" | "left" | "right", effect_glow?: integer /* de 0 até 100. Padrão 0. */, effect_opacity?: integer /* de 0 até 100. Padrão 100. */, effect_palette?: "single" | "duo" | "rainbow", effect_size?: integer /* de 0 até 100. Padrão 50. */, effect_speed?: integer /* de 0 até 100. Padrão 50. */, texture?: "none" | "grain" | "dots" | "lines" | "grid" } | null /* O visual do cartão de perfil. Vai inteiro: ajuste que não veio volta ao padrão. */, pronouns?: string | null /* até 40 letras */, status_text?: string | null /* até 128 letras. A nota do perfil. */ }`
   - devolve 200: `View`
 - `DELETE /api/servers/{id}/my-profile` (pessoa (perfil.editar)): Volta ao seu perfil comum num servidor. O apelido fica.
@@ -658,12 +658,12 @@ Quase todo erro é um JSON com `error`, um texto para gente (alguns ainda em ing
 - `PUT /api/users/me/status` (bot ou pessoa (perfil.editar)): Muda o seu status.
   - corpo: `{ status: "online" | "idle" | "dnd" | "invisible" }`
   - devolve 200: `User`
-- `PUT /api/users/me/status-text` (pessoa (perfil.editar)): Muda a nota do seu perfil. Texto vazio limpa a nota.
+- `PUT /api/users/me/status-text` (pessoa (perfil.editar)): Muda a nota do seu perfil. Texto vazio limpa a nota. A música da nota (note_music) fica como está: ela só muda pelo app.
   - corpo: `{ status_text: string /* até 128 letras. A nota do perfil. */ }`
   - devolve 200: `User`
 - `GET /api/users/{id}/badges` (bot ou pessoa (perfil.ler)): Lista as insígnias de alguém. Só as que a pessoa já ganhou. Nas suas (self true), cada uma traz também value, progress, next_threshold, next_tier_name e next_at, as datas vêm com a hora, e streak traz longest e at_risk.
   - devolve 200: `{ badges: PublicBadge[], hidden_remaining: integer, self: boolean, streak?: PublicStreak | null, user_id: string }`
-- `GET /api/users/{id}/profile` (bot ou pessoa (perfil.ler)): Mostra o perfil de alguém. Sem amizade nem servidor em comum, username vem vazio.
+- `GET /api/users/{id}/profile` (bot ou pessoa (perfil.ler)): Mostra o perfil de alguém. Sem amizade nem servidor em comum, username vem vazio. note_music é a música da nota (o trecho, o nome e a duração em milissegundos); ausente, a nota não tem música.
   - devolve 200: `PublicProfile`
 
 ### Tópicos e fóruns
@@ -680,7 +680,7 @@ Quase todo erro é um JSON com `error`, um texto para gente (alguns ainda em ing
   - corpo: `{ default_sort?: "activity" | "created" /* Sem ele, activity. */, guidelines?: string /* até 1000 letras. As diretrizes do fórum. */, require_tag?: boolean /* Todo post precisa de uma etiqueta. */, tags?: { emoji?: string /* Um emoji (👍) ou, do servidor, <:id_do_emoji>. */, id?: string /* O da etiqueta que já existe; sem ele, cria outra. */, name: string /* até 20 letras. Não pode repetir. */ }[] /* até 20 */ }`
   - devolve 200: `Settings`
 - `POST /api/forums/{channelId}/attachments` (bot ou pessoa (mensagens.enviar)): Envia um arquivo para um post do fórum. Mande o id em attachment_ids no post.
-  - formulário (multipart): `{ file: string /* Até 25 MB. */ }`
+  - formulário (multipart): `{ file: string /* Até 100 MB. Acima de 25 MB, no máximo 20 por dia, e imagem vira arquivo para baixar. Fotos e vídeos são guardados sem o local e os dados da câmera. */ }`
   - devolve 201: `Anexo`
 - `GET /api/forums/{channelId}/posts` (bot ou pessoa (mensagens.ler)): Lista os posts de um fórum. Os fixados vêm em pinned, só na primeira página. Use o cursor com o mesmo sort. Sem Ver histórico, a lista vem vazia. O bot precisa ter a leitura de mensagens ligada neste servidor.
   - busca: `{ sort?: "activity" | "created" /* Padrão activity, mesmo que o fórum tenha outra ordem. */, tag?: string /* Id de uma etiqueta. */, q?: string /* Parte do título. */, cursor?: string /* O next_cursor da página anterior. */, limit?: integer /* Padrão 25; acima de 50, volta a 25. */ }`
@@ -775,6 +775,7 @@ Quase todo erro é um JSON com `error`, um texto para gente (alguns ainda em ing
 - `MutualServer`: `{ icon_url?: string | null, id: string, name: string }`
 - `Name`: `{ changes_left: integer, name: string, retry_at?: string | null }`
 - `NicknameEvent`: `{ nickname: string | null, server_id: string, user_id: string }`
+- `NoteMusic`: `{ duration_ms: integer, title: string, url: string }`
 - `NovaLinha`: `{ components: (NovoBotao | NovaLista)[] /* até 5. De 1 a 5 botões, ou uma lista sozinha. */, type: 1 }`
 - `NovaLista`: `{ custom_id: string /* até 100 letras */, disabled?: boolean, max_values?: integer /* de 1 até 25. Padrão 1. */, min_values?: integer /* de 0 até 25. Padrão 1. */, options: { default?: boolean, description?: string /* até 100 letras */, emoji?: string, label: string /* até 100 letras */, value: string /* até 100 letras */ }[] /* até 25 */, placeholder?: string /* até 150 letras */, type: 3 }`
 - `NovoBotao`: `{ custom_id?: string /* até 100 letras. Volta no evento do clique; único na mensagem. Obrigatório nos estilos 1 a 4. */, disabled?: boolean, emoji?: string /* Um emoji: "🎉". */, label?: string /* até 80 letras. Obrigatório sem emoji. */, style?: integer /* de 1 até 5. 1 azul, 2 cinza, 3 verde, 4 vermelho, 5 link. Sem o campo, 1. */, type: 2, url?: string /* Obrigatório no estilo 5. */ }`
@@ -785,7 +786,7 @@ Quase todo erro é um JSON com `error`, um texto para gente (alguns ainda em ing
 - `Option`: `{ id: string, role_ids: string[], text: string }`
 - `Origin`: `{ official?: boolean, private?: boolean, server_icon_url?: string | null, server_name?: string }`
 - `OtherUser`: `{ avatar_decoration_id?: string | null, avatar_decoration_url?: string | null, avatar_url?: string | null, display_name: string, id: string, is_bot?: boolean, name_style: Style, nameplate_url?: string | null, username: string }`
-- `Overrides`: `{ avatar_decoration_id?: string | null, avatar_decoration_url?: string | null, avatar_url?: string | null, banner_color?: string | null, banner_url?: string | null, bio?: string | null, links?: ProfileLink[] | null, name_style?: Style | null, nameplate_mode?: string | null, nameplate_url?: string | null, profile_theme?: Theme | null, pronouns?: string | null, status_text?: string | null }`
+- `Overrides`: `{ avatar_decoration_id?: string | null, avatar_decoration_url?: string | null, avatar_url?: string | null, banner_color?: string | null, banner_url?: string | null, bio?: string | null, links?: ProfileLink[] | null, name_style?: Style | null, nameplate_mode?: string | null, nameplate_url?: string | null, note_music?: NoteMusic | null, profile_theme?: Theme | null, pronouns?: string | null, status_text?: string | null }`
 - `Overwrite`: `{ allow: integer, channel_id: string, deny: integer, target_id: string, target_type: string }`
 - `Owner`: `{ display_name: string, id: string }`
 - `PaginaDaAuditoria`: `{ entries: Entry[], next_before: integer | null }`
@@ -802,7 +803,7 @@ Quase todo erro é um JSON com `error`, um texto para gente (alguns ainda em ing
 - `Profile`: `{ banner: Art, description: string, games: Game[], private: boolean, strip: Art, tag: Tag | null, theme: FundoDoServidor, traits: Trait[] }`
 - `ProfileLink`: `{ url: string }`
 - `PublicBadge`: `{ category: string, description: string, name: string, rarity: string, tier: integer, tier_name: string, tiers: PublicTier[], unit: string, unlocked_at: string, value?: integer }`
-- `PublicProfile`: `{ avatar_decoration_id?: string | null, avatar_decoration_url?: string | null, avatar_url?: string | null, banner_color?: string | null, banner_url?: string | null, bio: string, created_at: string, display_name: string, id: string, is_bot: boolean, links: ProfileLink[], name_style: Style, nameplate_url?: string | null, profile_theme: Theme, pronouns: string, relationship?: string, status: string, status_text: string, username: string }`
+- `PublicProfile`: `{ avatar_decoration_id?: string | null, avatar_decoration_url?: string | null, avatar_url?: string | null, banner_color?: string | null, banner_url?: string | null, bio: string, created_at: string, display_name: string, id: string, is_bot: boolean, links: ProfileLink[], name_style: Style, nameplate_url?: string | null, note_music?: NoteMusic | null, profile_theme: Theme, pronouns: string, relationship?: string, status: string, status_text: string, username: string }`
 - `PublicStreak`: `{ current: integer }`
 - `PublicTier`: `{ name: string, rarity: string, threshold: integer, tier: integer, unlocked_at?: string }`
 - `QuemUsou`: `{ display_name: string, id: string, username: string }`
@@ -819,7 +820,7 @@ Quase todo erro é um JSON com `error`, um texto para gente (alguns ainda em ing
 - `RoleMention`: `{ handle: string, id: string }`
 - `SearchPage`: `{ limit: integer, offset: integer, results: SearchResult[], total: integer, total_capped: boolean }`
 - `SearchResult`: `{ attachments?: Anexo[], author?: Autor | null, author_id: string, call_invite?: CallInvite | null, channel_id?: string | null, channel_name?: string | null, components?: Linha[], content: string, content_is_fallback?: boolean, conversation_id?: string | null, created_at: string, deleted_sticker_name?: string | null, edited_at?: string | null, embeds?: Embed[], embeds_suppressed?: boolean, expires_at?: string | null, forwarded_from?: ForwardedFrom | null, gif_metadata?: GifMetadata | null, gif_url?: string | null, id: string, interaction?: InteracaoDaMensagem | null, mention_everyone: string | null, mention_roles: RoleMention[], pinned_at?: string | null, poll?: Enquete | null, reactions?: ReactionSummary[], reply_to?: ReplyPreview | null, reply_to_id?: string | null, sticker?: StickerPreview | null, sticker_id?: string | null, suppress_mentions?: boolean, system_kind?: string | null, topic?: TopicCard | null, topic_parent_id?: string | null, tts?: boolean, tts_voice_channel_id?: string | null, view_once?: ViewOnceMedia | null, webhook_id?: string | null }`
-- `SelfOverrides`: `{ avatar_decoration_id?: string | null, avatar_decoration_url?: string | null, avatar_url?: string | null, banner_color?: string | null, banner_url?: string | null, bio?: string | null, links?: ProfileLink[] | null, name_style?: Style | null, nameplate_custom_url?: string | null, nameplate_mode?: string | null, nameplate_url?: string | null, profile_theme?: Theme | null, pronouns?: string | null, status_text?: string | null }`
+- `SelfOverrides`: `{ avatar_decoration_id?: string | null, avatar_decoration_url?: string | null, avatar_url?: string | null, banner_color?: string | null, banner_url?: string | null, bio?: string | null, links?: ProfileLink[] | null, name_style?: Style | null, nameplate_custom_url?: string | null, nameplate_mode?: string | null, nameplate_url?: string | null, note_music?: NoteMusic | null, profile_theme?: Theme | null, pronouns?: string | null, status_text?: string | null }`
 - `ServerData`: `{ server: Servidor, server_id: string }`
 - `ServerEmojis`: `{ emojis: Emoji[], server_icon_url?: string | null, server_id: string, server_name: string }`
 - `ServerInvite`: `{ created_at: string, id: string, invitee_id: string, invitee_username?: string, inviter_id: string, inviter_username?: string, responded_at?: string | null, server_icon_url?: string | null, server_id: string, server_name?: string, status: string }`
@@ -839,7 +840,7 @@ Quase todo erro é um JSON com `error`, um texto para gente (alguns ainda em ing
 - `Topic`: `{ archived: boolean, auto_archive_minutes: integer, created_at: string, id: string, joined?: boolean | null, last_activity_at: string, locked: boolean, member_count: integer, message_count: integer, name: string, owner_id: string, parent_id: string, pinned: boolean, server_id: string, source_message_id: string | null, tag_ids: string[] }`
 - `TopicCard`: `{ archived: boolean, id: string, last_activity_at: string, locked: boolean, message_count: integer, name: string }`
 - `Trait`: `{ emoji: string, text: string }`
-- `User`: `{ avatar_decoration_id?: string | null, avatar_decoration_url?: string | null, avatar_url?: string | null, banner_color?: string | null, banner_url?: string | null, bio: string, created_at: string, display_name: string, entrance_sound_url?: string | null, exit_sound_url?: string | null, id: string, is_bot?: boolean, links: ProfileLink[], live_sound_url?: string | null, name_style: Style, nameplate_url?: string | null, profile_theme: Theme, pronouns: string, status: string, status_text: string, updated_at: string, username: string }`
+- `User`: `{ avatar_decoration_id?: string | null, avatar_decoration_url?: string | null, avatar_url?: string | null, banner_color?: string | null, banner_url?: string | null, bio: string, created_at: string, display_name: string, entrance_sound_url?: string | null, exit_sound_url?: string | null, id: string, is_bot?: boolean, links: ProfileLink[], live_sound_url?: string | null, name_style: Style, nameplate_url?: string | null, note_music?: NoteMusic | null, profile_theme: Theme, pronouns: string, status: string, status_text: string, updated_at: string, username: string }`
 - `Version`: `{ created_at: string, description: string, html?: string, icon: string, name: string, permissions: string[], size: integer, version: integer }`
 - `View`: `{ can_change_nickname: boolean, has_profile: boolean, nickname: string | null, profile: SelfOverrides, server_id: string, user_id: string }`
 - `ViewOnceMedia`: `{ gone: boolean, id: string, kind: string, recipient_count: integer, recipient_ids: string[], viewer_ids: string[] }`

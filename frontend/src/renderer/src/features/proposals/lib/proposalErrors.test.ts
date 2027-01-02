@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '../../../shared/api/client'
-import { commentError, proposalImageError, saveProposalError } from './proposalErrors'
+import { commentError, proposalImageError, saveProposalError, voiceCommentError } from './proposalErrors'
 import { MAX_OPEN_PER_USER } from './proposals'
 
 describe('commentError', () => {
@@ -50,4 +50,10 @@ describe('proposalImageError', () => {
     expect(proposalImageError(new ApiError(500, 'x'))).toBe('Não foi possível enviar a imagem.')
     expect(proposalImageError(new Error('sem rede'))).toBe('Não foi possível enviar a imagem.')
   })
+})
+
+it('áudio do comentário: o envio que falhou diz o motivo dele; recusado o comentário, o do comentário', () => {
+  expect(voiceCommentError(new ApiError(413, 'x'))).toBe('Arquivo maior que 25 MB.')
+  expect(voiceCommentError(new ApiError(400, 'invalid reply'))).toBe('O comentário que você respondia não existe mais.')
+  expect(voiceCommentError(new Error('cheio'))).toBe('cheio')
 })

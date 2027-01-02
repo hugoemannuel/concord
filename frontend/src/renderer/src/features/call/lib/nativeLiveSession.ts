@@ -291,9 +291,10 @@ export class NativeLiveSession implements NativeScreen {
   }
 
   private noteChoice(out: Stat): void {
+    const { codec, gpu } = this.published
     const efficient = out.powerEfficientEncoder
-    const hardware = typeof efficient === 'boolean' ? efficient : null
-    const { codec } = this.published
+    // O helper só diz a placa quando é ela que codifica; o WebRTC, antes do 1º quadro, diz que não.
+    const hardware = gpu ? true : typeof efficient === 'boolean' ? efficient : null
     noteScreenCodecChoice(describeNativeChoice(codec, hardware, this.sound()))
   }
 

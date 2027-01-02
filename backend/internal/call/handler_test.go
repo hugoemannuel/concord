@@ -86,13 +86,13 @@ func TestTokenForNonParticipantIsForbidden(t *testing.T) {
 	}
 }
 
-func TestTokenForUnknownCallIsForbidden(t *testing.T) {
+func TestTokenForUnknownCallIsNotFound(t *testing.T) {
 	router := tokenRouter(serviceWithCall("call-1", "user-1"), "user-1")
 
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/calls/nao-existe/token", nil))
 
-	if rec.Code != http.StatusForbidden {
-		t.Fatalf("status = %d, want 403", rec.Code)
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("status = %d, want 404", rec.Code)
 	}
 }

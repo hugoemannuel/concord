@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import type { User } from '../../../../auth/store/authStore'
 import { DECORATION_NONE_ID, DECORATION_PRESETS } from '../../../../profile/lib/decorationCatalog'
@@ -44,5 +45,12 @@ describe('NameplateSheet', () => {
     await rerender(<NameplateSheet user={{ ...user, nameplate_custom_url: '/f' }} editing={e} onClose={jest.fn()} />)
     await fireEvent.press(screen.getByRole('radio', { name: 'Imagem própria' }))
     expect(e.setNameplate).toHaveBeenCalledWith('custom')
+  })
+})
+
+describe('NameplateSheet: estilo do nome (#1040)', () => {
+  it('a prévia da faixa mostra o nome com o estilo', async () => {
+    await render(<NameplateSheet user={{ ...user, name_style: { effect: 'solid', colors: ['#00ff00'] } }} editing={editing()} onClose={jest.fn()} />)
+    expect(StyleSheet.flatten(screen.getByText('Ana').props.style).color).toBe('#00ff00')
   })
 })

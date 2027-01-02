@@ -107,7 +107,10 @@ export function shareSample(
     sample: {
       ...base,
       ...layersOf(input.report, base.codec),
-      hardware: hardwareOf(stat, 'encoderImplementation', 'powerEfficientEncoder'),
+      // O motor nativo diz a placa quando é ela que codifica; o WebRTC, antes do 1º quadro, diz que não.
+      hardware: input.native?.gpu
+        ? true
+        : hardwareOf(stat, 'encoderImplementation', 'powerEfficientEncoder'),
       capture_fps: captureFps(read, source),
       target_height: target.height,
       target_fps: target.fps ?? input.requestedFps,

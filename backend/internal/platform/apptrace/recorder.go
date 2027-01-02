@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"gin-quickstart/backend/internal/platform/clientwait"
 	"gin-quickstart/backend/internal/platform/httpmetrics"
 
 	"github.com/gin-gonic/gin"
@@ -14,6 +15,9 @@ import (
 
 // NoRoute é o rótulo usado para pedidos que não casaram com rota registrada.
 const NoRoute = "(sem rota)"
+
+// OtherRoutes é a soma das rotas que passaram do teto de cada minuto.
+const OtherRoutes = httpmetrics.OtherRoutes
 
 // Config configura o middleware de rastreio.
 type Config struct {
@@ -97,6 +101,7 @@ func (r *Recorder) Middleware() gin.HandlerFunc {
 
 func (r *Recorder) request(c *gin.Context) {
 	tr := NewTrace(time.Now())
+	tr.waits = clientwait.Of(c)
 	c.Request = c.Request.WithContext(WithTrace(c.Request.Context(), tr))
 	defer func() {
 		if p := recover(); p != nil {
@@ -193,17 +198,14 @@ func serverErrors(statuses map[int]int) int {
 
 // TakeMinute devolve o total e até limit rotas, e zera a janela. Rota com
 // falha entra na frente (não perde a vaga para as mais usadas); depois, as que
-// gastaram mais tempo. O total conta também as que ficaram de fora.
+// gastaram mais tempo. As que ficaram de fora vão somadas em OtherRoutes.
 func (r *Recorder) TakeMinute(limit int) Minute {
 	r.mu.Lock()
 	accMap := r.endpoints
 	r.endpoints = map[routeKey]*endpointAcc{}
 	r.mu.Unlock()
 
-	m := Minute{
-		Total:     EndpointStat{Buckets: make([]int64, len(Bounds)+1)},
-		Endpoints: make([]EndpointStat, 0, len(accMap)),
-	}
+	m := Minute{Total: emptyStat(), Endpoints: make([]EndpointStat, 0, len(accMap))}
 	for key, a := range accMap {
 		stat := a.stat(key)
 		m.Total.merge(stat)
@@ -212,8 +214,25 @@ func (r *Recorder) TakeMinute(limit int) Minute {
 	slices.SortFunc(m.Endpoints, func(a, b EndpointStat) int {
 		return cmp.Or(cmp.Compare(b.Errors5xx, a.Errors5xx), cmp.Compare(b.TotalMs, a.TotalMs), cmp.Compare(a.Route, b.Route))
 	})
-	m.Endpoints = m.Endpoints[:min(limit, len(m.Endpoints))]
+	m.Endpoints = foldRest(m.Endpoints, limit)
 	return m
+}
+
+func emptyStat() EndpointStat { return EndpointStat{Buckets: make([]int64, len(Bounds)+1)} }
+
+// foldRest soma numa linha só o que passou de limit.
+func foldRest(stats []EndpointStat, limit int) []EndpointStat {
+	if len(stats) <= limit {
+		return stats
+	}
+	rest := emptyStat()
+	for _, s := range stats[limit:] {
+		rest.merge(s)
+	}
+	rest.Route, rest.ResponseKind = OtherRoutes, "other"
+	rest.P50Ms = QuantileFromCounts(rest.Buckets, Bounds, rest.MaxMs, 0.50)
+	rest.P95Ms = QuantileFromCounts(rest.Buckets, Bounds, rest.MaxMs, 0.95)
+	return append(stats[:limit], rest)
 }
 
 func (e *EndpointStat) merge(o EndpointStat) {
@@ -228,4 +247,10 @@ func (e *EndpointStat) merge(o EndpointStat) {
 	e.NPlusOneRequests += o.NPlusOneRequests
 	e.MaxMs = max(e.MaxMs, o.MaxMs)
 	e.Buckets = MergeCounts(e.Buckets, o.Buckets)
+	for status, n := range o.Statuses {
+		if e.Statuses == nil {
+			e.Statuses = map[int]int{}
+		}
+		e.Statuses[status] += n
+	}
 }

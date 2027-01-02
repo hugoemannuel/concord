@@ -65,6 +65,7 @@ export default function ProfilePreview({
           pronouns: draft.pronouns.trim(),
           bio: draft.bio,
           status_text: draft.status_text,
+          note_music: user.note_music,
           // Na prévia só entram os links válidos.
           links: draft.links.map(normalizeLink).filter((l) => !linkError(l))
         }}

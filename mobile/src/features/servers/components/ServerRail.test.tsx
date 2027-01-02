@@ -1,6 +1,7 @@
-import { act, fireEvent, render as renderBare, screen } from '@testing-library/react-native'
+import { act, fireEvent, render as renderBare, screen, within } from '@testing-library/react-native'
 import type { ReactElement } from 'react'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import { useApoioStore } from '../../apoio/store/apoioStore'
 import { useCallSessionStore } from '../../call/store/callSessionStore'
 import { useVoiceChannelsStore } from '../../call/store/voiceChannelsStore'
 import { useConversationsStore } from '../../chat/store/conversationsStore'
@@ -102,10 +103,15 @@ describe('ServerRail', () => {
     expect(screen.getByRole('button', { name: 'BH RX' })).not.toBeSelected()
   })
 
-  it('o diamante de Melhorias fica logo abaixo das DMs, antes dos servidores (como na web)', async () => {
-    const { toJSON } = await render(<ServerRail servers={servers} selectedId={null} onSelect={() => {}} onOpenHub={() => {}} />)
-    const labels = JSON.stringify(toJSON()).match(/"accessibilityLabel":"(Mensagens diretas|Melhorias|BH RX|Stations)"/g)
-    expect(labels?.map((l) => l.split('"')[3])).toEqual(['Mensagens diretas', 'Melhorias', 'BH RX', 'Stations'])
+  // #1031: as funções do app não se misturam com os servidores.
+  it('Melhorias e Apoio ficam no rodapé fixo, fora da lista que rola (como na web)', async () => {
+    const ends_at = new Date(Date.now() + 3 * 86_400_000).toISOString()
+    useApoioStore.setState({ view: { open: true, ends_at } as never })
+    await render(<ServerRail servers={servers} selectedId={null} onSelect={() => {}} onOpenHub={() => {}} onAddServer={() => {}} />)
+    const labels = (area: string) => within(screen.getByTestId(area)).getAllByRole('button').map((b) => b.props.accessibilityLabel as string)
+    expect(labels('trilho-rolagem')).toEqual(['Mensagens diretas', 'BH RX', 'Stations', 'Adicionar um servidor'])
+    expect(labels('trilho-rodape')).toEqual(['Melhorias', expect.stringMatching(/^Apoie a Salinha/)])
+    await act(async () => useApoioStore.setState({ view: null }))
   })
 
   it('logo abaixo das DMs, quem te mandou mensagem não lida: foto e quantidade', async () => {

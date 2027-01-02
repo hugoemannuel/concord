@@ -1,37 +1,56 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { shrinkImage } from '../../appearance/lib/themeImageFile'
 import { pickStickerFile, submitSticker } from './stickerUpload'
+
+vi.mock('../../appearance/lib/themeImageFile', () => ({ shrinkImage: vi.fn() }))
 
 const image = (name: string, type: string, size = 10): File =>
   new File([new Uint8Array(size)], name, { type })
 
 describe('pickStickerFile', () => {
-  it('sem arquivo: nada muda', () => {
-    expect(pickStickerFile(undefined, 'gato')).toBeNull()
+  beforeEach(() => {
+    vi.mocked(shrinkImage).mockReset().mockResolvedValue(new Blob(['menor']))
   })
 
-  it('aceita PNG, WebP e GIF e sugere o nome pelo arquivo (até 32 letras)', () => {
+  it('sem arquivo: nada muda', async () => {
+    expect(await pickStickerFile(undefined, 'gato')).toBeNull()
+  })
+
+  it('aceita PNG, WebP e GIF como vieram e sugere o nome pelo arquivo (até 32 letras)', async () => {
     const file = image('Gato Feliz.png', 'image/png')
-    expect(pickStickerFile(file, '')).toEqual({ error: null, file, name: 'Gato Feliz' })
+    expect(await pickStickerFile(file, '')).toEqual({ error: null, file, name: 'Gato Feliz' })
     const longo = image(`${'a'.repeat(40)}.webp`, 'image/webp')
-    expect(pickStickerFile(longo, '')!.name).toBe('a'.repeat(32))
-    expect(pickStickerFile(image('x.gif', 'image/gif'), '')!.file).not.toBeNull()
+    expect((await pickStickerFile(longo, ''))!.name).toBe('a'.repeat(32))
+    expect((await pickStickerFile(image('x.gif', 'image/gif'), ''))!.file).not.toBeNull()
+    expect(shrinkImage).not.toHaveBeenCalled()
   })
 
-  it('mantém o nome que a pessoa já digitou', () => {
-    expect(pickStickerFile(image('x.png', 'image/png'), 'risada')!.name).toBe('risada')
+  it('mantém o nome que a pessoa já digitou', async () => {
+    expect((await pickStickerFile(image('x.png', 'image/png'), 'risada'))!.name).toBe('risada')
   })
 
-  it('recusa arquivo grande ou de outro formato, sem trocar o escolhido', () => {
-    expect(pickStickerFile(image('x.png', 'image/png', 1024 * 1024 + 1), 'n')).toEqual({
-      error: 'A imagem deve ter no máximo 1 MB.',
+  it('foto JPG de vários MB vai redesenhada, menor (sem os dados da câmera)', async () => {
+    const photo = image('Praia.jpeg', 'image/jpeg', 5 * 1024 * 1024)
+    const picked = await pickStickerFile(photo, '')
+    expect(shrinkImage).toHaveBeenCalledWith(photo, 512, 512)
+    expect(picked).toMatchObject({ error: null, name: 'Praia', file: { name: 'Praia.jpeg', type: 'image/jpeg', size: 5 } })
+  })
+
+  it('JPG que não abre: explica', async () => {
+    vi.mocked(shrinkImage).mockRejectedValue(new Error('x'))
+    expect(await pickStickerFile(image('x.jpg', 'image/jpeg'), 'n')).toEqual({
+      error: 'Não foi possível ler a imagem.',
       file: null,
       name: 'n'
     })
-    expect(pickStickerFile(image('x.jpg', 'image/jpeg'), 'n')).toEqual({
-      error: 'Apenas imagens PNG, WebP ou GIF são suportadas.',
-      file: null,
-      name: 'n'
-    })
+  })
+
+  it.each([
+    ['PNG acima de 1 MB', image('x.png', 'image/png', 1024 * 1024 + 1), 'A imagem deve ter no máximo 1 MB.'],
+    ['foto acima de 20 MB', image('x.jpg', 'image/jpeg', 20 * 1024 * 1024 + 1), 'A foto é grande demais (máx. 20 MB).'],
+    ['outro formato', image('x.bmp', 'image/bmp'), 'Apenas imagens PNG, JPG, WebP ou GIF são suportadas.']
+  ])('recusa %s, sem trocar o escolhido', async (_, file, error) => {
+    expect(await pickStickerFile(file, 'n')).toEqual({ error, file: null, name: 'n' })
   })
 })
 

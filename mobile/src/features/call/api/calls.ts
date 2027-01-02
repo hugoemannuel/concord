@@ -55,7 +55,7 @@ export const getCallState = (callId: string): Promise<CallStateResponse> =>
 export const endCallRequest = (callId: string): Promise<{ message: string }> =>
   request<{ message: string }>(`/calls/${encodeURIComponent(callId)}`, { method: 'DELETE' })
 
-/** Entra na chamada de um grupo: atender ou entrar depois. */
+/** Atende a DM que toca, ou entra na chamada de um grupo (atendendo ou depois). Só responde com a entrada registrada. */
 export const acceptCall = (callId: string): Promise<void> => request<void>(`/calls/${encodeURIComponent(callId)}/accept`, { method: 'POST' })
 
 /** O app voltou de uma queda: registra de novo, sem me tirar de outra chamada (409: estou em outra, em outro aparelho). */

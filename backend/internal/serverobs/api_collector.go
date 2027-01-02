@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"runtime"
+	"sync"
 	"time"
 
 	"gin-quickstart/backend/internal/platform/httpmetrics"
@@ -15,7 +16,8 @@ import (
 const (
 	collectInterval = time.Minute
 	routeWindow     = 5 * time.Minute
-	// maxRoutes: teto de rotas por janela de 5 min (ADR 0067).
+	// maxRoutes: teto de rotas por janela de 5 min (ADR 0067); as que passam vão
+	// somadas em httpmetrics.OtherRoutes.
 	maxRoutes = 20
 )
 
@@ -48,6 +50,8 @@ func PoolStatsOf(db *pgxpool.Pool) func() PoolStats {
 
 // APICollector grava a linha do minuto da API e, de 5 em 5 minutos, as rotas.
 type APICollector struct {
+	// mu: a gravação final do desligamento pode encontrar a do minuto no meio.
+	mu       sync.Mutex
 	source   apiSource
 	pool     func() PoolStats
 	store    apiStore
@@ -75,10 +79,26 @@ func (c *APICollector) Run(ctx context.Context) {
 	every(ctx, collectInterval, "coleta da API", c.Tick)
 }
 
+// Tick grava o minuto que acabou (e as rotas, quando a janela de 5 min vira).
 func (c *APICollector) Tick(ctx context.Context) error {
 	at := c.now()
+	return c.collect(ctx, at, at.Round(time.Minute), at.Truncate(routeWindow))
+}
+
+// Flush grava o que ficou desde a última coleta, no desligamento: sem isso, cada
+// deploy perdia até 1 min da API e até 5 min das rotas, justo o pedaço em que os
+// pedidos cortados aparecem. Vai no minuto e na janela em curso, que o processo
+// novo completa (as linhas se somam).
+func (c *APICollector) Flush(ctx context.Context) error {
+	at := c.now()
+	return c.collect(ctx, at, at.Truncate(time.Minute).Add(time.Minute), at.Truncate(routeWindow).Add(routeWindow))
+}
+
+func (c *APICollector) collect(ctx context.Context, at, minute, window time.Time) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	row := apiRow(c.source.TakeMinute())
-	row.Minute, row.Seconds = at.Round(time.Minute), at.Sub(c.last).Seconds()
+	row.Minute, row.Seconds = minute, at.Sub(c.last).Seconds()
 	c.last = at
 	c.fillRuntime(&row)
 	c.fillPool(&row)
@@ -86,7 +106,7 @@ func (c *APICollector) Tick(ctx context.Context) error {
 	if err != nil {
 		err = fmt.Errorf("gravar minuto da API: %w", err)
 	}
-	return errors.Join(err, c.flushRoutes(ctx, at))
+	return errors.Join(err, c.flushRoutes(ctx, window))
 }
 
 func apiRow(m httpmetrics.Minute) APIMinute {
@@ -96,6 +116,7 @@ func apiRow(m httpmetrics.Minute) APIMinute {
 		P50Ms: m.Latency.P50, P95Ms: m.Latency.P95, P99Ms: m.Latency.P99, MaxMs: m.Latency.Max,
 		InFlight: int(m.InFlight), InFlightMax: int(m.InFlightMax), Panics: int(m.Panics),
 		WSOpen: int(m.WSOpen), WSConnects: int(m.WSConnects), WSDisconnects: int(m.WSDisconnects),
+		Buckets: m.Latency.Buckets,
 	}
 }
 
@@ -128,8 +149,7 @@ func (c *APICollector) fillPool(row *APIMinute) {
 }
 
 // flushRoutes: quando a janela de 5 min vira, grava as rotas dela.
-func (c *APICollector) flushRoutes(ctx context.Context, at time.Time) error {
-	window := at.Truncate(routeWindow)
+func (c *APICollector) flushRoutes(ctx context.Context, window time.Time) error {
 	if !window.After(c.window) {
 		return nil
 	}
@@ -138,7 +158,7 @@ func (c *APICollector) flushRoutes(ctx context.Context, at time.Time) error {
 	rows := make([]RouteWindow, 0, len(routes))
 	for _, r := range routes {
 		rows = append(rows, RouteWindow{Minute: window, Route: r.Route, Requests: int(r.Count),
-			Status4xx: int(r.Status4xx), Status5xx: int(r.Status5xx), P50Ms: r.P50, P95Ms: r.P95, MaxMs: r.Max, TotalMs: r.TotalMs})
+			Status4xx: int(r.Status4xx), Status5xx: int(r.Status5xx), P50Ms: r.P50, P95Ms: r.P95, MaxMs: r.Max, TotalMs: r.TotalMs, Buckets: r.Buckets})
 	}
 	if err := c.store.InsertRoutes(ctx, rows); err != nil {
 		return fmt.Errorf("gravar rotas: %w", err)

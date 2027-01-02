@@ -75,9 +75,11 @@ describe('anexos', () => {
       ok: true,
       kind: 'image'
     })
-    expect(classifyFile({ name: 'big.zip', type: 'application/zip', size: 30 * MB }, 'any').ok).toBe(
-      false
-    )
+    expect(classifyFile({ name: 'big.zip', type: 'application/zip', size: 100 * MB }, 'any').ok).toBe(true)
+    expect(classifyFile({ name: 'big.zip', type: 'application/zip', size: 100 * MB + 1 }, 'any')).toEqual({
+      ok: false,
+      error: '"big.zip" tem mais de 100 MB.'
+    })
     expect(classifyFile({ name: 'z.md', type: 'text/markdown', size: 0 }, 'any').ok).toBe(false)
     const r = acceptFiles(0, [{ name: 'n.md', type: 'text/markdown', size: 3 }], 'any')
     expect(r.accepted.map((a) => a.kind)).toEqual(['file'])
@@ -96,6 +98,12 @@ describe('anexos', () => {
     expect(hasVisualPreview('video')).toBe(true)
     expect(hasVisualPreview('audio')).toBe(false)
     expect(hasVisualPreview('file')).toBe(false)
+  })
+  it('imagem acima de 25 MB vai como arquivo; vídeo continua vídeo', () => {
+    const kindAt = (type: string, size: number): unknown => classifyFile({ name: 'x', type, size }, 'any')
+    expect(kindAt('image/gif', 25 * MB)).toEqual({ ok: true, kind: 'image' })
+    expect(kindAt('image/gif', 25 * MB + 1)).toEqual({ ok: true, kind: 'file' })
+    expect(kindAt('video/mp4', 90 * MB)).toEqual({ ok: true, kind: 'video' })
   })
   it('acceptFiles respeita 10 por mensagem', () => {
     const files = Array.from({ length: 4 }, (_, i) => ({
@@ -134,11 +142,15 @@ describe('anexos', () => {
     })
   })
   it('mensagens de erro do upload por status', () => {
-    expect(uploadErrorMessage(413)).toBe('Arquivo maior que 25 MB.')
+    expect(uploadErrorMessage(413)).toBe('Arquivo maior que 100 MB.')
+    expect(uploadErrorMessage(413, undefined, 'media')).toBe('Arquivo maior que 25 MB.')
+    expect(uploadErrorMessage(0)).toBe('A conexão caiu durante o envio. Tente de novo.')
+    expect(uploadErrorMessage(507, 'large_uploads_paused')).toMatch(/só arquivos de até 25 MB/)
+    expect(uploadErrorMessage(429, 'large_upload_limit')).toMatch(/20 arquivos grandes/)
     expect(uploadErrorMessage(415)).toBe('Tipo de arquivo não aceito.')
     expect(uploadErrorMessage(507)).toBe('Servidor sem espaço para novos arquivos.')
     expect(uploadErrorMessage(403)).toBe('Você não pode enviar arquivos aqui.')
-    expect(uploadErrorMessage(0)).toBe('Falha ao enviar o arquivo.')
+    expect(uploadErrorMessage(500)).toBe('Falha ao enviar o arquivo.')
   })
   it('URL do arquivo e duração tocável', () => {
     expect(mediaFileUrl('http://h/api', 'a1', 'x.y+z')).toBe('http://h/api/media/a1?token=x.y%2Bz')

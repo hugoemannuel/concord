@@ -51,6 +51,20 @@ describe('ReportEvidenceCard', () => {
     expect(html).toContain('Quando digita: frase ruim')
   })
 
+  it('a música da nota dá para ouvir; a do servidor vale quando a nota de lá é própria', () => {
+    const { profile } = baseProfileReport.evidence_snapshot
+    const music = { url: '/api/note-music/0b6e7a52-3c1f-4c47-9d0e-2f6a8b1c4d5e', title: 'Evidências', duration_ms: 9_000 }
+    const htmlOf = (extra: object): string =>
+      renderToStaticMarkup(
+        <ReportEvidenceCard
+          report={{ ...baseProfileReport, evidence_snapshot: { profile: { ...profile!, note_music: music, ...extra } } }}
+          onResolve={vi.fn()}
+        />
+      )
+    expect(htmlOf({})).toContain('Tocar Evidências')
+    expect(htmlOf({ server_profile: { server_id: 's1', status_text: 'aqui' } })).not.toContain('Tocar')
+  })
+
   it('renderiza links apenas como texto copiável e nunca como âncora clicável', () => {
     const html = renderToStaticMarkup(
       <ReportEvidenceCard

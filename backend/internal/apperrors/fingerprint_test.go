@@ -148,3 +148,20 @@ func TestFrameKey(t *testing.T) {
 		}
 	}
 }
+
+// Regressão: a impressão do certificado DTLS muda a cada chamada. Cada
+// ocorrência virava um grupo novo (7 em 9 dias) e um aviso de "erro novo" no
+// canal dos devs. A segunda vem cortada no meio, como o aparelho manda.
+func TestFingerprintIgnoresDTLSCertificate(t *testing.T) {
+	const prefix = "Local fingerprint does not match identity. Expected: sha-256 "
+	clean := func(message string) string {
+		e := Captured{Source: "mobile", Kind: "NegotiationError", Message: message}
+		prepare(&e)
+		return e.Fingerprint
+	}
+	a := clean(prefix + "22:8C:4D:09:D6:07:00:BC:6E:4C:D7:99 Got: sha-256 C0:A4:D3:81:8F:8C:B4:5D:8")
+	b := clean(prefix + "8a:50:7a:a4:ec:61:ea:d8:dc:27:dd:d9 Got: sha-256 7E:ED:D9:08:C5:59:73:56:9")
+	if a != b {
+		t.Fatal("o mesmo erro com certificados diferentes devia ser um grupo só")
+	}
+}

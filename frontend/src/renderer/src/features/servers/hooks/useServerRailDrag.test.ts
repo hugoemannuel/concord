@@ -23,6 +23,7 @@ const {
   completeRailDrag,
   computeNextRailHover,
   executeRailDrop,
+  railScroller,
   readRailEntryRects,
   setRailPageDragging
 } = await import('./useServerRailDrag')
@@ -192,6 +193,17 @@ describe('computeNextRailHover / completeRailDrag / setRailPageDragging', () => 
     // Ponteiro em y=30 (acima do topo visível y=100): deve limitar para y=101 (sobre s2, não s1)
     const clamped = computeNextRailHover(list, s3, scroller, 36, 30, null, empty)
     expect(clamped.target).toEqual({ scope: 'top', topIndex: 1, zone: 'inside', targetId: 's2' })
+  })
+
+  it('a área visível do arrasto é a que rola (data-rail-scroll); sem ela, a própria lista', () => {
+    const scroll = {} as HTMLElement
+    const list = {} as HTMLElement
+    const press = (found: Record<string, HTMLElement>): Element =>
+      ({ closest: (sel: string) => found[sel] ?? null }) as unknown as Element
+
+    expect(railScroller(press({ '[data-rail-scroll]': scroll, '[data-dnd="rail-list"]': list }))).toBe(scroll)
+    expect(railScroller(press({ '[data-dnd="rail-list"]': list }))).toBe(list)
+    expect(railScroller(press({}))).toBeNull()
   })
 
   it('completeRailDrag e setRailPageDragging atualizam cursor/seleção e executam drop quando pedido', () => {

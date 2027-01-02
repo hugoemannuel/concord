@@ -25,6 +25,7 @@ type Hub struct {
 	clients      map[*Client]struct{}
 	rooms        map[string]map[*Client]struct{}
 	presence     map[string]int
+	devices      deviceCount       // as conexões de presence, por tipo de aparelho
 	bots         map[string]int    // conexões dos bots no gateway (bot_presence.go)
 	statuses     map[string]string // status escolhido (online, idle, dnd, invisible)
 	statusLookup StatusLookup
@@ -56,6 +57,7 @@ func NewHub() *Hub {
 		clients:  make(map[*Client]struct{}),
 		rooms:    make(map[string]map[*Client]struct{}),
 		presence: make(map[string]int),
+		devices:  newDeviceCount(),
 		bots:     make(map[string]int),
 		statuses: make(map[string]string),
 		rich:     newRichPresence(),
@@ -95,6 +97,7 @@ func (h *Hub) Register(client *Client) bool {
 	}
 	h.clients[client] = struct{}{}
 	h.presence[client.userID]++
+	h.devices.add(client)
 	wasOffline := h.presence[client.userID] == 1
 	lookup := h.statusLookup
 	h.mu.Unlock()
@@ -125,6 +128,7 @@ func (h *Hub) Unregister(client *Client) {
 	wasOnline := false
 	hadActivity := false
 	h.presence[client.userID]--
+	h.devices.remove(client)
 	if h.presence[client.userID] <= 0 {
 		wasInvisible := h.statuses[client.userID] == user.StatusInvisible
 		delete(h.presence, client.userID)
@@ -133,6 +137,7 @@ func (h *Hub) Unregister(client *Client) {
 		wasOnline = !h.shuttingDown && !wasInvisible
 	}
 	h.mu.Unlock()
+	h.deviceGone(client)
 
 	if wasOnline && hadActivity {
 		h.publishActivity(client.userID, ActivityEntry{})

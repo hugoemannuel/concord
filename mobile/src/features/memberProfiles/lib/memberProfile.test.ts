@@ -71,6 +71,17 @@ describe('overlayDecoration', () => {
   })
 })
 
+describe('música da nota no servidor', () => {
+  const global = { url: '/api/note-music/a', title: 'Uma', duration_ms: 9_000 }
+  const own = { ...global, url: '/api/note-music/b' }
+  it('a nota vale inteira: texto próprio (mesmo vazio) usa a música de lá', () => {
+    const withMusic = { ...user, note_music: global }
+    expect(overlayProfile(withMusic, { bio: 'x' }).note_music).toBe(global)
+    expect(overlayProfile(withMusic, { status_text: 'aqui' }).note_music).toBeNull()
+    expect(overlayProfile(withMusic, { status_text: '', note_music: own }).note_music).toBe(own)
+  })
+})
+
 describe('overlayProfile', () => {
   it('sem perfil do servidor, o mesmo objeto', () => {
     expect(overlayProfile(user, undefined)).toBe(user)

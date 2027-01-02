@@ -27,7 +27,7 @@ describe('useCallTelemetry', () => {
   beforeEach(() => {
     jest.useFakeTimers()
     post.mockClear()
-    callEventLog.take()
+    callEventLog.take('c1')
     useCallSessionStore.getState().reset()
   })
   afterEach(() => jest.useRealTimers())
@@ -61,6 +61,7 @@ describe('useCallTelemetry', () => {
     })
     const last = post.mock.calls.at(-1)![0][0]
     expect(last).toMatchObject({ kind: 'call', ended: true, events: [{ type: 'rede_trocou', detail: 'wifi → cellular-4g' }] })
+    expect(last.events[0].ago_ms).toEqual(expect.any(Number))
     expect(mockOffNetwork).toHaveBeenCalled()
     await unmount()
   })

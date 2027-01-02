@@ -7,7 +7,7 @@ import { useServerRolesStore } from '../../servers/store/serverRolesStore'
 import { useCallSessionStore } from '../store/callSessionStore'
 
 /** O servidor da chamada de canal em que estou (DM e grupo não têm cargo). */
-const useCallServerId = (): string | undefined => useCallSessionStore((s) => (s.kind === 'channel' && s.serverId ? s.serverId : undefined))
+export const useCallServerId = (): string | undefined => useCallSessionStore((s) => (s.kind === 'channel' && s.serverId ? s.serverId : undefined))
 
 /** Garante os cargos e os membros do servidor da chamada: quem entra pela lista de canais pode nunca ter aberto o chat dele. */
 export function useLoadCallRoles(): void {

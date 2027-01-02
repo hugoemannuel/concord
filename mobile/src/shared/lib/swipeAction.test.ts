@@ -8,6 +8,11 @@ describe('pullOf', () => {
     expect(pullOf(900, 'right')).toBe(PULL_MAX)
   })
 
+  it('para baixo anda junto com o dedo, e para cima fica no lugar', () => {
+    expect(pullOf(20, 'down')).toBe(20)
+    expect(pullOf(-20, 'down')).toBeCloseTo(0)
+  })
+
   it('para o outro lado não sai do lugar', () => {
     expect(pullOf(50, 'left')).toBeCloseTo(0)
     expect(pullOf(-50, 'right')).toBeCloseTo(0)

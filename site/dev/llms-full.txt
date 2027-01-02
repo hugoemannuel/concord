@@ -365,7 +365,7 @@ Precisa ter ao menos um destes: `title`, `description`, `fields`, `author`, `foo
 | `bot.start()`, `bot.stop()` | Liga (e reconecta sozinho) e desliga |
 | `bot.send(lugar, mensagem)`, `bot.dm(pessoaId, mensagem)` | Manda. Devolve a mensagem |
 | `bot.edit(msg, mudança)`, `bot.delete(msg)`, `bot.react(msg, emoji)`, `bot.unreact(msg, emoji)` | Mexe numa mensagem |
-| `bot.upload(lugar, nome, dados)` | Envia um arquivo de até 25 MB |
+| `bot.upload(lugar, nome, dados)` | Envia um arquivo de até 100 MB (acima de 25 MB, no máximo 20 por dia) |
 | `bot.addRole(servidorId, pessoaId, cargoId)`, `bot.removeRole(...)` | Dá ou tira um cargo |
 | `bot.member(servidorId, pessoaId)` | A pessoa no servidor: `username`, `display_name`, `nickname`, `role_ids`, `is_bot`. `null` se ela não está lá |
 | `bot.api(método, caminho, corpo?)` | Qualquer rota da [referência](https://salinha.bhrx.com.br/dev/api/): `bot.api('GET', '/servers/ID/channels')` |
@@ -1004,7 +1004,7 @@ export const PERMISSIONS: Readonly<Record<
   | 'SEND_MESSAGES' | 'ATTACH_FILES' | 'ADD_REACTIONS' | 'MENTION_EVERYONE' | 'MANAGE_MESSAGES' | 'READ_MESSAGE_HISTORY' | 'VIEW_AUDIT_LOG' | 'ADD_EMOJIS'
   | 'CONNECT' | 'SPEAK' | 'STREAM' | 'MUTE_MEMBERS' | 'DEAFEN_MEMBERS' | 'MOVE_MEMBERS' | 'USE_SOUNDBOARD' | 'MANAGE_EXPRESSIONS'
   | 'DISCONNECT_MEMBERS' | 'INVITE_GUESTS' | 'CHANGE_NICKNAME' | 'MANAGE_NICKNAMES' | 'ADD_SOUNDS' | 'ADD_STICKERS' | 'SEND_TTS_MESSAGES' | 'USE_EXTERNAL_EMOJIS'
-  | 'LOCK_VOICE_CHANNEL',
+  | 'LOCK_VOICE_CHANNEL' | 'START_CASTIGO',
   number
 >>
 
@@ -1903,7 +1903,7 @@ Aqui estão as rotas que um bot (ou quem tem o endereço) chama. As que só serv
 #### Mensagens
 
 - `POST /api/channels/{channelId}/attachments` (bot ou pessoa (mensagens.enviar)): Envia um arquivo para anexar a uma mensagem do canal. Mande o id em attachment_ids na mensagem.
-  - formulário (multipart): `{ file: string /* Até 25 MB. */ }`
+  - formulário (multipart): `{ file: string /* Até 100 MB. Acima de 25 MB, no máximo 20 por dia, e imagem vira arquivo para baixar. Fotos e vídeos são guardados sem o local e os dados da câmera. */ }`
   - devolve 201: `Anexo`
 - `GET /api/channels/{channelId}/messages` (bot ou pessoa (mensagens.ler)): Lista as mensagens de um canal. Da mais nova para a mais antiga. O bot precisa ter a leitura de mensagens ligada neste servidor.
   - busca: `{ limit?: integer /* Padrão 50. */, before?: string /* Só as anteriores a esta mensagem (id). */, after?: string /* Só as posteriores. */, around?: string /* Em volta desta mensagem. */ }`
@@ -2108,6 +2108,7 @@ Aqui estão as rotas que um bot (ou quem tem o endereço) chama. As que só serv
 - `MessageDeleteData`: `{ channel_id?: string, conversation_id?: string, message_id: string, server_id?: string }`
 - `ModalEnviado`: `{ custom_id: string, values: { [chave]: string } }`
 - `NicknameEvent`: `{ nickname: string | null, server_id: string, user_id: string }`
+- `NoteMusic`: `{ duration_ms: integer, title: string, url: string }`
 - `NovaLinha`: `{ components: (NovoBotao | NovaLista)[] /* até 5. De 1 a 5 botões, ou uma lista sozinha. */, type: 1 }`
 - `NovaLista`: `{ custom_id: string /* até 100 letras */, disabled?: boolean, max_values?: integer /* de 1 até 25. Padrão 1. */, min_values?: integer /* de 0 até 25. Padrão 1. */, options: { default?: boolean, description?: string /* até 100 letras */, emoji?: string, label: string /* até 100 letras */, value: string /* até 100 letras */ }[] /* até 25 */, placeholder?: string /* até 150 letras */, type: 3 }`
 - `NovoBotao`: `{ custom_id?: string /* até 100 letras. Volta no evento do clique; único na mensagem. Obrigatório nos estilos 1 a 4. */, disabled?: boolean, emoji?: string /* Um emoji: "🎉". */, label?: string /* até 80 letras. Obrigatório sem emoji. */, style?: integer /* de 1 até 5. 1 azul, 2 cinza, 3 verde, 4 vermelho, 5 link. Sem o campo, 1. */, type: 2, url?: string /* Obrigatório no estilo 5. */ }`
@@ -2115,7 +2116,7 @@ Aqui estão as rotas que um bot (ou quem tem o endereço) chama. As que só serv
 - `NovoEmbed`: `{ author?: { icon_url?: string, name: string /* até 256 letras */, url?: string }, color?: integer | string /* Inteiro ou "#rrggbb". */, description?: string /* até 4096 letras. Aceita a formatação do chat e [texto](https://endereço). */, fields?: { inline?: boolean /* Lado a lado. */, name: string /* até 256 letras */, value: string /* até 1024 letras */ }[] /* até 25 */, footer?: { icon_url?: string, text: string /* até 2048 letras */ }, image?: { url: string /* https://, ou attachment://nome num webhook com arquivo. */ } /* Imagem grande. */, thumbnail?: { url: string } /* Imagem pequena, no canto. */, timestamp?: string /* Data em ISO 8601. */, title?: string /* até 256 letras */, url?: string /* Link do título. */ }`
 - `OpcaoDaLista`: `{ default?: boolean, description?: string, emoji?: string, label: string, value: string }`
 - `OpcaoDoComando`: `{ choices?: Escolha[], description: string, max?: number | null, min?: number | null, name: string, required?: boolean, type: string }`
-- `Overrides`: `{ avatar_decoration_id?: string | null, avatar_decoration_url?: string | null, avatar_url?: string | null, banner_color?: string | null, banner_url?: string | null, bio?: string | null, links?: ProfileLink[] | null, name_style?: Style | null, nameplate_mode?: string | null, nameplate_url?: string | null, profile_theme?: Theme | null, pronouns?: string | null, status_text?: string | null }`
+- `Overrides`: `{ avatar_decoration_id?: string | null, avatar_decoration_url?: string | null, avatar_url?: string | null, banner_color?: string | null, banner_url?: string | null, bio?: string | null, links?: ProfileLink[] | null, name_style?: Style | null, nameplate_mode?: string | null, nameplate_url?: string | null, note_music?: NoteMusic | null, profile_theme?: Theme | null, pronouns?: string | null, status_text?: string | null }`
 - `Overwrite`: `{ allow: integer, channel_id: string, deny: integer, target_id: string, target_type: string }`
 - `Owner`: `{ display_name: string, id: string }`
 - `Pending`: `{ avatar_url: string | null, conduct_records: integer, created_at: string, display_name: string, id: string, user_id: string, username: string }`

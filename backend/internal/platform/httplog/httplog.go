@@ -7,6 +7,7 @@ package httplog
 
 import (
 	"fmt"
+	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
@@ -86,6 +87,14 @@ func RedactPath(path string) string {
 		return "/api/users/REDACTED/" + m[1]
 	}
 	return RedactQuery(path)
+}
+
+// SkipTelemetry tira do log a telemetria do app que deu certo (POST em /api/obs):
+// chega sozinha a cada 20 s de cada pessoa em live e era uma em cada sete linhas
+// do journal. O que falhou continua aparecendo.
+func SkipTelemetry(c *gin.Context) bool {
+	return c.Request.Method == http.MethodPost && strings.HasPrefix(c.Request.URL.Path, "/api/obs/") &&
+		c.Writer.Status() < http.StatusBadRequest
 }
 
 // Formatter é o formato padrão do gin (gin.defaultLogFormatter) com a URL

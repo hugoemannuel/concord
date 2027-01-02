@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native'
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { useConversationsStore } from '../../chat/store/conversationsStore'
 import { addGroupMembers, createGroup } from '../api/groups'
@@ -61,5 +62,13 @@ describe('GroupPickerSheet', () => {
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Caio' }))
     await fireEvent.press(screen.getByRole('button', { name: 'Adicionar' }))
     expect(screen.getByText('Não foi possível adicionar ao grupo.')).toBeOnTheScreen()
+  })
+})
+
+describe('GroupPickerSheet: estilo do nome (#1040)', () => {
+  it('cada amigo aparece com o estilo dele', async () => {
+    useConversationsStore.setState({ friends: [{ ...friend('1', 'Ana'), name_style: { effect: 'solid', colors: ['#00ff00'] } }] })
+    await render(<GroupPickerSheet onClose={jest.fn()} />)
+    expect(StyleSheet.flatten(screen.getByText('Ana').props.style).color).toBe('#00ff00')
   })
 })

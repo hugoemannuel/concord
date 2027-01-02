@@ -37,8 +37,9 @@ Nos contadores das amostras (`freezes`, `freeze_ms`, `frames_dropped`,
 base (contadores zerados, `seconds = 0`).
 
 **Mudou de significado** com a [emenda de 25/11/2026 da ADR 0032](adr/0032-sinais-de-qualidade-das-lives-e-calls.md#emenda-2026-11-25-a-telemetria-não-perde-nem-distorce-o-que-mede)
-(compare períodos filtrando por `app_version`; vale para o desktop e o app web: o
-app Android tem a cópia própria e segue com o significado antigo até ser portado):
+(compare períodos filtrando por `app_version`; vale para o desktop e o app web desde
+então e para o app Android a partir da versão `0.1.<número>`; no Android `0.1.0`, o
+significado é o antigo):
 
 - `recv_loss_pct`: era a perda somando todas as vozes (acusava a rede de quem ouve
   quando a perda era da subida de quem fala); agora é a **menor** perda entre as vozes
@@ -58,6 +59,16 @@ app Android tem a cópia própria e segue com o significado antigo até ser port
 - Fim das sessões: além do que o app manda, a sessão de voz retomada (mesma pessoa e
   call, parada há 30 s–5 min) e a sessão sem notícia há mais de 10 min são fechadas
   pelo servidor no último sinal delas (`ended_at = last_seen_at`).
+
+**Mudou de significado** com a [ADR 0168](adr/0168-resumo-por-sessao-no-painel-das-lives.md)
+(31/12/2026; filtre por `app_version`):
+
+- `long_ms`, `long_count`, `long_max_ms` (`device_samples`): eram a duração do quadro, com a espera
+  para desenhar (chegava a 10 s com a janela atrás de um jogo); agora é só o tempo em que a
+  interface ficou presa.
+- `entrada_abandonada` com `saiu`: só depois de 3 s de espera (antes disso é troca de canal).
+- Android: `target_fps` e `target_height` são a qualidade escolhida (antes, sempre 15 fps, o padrão
+  do SDK) e `rota_do_audio` respeita a saída que a pessoa escolheu.
 
 ### Sinais novos de mídia (ADR 0074)
 
@@ -108,7 +119,7 @@ qual motor saiu. Tudo nulo em versões anteriores do app; aí vale o `codec_esco
 
 | Evento | Detalhe |
 |---|---|
-| `motor_caiu` | `quando · motivo · há quanto tempo · erro do driver`: `no ar · encoder_failed · 40 s · …`. Quando: `ao iniciar`, `no ar`, `ao recomeçar` |
+| `motor_caiu` | `quando · motivo · há quanto tempo · erro do driver`: `no ar · encoder_failed · 40 s · …`. Quando: `ao iniciar`, `no ar`, `ao recomeçar`. Em `helper_exit` (o processo morreu), o erro é o código de saída: `saiu com código 3221225477` = violação de acesso |
 | `motor_nao_usado` | por que a live foi direto pelo Chromium: `falhou antes`, `consulta demorou`, `helper não respondeu`, `sem helper`, `windows antigo`. Só em versões antigas do app: `borda amarela`, `vp8`, `desligado` |
 | `motor_recomecou` | a sala caiu e a mesma live voltou pelo motor (rede, não motor) |
 | `encoder_recusado` | codificador tentado antes do que abriu: `NVENC H.264 1920x1080@60 · motivo` |
@@ -121,6 +132,7 @@ qual motor saiu. Tudo nulo em versões anteriores do app; aí vale o `codec_esco
   tela parada. Para saber o que a tela entregou, use `source_fps`.
 - `transport`, `rtt_ms` e `jitter_ms`: vinham vazios do motor nativo; voltaram a ser preenchidos.
 - `codec_escolhido`: `… | pediu: av1` só em versões antigas, que deixavam escolher o codec.
+- Live vista só pela camada extra de 720p sai a 30 fps com 60 escolhidos: o painel compara com 30.
 - O motor da sessão no painel é o da maior parte das amostras, não o do começo da live.
 
 ### O que o app Android manda (e o que não manda)
@@ -134,7 +146,7 @@ manda o fim. Fora de call não lê, não ouve e não manda nada.
 | Campo | No Android |
 |---|---|
 | `os` | `Android 14` (a versão do sistema) |
-| `app_version` | a do `app.config.ts` (hoje fixa em `0.1.0`: não separa builds) |
+| `app_version` | `0.1.<versionCode>`, diferente a cada APK (`mobile/plugins/appVersion.js`; vale também para os erros e o uso do app). `0.1.0` = APK de antes de 31/12/2026, sem como separar os builds |
 | `target` | `android` |
 | `device` | fabricante e modelo (`samsung SM-A515F`), do `Platform.constants` |
 | `network` | `wifi`, `cellular-4g`, `cellular-5g`, `cellular`, `none`... (NetInfo); atualizado a cada envio |
@@ -144,16 +156,18 @@ manda o fim. Fora de call não lê, não ouve e não manda nada.
 | `conexao_falhou` | `entrando (acesso)`: o nosso servidor, só rede ou erro 5xx (sala trancada e sem permissão não contam); `entrando (voz)`: o LiveKit; `conectada: caiu`, `reconectando: caiu`. Não contam: sair, cancelar no meio da entrada, entrar em outro aparelho, ser tirado da sala pelo servidor |
 | live: codec, placa/processador, resolução, fps, `capture_fps`, `recv_fps`, `codec_ms`, perda, jitter, congelamentos, pausa | iguais ao desktop; placa × processador pelo nome do MediaCodec quando o WebRTC não diz (`c2.qti...`, `OMX.Exynos...` = placa; `c2.android...`, `OMX.google...`, `libvpx` = processador) |
 | `streamer_id` (live do helper nativo, `<id>:screen`) | o dono da live (sem o sufixo) |
-| `target_fps` (minha tela) | o fps pedido na publicação; null se for o padrão do SDK |
-| degrau, trocas de degrau, reserva, `codec_escolhido`, `target_height` | não manda (o app não tem controlador, reserva nem escolha de codec) |
-| ADR 0074: `qp`, perda e jitter na subida, `playout_synth_pct`, nome do componente em `encoder_software`/`decoder_software` | iguais ao desktop (`playout_synth_pct` nulo se o WebRTC do Android não trouxer o `media-playout`) |
+| `target_fps`, `target_height` (minha tela) | a qualidade escolhida na transmissão; a altura é nula em "tela inteira" |
+| degrau, trocas de degrau, reserva, `codec_escolhido` | não manda (o app não tem controlador, reserva nem escolha de codec) |
+| ADR 0074: `qp`, perda e jitter na subida, nome do componente em `encoder_software`/`decoder_software` | iguais ao desktop |
 | ADR 0074: `source_width`/`source_height` | da `media-source` (o tamanho que a captura entrega) |
+| ADR 0074: `playout_synth_pct` | nulo: o WebRTC do Android não traz o `media-playout` (0 de 54 mil leituras) |
 | ADR 0074: `surface`, `start_ms`, `dsp*`, `cam_*`, `live_falhou`, `pc_dormiu` | nulos/não manda: o Android não informa a superfície, o app não processa o microfone e ler a câmera e medir o início pediria código novo em `call/` |
 
-A saída do áudio é **inferida**: das saídas disponíveis, a que o AudioSwitch do
-LiveKit escolhe (Bluetooth > fone com fio > alto-falante > auricular; o app não
-tem seletor). Entrada que falhou antes da primeira leitura vira uma sessão de
-voz só com os eventos e o fim (`call_id` vazio).
+A saída do áudio é a que a pessoa escolheu na chamada ou, sem escolha, a que o
+AudioSwitch do LiveKit usa (Bluetooth > fone com fio > alto-falante > auricular).
+Falha ou queda numa chamada sem sessão (a entrada falhou, ou acabou antes da
+primeira leitura) vira uma sessão de voz só com os eventos e o fim; `call_id`
+vazio = falhou antes de a chamada ter id. Sem falha, a chamada curta não gera sessão.
 
 Não manda: bateria, temperatura, modo de economia, intensidade do sinal,
 operadora, SSID, IP (ADR 0070, "Fora").
@@ -166,12 +180,17 @@ O time chega pelo card na Área do time (botão do trilho, `/time`). É dividido
 mandar o link de uma aba: `/observabilidade/<aba>?dias=7` (sem aba, abre a
 primeira; períodos: 24 h, 3, 7 ou 14 dias, valendo para todas as abas).
 
+- As abas Lives, Chamadas, Distribuição e Eventos têm um **filtro por app e versão** e dizem
+  quantas sessões e pessoas entraram na conta (com aviso se o período passar do teto).
 - **Lives** (`lives`): lives recentes (quem, quando, duração, codec, % na placa,
-  % abaixo do alvo — fps < 80% do escolhido ou degrau abaixo do escolhido —,
+  % do tempo abaixo do alvo — fps < 80% do escolhido ou degrau abaixo do escolhido, sem
+  contar tela parada, live sem ninguém assistindo nem, no motor nativo, jogo lento —,
   limitação por CPU/banda, espectadores, congelamentos por minuto e %
   decodificando no processador entre os espectadores) e as **piores lives e
   por quê** (de quem transmite e de quem assiste).
-- **Chamadas** (`chamadas`): as **piores chamadas e por quê** (voz das calls).
+- **Chamadas** (`chamadas`): a **voz por app e versão** (tempo de voz ruim, reconexões por hora,
+  falhas e tempo para entrar; as 5 versões mais novas de cada app com 5 pessoas ou mais) e as
+  **piores chamadas e por quê** (voz das calls).
 - **Servidor** (`servidor`): em blocos **VPS** (CPU com steal, RAM e swap, disco,
   rede, backup, último boot, banco), **API** (pedidos por minuto, 5xx, latência,
   rotas mais lentas e com erro, WebSockets, pool do banco, panics) e **LiveKit**
@@ -186,8 +205,8 @@ primeira; períodos: 24 h, 3, 7 ou 14 dias, valendo para todas as abas).
   merge na `main` são o deploy do backend. Reinício do LiveKit = o
   `livekit_started_at` (o `process_start_time_seconds` dele) mudou.
 - **Distribuição** (`distribuicao`) por sistema, placa de vídeo, codec,
-  conexão, fonte da live (monitor ou janela) e motor da live (nativo ou Chromium); e, com as calls, por plataforma (desktop, web, android), rede e
-  aparelho Android. Cada linha traz quantas pessoas e, ao lado de cada média, a
+  conexão, fonte da live (monitor ou janela), motor da live (nativo ou Chromium) e versão do app; e, com as calls, por plataforma (desktop, web, android), rede e
+  aparelho Android, com as 30 linhas de mais sessões por tabela. Cada linha traz quantas pessoas e, ao lado de cada média, a
   **mediana por pessoa** (`*_median`): de 11/11 a 25/11 uma pessoa só era 22% das
   horas assistidas e 27% dos congelamentos, e a média por placa ou sistema era,
   na prática, a dela.
@@ -216,7 +235,7 @@ linha da ADR 0074 (fonte, motor, QP, tempo até o ar ou o 1º quadro, congelamen
 de tela parada descontados; na voz, microfone, saída de áudio e câmera) e de
 onde veio (plataforma, aparelho e rede). Motivos da ADR 0074: "Demorou para
 entrar no ar" (≥ 5 s), "Primeiro quadro demorou" (≥ 3 s), "Processamento do
-microfone engasga (PC de quem fala)" (≥ 1%), "Saída de áudio do PC falha (não é a
+microfone engasga (PC de quem fala)" (≥ 1%, só com a saída de áudio boa), "Saída de áudio do PC falha (não é a
 rede)" (≥ 1%) e "Câmera travando ou lenta" (< 15 fps ou ≥ 1 congelamento/min das
 câmeras recebidas); os três da voz também somam na pontuação (1% ≈ um minuto
 ruim; cada congelamento/min de câmera, 5). No Android, dois motivos a mais: "Caiu
@@ -242,7 +261,11 @@ busca também os blocos VPS e API (`GET /api/obs/server`, hook `useServerReport`
 busca os próprios dados (hook próprio, com os estados de carregando, sem
 permissão e erro). Não precisa mexer no `router.tsx` nem na página.
 
-O mesmo JSON: `GET /api/obs/lives?days=7` (token de um dev).
+O mesmo JSON: `GET /api/obs/lives?days=7&target=android&version=` (token de um dev).
+
+O painel lê o resumo de cada sessão (`live_session_stats`, [ADR 0168](adr/0168-resumo-por-sessao-no-painel-das-lives.md)),
+que o backend atualiza a cada 5 min e ao abrir o painel. Mudou uma conta do resumo
+(`report_summary.go`)? Uma migration com `DELETE FROM live_session_stats` faz o backend refazer tudo.
 
 ## Alertas
 
@@ -266,34 +289,41 @@ aberto) fica em `alert_incidents`: reiniciar o backend não repete o aviso.
 | Backend subiu / ficou fora (`backend_down`) | alertas | a cada boot: versão e, sem parada limpa, de quando a quando ficou fora (pelo último minuto do `livekit_metrics`) | — | (evento) |
 | Backend reiniciando sem parar (`restart_loop`) | alertas | — | 3 boots sem parada limpa em 10 min (os "backend no ar" de cada volta não saem) | menos de 3 em 10 min |
 | CPU da máquina (`host_cpu`) | alertas | ≥ 85% por 5 min | ≥ 95% por 10 min | abaixo por 3 min |
-| Memória da máquina (`host_mem`) | alertas | ≥ 90% por 5 min | ≥ 95% por 5 min | abaixo por 3 min |
+| Memória da máquina (`host_mem`) | alertas | ≥ 85% por 5 min (sem swap, o kernel mata um processo quando ela acaba) | ≥ 93% por 2 min | abaixo por 3 min |
+| Processo morto por falta de memória (`oom_kill`) | alertas | o kernel matou 1+ processo em 15 min (`oom_kill` do `/proc/vmstat`) | — | 1 h sem |
 | LiveKit fora do ar (`livekit_down`) | alertas | `up = false` por 3 min | por 5 min | respondeu por 1 min |
 | CPU do LiveKit (`livekit_cpu`) | alertas | ≥ 150% de uma vCPU por 5 min | — | abaixo por 3 min |
 | Banco fora do ar (`database_down`) | alertas | quando volta: de quando a quando (3 pings de 15 s sem resposta) | — | (evento) |
 | Serviço do systemd falhou (`unit_failed`) | alertas | `OnFailure=` de `concord-*`/`salinha-*` (backup, yt-dlp, firewall); a mesma unidade de novo em 1 h só vai para o histórico | — | (evento) |
-| Voz sem conectar (`call_failures`) | qualidade | — | 3+ pessoas com `conexao_falhou` na etapa de mídia em 5 min | abaixo por 10 min |
-| Voz reconectando em massa (`call_reconnects`) | qualidade | 4+ pessoas com `reconectou` em 3 min | — | abaixo por 10 min |
+| Voz sem conectar (`call_failures`) | qualidade | — | 3+ pessoas, e 10% de quem está em call, com `conexao_falhou` na etapa de mídia em 5 min | abaixo por 10 min |
+| Voz reconectando em massa (`call_reconnects`) | qualidade | 4+ pessoas, e 10% de quem está em call, com `reconectou` em 3 min | — | abaixo por 10 min |
 | Máquina congelada (`host_frozen`) | alertas | — | relógio de hardware mais de 1 min à frente do sistema (a VM foi pausada e voltou sem reiniciar), ou o relógio de parede saltou mais de 1 min sobre o monotônico; uma vez por congelamento, com início e fim estimados | (evento) |
 | Disco da máquina (`host_disk`) | alertas | ≥ 80% por 15 min | ≥ 90% por 10 min | abaixo por 30 min |
 | Inodes do disco (`host_inodes`) | alertas | ≥ 80% por 15 min | ≥ 90% por 10 min | abaixo por 30 min |
 | Backup do banco (`backup_late`) | alertas | arquivo mais novo com mais de 26 h, ou com menos da metade do anterior (anterior ≥ 1 MB), por 10 min | — | em dia por 10 min |
 | API com erro 5xx (`api_errors`) | alertas | ≥ 5% dos pedidos em 5 min (mín. 10 erros) por 8 min seguidos (erros se estendendo por 4 min ou mais), com a rota que mais errou | ≥ 25% (mín. 50 erros) por 10 min | abaixo por 10 min |
+| Rajada de erros 5xx (`api_burst`) | alertas | 100+ respostas 5xx em 5 min, na hora (a queda de um ou dois minutos que a regra de cima não vê), com a rota que mais errou | — | abaixo por 30 min |
 | Panic no backend (`api_panics`) | alertas | 1+ panic em 15 min | — | 30 min sem |
 | API lenta (`api_slow`) | alertas | p95 do minuto ≥ 2 s (com 20+ pedidos; com menos, sem dado) por 5 min, com a rota mais lenta | ≥ 5 s por 10 min | abaixo por 5 min |
-| Pool do banco no limite (`db_pool`) | alertas | 30+ esperas por conexão ou 3 s esperando no minuto, ou o pool cheio com fila, por 5 min | — | abaixo por 5 min |
+| Pool do banco no limite (`db_pool`) | alertas | os pedidos dos últimos 5 min (mín. 500) esperaram em média 200 ms por uma conexão | — | abaixo por 30 min |
+| Conexões do Postgres (`db_connections`) | alertas | ≥ 80% do `max_connections` por 3 min | — | abaixo por 10 min |
+| Certificado do site (`cert_expiring`) | alertas | o certificado https de `APP_URL`, `API_PUBLIC_URL` ou `PUBLIC_URL` vence em menos de 14 dias (o Caddy renova com 30); uma leitura por hora | menos de 3 dias | renovado |
 | Swap crescendo (`host_swap`) | alertas | ≥ 512 MB e +256 MB em 30 min, por 10 min | — | parado por 30 min |
 | CPU roubada pelo provedor (`host_steal`) | alertas | `steal` ≥ 10% por 10 min | — | abaixo por 10 min |
 | Buffer de UDP estourando (`udp_buffer`) | alertas | 100+ `RcvbufErrors`+`SndbufErrors` em 5 min, por 8 min | — | abaixo por 15 min |
 | Coleta parada (`collector_stalled`) | alertas | `api_metrics`, `host_metrics` ou `livekit_metrics` sem linha há 5 min, por 10 min (com o backend no ar) | — | em dia por 2 min |
-| Capacidade das lives (`live_capacity`) | alertas | pico de saída do LiveKit nos últimos 7 dias ≥ 45 Mbps (teto de CPU perto de 60); lembra a cada 7 dias | — | pico da semana abaixo |
+| Capacidade das lives (`live_capacity`) | alertas | pico de saída do LiveKit nos últimos 7 dias ≥ 100 Mbps (teto de CPU perto de 130, medido na VPS de Dallas de 28 a 31/12/2026); lembra a cada 7 dias | — | pico da semana abaixo |
 | Erro novo (`error_new`) | erros | cada grupo visto pela primeira vez (tipo, origem, versão, link da aba Erros), até 5 por hora; o resto numa mensagem só por hora | — | (evento) |
-| Pico de erro (`error_spike`) | erros | um grupo atingindo 5+ pessoas em 15 min | 8+ pessoas | abaixo por 30 min |
-| Decodificador falhando em massa (`decoder_failing`) | qualidade | 4+ pessoas com `decoder_software` em 10 min | — | abaixo por 15 min |
+| Pico de erro (`error_spike`) | erros | um grupo atingindo 5+ pessoas, e 5% das conectadas, em 15 min | 8+ pessoas, e 15% das conectadas | abaixo por 30 min |
+| Decodificador falhando em massa (`decoder_failing`) | qualidade | 4+ pessoas, e metade de quem está assistindo live, com `decoder_software` em 10 min | — | abaixo por 15 min |
 | Live sem começar (`live_start_failures`) | qualidade | 2+ pessoas com `live_falhou` em 24 h (uma delas nas últimas 6 h), ou a mesma pessoa 5+ vezes em 1 h; não contam a falha que o Chromium assumiu, cancelar o seletor, parar no meio nem a janela que sumiu (`seletor · AbortError`) | — | abaixo por 10 min |
 | Motor da live caindo (`live_engine`) | qualidade | em 24 h, 3+ pessoas com `motor_caiu` (uma delas nas últimas 6 h), ≥ 10% de quem usou o motor e ≥ 2× a fração por dia dos 7 dias anteriores a essas 24 h (se eles tiverem uso para comparar: 10+, cada pessoa contando uma vez por dia); conexão e token não contam | — | abaixo por 30 min |
 | Lives muito abaixo do fps escolhido (`live_slow`) | qualidade | 2+ pessoas e ≥ 25% das medidas com a mediana abaixo de 45% do escolhido em 2 h (2 min medidos por live), por 10 min; tela parada, jogo lento e live sem ninguém assistindo não contam | — | abaixo por 20 min |
 
 Os números estão em constantes no começo de cada `backend/internal/alert/rule_*.go`.
+Os que contam pessoas são "um mínimo **e** uma fração de quem está usando"
+([ADR 0167](adr/0167-medicoes-certas-e-alertas-que-acompanham-o-tamanho.md)): número fixo vira
+rotina quando a Salinha cresce.
 Os das três regras da live vêm do público real (de 22 a 26/12/2026, em média 16 pessoas
 transmitindo por dia pelo app no Windows, e 1,2 em cada janela de 15 min):
 [ADR 0136](adr/0136-observabilidade-do-motor-da-live.md). Regra com janela de 24 h
@@ -747,6 +777,7 @@ GROUP BY s.id, u.username, s.os ORDER BY 3 NULLS LAST LIMIT 30;
 | `entrada_lenta` com o tempo na etapa **acesso** | nosso backend (token) lento | ver CPU/Postgres da VPS e o log do backend naquela hora |
 | `entrada_lenta` com o tempo na etapa **sinal** | Caddy/WebSocket do LiveKit | conferir o proxy e o LiveKit; várias pessoas juntas = servidor |
 | `entrada_lenta` com o tempo na etapa **mídia** | UDP/ICE da rede da pessoa | uma pessoa só: TURN/TLS na 443; várias: `LIVEKIT_NODE_IP`/portas |
+| `rtt_ms` da voz ~157 ms | o normal do Brasil até Dallas (desde 21/12/2026) | nada; "Latência alta" começa em 300 ms |
 | `entrada_abandonada` crescendo numa versão ou rede | entrada travando e a pessoa refazendo | ver a etapa no detalhe; reverter a versão ou investigar a rede |
 | `retomou` com "versão X → Y" frequente ou buraco grande | a atualização com retomada tira a pessoa da call | rever quando o app instala a atualização (ex.: só ao sair da call) |
 | `retomou` sem troca de versão | recarga ou crash do app no meio da call | cruzar com o relatório de erros do app naquela hora |
@@ -771,7 +802,8 @@ GROUP BY s.id, u.username, s.os ORDER BY 3 NULLS LAST LIMIT 30;
 | `decoder_software` com o mesmo componente em várias pessoas | aquele decodificador cai no processador | lista de placas/decodificadores conhecidos |
 | queda da voz até 2 min depois de `pc_dormiu` | o PC dormiu | não é rede: não alarmar |
 | queda com `visible_pct` = 100 no mesmo minuto (`device_samples`) | rede ou servidor, não o app escondido | olhar a rede da pessoa e o servidor |
-| `dsp_underrun_pct` ≥ 1 concentrado num `dsp` (ex.: `voz:robo`) ou numa máquina | o processamento do microfone pesa no PC de quem fala | rever o custo (ADR 0005); sugerir desligar o supressor ou o modificador |
+| `dsp_underrun_pct` e `playout_synth_pct` altos juntos | a saída de áudio do PC (o relógio do microfone é o dela) | dispositivo ou driver de áudio, não o processamento |
+| `dsp_underrun_pct` ≥ 1 com `playout_synth_pct` ≈ 0, concentrado num `dsp` (ex.: `voz:robo`) ou numa máquina | o processamento do microfone pesa no PC de quem fala | rever o custo (ADR 0005); sugerir desligar o supressor ou o modificador |
 | `playout_synth_pct` ≥ 1 com `recv_loss_pct` ≈ 0 | o dispositivo/driver de áudio de quem ouve | não é rede: trocar a saída de áudio, driver |
 | `cam_fps` < 15 com `cam_limitation = cpu` | a câmera pesa no PC de quem manda | preset menor de câmera |
 | `cam_freezes` alto com a rede limpa de quem recebe | quem manda a câmera (CPU, upload) | ver o `cam_fps`/`cam_limitation` de quem manda na mesma call |
@@ -779,7 +811,9 @@ GROUP BY s.id, u.username, s.os ORDER BY 3 NULLS LAST LIMIT 30;
 **Na VPS, se a perda na subida subir com lives pesadas:** o LiveKit avisa no
 boot que o buffer de UDP é pequeno (425 984 × 5 000 000 sugeridos); confira
 `grep -A1 '^Udp:' /proc/net/snmp` (coluna `RcvbufErrors`). Em 30/10/2026
-eram 10 em 5 dias (sem efeito).
+eram 10 em 5 dias (sem efeito). Em 29/12/2026, das 22h às 23h, foram **735 mil
+pacotes, 1,8% de tudo o que chegou**: voz picotando para todo mundo, por causa
+da VPS. Como aumentar: [HOSPEDAGEM.md](HOSPEDAGEM.md#ajustes-da-máquina-vps).
 
 ## Servidor: API e VPS
 
@@ -791,8 +825,8 @@ do gin, `runtime`, `pgxpool.Stat`, `/proc` e `statfs`), 14 dias de retenção.
 | Tabela | De quanto em quanto | O quê |
 |---|---|---|
 | `api_metrics` | 1 min | pedidos, por classe (2xx, 3xx, 4xx, 5xx), latência p50/p95/p99/máx (ms, por baldes; o máx é exato), pedidos em andamento (agora e o máximo do minuto), **panics**, WebSockets abertos e quantos entraram/saíram, goroutines, heap e `Sys` do Go, ciclos e pausa de GC, pool do Postgres (em uso, ociosas, total, máximo, esperas por conexão e quanto tempo esperaram) |
-| `api_route_metrics` | 5 min, até 20 rotas | por rota (método + padrão do gin, ex. `GET /api/channels/:id/messages`, nunca a URL): pedidos, 4xx, 5xx, p50, p95, máx e tempo total; as com 5xx primeiro, depois as que mais gastaram tempo |
-| `host_metrics` | 1 min | CPU (uso, `iowait`, `steal`), carga 1/5/15, RAM usada (%) e disponível, swap, disco da pasta de dados (usado/livre, %, inodes, leitura/escrita por segundo, % ocupado), rede da interface principal (bytes e pacotes por segundo, erros, descartes), erros UDP do kernel (`InErrors`, `RcvbufErrors`, `SndbufErrors`), CPU e memória do backend e do Postgres, tamanho do banco e conexões, idade e tamanho do backup mais novo, hora do boot |
+| `api_route_metrics` | 5 min, até 20 rotas e a soma das outras em `(demais rotas)` | por rota (método + padrão do gin, ex. `GET /api/channels/:id/messages`, nunca a URL): pedidos, 4xx, 5xx, p50, p95, máx e tempo total; as com 5xx primeiro, depois as que mais gastaram tempo |
+| `host_metrics` | 1 min | CPU (uso, `iowait`, `steal`), carga 1/5/15, RAM usada (%) e disponível, swap, disco da pasta de dados (usado/livre, %, inodes, leitura/escrita por segundo, % ocupado), rede da interface principal (bytes e pacotes por segundo, erros, descartes), erros UDP do kernel (`InErrors`, `RcvbufErrors`, `SndbufErrors`), CPU e memória do backend e do Postgres, tamanho do banco, conexões abertas e o `max_connections`, processos mortos por falta de memória (`oom_kills`), idade e tamanho do backup mais novo, hora do boot |
 | `db_table_sizes` | 1 h | as 10 maiores tabelas (com índices) |
 
 Fora da conta da API: `/healthz`, os downloads longos (`/updates/*`, mídia do chat) e
@@ -801,6 +835,18 @@ minuto da coleta (os números são do minuto anterior a ele); nas rotas, o fim d
 janela de 5 min. Nulo = não deu para ler (ex.: Windows em dev). CPU de processo
 em % da máquina inteira (100% = as 2 vCPUs). Um buraco nas duas tabelas = o
 backend estava fora; `boot_at` mudou = a máquina reiniciou.
+
+A **latência é a do servidor**: o tempo esperando a internet da pessoa (o corpo de um
+envio chegando, uma resposta grande saindo) fica de fora (`internal/platform/clientwait`,
+desde o ADR 0167). Antes, uma foto enviada por 4G lento aparecia como rota de 123 s.
+
+**Percentil de um período** sai da soma das faixas de latência (`buckets`, 15 contagens por
+linha), nunca da média ou do maior p95. No JSON do painel, `p50_ms` e `p95_period_ms` são os
+de todos os pedidos do ponto; `p95_ms` continua sendo o do pior minuto. Linhas de antes da
+migration 000327 não têm as faixas: nelas vale o que havia.
+
+No **deploy**, o processo antigo grava o pedaço que faltava depois do último pedido, no mesmo
+minuto (e janela de 5 min) em que o novo grava, e as linhas se somam.
 
 Pedido que o cliente abandonou (fechou o app no meio) sai como **499** e conta como
 4xx, não como erro do servidor; prazo esgotado e panic continuam 5xx
@@ -926,13 +972,15 @@ se estava em call ou em live, e quantas vezes repetiu desde o último envio. Lig
 
 **Não vai**: erro de rede esperado (pedido que falhou, offline, `AbortError`,
 erro devolvido pela nossa API, arquivo do app que não baixou), o aviso
-`ResizeObserver loop` e erro cuja pilha começa numa extensão do navegador. Nunca
+`ResizeObserver loop`, erro cuja pilha começa numa extensão do navegador e script que
+o navegador injeta na página (todos os quadros apontam a própria página, e não um
+arquivo: a CSP não deixa código nosso rodar assim). Nunca
 vão props, estado nem a pilha de componentes do React.
 
 ### O que é limpo (no aparelho e de novo no servidor)
 
 Query string e fragmento das URLs (inclusive relativas, `/api/x?token=…`); tokens (`Bearer …`, JWT, sequências longas de
-hex/base64) → `<token>`; e-mail → `<email>`; UUID → `<id>`; caminhos de usuário
+hex/base64, e no servidor a impressão de certificado do WebRTC) → `<token>`; e-mail → `<email>`; UUID → `<id>`; caminhos de usuário
 (`C:\Users\<nome>`, `/home/<nome>`, `/Users/<nome>`) → `<user>`; texto entre aspas
 com mais de 24 caracteres → `"…"`; a URL de cada quadro da pilha fica só com o
 caminho dentro do app (`assets/index-abc123.js:1:23456`). Mensagem até 300 bytes,
@@ -953,6 +1001,9 @@ pilha até 30 linhas e 4 KB.
   distintos por sessão do app. Servidor: 6 pedidos/min e 120 erros/h por pessoa,
   1200/h no total; panic do backend gravado a cada 10 s (até 50 distintos).
 - 14 dias, apagados pelo backend de hora em hora.
+- **Fora do relatório**: `fatal error` do Go (ex.: `concurrent map writes`) derruba o
+  processo sem passar pelo recover. Procure no journal quando `backend_runs` tiver uma
+  linha sem `stopped_at`.
 
 ### Pilha traduzida
 
@@ -1046,6 +1097,9 @@ Como ler os números:
 - "Visível" e "com foco" vêm do estado da janela do app (no desktop o main
   avisa; em call a Page Visibility diz sempre visível): minimizada ou na
   bandeja = escondida; visível sem foco (atrás do jogo) = visível.
+- `speed_limit_pct` no Windows **não** diz que o sistema está freando a CPU: é uma
+  estimativa do Chromium pelos núcleos ocupados (100 com 21% de uso, 50 com 58%, 34 com 78%). Não
+  use para concluir calor ou bateria.
 - `heap_mb` é o maior heap do JS da linha (lido a cada 2 s com a janela
   visível e no fechamento).
 - `seconds` é a duração da linha; `at` é quando ela fechou.
@@ -1065,18 +1119,18 @@ pesadas pelo tempo (uma linha de 5 min vale cinco de 1 min).
 | Motivo | Regra (no período) | O que fazer |
 |---|---|---|
 | A janela parou de responder | `hangs` > 0 | travamento de verdade: ver versão e o que estava aberto; reproduzir com `--perf-log` |
-| Travadas longas | ≥ 1 s de quadros longos por minuto visível | perfilar a tela/versão (`--perf-log`); comparar com a linha de base |
+| Travadas longas | interface presa ≥ 1 s por minuto visível | perfilar a tela/versão (`--perf-log`); comparar com a linha de base |
 | Sem aceleração por hardware | `gpu_status` software/disabled | driver, lista de bloqueio do Chromium, ou a GPU caiu e voltou por software |
 | Placa de vídeo caiu | `gpu_crashes` > 0 | driver; cruzar com codec/placa nas lives |
 | CPU alta do renderer em call | renderer ≥ 20% da máquina em call/live | o que a tela da call faz (vídeos, animações, DSP de áudio) |
 | App pesado (CPU) | app ≥ 25% da máquina na média | ver por processo e por estado |
 | Interface atrasada | atraso p95 ≥ 100 ms | idem às travadas |
-| Cliques demorando | ≥ 5 interações ≥ 200 ms | qual tela; perfilar |
+| Cliques demorando | ≥ 5 interações ≥ 200 ms, e uma a cada 5 min visíveis | qual tela; perfilar |
 | Memória do app alta | ≥ 1,5 GB na média | vazamento? `heap_mb` subindo ao longo da sessão |
-| Pouca memória livre | < 10% ou < 1 GB livre | a máquina está no limite: o app pesa mais; não é bug |
+| Pouca memória livre | no décimo pior dos momentos, < 10% ou < 1 GB livre | a máquina está no limite: o app pesa mais; não é bug |
 | Máquina no limite (CPU) | CPU do sistema ≥ 85% | com o app baixo: outra coisa (jogo) ocupa a máquina |
 | Rede do app lenta | RTT do WS ≥ 300 ms | rede da pessoa ou VPS (comparar com as métricas do servidor) |
-| Abre devagar | abertura ≥ 15 s | regressão de abertura na versão? disco lento? |
+| Abre devagar | abertura típica (mediana) ≥ 15 s | regressão de abertura na versão? disco lento? |
 
 ### Consultas prontas (psql)
 

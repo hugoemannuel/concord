@@ -77,6 +77,8 @@ func (r *Repository) SetUsernameAdmin(ctx context.Context, id, username string) 
 // SetEmailAdmin troca o e-mail pelo painel: com verified=true marca confirmado
 // agora; com verified=false mantém a confirmação só se for o mesmo endereço
 // (ignorando caixa), senão volta a não confirmado.
+// $2::varchar: sem o tipo, o Postgres deduz varchar no SET e text no lower() e
+// recusa a consulta (a troca de e-mail pelo painel falhava sempre).
 func (r *Repository) SetEmailAdmin(ctx context.Context, id, email string, verified bool) (*User, error) {
 	return scanUser(r.db.QueryRow(
 		ctx,
@@ -84,7 +86,7 @@ func (r *Repository) SetEmailAdmin(ctx context.Context, id, email string, verifi
 		SET email = $2,
 			email_verified_at = CASE
 				WHEN $3 THEN NOW()
-				WHEN lower(email) = lower($2) THEN email_verified_at
+				WHEN lower(email) = lower($2::varchar) THEN email_verified_at
 				ELSE NULL
 			END,
 			updated_at = NOW()

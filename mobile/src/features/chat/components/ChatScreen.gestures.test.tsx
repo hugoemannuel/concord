@@ -76,4 +76,25 @@ describe('ChatScreen: gestos', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'geral' }))
     expect(await screen.findByRole('header', { name: /Membros/ })).toBeOnTheScreen()
   })
+
+  it('canal: arrastar o topo para a esquerda abre os membros', async () => {
+    await open({ variant: 'channel', id: 'c1', serverId: 's1', title: 'geral' })
+    await drag('topo-lateral', -90)
+    expect(await screen.findByRole('header', { name: /Membros/ })).toBeOnTheScreen()
+  })
+
+  it('DM: arrastar o topo para a esquerda abre o perfil da pessoa', async () => {
+    const onOpenProfile = jest.fn()
+    await open({ peerId: 'ana', onOpenProfile })
+    await drag('topo-lateral', -90)
+    expect(onOpenProfile).toHaveBeenCalledWith('ana')
+  })
+
+  it('grupo: arrastar o topo ou tocar no nome abre os detalhes, com os membros', async () => {
+    const onOpenDetails = jest.fn()
+    await open({ variant: 'group', id: 'g1', title: 'Turma', onOpenDetails })
+    await drag('topo-lateral', -90)
+    await fireEvent.press(screen.getByRole('button', { name: 'Turma' }))
+    expect(onOpenDetails).toHaveBeenCalledTimes(2)
+  })
 })

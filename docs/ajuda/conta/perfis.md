@@ -41,16 +41,32 @@ Nos cartões salvos, você também pode **Renomear**, **Atualizar** (sobrescreve
 - **Cor do banner:** escolha a cor de fundo exibida quando não há imagem de banner.
 - **Tema do perfil:** aplique predefinições de cores e moldura ao cartão do seu perfil.
 - **Cosméticos e Moldura:** personalize a faixa e a moldura ao redor do seu avatar.
-- **Nome de exibição:** altere como seu nome aparece e escolha um estilo de fonte e efeito.
+- **Nome de exibição:** altere como seu nome aparece e escolha um estilo de fonte e efeito. O estilo aparece no computador e no celular. Se o seu Android estiver com **Remover animações** ligado, os efeitos ficam parados.
 
 ### Informações e presença
 
 - **Status** *(perfil global)*: defina sua presença entre Online, Ausente, Não perturbe ou Invisível.
 - **Pronomes:** informe como prefere ser chamado.
-- **Nota:** uma frase curta exibida no seu cartão de perfil.
+- **Nota:** uma frase curta exibida no seu cartão de perfil. Ela também pode ter uma música.
 - **Sobre mim:** espaço para sua bio.
 - **Links:** adicione links para seus perfis externos (como Steam ou Twitch).
 - **Tag do servidor e Estilo de digitação** *(perfil global)*: escolha qual tag de servidor exibir ao lado do nome e personalize o estilo do indicador de digitação.
+
+### Música na nota
+
+A sua nota pode tocar um trecho de até 30 segundos de uma música:
+
+1. Abra a **Nota** em **Perfis**, ou clique na nota no seu próprio cartão, e escolha **Adicionar música**.
+2. Clique em **Escolher arquivo** e pegue um áudio do seu aparelho (MP3, M4A, WAV, OGG ou FLAC).
+3. Ajuste o **Começo do trecho** e a **Duração do trecho**. **Ouvir trecho** mostra como vai ficar.
+4. Confira o **Nome da música**, escreva um texto se quiser e clique em **Salvar**.
+
+Quem abrir o seu perfil vê o botão de tocar no balão. A música nunca começa sozinha e para quando o perfil é fechado.
+
+- Só o trecho é enviado: o arquivo inteiro fica no seu aparelho. Ele pode ter até 50 MB e 15 minutos no computador, e até 25 MB e 10 minutos no celular.
+- Para mudar ou apagar, use **Trocar música** ou **Tirar a música**. O texto da nota continua.
+- Uma nota só de um servidor tem a própria música. Ao voltar para a nota global, a música daquele servidor sai junto.
+- Os perfis salvos guardam a música da nota.
 
 ### Sons do perfil
 

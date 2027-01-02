@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"log"
+	"path/filepath"
 
 	"gin-quickstart/backend/internal/memberprofile"
 	"gin-quickstart/backend/internal/report"
@@ -39,10 +40,12 @@ func (a *app) wireMemberProfiles(saved *savedprofile.Repository) *memberprofile.
 	a.profileHandler.SetMediaKeeper(user.MediaKeepers{saved, repository, report.NewRepository(a.db)})
 	events := memberProfileEvents{members: server.ServerRepository(a.db), publisher: a.hub}
 	service := memberprofile.NewService(repository, a.permissionService, events, a.profileHandler)
+	music := user.NewNoteMusicHandler(a.profileHandler, mustStore(filepath.Join(a.uploadsDir, user.ProfileMediaDir, user.NoteMusicDir), "note music dir"))
 	go service.RunMediaSweep(a.ctx, memberprofile.SweepInterval)
-	handler := memberprofile.NewHandler(service, a.profileHandler)
+	handler := memberprofile.NewHandler(service, a.profileHandler, music)
 
 	a.route(func(_ *gin.Engine, api *gin.RouterGroup) {
+		user.NoteMusicRoutes(api, music, a.authMiddleware)
 		memberprofile.Routes(api, handler, a.authMiddleware)
 	})
 	return service

@@ -26,7 +26,8 @@ export async function captureScreenPreview(stream: MediaStream): Promise<string 
         { once: true }
       )
     })
-    await video.play().catch(() => {})
+    // Sem esperar o play(): sem quadro (tela parada, janela minimizada) ele nunca responde, e quem manda é o prazo.
+    void video.play().catch(() => {})
     await ready
     const size = previewSize(video.videoWidth, video.videoHeight)
     if (!size) return null

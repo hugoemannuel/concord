@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native'
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { useActivityStore } from '../store/activityStore'
 import { fetchActivities } from '../api/activities'
@@ -66,5 +67,13 @@ describe('FriendsActivity: moldura (#482)', () => {
     await render(<Subject friends={[{ ...friend('a', 'Ana'), avatar_decoration_url: '/api/profile-media/d' }]} onOpenFriend={jest.fn()} />)
     expect(await screen.findByText('Atividade — 1')).toBeOnTheScreen()
     expect(screen.getByTestId('avatar-decoration', { includeHiddenElements: true })).toBeTruthy()
+  })
+})
+
+describe('FriendsActivity: estilo do nome (#1040)', () => {
+  it('o card da atividade mostra o nome com o estilo do amigo', async () => {
+    jest.mocked(fetchActivities).mockResolvedValue({ a: { name: 'Valorant', kind: 'game', started_at: Date.now() } })
+    await render(<Subject friends={[{ ...friend('a', 'Ana'), name_style: { effect: 'solid', colors: ['#00ff00'] } }]} onOpenFriend={jest.fn()} />)
+    expect(StyleSheet.flatten((await screen.findByText('Ana')).props.style).color).toBe('#00ff00')
   })
 })

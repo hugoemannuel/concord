@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fetchMediaFile } from './mediaFile'
+import { fetchMediaFile, freshMediaUrl } from './mediaFile'
 
 const response = (status: number): Response => new Response('x', { status })
 
@@ -29,5 +29,24 @@ describe('fetchMediaFile', () => {
     expect(res.status).toBe(200)
     expect(invalidate).toHaveBeenCalledWith('velho')
     expect(fetch).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('freshMediaUrl', () => {
+  const deps = (status: (url: string) => number, tokens = ['velho', 'novo']) => ({
+    baseUrl: 'http://h/api',
+    token: async () => tokens.shift()!,
+    invalidate: vi.fn(),
+    fetch: vi.fn(async (url: string) => response(status(url)))
+  })
+
+  it('confere o token com 1 byte, sem baixar o arquivo; vencido, troca', async () => {
+    const d = deps((url) => (url.endsWith('velho') ? 401 : 206))
+    expect(await freshMediaUrl('a1', d)).toBe('http://h/api/media/a1?token=novo')
+    expect(d.fetch).toHaveBeenLastCalledWith('http://h/api/media/a1?token=novo', { headers: { Range: 'bytes=0-0' } })
+  })
+
+  it('arquivo apagado: falha', async () => {
+    await expect(freshMediaUrl('a1', deps(() => 404))).rejects.toThrow('404')
   })
 })

@@ -146,4 +146,11 @@ describe('os sinais do motor (ADR 0136)', () => {
     expect(events(read(input(60_000, later({ fast: 1 })), fast))).toEqual([])
     expect(sampleEvents('transmite', null, emptySample())).toEqual([])
   })
+
+  it('motor nativo com placa: na placa, mesmo antes do 1º quadro (o WebRTC ainda diz que não)', () => {
+    const early = input(20_000, METER)
+    const out = [...(early.report as unknown as Map<string, Record<string, unknown>>).values()]
+    out.filter((s) => s.type === 'outbound-rtp').forEach((s) => (s.powerEfficientEncoder = false))
+    expect(read(early).sample.hardware).toBe(true)
+  })
 })

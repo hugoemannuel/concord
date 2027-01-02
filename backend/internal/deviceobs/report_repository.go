@@ -23,7 +23,7 @@ func NewReportRepository(db *pgxpool.Pool) *ReportRepository {
 // banco de um período cheio demais).
 const (
 	maxPeople   = 2000
-	maxVersions = 50
+	maxVersions = 60
 )
 
 // samplesCTE: as linhas do período com o contexto da abertura; cpu_app é a
@@ -56,18 +56,23 @@ func timeAvg(expr, cond string) string {
 		expr, where)
 }
 
-// Contexto (SO, placa, versão) da abertura vista por último.
+// Contexto (SO, placa, versão) da abertura vista por último. Memória livre: o décimo
+// pior das linhas, e abertura: a mediana, para um momento ruim isolado não marcar a
+// pessoa (com o mínimo e a pior, 156 de 607 tinham "pouca memória" e 78 abriam devagar;
+// assim, 71 e 33).
 var peopleSQL = samplesCTE + `
 SELECT x.user_id::text, COALESCE(u.username, ''),
 	(array_agg(x.os ORDER BY x.last_seen_at DESC))[1], (array_agg(x.gpu ORDER BY x.last_seen_at DESC))[1],
 	(array_agg(x.app_version ORDER BY x.last_seen_at DESC))[1], (array_agg(x.target ORDER BY x.last_seen_at DESC))[1],
 	count(*), SUM(x.seconds)::float8 / 60,
 	` + timeAvg("x.cpu_app", "") + `, ` + timeAvg("x.cpu_renderer", "x.in_call") + `, ` + timeAvg("x.mem_app_mb", "") + `,
-	MIN(x.sys_mem_free_mb)::float8, MAX(x.mem_total_mb)::float8, ` + timeAvg("x.sys_cpu_pct", "") + `,
+	percentile_cont(0.1) WITHIN GROUP (ORDER BY x.sys_mem_free_mb), MAX(x.mem_total_mb)::float8, ` + timeAvg("x.sys_cpu_pct", "") + `,
 	percentile_cont(0.5) WITHIN GROUP (ORDER BY x.lag_p95_ms),
 	SUM(x.visible_s) / 60, SUM(x.long_ms)::float8 / NULLIF(SUM(x.visible_s) / 60, 0),
 	SUM(x.slow_inputs), SUM(x.hangs), SUM(x.gpu_crashes), BOOL_OR(x.software_gpu),
-	percentile_cont(0.5) WITHIN GROUP (ORDER BY x.ws_rtt_ms), MAX(x.startup_ms)::float8
+	percentile_cont(0.5) WITHIN GROUP (ORDER BY x.ws_rtt_ms),
+	(SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY ds.startup_ms) FROM device_sessions ds
+		WHERE ds.user_id = x.user_id AND ds.last_seen_at >= $1)
 FROM x
 LEFT JOIN users u ON u.id = x.user_id
 GROUP BY x.user_id, u.username
@@ -130,7 +135,8 @@ SELECT x.app_version, x.target, count(DISTINCT x.user_id), count(*),
 	SUM(x.hangs), count(DISTINCT x.user_id) FILTER (WHERE x.software_gpu)
 FROM x
 GROUP BY x.app_version, x.target
-ORDER BY x.app_version DESC, x.target
+ORDER BY CASE WHEN x.app_version ~ '^\d{1,6}(\.\d{1,6})*$' THEN string_to_array(x.app_version, '.')::int[] END DESC NULLS LAST,
+	x.app_version DESC, x.target
 LIMIT $2`
 
 func (v *VersionRow) fields() []any {
@@ -138,7 +144,7 @@ func (v *VersionRow) fields() []any {
 		&v.LongMsPerMin, &v.Hangs, &v.SoftwareGPUPeople}
 }
 
-// Versions: por versão do app e alvo, a mais nova primeiro (ordem de texto).
+// Versions: por versão do app e alvo, a mais nova primeiro (0.8.34 antes de 0.8.9).
 func (r *ReportRepository) Versions(ctx context.Context, from time.Time) ([]VersionRow, error) {
 	rows, err := r.db.Query(ctx, versionsSQL, from, maxVersions)
 	if err != nil {

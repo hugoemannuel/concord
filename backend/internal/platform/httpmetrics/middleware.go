@@ -6,6 +6,8 @@ import (
 	"syscall"
 	"time"
 
+	"gin-quickstart/backend/internal/platform/clientwait"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -33,18 +35,19 @@ func (r *Recorder) Middleware() gin.HandlerFunc {
 	}
 }
 
+// request mede o pedido sem a espera pela internet do cliente (clientwait).
 func (r *Recorder) request(c *gin.Context) {
 	start := time.Now()
 	route := routeOf(c)
 	r.begin()
 	defer func() {
 		if p := recover(); p != nil {
-			r.observe(panicObservation(c, route, time.Since(start), p))
+			r.observe(panicObservation(c, route, clientwait.Served(c, time.Since(start)), p))
 			panic(p)
 		}
 	}()
 	c.Next()
-	r.observe(observation{route: route, status: c.Writer.Status(), latency: time.Since(start)})
+	r.observe(observation{route: route, status: c.Writer.Status(), latency: clientwait.Served(c, time.Since(start))})
 }
 
 func routeOf(c *gin.Context) string {

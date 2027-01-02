@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons'
 import type { ReactNode } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
+import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
+import { SideScroll } from '../../../shared/ui/SideScroll'
 import { ArtPlate } from '../../serverprofile/components/ArtPlate'
 import type { MyServerRank, ServerRanking, ServerRankingEntry } from '../api/serverRanking'
 import { formatXp, positionLabel } from '../lib/ranking'
@@ -103,14 +104,14 @@ function MyServersBar({ mine }: { mine: MyServerRank[] }) {
   return (
     <View accessibilityRole="summary" style={styles.myBar}>
       <Text style={styles.myTitle}>Seus servidores</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.myList}>
+      <SideScroll contentContainerStyle={styles.myList}>
         {mine.map((m) => (
           <View key={m.server_id} style={styles.myChip}>
             <Avatar name={m.name} uri={m.icon_url} size={20} square />
             <Text style={styles.myText}>{mineText(m)}</Text>
           </View>
         ))}
-      </ScrollView>
+      </SideScroll>
     </View>
   )
 }

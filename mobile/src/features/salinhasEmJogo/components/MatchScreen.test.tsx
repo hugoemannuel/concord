@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
+import { pullToRefresh } from '../../../../tests/mocks/pull'
 import { duelo, noActions, seat, vagas } from '../lib/fixtures.test-utils'
 import { useServersStore } from '../../servers/store/serversStore'
 import { useSalinhasStore } from '../store/salinhasStore'
@@ -53,5 +54,13 @@ describe('MatchScreen', () => {
     useSalinhasStore.setState({ byId: { m1: vagas() }, loadOne: jest.fn().mockResolvedValue(undefined) })
     await render(<MatchScreen id="m1" onBack={jest.fn()} />)
     expect(screen.getByText('Remover partida')).toBeOnTheScreen()
+  })
+
+  it('puxar para atualizar lê a partida de novo', async () => {
+    const loadOne = jest.fn().mockResolvedValue(undefined)
+    useSalinhasStore.setState({ byId: { m1: vagas() }, loadOne })
+    await render(<MatchScreen id="m1" onBack={jest.fn()} />)
+    await pullToRefresh('partida')
+    expect(loadOne).toHaveBeenCalledTimes(2)
   })
 })

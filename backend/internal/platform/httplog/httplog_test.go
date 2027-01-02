@@ -1,6 +1,9 @@
 package httplog
 
 import (
+	"bytes"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -88,5 +91,22 @@ func TestRedactPathEscondeOTokenDoCaminho(t *testing.T) {
 	line := Formatter(gin.LogFormatterParams{TimeStamp: time.Now(), StatusCode: 204, Method: "POST", Path: "/api/webhooks/id1/SEGREDO?wait=true"})
 	if strings.Contains(line, "SEGREDO") {
 		t.Errorf("o token foi para o log: %s", line)
+	}
+}
+
+func TestLogSemATelemetriaQueDeuCerto(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	var out bytes.Buffer
+	e := gin.New()
+	e.Use(gin.LoggerWithConfig(gin.LoggerConfig{Output: &out, Formatter: Formatter, Skip: SkipTelemetry}))
+	e.POST("/api/obs/telemetry", func(c *gin.Context) { c.Status(http.StatusNoContent) })
+	e.POST("/api/obs/render", func(c *gin.Context) { c.Status(http.StatusInternalServerError) })
+	e.GET("/api/obs/lives", func(c *gin.Context) { c.Status(http.StatusOK) })
+	for _, r := range [][2]string{{"POST", "/api/obs/telemetry"}, {"POST", "/api/obs/render"}, {"GET", "/api/obs/lives"}} {
+		e.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(r[0], r[1], nil))
+	}
+	log := out.String()
+	if strings.Contains(log, "/api/obs/telemetry") || !strings.Contains(log, "/api/obs/render") || !strings.Contains(log, "/api/obs/lives") {
+		t.Errorf("log = %q; quer só a falha e a leitura", log)
 	}
 }

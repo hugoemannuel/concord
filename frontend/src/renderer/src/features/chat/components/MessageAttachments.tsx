@@ -3,7 +3,6 @@ import type { Attachment } from '../api/messages'
 import { fitMedia, formatBytes, groupAttachments, isTextFile } from '../lib/attachments'
 import { downloadAttachment } from '../lib/downloadFile'
 import { imageMenuHandler } from '../store/imageMenuStore'
-import { showToast } from '../../../shared/store/toastStore'
 import { PlayIcon } from '../../../shared/ui/icons'
 import AudioPlayer from './AudioPlayer'
 import MediaLightbox from './MediaLightbox'
@@ -11,10 +10,6 @@ import FileCard from './attachments/FileCard'
 import TextFilePreview from './attachments/TextFilePreview'
 import { useMediaSrc } from '../hooks/useMediaSrc'
 import { useNearViewport } from '../hooks/useNearViewport'
-
-function downloadImage(attachment: Pick<Attachment, 'id' | 'filename'>): void {
-  downloadAttachment(attachment).catch(() => showToast.error('Não deu para baixar a imagem.'))
-}
 
 /** Imagem/gif: espaço reservado já no tamanho final; baixa só perto da tela. */
 function ImageAttachment({
@@ -32,7 +27,7 @@ function ImageAttachment({
   const onMenu = copyImages
     ? imageMenuHandler(attachment.id, attachment.content_type, attachment.filename)
     : undefined
-  const onDownload = copyImages ? () => downloadImage(attachment) : undefined
+  const onDownload = copyImages ? () => void downloadAttachment(attachment) : undefined
 
   return (
     <>

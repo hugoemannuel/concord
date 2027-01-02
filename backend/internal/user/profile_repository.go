@@ -77,8 +77,8 @@ func updateProfile(ctx context.Context, q rowQuerier, id string, in ProfileInput
 	))
 }
 
-// ApplySnapshot troca o perfil inteiro (campos, avatar e banner) numa
-// transação e devolve as URLs de avatar e banner que estavam antes.
+// ApplySnapshot troca o perfil inteiro (campos, avatar, banner e música da
+// nota) numa transação e devolve as URLs de mídia que estavam antes.
 func (r *Repository) ApplySnapshot(ctx context.Context, id string, s ProfileSnapshot) (*User, []*string, error) {
 	var (
 		u   *User
@@ -98,12 +98,14 @@ func (r *Repository) ApplySnapshot(ctx context.Context, id string, s ProfileSnap
 	return u, old, nil
 }
 
-// swapProfileMedia grava avatar, banner e moldura novos e devolve avatar/banner que estavam.
+// swapProfileMedia grava avatar, banner, moldura e música da nota e devolve as
+// URLs de avatar, banner e música que estavam.
 func swapProfileMedia(ctx context.Context, tx pgx.Tx, id string, s ProfileSnapshot) ([]*string, error) {
-	var avatar, banner *string
-	if err := tx.QueryRow(ctx, `SELECT avatar_url, banner_url FROM users WHERE id = $1 FOR UPDATE`, id).Scan(&avatar, &banner); err != nil {
+	var avatar, banner, music *string
+	if err := tx.QueryRow(ctx, `SELECT avatar_url, banner_url, note_music->>'url' FROM users WHERE id = $1 FOR UPDATE`, id).Scan(&avatar, &banner, &music); err != nil {
 		return nil, err
 	}
-	_, err := tx.Exec(ctx, `UPDATE users SET avatar_url = $2, banner_url = $3, avatar_decoration_id = $4 WHERE id = $1`, id, s.AvatarURL, s.BannerURL, s.AvatarDecorationID)
-	return []*string{avatar, banner}, err
+	_, err := tx.Exec(ctx, `UPDATE users SET avatar_url = $2, banner_url = $3, avatar_decoration_id = $4, note_music = $5 WHERE id = $1`,
+		id, s.AvatarURL, s.BannerURL, s.AvatarDecorationID, s.NoteMusic)
+	return []*string{avatar, banner, music}, err
 }

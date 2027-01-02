@@ -41,7 +41,7 @@ func (p *PGXTracer) TraceQueryEnd(ctx context.Context, _ *pgx.Conn, data pgx.Tra
 		return
 	}
 	now := time.Now()
-	tr.RecordQuery(msSince(tr.start, pq.start), msSince(pq.start, now), pq.sql, data.Err)
+	tr.RecordQuery(tr.at(pq.start), msSince(pq.start, now), pq.sql, data.Err)
 }
 
 func (p *PGXTracer) TraceBatchStart(ctx context.Context, _ *pgx.Conn, _ pgx.TraceBatchStartData) context.Context {
@@ -59,7 +59,7 @@ func (p *PGXTracer) TraceBatchQuery(ctx context.Context, _ *pgx.Conn, data pgx.T
 	}
 	now := time.Now()
 	pb.count++
-	tr.recordQuery(msSince(tr.start, pb.start), msSince(pb.start, now), ShapeOf(data.SQL), data.Err != nil, true)
+	tr.recordQuery(tr.at(pb.start), msSince(pb.start, now), ShapeOf(data.SQL), data.Err != nil, true)
 	pb.start = now
 }
 
@@ -70,5 +70,5 @@ func (p *PGXTracer) TraceBatchEnd(ctx context.Context, _ *pgx.Conn, data pgx.Tra
 		return
 	}
 	now := time.Now()
-	tr.RecordQuery(msSince(tr.start, pb.start), msSince(pb.start, now), "BATCH", data.Err)
+	tr.RecordQuery(tr.at(pb.start), msSince(pb.start, now), "BATCH", data.Err)
 }

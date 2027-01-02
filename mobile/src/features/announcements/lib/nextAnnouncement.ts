@@ -13,10 +13,10 @@ const bornWithIt = (news: string | undefined, accountCreatedAt: string | undefin
  * O primeiro anúncio da lista (na ordem) que ainda não foi visto, que é novidade para esta conta e cuja condição vale
  * agora, ou null. Um fora da condição não trava os seguintes e continua pendente.
  */
-export function nextAnnouncement<T extends Pick<Announcement, 'id' | 'available' | 'news'>>(
+export function nextAnnouncement<T extends Pick<Announcement, 'id' | 'available' | 'news' | 'ownSeen'>>(
   list: readonly T[],
   seen: readonly string[],
   ctx: AnnouncementContext = NOTHING
 ): T | null {
-  return list.find((a) => !seen.includes(a.id) && !bornWithIt(a.news, ctx.accountCreatedAt) && (a.available?.(ctx) ?? true)) ?? null
+  return list.find((a) => (a.ownSeen || !seen.includes(a.id)) && !bornWithIt(a.news, ctx.accountCreatedAt) && (a.available?.(ctx) ?? true)) ?? null
 }

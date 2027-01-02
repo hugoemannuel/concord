@@ -66,6 +66,14 @@ const TEXT_FIELDS: Partial<Record<ProfileCleanItem, 'bio' | 'status_text' | 'typ
   digitando: 'typing_phrase'
 }
 
+/** O texto do item como o time lê: a nota traz junto o nome da música. */
+function itemText(item: ProfileCleanItem, profile: UserProfileSummary): string {
+  const key = TEXT_FIELDS[item]
+  const text = key ? (profile[key] ?? '') : ''
+  if (item !== 'nota' || !profile.note_music) return text
+  return [text.trim(), `Música: ${profile.note_music}`].filter(Boolean).join(' · ')
+}
+
 export interface ProfileCleanOption {
   item: ProfileCleanItem
   label: string
@@ -102,8 +110,7 @@ function optionFor(item: ProfileCleanItem, profile?: UserProfileSummary): Profil
   if (!profile) return { item, label, preview: null, empty: false }
   const flagKey = FLAG_FIELDS[item]
   if (flagKey) return { item, label, preview: null, empty: !profile[flagKey] }
-  const textKey = TEXT_FIELDS[item]
-  const preview = textKey ? shortPreview(profile[textKey] ?? '') : null
+  const preview = shortPreview(itemText(item, profile))
   return { item, label, preview, empty: preview === null }
 }
 
@@ -132,8 +139,7 @@ export function profileTextEntries(profile?: UserProfileSummary): ProfileTextEnt
   if (!profile) return []
   const entries: ProfileTextEntry[] = []
   for (const item of PROFILE_TEXT_ITEMS) {
-    const key = TEXT_FIELDS[item]!
-    const value = (profile[key] ?? '').trim()
+    const value = itemText(item, profile).trim()
     if (value) entries.push({ label: PROFILE_ITEM_LABELS[item], value })
   }
   return entries

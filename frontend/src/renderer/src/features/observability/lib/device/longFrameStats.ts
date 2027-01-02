@@ -1,5 +1,6 @@
-// Quadros longos (Long Animation Frames, ou longtask onde não houver): só com
-// a janela visível, porque escondida não há quadro para a pessoa ver travar.
+// Travadas (Long Animation Frames, ou longtask onde não houver): quanto a interface
+// ficou presa em cada quadro (deviceObservers.ts, blockedMs), só com a janela visível,
+// porque escondida não há quadro para a pessoa ver travar.
 
 export class LongFrameStats {
   private count = 0

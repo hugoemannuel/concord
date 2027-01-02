@@ -44,7 +44,7 @@ const upTo10MB = "Até 10 MB."
 
 var profileOps = map[string]op{
 	"GET /api/users/me":          {answer: user.User{}},
-	"GET /api/users/:id/profile": {answer: user.PublicProfile{}, note: "Sem amizade nem servidor em comum, username vem vazio."},
+	"GET /api/users/:id/profile": {answer: user.PublicProfile{}, note: "Sem amizade nem servidor em comum, username vem vazio. note_music é a música da nota (o trecho, o nome e a duração em milissegundos); ausente, a nota não tem música."},
 	"GET /api/users/:id/badges": {answer: struct {
 		UserID          string              `json:"user_id"`
 		Self            bool                `json:"self"`
@@ -55,7 +55,7 @@ var profileOps = map[string]op{
 	"PUT /api/users/me/profile": {body: []field{text("display_name", "").max(user.MaxDisplayName).must(), pronounsField, bioField, noteField, bannerColor, linksField, nameStyle, profileTheme}, answer: user.User{},
 		note: "Mande o perfil inteiro: campo que não veio fica vazio. Só name_style e profile_theme ficam como estão se não vierem."},
 	"PUT /api/users/me/status":       {body: []field{oneOf("status", "", user.StatusOnline, user.StatusIdle, user.StatusDND, user.StatusInvisible).must()}, answer: user.User{}},
-	"PUT /api/users/me/status-text":  {body: []field{noteField.must()}, answer: user.User{}, note: "Texto vazio limpa a nota."},
+	"PUT /api/users/me/status-text":  {body: []field{noteField.must()}, answer: user.User{}, note: "Texto vazio limpa a nota. A música da nota (note_music) fica como está: ela só muda pelo app."},
 	"POST /api/users/me/avatar":      {file: imageFile, answer: user.User{}, note: upTo10MB},
 	"DELETE /api/users/me/avatar":    {answer: user.User{}},
 	"POST /api/users/me/banner":      {file: imageFile, answer: user.User{}, note: upTo10MB},
@@ -67,12 +67,12 @@ var profileOps = map[string]op{
 	"PUT /api/users/me/decoration":    {body: []field{text("preset_id", anyFrame+" null tira.").orNull().must()}, answer: user.User{}},
 	"DELETE /api/users/me/decoration": {answer: user.User{}},
 
-	"GET /api/servers/:id/my-profile": {answer: memberprofile.View{}, note: "profile só traz o que é diferente do seu perfil comum."},
+	"GET /api/servers/:id/my-profile": {answer: memberprofile.View{}, note: "profile só traz o que é diferente do seu perfil comum. A nota vale inteira: com status_text próprio, note_music é a música só deste servidor, e ausente quer dizer sem música."},
 	"PATCH /api/servers/:id/my-profile": {
 		body: []field{pronounsField.orNull(), bioField.orNull(), noteField.orNull(), bannerColor.orNull(), linksField.orNull(), nameStyle.orNull(), profileTheme.orNull(),
 			oneOf("nameplate_mode", "off: sem faixa; banner: usa o banner; custom: a imagem enviada.", cosmetics.ModeOff, cosmetics.ModeBanner, cosmetics.ModeCustom, nil).orNull(),
 			text("avatar_decoration_id", anyFrame+" none tira só neste servidor.").orNull()},
-		answer: memberprofile.View{}, note: "Campo que não veio fica como está; null volta ao do perfil comum. O nome no servidor é o apelido, que não muda por aqui."},
+		answer: memberprofile.View{}, note: "Campo que não veio fica como está; null volta ao do perfil comum (em status_text, junto com a música da nota). O nome no servidor é o apelido, que não muda por aqui."},
 	"DELETE /api/servers/:id/my-profile":           {answer: memberprofile.View{}, note: "O apelido fica."},
 	"POST /api/servers/:id/my-profile/avatar":      {file: imageFile, answer: memberprofile.View{}, note: upTo10MB},
 	"DELETE /api/servers/:id/my-profile/avatar":    {answer: memberprofile.View{}},

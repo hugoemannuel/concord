@@ -50,6 +50,7 @@ func firstFiles() map[string]string {
 		"/proc/loadavg":        "0.50 0.40 0.30 1/200 999\n",
 		"/proc/meminfo":        "MemTotal: 4096000 kB\nMemAvailable: 2048000 kB\nSwapTotal: 0 kB\nSwapFree: 0 kB\n",
 		"/proc/net/snmp":       "Udp: InErrors RcvbufErrors SndbufErrors\nUdp: 10 5 1\n",
+		"/proc/vmstat":         "nr_free_pages 9\noom_kill 2\n",
 		"/proc/self/mountinfo": "22 1 252:1 / / rw - ext4 /dev/vda1 rw\n",
 		"/proc/diskstats":      " 252 1 vda1 0 0 1000 0 0 0 2000 0 0 100 0\n",
 		"/proc/net/dev":        "h\nh\n  eth0: 1000 10 0 0 0 0 0 0 2000 20 0 0 0 0 0 0\n",
@@ -94,6 +95,7 @@ func TestMachineDiferencasEntreDuasLeituras(t *testing.T) {
 	// +1000 ticks no total: 600 ocupados (100 de steal), 200 de iowait, 200 ociosos.
 	f.files["/proc/stat"] = "cpu  1500 0 0 8200 700 0 0 200 0 0\nbtime 1764000000\n"
 	f.files["/proc/net/snmp"] = "Udp: InErrors RcvbufErrors SndbufErrors\nUdp: 12 8 1\n"
+	f.files["/proc/vmstat"] = "nr_free_pages 7\noom_kill 3\n"
 	f.files["/proc/diskstats"] = " 252 1 vda1 0 0 13000 0 0 0 14000 0 0 6100 0\n"
 	f.files["/proc/net/dev"] = "h\nh\n  eth0: 61000 610 1 0 0 0 0 0 122000 1220 0 2 0 0 0 0\n"
 	f.files["/proc/self/stat"] = "5 (concord-server) S 1 1 1 0 -1 0 0 0 0 0 150 0 0 0 20 0 1 0 1 0 0\n"
@@ -116,6 +118,9 @@ func TestMachineDiferencasEntreDuasLeituras(t *testing.T) {
 	}
 	if m.UDP == nil || *m.UDP != (UDP{InErrors: 2, RcvbufErrors: 3}) {
 		t.Errorf("udp = %+v", m.UDP)
+	}
+	if m.OOMKills == nil || *m.OOMKills != 1 {
+		t.Errorf("mortos por falta de memória = %v, quer 1", m.OOMKills)
 	}
 	near(t, "cpu do backend", m.Backend.CPUPercent, 5)
 	near(t, "cpu do postgres", m.Postgres.CPUPercent, 5)

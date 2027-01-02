@@ -295,6 +295,7 @@ func (p Patch) applyTo(o *Overrides) {
 	set(&o.Pronouns, p.Pronouns)
 	set(&o.Bio, p.Bio)
 	set(&o.StatusText, p.StatusText)
+	o.dropInheritedMusic()
 	set(&o.Links, p.Links)
 	set(&o.NameStyle, p.NameStyle)
 	set(&o.ProfileTheme, p.ProfileTheme)

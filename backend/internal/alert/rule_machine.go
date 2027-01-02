@@ -19,6 +19,8 @@ import (
 //     de voz e vídeo descartados na própria VPS. Em 30/10/2026 eram 10 em 5
 //     dias, sem efeito; 100 em 5 min é outra ordem de grandeza. Hold de 8 min
 //     (maior que a janela): um estouro de um minuto só não basta.
+//   - oom_kill: o kernel matou um processo por falta de memória. Um só já conta
+//     (o systemd e o Docker sobem de novo quem caiu, e ninguém percebia o motivo).
 const (
 	swapMinMB      = 512
 	swapGrowMB     = 256
@@ -29,6 +31,9 @@ const (
 
 	udpWindowMin = 5
 	udpErrors    = 100
+
+	oomWindowMin = 15
+	oomClearFor  = time.Hour
 )
 
 func hostSwapRule(src hostSource) Rule {
@@ -78,8 +83,46 @@ func udpBufferRule(src hostSource) Rule {
 				return Reading{Level: LevelOK}, nil
 			}
 			return Reading{Level: LevelWarning, Text: fmt.Sprintf(
-				"%d erros de buffer UDP do kernel em 5 min (limite %d): pacotes de voz e vídeo descartados na VPS; aumente net.core.rmem_max e wmem_max (OBSERVABILIDADE.md, nota do LiveKit)",
-				n, udpErrors)}, nil
+				"%d erros de buffer UDP do kernel em 5 min (limite %d)%s: pacotes de voz e vídeo descartados na VPS; aumente net.core.rmem_max e wmem_max e reinicie o LiveKit (HOSPEDAGEM.md, \"Buffer de UDP\")",
+				n, udpErrors, lostShare(n, rows))}, nil
+		},
+	}
+}
+
+// lostShare: ", 1,8% do que chegou" ("" sem a contagem de pacotes).
+func lostShare(lost int64, rows []serverobs.HostMinute) string {
+	var received float64
+	for _, h := range rows {
+		if h.NetRxPps != nil {
+			received += *h.NetRxPps * h.Seconds
+		}
+	}
+	if received <= 0 {
+		return ""
+	}
+	return ", " + decimal(100*float64(lost)/received, 1) + "% do que chegou"
+}
+
+func oomKillRule(src hostSource) Rule {
+	return Rule{
+		ID: "oom_kill", Title: "Processo morto por falta de memória", Channel: ChannelInfra, Tab: "servidor",
+		Hold: Hold{Clear: oomClearFor},
+		Check: func(ctx context.Context, now time.Time) (Reading, error) {
+			rows, err := recentHost(ctx, src, now, oomWindowMin)
+			if err != nil || rows == nil {
+				return Reading{Level: LevelUnknown}, err
+			}
+			var n int64
+			for _, h := range rows {
+				if h.OOMKills != nil {
+					n += *h.OOMKills
+				}
+			}
+			if n == 0 {
+				return Reading{Level: LevelOK}, nil
+			}
+			return Reading{Level: LevelWarning, Text: fmt.Sprintf(
+				"a memória acabou e o kernel matou %d processo(s) em 15 min; veja qual: journalctl -k --since -1h | grep -i oom", n)}, nil
 		},
 	}
 }

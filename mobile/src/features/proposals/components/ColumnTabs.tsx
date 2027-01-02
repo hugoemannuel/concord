@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native'
+import { Pressable, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../shared/theme/tokens'
+import { SideScroll } from '../../../shared/ui/SideScroll'
 import type { ProposalStatus } from '../api/proposals'
 import { COLUMN_TONE, type BoardColumnView } from '../lib/boardView'
 
@@ -19,7 +20,7 @@ export function ColumnTabs({ columns, active, onSelect }: ColumnTabsProps) {
     scroll.current?.scrollTo({ x: Math.max(0, (offsets.current[active] ?? 0) - spacing.lg), animated: true })
   }, [active])
   return (
-    <ScrollView ref={scroll} horizontal accessibilityRole="tablist" accessibilityLabel="Colunas do quadro" showsHorizontalScrollIndicator={false} style={styles.scroll} contentContainerStyle={styles.tabs}>
+    <SideScroll ref={scroll} accessibilityRole="tablist" accessibilityLabel="Colunas do quadro" style={styles.scroll} contentContainerStyle={styles.tabs}>
       {columns.map((c, i) => {
         const selected = c.status === active
         return (
@@ -40,7 +41,7 @@ export function ColumnTabs({ columns, active, onSelect }: ColumnTabsProps) {
           </Pressable>
         )
       })}
-    </ScrollView>
+    </SideScroll>
   )
 }
 

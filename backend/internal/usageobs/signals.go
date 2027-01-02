@@ -64,6 +64,8 @@ var routeFeatures = map[string]string{
 	"POST /api/users/me/app-sounds/:event":        "sons_do_app",
 	"POST /api/users/me/entrance-sound":           "som_de_entrada",
 	"POST /api/users/me/exit-sound":               "som_de_entrada",
+	"POST /api/users/me/note-music":               "musica_na_nota",
+	"POST /api/servers/:id/my-profile/note-music": "musica_na_nota",
 
 	"POST /api/channels/:channelId/interactions": "comando_de_bot",
 	"POST /api/conversations/:id/interactions":   "comando_de_bot",

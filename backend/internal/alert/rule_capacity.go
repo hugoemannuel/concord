@@ -3,21 +3,24 @@ package alert
 import (
 	"context"
 	"fmt"
+	"math"
 	"time"
 )
 
 // Capacidade das lives: o pico de saída do LiveKit na semana (livekit_metrics,
-// bytes_out por minuto). A análise de 11 a 25/11/2026 mediu ~2,8% de uma vCPU
-// por Mbps no LiveKit e a máquina chegando a 85% de CPU perto de 60 Mbps,
-// uns 13 espectadores de live ao mesmo tempo (cada um ~4,5 Mbps). Passou de
-// 45 Mbps na semana: aviso para planejar mais vCPU, antes do teto. É
-// planejamento: lembra a cada 7 dias (não a cada 6 h) e a consulta da semana
-// roda uma vez por hora.
+// bytes_out por minuto). Na VPS de Dallas, de 28 a 31/12/2026, a CPU da máquina
+// ficou em média em 56% com 30 Mbps, 67% com 48, 73% com 68 e 77% com 87 a 111:
+// os 95% que travam as calls ficam perto de 130 Mbps, uns 29 espectadores de
+// live ao mesmo tempo (cada um ~4,5 Mbps). Passou de 100 Mbps na semana: aviso
+// para planejar mais vCPU, antes do teto. (Os números de antes, 45 e 60, eram da
+// VPS antiga e deixaram o aviso aberto desde 26/12.) É planejamento: lembra a
+// cada 7 dias (não a cada 6 h) e a consulta da semana roda uma vez por hora.
 const (
-	capacityWarnMbps = 45
-	capacityCeilMbps = 60
-	capacityWindow   = 7 * 24 * time.Hour
-	capacityRefresh  = time.Hour
+	capacityWarnMbps   = 100
+	capacityCeilMbps   = 130
+	capacityViewerMbps = 4.5
+	capacityWindow     = 7 * 24 * time.Hour
+	capacityRefresh    = time.Hour
 )
 
 type egressSource interface {
@@ -25,31 +28,17 @@ type egressSource interface {
 }
 
 func capacityRule(src egressSource) Rule {
-	c := &capacityCheck{src: src}
 	return Rule{
 		ID: "live_capacity", Title: "Capacidade das lives", Channel: ChannelInfra, Tab: "servidor",
 		Remind: capacityWindow,
-		Check:  c.check,
+		Check: cached(capacityRefresh, func(ctx context.Context, now time.Time) (Reading, error) {
+			peak, err := src.PeakEgress(ctx, now.Add(-capacityWindow))
+			if err != nil {
+				return Reading{Level: LevelUnknown}, err
+			}
+			return capacityReading(peak, now), nil
+		}),
 	}
-}
-
-// capacityCheck guarda o pico da semana por uma hora.
-type capacityCheck struct {
-	src   egressSource
-	at    time.Time
-	cache Reading
-}
-
-func (c *capacityCheck) check(ctx context.Context, now time.Time) (Reading, error) {
-	if !c.at.IsZero() && now.Sub(c.at) < capacityRefresh && now.After(c.at) {
-		return c.cache, nil
-	}
-	peak, err := c.src.PeakEgress(ctx, now.Add(-capacityWindow))
-	if err != nil {
-		return Reading{Level: LevelUnknown}, err
-	}
-	c.at, c.cache = now, capacityReading(peak, now)
-	return c.cache, nil
 }
 
 func capacityReading(peak *Peak, now time.Time) Reading {
@@ -60,6 +49,6 @@ func capacityReading(peak *Peak, now time.Time) Reading {
 		return Reading{Level: LevelOK}
 	}
 	return Reading{Level: LevelWarning, Text: fmt.Sprintf(
-		"o pico de saída das lives nos últimos 7 dias foi %.0f Mbps (%s; limite %d): o teto de CPU da VPS fica perto de %d Mbps, uns 13 espectadores de live ao mesmo tempo; hora de planejar mais vCPU",
-		peak.Mbps, clock(peak.Minute, now), capacityWarnMbps, capacityCeilMbps)}
+		"o pico de saída das lives nos últimos 7 dias foi %.0f Mbps (%s; limite %d): o teto de CPU da VPS fica perto de %d Mbps, uns %.0f espectadores de live ao mesmo tempo; hora de planejar mais vCPU",
+		peak.Mbps, clock(peak.Minute, now), capacityWarnMbps, capacityCeilMbps, math.Round(capacityCeilMbps/capacityViewerMbps))}
 }

@@ -13,7 +13,13 @@ vi.mock('./VideoFill', () => ({ default: () => <video /> }))
 
 import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { useLiveSizeStore } from '../store/liveSizeStore'
 import ScreenMiniPlayer from './ScreenMiniPlayer'
+
+/** No render de servidor o zustand devolve o estado inicial. */
+const savedWidth = (mini: number | null): void => {
+  useLiveSizeStore.getInitialState().mini = mini
+}
 
 beforeAll(() => {
   vi.stubGlobal('document', { documentElement: {} })
@@ -22,21 +28,25 @@ beforeAll(() => {
 })
 
 type Handlers = { onKeyDown: (e: unknown) => void }
+type Card = { children: [ReactElement<Handlers>, unknown, ReactElement<{ handlers: Handlers }>] }
 
 /** Renderiza e guarda os handlers da miniatura (o render de servidor não dispara eventos). */
-function render(): { html: string; handlers: Handlers | null } {
+function render(): { html: string; handlers: Handlers | null; grip: Handlers | null } {
   let handlers: Handlers | null = null
+  let grip: Handlers | null = null
   const Probe = (): ReactElement | null => {
-    const el = ScreenMiniPlayer() as ReactElement<Handlers> | null
-    handlers = el?.props ?? null
+    const el = ScreenMiniPlayer() as ReactElement<Card> | null
+    handlers = el?.props.children[0].props ?? null
+    grip = el?.props.children[2].props.handlers ?? null
     return el
   }
-  return { html: renderToStaticMarkup(<Probe />), handlers }
+  return { html: renderToStaticMarkup(<Probe />), handlers, grip }
 }
 
 describe('ScreenMiniPlayer', () => {
   beforeEach(() => {
     navigate.mockClear()
+    savedWidth(null)
     state.call = {
       status: 'active',
       type: 'group',
@@ -71,5 +81,25 @@ describe('ScreenMiniPlayer', () => {
     key({})
     expect(state.call.focusWatchedScreen).toHaveBeenCalledWith('ana')
     expect(navigate).toHaveBeenCalledWith('/dm/c/g1')
+  })
+
+  it('abre do tamanho que a pessoa escolheu, cabendo na janela', () => {
+    expect(render().html).toContain('width:288px')
+    savedWidth(500)
+    expect(render().html).toContain('width:500px')
+    savedWidth(5000)
+    expect(render().html).toContain('width:1024px')
+  })
+
+  it('a alça muda o tamanho pelo teclado e não volta para a chamada', () => {
+    const { html, grip } = render()
+    expect(html).toContain('aria-label="Tamanho da miniatura"')
+    const press = (key: string): void =>
+      grip?.onKeyDown({ key, preventDefault: () => {}, stopPropagation: () => {} })
+    press('ArrowUp')
+    expect(useLiveSizeStore.getState().mini).toBe(320)
+    press('Enter')
+    expect(useLiveSizeStore.getState().mini).toBeNull()
+    expect(navigate).not.toHaveBeenCalled()
   })
 })

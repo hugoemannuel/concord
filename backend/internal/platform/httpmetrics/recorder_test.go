@@ -145,7 +145,13 @@ func TestTakeRoutesRespeitaOTeto(t *testing.T) {
 	get(e, "/api/channels/1")
 	get(e, "/api/moved")
 	get(e, "/api/fail")
-	if routes := r.TakeRoutes(2); len(routes) != 2 || routes[0].Route != "GET /api/fail" {
-		t.Errorf("rotas = %+v, quer 2 começando pela com 5xx", routes)
+	get(e, "/api/missing")
+	routes := r.TakeRoutes(2)
+	if len(routes) != 3 || routes[0].Route != "GET /api/fail" {
+		t.Fatalf("rotas = %+v, quer 2 começando pela com 5xx, e o resto", routes)
+	}
+	// Quem ficou de fora vai somado: o total por rota tem de bater com o da API.
+	if rest := routes[2]; rest.Route != OtherRoutes || rest.Count != 2 || rest.Buckets[0] != 2 {
+		t.Errorf("resto = %+v, quer os 2 pedidos que sobraram em %q", rest, OtherRoutes)
 	}
 }
