@@ -10,6 +10,9 @@ import { fitMedia, formatBytes } from '../lib/attachments'
 
 // No celular a caixa nunca passa da largura útil da conversa (a mesma das imagens).
 const PHONE_MAX = { width: 280, height: 300 }
+// No Android, o VideoView do expo-video reenvia toques ao JS mesmo com controles nativos; reter o responder
+// aqui evita que o Pressable da mensagem dispare onLongPress, mas devolve true na liberação para a lista rolar.
+const claimTouch = (): boolean => true
 
 /** O vídeo tocando na própria conversa, com os controles do sistema e tela cheia. Erro (token vencido) avisa quem montou. */
 function InlineVideo({ src, label, onError }: { src: string; label: string; onError: () => void }) {
@@ -18,7 +21,7 @@ function InlineVideo({ src, label, onError }: { src: string; label: string; onEr
   useEffect(() => {
     if (status === 'error') onError()
   }, [status, onError])
-  return <VideoView testID="anexo-video" accessibilityLabel={label} player={player} nativeControls contentFit="contain" fullscreenOptions={{ enable: true }} style={styles.fill} />
+  return <VideoView testID="anexo-video" accessibilityLabel={label} player={player} nativeControls surfaceType="textureView" contentFit="contain" fullscreenOptions={{ enable: true }} style={styles.fill} />
 }
 
 /**
@@ -31,7 +34,7 @@ export function VideoAttachment({ attachment }: { attachment: Attachment }) {
   const box = fitMedia(attachment.width, attachment.height, PHONE_MAX)
   if (playing && src && !failed) {
     return (
-      <View style={[styles.media, box]}>
+      <View testID="anexo-video-caixa" onStartShouldSetResponder={claimTouch} onResponderTerminationRequest={claimTouch} style={[styles.media, box]}>
         <InlineVideo key={src} src={src} label={attachment.filename} onError={onError} />
       </View>
     )

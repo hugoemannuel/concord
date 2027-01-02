@@ -1,11 +1,11 @@
 import { create } from 'zustand'
-import { canCopyImage } from '../lib/attachments'
 
-// Botão direito numa imagem de chat: menu com "Copiar imagem".
+// Botão direito numa imagem de chat: menu com "Copiar imagem" e "Baixar imagem".
 
 export interface ImageMenuTarget {
   attachmentId: string
   contentType: string
+  filename: string
   x: number
   y: number
 }
@@ -24,17 +24,18 @@ export const useImageMenuStore = create<ImageMenuState>()((set) => ({
 
 /**
  * onContextMenu de uma imagem de chat. Sempre cancela o menu do navegador e não
- * deixa o clique subir para a linha (que abriria o menu do autor). O menu só
- * aparece se o formato pode ser copiado.
+ * deixa o clique subir para a linha (que abriria o menu do autor).
  */
 export function imageMenuHandler(
   attachmentId: string,
-  contentType: string
+  contentType: string,
+  filename: string
 ): (e: React.MouseEvent) => void {
   return (e) => {
     e.preventDefault()
     e.stopPropagation()
-    if (!canCopyImage(contentType)) return
-    useImageMenuStore.getState().open({ attachmentId, contentType, x: e.clientX, y: e.clientY })
+    useImageMenuStore
+      .getState()
+      .open({ attachmentId, contentType, filename, x: e.clientX, y: e.clientY })
   }
 }

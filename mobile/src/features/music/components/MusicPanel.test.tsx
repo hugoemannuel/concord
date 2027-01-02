@@ -11,10 +11,16 @@ jest.mock('../api/music', () => ({ skipMusic: jest.fn().mockResolvedValue({}), r
 
 jest.mock('expo-secure-store')
 jest.mock('../../chat/store/mediaToken', () => ({ ensureMediaToken: () => Promise.resolve('t') }))
+const mockEnterFullscreen = jest.fn().mockResolvedValue(undefined)
 jest.mock('expo-video', () => {
+  const { forwardRef, useImperativeHandle } = jest.requireActual('react')
   const { View } = jest.requireActual('react-native')
   const player = { play: jest.fn(), addListener: () => ({ remove: () => {} }) }
-  return { useVideoPlayer: () => player, VideoView: ({ testID }: { testID: string }) => <View testID={testID} /> }
+  const VideoView = forwardRef(({ testID, surfaceType }: { testID: string; surfaceType?: string }, ref: unknown) => {
+    useImperativeHandle(ref, () => ({ enterFullscreen: mockEnterFullscreen }))
+    return <View testID={testID} accessibilityValue={{ text: surfaceType ?? '' }} />
+  })
+  return { useVideoPlayer: () => player, VideoView }
 })
 
 const item = (id: string, by: string): MusicItem => ({
@@ -114,7 +120,13 @@ describe('MusicPanel', () => {
   it('com vídeo, conta que estou vendo e mostra; desligar no painel volta para a capa e avisa', async () => {
     open(state({ now: { item: { ...item('1', 'me'), has_video: true, video_ready: true }, started_at: Date.now() } }))
     await render(<MusicPanel serverId="s1" />)
-    expect(await screen.findByTestId('music-video')).toBeTruthy()
+    const video = await screen.findByTestId('music-video')
+    expect(video.props.accessibilityValue.text).toBe('textureView')
+    const box = screen.getByTestId('music-video-caixa')
+    expect(box.props.onStartShouldSetResponder()).toBe(true)
+    expect(box.props.onResponderTerminationRequest()).toBe(true)
+    await fireEvent.press(screen.getByRole('button', { name: 'Tela cheia' }))
+    expect(mockEnterFullscreen).toHaveBeenCalled()
     expect(setVideoWatching).toHaveBeenLastCalledWith('s1', true)
     await fireEvent(screen.getByRole('switch', { name: 'Mostrar vídeo no painel' }), 'valueChange', false)
     expect(screen.queryByTestId('music-video')).toBeNull()

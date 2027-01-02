@@ -1,4 +1,6 @@
 import { useRef } from 'react'
+import { canCopyImage } from '../lib/attachments'
+import { downloadAttachment } from '../lib/downloadFile'
 import { copyImage } from '../lib/imageClipboard'
 import { useImageMenuStore } from '../store/imageMenuStore'
 import { showToast } from '../../../shared/store/toastStore'
@@ -6,6 +8,8 @@ import { useDismiss } from '../../../shared/hooks/useDismiss'
 import { insideAny } from '../../../shared/lib/dismiss'
 
 const MENU_WIDTH = 176
+const MENU_HEIGHT_SINGLE = 56
+const MENU_HEIGHT_DOUBLE = 96
 
 const itemClass = 'cursor-pointer rounded px-2 py-1.5 text-left hover:bg-fg/5 disabled:opacity-50'
 
@@ -19,8 +23,10 @@ function ImageContextMenu(): React.JSX.Element | null {
 
   if (!target) return null
 
+  const canCopy = canCopyImage(target.contentType)
+  const menuHeight = canCopy ? MENU_HEIGHT_DOUBLE : MENU_HEIGHT_SINGLE
   const left = Math.min(target.x, window.innerWidth - MENU_WIDTH - 8)
-  const top = Math.min(target.y, window.innerHeight - 56)
+  const top = Math.min(target.y, window.innerHeight - menuHeight)
 
   const copy = (): void => {
     close()
@@ -28,6 +34,11 @@ function ImageContextMenu(): React.JSX.Element | null {
       () => showToast.success('Imagem copiada.'),
       () => showToast.error('Não deu para copiar a imagem.')
     )
+  }
+
+  const download = (): void => {
+    close()
+    void downloadAttachment({ id: target.attachmentId, filename: target.filename })
   }
 
   return (
@@ -38,8 +49,13 @@ function ImageContextMenu(): React.JSX.Element | null {
       style={{ left, top, width: MENU_WIDTH }}
       className="fixed z-[80] flex flex-col gap-1 rounded-lg border border-subtle bg-floating p-2 text-ds-sm text-normal shadow-2xl"
     >
-      <button role="menuitem" onClick={copy} className={itemClass}>
-        Copiar imagem
+      {canCopy && (
+        <button role="menuitem" onClick={copy} className={itemClass}>
+          Copiar imagem
+        </button>
+      )}
+      <button role="menuitem" onClick={download} className={itemClass}>
+        Baixar imagem
       </button>
     </div>
   )

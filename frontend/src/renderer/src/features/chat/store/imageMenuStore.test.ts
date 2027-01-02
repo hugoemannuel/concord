@@ -15,26 +15,33 @@ describe('imageMenuHandler', () => {
     useImageMenuStore.setState({ target: null })
   })
 
-  it('PNG: abre o menu na posição do clique e não deixa o evento subir', () => {
+  it('PNG: abre o menu na posição do clique com nome do arquivo e não deixa o evento subir', () => {
     const e = fakeEvent()
-    imageMenuHandler('att-1', 'image/png')(e)
+    imageMenuHandler('att-1', 'image/png', 'foto.png')(e)
 
     expect(e.preventDefault).toHaveBeenCalled()
     expect(e.stopPropagation).toHaveBeenCalled()
     expect(useImageMenuStore.getState().target).toEqual({
       attachmentId: 'att-1',
       contentType: 'image/png',
+      filename: 'foto.png',
       x: 120,
       y: 80
     })
   })
 
-  it('GIF: cancela o menu do navegador, mas não abre nada', () => {
+  it('GIF: também abre o menu para permitir baixar a imagem', () => {
     const e = fakeEvent()
-    imageMenuHandler('att-2', 'image/gif')(e)
+    imageMenuHandler('att-2', 'image/gif', 'gato.gif')(e)
 
     expect(e.preventDefault).toHaveBeenCalled()
     expect(e.stopPropagation).toHaveBeenCalled()
-    expect(useImageMenuStore.getState().target).toBeNull()
+    expect(useImageMenuStore.getState().target).toEqual({
+      attachmentId: 'att-2',
+      contentType: 'image/gif',
+      filename: 'gato.gif',
+      x: 120,
+      y: 80
+    })
   })
 })

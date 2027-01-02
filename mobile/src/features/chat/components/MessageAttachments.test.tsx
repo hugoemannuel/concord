@@ -16,7 +16,7 @@ jest.mock('expo-video', () => ({
   },
   VideoView: (props: Record<string, unknown>) => {
     const { View } = jest.requireActual('react-native')
-    return <View testID={props.testID as string} accessibilityLabel={(props.player as { src: string }).src} />
+    return <View testID={props.testID as string} accessibilityLabel={(props.player as { src: string }).src} accessibilityValue={{ text: String(props.surfaceType ?? '') }} />
   }
 }))
 const mockOpen = jest.fn().mockResolvedValue(true)
@@ -66,6 +66,10 @@ describe('MessageAttachments', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Reproduzir clipe.mp4' }))
     const video = await screen.findByTestId('anexo-video')
     expect(video.props.accessibilityLabel).toMatch(/\/media\/v1\?token=tk$/)
+    expect(video.props.accessibilityValue.text).toBe('textureView')
+    const box = screen.getByTestId('anexo-video-caixa')
+    expect(box.props.onStartShouldSetResponder()).toBe(true)
+    expect(box.props.onResponderTerminationRequest()).toBe(true)
     expect(mockPlayer.play).toHaveBeenCalled()
   })
 
