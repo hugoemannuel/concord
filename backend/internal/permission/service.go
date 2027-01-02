@@ -18,6 +18,8 @@ type Service struct {
 	topics *topicIndex
 	// onRulesRefused: alguém foi barrado por não ter aceitado as regras (rules_gate.go).
 	onRulesRefused func(serverID, userID string)
+	// onInvalidate: quem mais guarda dados do servidor (invalidate_hook.go).
+	onInvalidate []func(serverID string)
 }
 
 // loadTimeout limita a leitura compartilhada: ela não segue o contexto de
@@ -88,6 +90,9 @@ func (s *Service) ChannelSnapshot(ctx context.Context, channelID string) (*Snaps
 // mudaram (chamar depois do commit). A próxima checagem lê do banco.
 func (s *Service) InvalidateServer(serverID string) {
 	s.cache.invalidate(serverID)
+	for _, forget := range s.onInvalidate {
+		forget(serverID)
+	}
 }
 
 // InvalidateChannel: as sobrescritas do canal mudaram ou ele foi apagado.

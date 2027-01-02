@@ -70,6 +70,7 @@ func (a *app) wireCore() {
 	serverRepository := server.ServerRepository(a.db)
 	// Cache de permissões sem TTL: entrar no servidor, sair e apagá-lo invalidam.
 	serverRepository.SetPermissionCache(a.permissionService)
+	a.permissionService.OnInvalidate(serverRepository.ForgetMembers)
 	a.serverRepository = serverRepository
 	a.serverService = server.ServerService(serverRepository, a.hub, a.roleRepository)
 	a.serverService.SetSuspensionHooks(a.permissionService, a.hub.RevalidateServer)

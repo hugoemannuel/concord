@@ -31,6 +31,12 @@ const searchFrom = messageFrom + `
 	LEFT JOIN channels c ON c.id = m.channel_id
 `
 
+// searchFilterFrom: só as tabelas que o filtro usa (buildSearchWhere).
+const searchFilterFrom = `
+			FROM messages m
+			JOIN users u ON u.id = m.author_id
+			LEFT JOIN channels c ON c.id = m.channel_id`
+
 // Search acha as mensagens do escopo que batem com o filtro. Mensagem apagada
 // some da tabela (DELETE), então nunca aparece.
 func (r *Repository) Search(ctx context.Context, scope SearchScope, f SearchFilter, viewerID string) (*SearchPage, error) {
@@ -58,10 +64,7 @@ func (r *Repository) countSearch(ctx context.Context, scope SearchScope, f Searc
 	where := buildSearchWhere(scope, f, args)
 	if err := r.db.QueryRow(ctx, `
 		SELECT COUNT(*) FROM (
-			SELECT 1
-			FROM messages m
-			JOIN users u ON u.id = m.author_id
-			LEFT JOIN channels c ON c.id = m.channel_id
+			SELECT 1`+searchFilterFrom+`
 			WHERE `+where+`
 			LIMIT `+strconv.Itoa(SearchMaxResults+1)+`
 		) t`, args.values...).Scan(&page.Total); err != nil {
@@ -77,16 +80,8 @@ func (r *Repository) countSearch(ctx context.Context, scope SearchScope, f Searc
 // searchRows lê a página, ainda sem reações, enquetes e anexos.
 func (r *Repository) searchRows(ctx context.Context, scope SearchScope, f SearchFilter) ([]SearchResult, error) {
 	args := &sqlArgs{}
-	where := buildSearchWhere(scope, f, args)
-	order := buildSearchOrder(f, args)
-	limit := args.add(f.Limit)
-	offset := args.add(f.Offset)
-	rows, err := r.db.Query(ctx, `
-		SELECT `+messageColumns+`, c.name, c.parent_id::text
-		`+searchFrom+`
-		WHERE `+where+`
-		ORDER BY `+order+`
-		LIMIT `+limit+` OFFSET `+offset, args.values...)
+	sql := searchRowsSQL(scope, f, args)
+	rows, err := r.db.Query(ctx, sql, args.values...)
 	if err != nil {
 		return nil, err
 	}
@@ -96,6 +91,26 @@ func (r *Repository) searchRows(ctx context.Context, scope SearchScope, f Search
 		found.Message, err = scanMessageRow(row, &found.ChannelName, &found.TopicParentID)
 		return found, err
 	})
+}
+
+// searchRowsSQL escolhe a página só com o que o filtro usa e depois monta as
+// colunas largas (autor, resposta, figurinha, perfil) dessas mensagens. Numa
+// consulta só, o banco montava tudo o que bateu no filtro antes de ordenar.
+// É um array, e não um IN: com ele o banco vai direto à chave das mensagens.
+func searchRowsSQL(scope SearchScope, f SearchFilter, args *sqlArgs) string {
+	where := buildSearchWhere(scope, f, args)
+	order := buildSearchOrder(f, args)
+	limit, offset := args.add(f.Limit), args.add(f.Offset)
+	return `
+		SELECT ` + messageColumns + `, c.name, c.parent_id::text
+		` + searchFrom + `
+		WHERE m.id = ANY(ARRAY(
+			SELECT m.id` + searchFilterFrom + `
+			WHERE ` + where + `
+			ORDER BY ` + order + `
+			LIMIT ` + limit + ` OFFSET ` + offset + `
+		))
+		ORDER BY ` + order
 }
 
 // completeResults põe reações, enquetes e anexos nos resultados.
