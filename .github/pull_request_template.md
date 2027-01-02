@@ -28,6 +28,7 @@ cole aqui
 
 - [ ] Arquivos novos na pasta da feature/domínio (`node scripts/check-structure.mjs` verde)
 - [ ] God files tocados saíram menores
+- [ ] Lazy loading respeitado em rotas secundárias, modais e assets pesados (`node scripts/check-lazy.mjs` verde)
 - ADR: <!-- link, ou "segue o padrão existente" -->
 
 ## UI (se houver)

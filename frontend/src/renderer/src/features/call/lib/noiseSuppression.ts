@@ -23,8 +23,6 @@
 
 import { RnnoiseWorkletNode } from '@sapphi-red/web-noise-suppressor'
 import rnnoiseWorkletUrl from '@sapphi-red/web-noise-suppressor/rnnoiseWorklet.js?url'
-// Inline (data URL): o app empacotado roda em file://, onde fetch não funciona.
-import rnnoiseWasmDataUrl from '@sapphi-red/web-noise-suppressor/rnnoise_simd.wasm?inline'
 import { decodeDataUrl } from './dataUrl'
 import voiceActivityWorkletUrl from './voiceActivityWorklet.ts?worker&url'
 import { rmsDb, VOICE_ACTIVITY_PROCESSOR } from './voiceActivity'
@@ -97,8 +95,20 @@ export interface SpeakingTap {
 
 let wasmBinary: ArrayBuffer | null = null
 
+async function loadRnnoiseWasm(): Promise<ArrayBuffer> {
+  if (!wasmBinary) {
+    // Inline (data URL): o app empacotado roda em file://, onde fetch não funciona.
+    // O import() dinâmico mantém os ~204.8 kB em base64 fora do bundle inicial.
+    const { default: dataUrl } = await import(
+      '@sapphi-red/web-noise-suppressor/rnnoise_simd.wasm?inline'
+    )
+    wasmBinary = decodeDataUrl(dataUrl)
+  }
+  return wasmBinary
+}
+
 function rnnoiseWasm(): ArrayBuffer {
-  wasmBinary ??= decodeDataUrl(rnnoiseWasmDataUrl)
+  if (!wasmBinary) throw new Error('RNNoise WASM ainda não carregado')
   // O worklet recebe uma cópia (structured clone) — o cache continua inteiro.
   return wasmBinary
 }
@@ -221,7 +231,7 @@ export async function openMicrophone(
     // O módulo e o WASM ficam prontos já na abertura: ligar a supressão depois
     // só instancia o nó (sem esperar rede nem decodificação).
     await ctx.audioWorklet.addModule(rnnoiseWorkletUrl)
-    rnnoiseWasm()
+    await loadRnnoiseWasm()
 
     // Sem o worklet de detecção o microfone segue: só não há portão nem detecção.
     let vad: AudioWorkletNode | null = null

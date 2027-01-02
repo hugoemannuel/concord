@@ -3,14 +3,14 @@
 // worklet do voice mod (um por microfone aberto) recebe o módulo já compilado
 // em `processorOptions.dspModule` e só instancia — sem baixar nem recompilar.
 // Inline (data URL): o app empacotado roda em file://, onde fetch não funciona.
-import dspWasmDataUrl from './concordDsp.wasm?inline'
+// O import() dinâmico tira os ~44 kB do bundle inicial e carrega sob demanda.
 import { decodeDataUrl } from './dataUrl'
 
 let compiled: Promise<WebAssembly.Module | null> | null = null
 
 /** O módulo compilado, ou `null` se não compilar (o worklet segue com o JS). */
 export function dspModule(): Promise<WebAssembly.Module | null> {
-  compiled ??= compileDsp(dspWasmDataUrl)
+  compiled ??= import('./concordDsp.wasm?inline').then((m) => compileDsp(m.default))
   return compiled
 }
 
