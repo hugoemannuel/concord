@@ -19,9 +19,11 @@ const memberListTimeout = 15 * time.Second
 // Por servidor há no máximo uma leitura no banco e uma na fila. Quem chega com
 // uma leitura em andamento não pega carona nela (ela pode ter começado antes de
 // uma mudança que a pessoa acabou de fazer): espera a próxima, que começa
-// depois do pedido e serve a todos os que estavam esperando. Nada fica guardado.
+// depois do pedido e serve a todos os que estavam esperando. Só a lista grande
+// fica guardada, por poucos segundos (member_list_recent.go).
 type sharedMemberList struct {
-	load func(ctx context.Context, serverID string) ([]ServerMember, error)
+	load   func(ctx context.Context, serverID string) ([]ServerMember, error)
+	recent *recentMemberLists
 
 	mu      sync.Mutex
 	running map[string]bool
@@ -37,10 +39,13 @@ type memberListRead struct {
 }
 
 func newSharedMemberList(load func(ctx context.Context, serverID string) ([]ServerMember, error)) *sharedMemberList {
-	return &sharedMemberList{load: load, running: map[string]bool{}, next: map[string]*memberListRead{}}
+	return &sharedMemberList{load: load, recent: newRecentMemberLists(), running: map[string]bool{}, next: map[string]*memberListRead{}}
 }
 
 func (l *sharedMemberList) List(ctx context.Context, serverID string) ([]ServerMember, error) {
+	if members, ok := l.recent.get(serverID); ok {
+		return members, nil
+	}
 	read := l.join(ctx, serverID)
 	select {
 	case <-read.done:
@@ -101,5 +106,9 @@ func (l *sharedMemberList) fill(ctx context.Context, serverID string, read *memb
 	}()
 	ctx, cancel := context.WithTimeout(ctx, memberListTimeout)
 	defer cancel()
+	gen := l.recent.generation(serverID)
 	read.members, read.err = l.load(ctx, serverID)
+	if read.err == nil {
+		l.recent.keep(serverID, gen, read.members)
+	}
 }

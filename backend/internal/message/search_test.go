@@ -306,3 +306,29 @@ func TestBuildSearchOrder(t *testing.T) {
 		t.Errorf("relevance = %s (%v)", got, args.values)
 	}
 }
+
+// A busca do app do celular ao voltar do segundo plano (só data, sem texto)
+// montava autor, resposta e perfil das 32 mil mensagens do dia para devolver 50:
+// 2 s por pedido em produção (02/01/2027). A página sai antes das colunas largas.
+func TestBuscaEscolheAPaginaAntesDeMontarAsMensagens(t *testing.T) {
+	since := time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
+	args := &sqlArgs{}
+	sql := searchRowsSQL(SearchScope{ChannelIDs: []string{"c"}}, SearchFilter{Since: &since, Limit: 50, Offset: 100}, args)
+
+	_, page, found := strings.Cut(sql, "m.id = ANY(ARRAY(")
+	if !found {
+		t.Fatalf("a página não é escolhida antes: %s", sql)
+	}
+	page, _, _ = strings.Cut(page, "\n\t\t))")
+	for _, want := range []string{"m.created_at >= ", "ORDER BY m.created_at DESC, m.id DESC", "LIMIT $3 OFFSET $4"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("falta %q na escolha da página: %s", want, page)
+		}
+	}
+	if strings.Contains(page, "messages rm") {
+		t.Errorf("a escolha da página não pode juntar a mensagem respondida: %s", page)
+	}
+	if len(args.values) != 4 || args.values[2] != 50 || args.values[3] != 100 {
+		t.Errorf("argumentos = %v", args.values)
+	}
+}
