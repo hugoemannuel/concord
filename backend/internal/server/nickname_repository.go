@@ -11,6 +11,7 @@ func (r *Repository) SetNickname(ctx context.Context, serverID, userID string, n
 		userID,
 		nickname,
 	)
+	r.ForgetMembers(serverID)
 	if err != nil {
 		return false, err
 	}
